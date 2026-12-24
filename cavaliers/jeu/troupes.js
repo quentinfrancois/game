@@ -78,7 +78,7 @@ export class Troupe {
     }
     this.max = max; this.n = 0; this.geo = g;
     this.mesh = new THREE.Mesh(g, mats[0]); this.mesh.customDepthMaterial = mats[1];
-    this.mesh.frustumCulled = false; this.mesh.castShadow = ombre; this.mesh.receiveShadow = true; scene.add(this.mesh);
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; this.mesh.castShadow = ombre; this.mesh.receiveShadow = true; scene.add(this.mesh);
   }
   vider() { this.n = 0; }
   mettre(x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3, s) {
@@ -92,6 +92,24 @@ export class Troupe {
     this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0 && !this.cache;
     for (const k in this.tab) { const a = this.tab[k]; a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
   }
+}
+
+/* Silhouettes : ce qu'un mur, un toit ou un arbre cache se dessine en aplat de couleur, cerné d'un trait clair.
+   La couleur n'est posée que là où quelque chose est devant (profondeur « plus loin »), une seule fois par pixel. */
+function matSilhouette(os, trait) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uOs: { value: os } }, transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false, depthFunc: THREE.GreaterDepth, side: trait ? THREE.DoubleSide : THREE.FrontSide,
+    vertexShader: GLSL_OS + `
+varying vec3 vC; void main(){ vec4 oA,oB,oC; osser(oA,oB,oC); mat3 mM = poseMonde(); vec4 pR = vec4(position,1.); vRepos = position; vInst = iVar; vEclat = 0.; vC = iVar.xyz;
+ vec3 p = mM*(vec3(dot(oA,pR),dot(oB,pR),dot(oC,pR))*iRot.z)+iPos.xyz; vec3 n = normalize(mM*vec3(dot(oA.xyz,normal),dot(oB.xyz,normal),dot(oC.xyz,normal))+vec3(0.,1e-4,0.));
+ vec4 v = viewMatrix*vec4(p,1.); ${trait ? 'v.xyz += (viewMatrix*vec4(n,0.)).xyz*clamp(-v.z*.0021,.028,.16);' : ''} gl_Position = projectionMatrix*v; vec4 w = projectionMatrix*vec4(v.xy, v.z+1.1, 1.); gl_Position.z = w.z/w.w*gl_Position.w; }`,
+    fragmentShader: `varying vec3 vRepos; flat varying vec4 vInst; varying float vEclat; varying vec3 vC; void main(){ gl_FragColor = vec4(${trait ? 'mix(vC, vec3(1.), .62), .95' : 'vC, .62'}); }`,
+  });
+  m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.NotEqualStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; return m;
+}
+export class Silhouette extends Troupe {
+  constructor(geo, os, max, scene) { super(geo, [matSilhouette(os, false), null], max, scene, false); this.mesh.receiveShadow = false; this.mesh.renderOrder = 1; this.trait = new THREE.Mesh(this.geo, matSilhouette(os, true)); this.trait.frustumCulled = false; this.trait.renderOrder = 1.5; scene.add(this.trait); }
+  envoyer() { super.envoyer(); this.trait.visible = this.mesh.visible; }
 }
 
 function textureOs(data, os, images) {
@@ -177,7 +195,7 @@ export async function chargerCheval(suivi) {
   const fab = (nm) => habiller(new THREE.MeshStandardMaterial({ map: robe, normalMap: nm ? relief : null, normalScale: new THREE.Vector2(1.15, 1.15), roughness: .52, metalness: 0 }), os, {
     fragDecl: ROBE_DECL, frag: nm ? nue : ROBE_FRAG, rug: 'roughnessFactor = gOr>.5 ? .38 : gDrap>.5 ? .92 : gCuir>0. ? .5 : roughnessFactor;',
   });
-  return { meta, geos, mats: [fab(true), fab(true), fab(false)], crins: crins(P, at, os, meta), selle: await selle(meta, os, base), clips: meta.clips, assise: meta.assise };
+  return { os, meta, geos, mats: [fab(true), fab(true), fab(false)], crins: crins(P, at, os, meta), selle: await selle(meta, os, base), clips: meta.clips, assise: meta.assise };
 }
 
 /* Selle, étriers, bride et rênes : cuir, laiton et drap aux couleurs du cavalier */
@@ -273,7 +291,15 @@ export async function chargerSoldats(suivi) {
     });
     const ob = paire[0].onBeforeCompile; paire[0].onBeforeCompile = (s, r) => { ob(s, r); s.uniforms.uSty = sty; }; mats[n] = paire; clips[n] = meta.rigs[T.rig].clips;
   }
-  return { geos, mats, clips, pas: meta.pas, capes: { h: cape(os.h, emb), f: cape(os.f, emb) }, rig: n => meta.types[n].rig };
+  return { geos, mats, clips, os, pas: meta.pas, capes: { h: cape(os.h, emb), f: cape(os.f, emb) }, rig: n => meta.types[n].rig };
+}
+
+/* ================= LE GIBIER ET LES MOUTONS ================= */
+export async function chargerBetes() {
+  const base = new URL('../donnees/', import.meta.url), [meta, bin, map] = await Promise.all([fetch(new URL('betes.json', base)).then(r => r.json()), fetch(new URL('betes.bin', base)).then(r => r.arrayBuffer()), new Promise((ok, ko) => new THREE.TextureLoader().load(new URL('betes.webp', base).href, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); }, undefined, ko))]);
+  const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [o, n, c] = meta.table[k]; return new Ty[c](bin, o, n); }, h = lire('os'), F = new Float32Array(h.length); for (let i = 0; i < h.length; i++) F[i] = THREE.DataUtils.fromHalfFloat(h[i]); const os = textureOs(F, meta.os, meta.images), geos = {}, clips = {};
+  for (const n in meta.types) { const T = meta.types[n], P = lire(n + '_p'), p = new Float32Array(T.sommets * 3); for (let i = 0; i < T.sommets; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * 3.2; const at = { position: new THREE.BufferAttribute(p, 3), normal: new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(lire(n + '_n'), 4), 3, 0, true), uv: new THREE.BufferAttribute(lire(n + '_u'), 2, true), aOs: new THREE.BufferAttribute(lire(n + '_j'), 4), aPoids: new THREE.BufferAttribute(lire(n + '_w'), 4, true) }; geos[n] = [0, 1].map(l => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(lire(n + '_i' + l), 1)); return g; }); clips[n] = T.clips; }
+  const mats = habiller(new THREE.MeshStandardMaterial({ map, roughness: .92, envMapIntensity: 2.2 }), os, { frag: '{ float L = dot(diffuseColor.rgb, vec3(.34)); vec3 fauve = L*mix(vec3(1.82,1.02,.44), vec3(1.55,1.05,.56), vInst.y); float so = smoothstep(.12,.30, max(diffuseColor.r-diffuseColor.b,0.)/max(L*2.,.02)); diffuseColor.rgb = mix(diffuseColor.rgb, fauve, so)*vInst.x; }' }); return { geos, mats, clips };
 }
 
 /* Capes : un drap accroché aux épaules, qui tombe, ondule et s'envole avec la vitesse.

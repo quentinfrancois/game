@@ -34,8 +34,8 @@ export async function chargerNature(suivi) {
 }
 // ombre des nuages qui passent ; s'applique à tout le paysage
 export const NUAGE = 'uniform sampler2D uBr; uniform float uT; float nuage(vec2 p){ return mix(.66, 1.06, smoothstep(.36,.60, texture2D(uBr, p*.0030+vec2(uT*.0016,uT*.0007)).r)); }\n';
-// fondu des obstacles entre la caméra et ce qu'on regarde
-export const VOILE = 'uniform vec4 uFoc; float voile(vec3 w){ if(uFoc.w <= 0.) return 0.; vec3 ax = uFoc.xyz-cameraPosition; float L = length(ax); ax /= L; vec3 rel = w-cameraPosition; float t = dot(rel, ax), de = length(rel-ax*t); float ca = smoothstep(uFoc.w*1.15, uFoc.w*.75, de*mix(1.,.8,t/L))*smoothstep(L*.92, L*.76, t)*smoothstep(uFoc.y+.6, uFoc.y+1.8, w.y); return max(ca, smoothstep(7.,4.,length(rel))); }\nfloat trame(){ vec2 px = mod(floor(gl_FragCoord.xy), 4.); return fract(px.x*.25+px.y*.5+floor(px.y*.5)*.125+.0625+px.x*px.y*.31); }\n';
+// ce qui frôle la caméra s'efface, tout le reste demeure plein
+export const VOILE = 'float voile(vec3 w){ return smoothstep(6.5,3.5,length(w-cameraPosition)); }\nfloat trame(){ vec2 px = mod(floor(gl_FragCoord.xy), 4.); return fract(px.x*.25+px.y*.5+floor(px.y*.5)*.125+.0625+px.x*px.y*.31); }\n';
 
 /* ---------- le ciel ---------- */
 export const CIEL = `uniform sampler2D uCi; uniform vec3 uSo; vec3 ciel(vec3 d){ float u = (atan(d.z,d.x)-atan(uSo.z,uSo.x))/6.2831853+.594; float v = acos(clamp(d.y,-1.,1.))/3.14159265*1024./560.; vec3 e = texture2D(uCi, vec2(u, clamp(v,.002,.998))).rgb; e = pow(e, vec3(2.2)); return e/max(vec3(.03), 1.-e)*vec3(1.75,1.68,1.60); }\n`;
@@ -50,8 +50,10 @@ void main(){ vec3 d = normalize(vD); vec3 c = ciel(normalize(vec3(d.x, max(d.y,.
 
 /* ---------- le sol ---------- */
 // 0 herbe, 1 prairie sèche, 2 terre, 3 roche, 4 galets, 5 cendres, 6 sous-bois, 7 pavés
-export const SOL_GLSL = `precision highp sampler2DArray; uniform sampler2DArray uSC, uSN; ${NUAGE}
-const float EC[8] = float[8](3.4, 10., 4.6, 9., 3.2, 6.5, 4.6, 3.6);
+export const SOL_GLSL = `
+#define NUANCE (.80+.24*gr.r+.16*gm.g)
+precision highp sampler2DArray; uniform sampler2DArray uSC, uSN; ${NUAGE}
+const float EC[8] = float[8](3.6, 3.6, 4.6, 9., 3.2, 6.5, 4.6, 3.6);
 void couche(int i, float w, vec2 p, vec2 dx, vec2 dy, inout vec3 C, inout vec2 N, inout float S){ float e = EC[i]; vec4 n = textureGrad(uSN, vec3(p/e, float(i)), dx/e, dy/e); vec3 c = textureGrad(uSC, vec3(p/e, float(i)), dx/e, dy/e).rgb; float k = w*(.12+n.b*n.b+w); C += c*k; N += (n.rg*2.-1.)*k; S += k; }
 `;
 export function matiereSol(W0, W1) {
@@ -63,11 +65,11 @@ export function matiereSol(W0, W1) {
       .replace('#include <map_fragment>', `{ vec4 a = texture2D(uW0, vS), b = texture2D(uW1, vS); vec3 Nw = normalize(vNw); vec2 p = vW.xz, dx = dFdx(p), dy = dFdy(p); vec3 C = vec3(0.); vec2 N = vec2(0.); float S = 1e-4;
  vec3 gr = texture2D(uBr, p*.0105).rgb, gm = texture2D(uBr, p.yx*.043+.4).rgb; float pe = 1.-smoothstep(.66,.84, Nw.y+.10*(gm.b-.5)); a.w = max(a.w, pe); a.xyz *= 1.-pe; b *= 1.-pe;
  if(a.x > .012){ couche(0, a.x*.72, p, dx, dy, C, N, S); vec2 q = mat2(.8,.6,-.6,.8)*p*.41; couche(0, a.x*.42, q, mat2(.8,.6,-.6,.8)*dx*.41, mat2(.8,.6,-.6,.8)*dy*.41, C, N, S); }
- if(a.y > .012) couche(1, a.y, p, dx, dy, C, N, S); if(a.z > .012) couche(2, a.z, p, dx, dy, C, N, S);
+ if(a.y > .012){ couche(1, a.y*.72, p, dx, dy, C, N, S); vec2 q = mat2(.8,.6,-.6,.8)*p*.41; couche(1, a.y*.42, q, mat2(.8,.6,-.6,.8)*dx*.41, mat2(.8,.6,-.6,.8)*dy*.41, C, N, S); } if(a.z > .012) couche(2, a.z, p, dx, dy, C, N, S);
  if(a.w > .012){ vec2 q = abs(Nw.x) > abs(Nw.z) ? vW.zy : vW.xy, qx = abs(Nw.x) > abs(Nw.z) ? dFdx(vW.zy) : dFdx(vW.xy), qy = abs(Nw.x) > abs(Nw.z) ? dFdy(vW.zy) : dFdy(vW.xy); if(Nw.y > .86){ q = p; qx = dx; qy = dy; } couche(3, a.w, q, qx, qy, C, N, S); }
  if(b.x > .012) couche(4, b.x, p, dx, dy, C, N, S); if(b.y > .012){ couche(5, b.y*.6, p, dx, dy, C, N, S); vec2 q = mat2(.6,.8,-.8,.6)*p*.37; couche(5, b.y*.55, q, mat2(.6,.8,-.8,.6)*dx*.37, mat2(.6,.8,-.8,.6)*dy*.37, C, N, S); } if(b.z > .012) couche(6, b.z, p, dx, dy, C, N, S); if(b.w > .012) couche(7, b.w, p, dx, dy, C, N, S);
- C /= S; N /= S; C *= .74+.36*gr.r+.24*gm.g; C = mix(C, C*vec3(1.22,1.06,.62), (a.x+a.y*.4)*smoothstep(.46,.68,gr.g)*.75); float mo = smoothstep(.55,.05,vW.y)*(1.-a.x*.5); C *= 1.-.42*mo;
- { float cr = abs(texture2D(uBr, p*.021+.13).g-.5)+.35*abs(texture2D(uBr, p*.09).b-.5); braise = b.y*b.y*smoothstep(.060,.018,cr)*smoothstep(.42,.62,gr.r); C = mix(C, C*vec3(.45,.36,.34), b.y*smoothstep(.13,.05,cr)); } diffuseColor.rgb = C*nuage(p); gN = normalize(Nw+vec3(N.x,0.,-N.y)*1.05); }`)
+ C /= S; N /= S; C *= NUANCE; float mo = smoothstep(.55,.05,vW.y)*(1.-a.x*.5); C *= 1.-.42*mo;
+ { float cr = abs(texture2D(uBr, p*.021+.13).g-.5)+.35*abs(texture2D(uBr, p*.09).b-.5); braise = b.y*b.y*smoothstep(.060,.018,cr)*smoothstep(.42,.62,gr.r); C = mix(C, C*vec3(.45,.36,.34), b.y*smoothstep(.13,.05,cr)); } diffuseColor.rgb = C*nuage(p); gN = normalize(Nw+vec3(N.x,0.,-N.y)*(1.05-.35*(a.x+a.y))); }`)
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);');
   }; return m;
 }
@@ -116,27 +118,34 @@ void main(){ vec2 p = vW.xz; float fond = ht(p); if(fond > .03) discard; float p
 }
 
 /* ---------- herbes et fleurs ---------- */
+// Chaque touffe prend exactement la couleur du sol à son pied : l'œil ne voit ni bord ni zone.
 export function creerHerbes(sc, M, q, LX, LZ, tH, GL_HT, W0, uVe) {
   const uC = { value: new THREE.Vector2() }; M.centreHerbe = uC.value; M.herbes = [];
   const couche = (nb, S, ech, proche) => {
-    const g = new THREE.InstancedBufferGeometry(), p = [], h = [], id = []; const seg = proche ? 2 : 1, np = 3; for (let k = 0; k < np; k++) { const a = k / np * Math.PI + .3, c = Math.cos(a), s = Math.sin(a), o = p.length / 3; for (let j = 0; j <= seg; j++) for (const e of [-1, 1]) { const t = j / seg, pen = .26 * t * (k % 2 ? 1 : -1); p.push(e * .5 * c - s * pen, t, e * .5 * s + c * pen); h.push((e + 1) / 2, t); } for (let j = 0; j < seg; j++) { const i = o + j * 2; id.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(h, 2)); g.setIndex(id); const o = new Float32Array(nb * 4); for (let i = 0; i < nb; i++) { o[i * 4] = Math.random() * S; o[i * 4 + 1] = Math.random() * S; o[i * 4 + 2] = Math.random(); o[i * 4 + 3] = Math.random(); } g.setAttribute('aO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = nb;
-    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: .42, alphaToCoverage: true }); m.onBeforeCompile = s => {
+    const g = new THREE.InstancedBufferGeometry(), p = [], h = [], id = []; const seg = proche ? 2 : 1, np = 3; for (let k = 0; k < np; k++) { const a = k / np * Math.PI + .3, c = Math.cos(a), s = Math.sin(a), o = p.length / 3; for (let j = 0; j <= seg; j++) for (const e of [-1, 1]) { const t = j / seg, pen = .30 * t * (k % 2 ? 1 : -1); p.push(e * .5 * c - s * pen, t, e * .5 * s + c * pen); h.push((e + 1) / 2, t); } for (let j = 0; j < seg; j++) { const i = o + j * 2; id.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(h, 2)); g.setIndex(id);
+    // semis régulier : une touffe par case, décalée au hasard
+    const n = Math.floor(Math.sqrt(nb)), N = n * n, o = new Float32Array(N * 4), cases = [...Array(N).keys()]; for (let i = N - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[cases[i], cases[j]] = [cases[j], cases[i]]; } for (let i = 0; i < N; i++) { const c = cases[i]; o[i * 4] = ((c % n) + .1 + .8 * Math.random()) * S / n; o[i * 4 + 1] = ((c / n | 0) + .1 + .8 * Math.random()) * S / n; o[i * 4 + 2] = Math.random(); o[i * 4 + 3] = Math.random(); } g.setAttribute('aO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = N;
+    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: .40, alphaToCoverage: true }); m.onBeforeCompile = s => {
       Object.assign(s.uniforms, { uC, uT: temps, uW0: W0, uVe, uHt: { value: tH }, uHe: { value: MAT.herbes }, uBr: uni.bruit });
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aO; attribute vec2 aH; uniform vec2 uC; uniform sampler2D uW0, uVe; uniform highp sampler2D uHt; varying vec2 vU; varying vec3 vCo; varying vec2 vXZ;\n${NUAGE}${GL_HT}`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.,1.,0.);')
-        .replace('#include <begin_vertex>', `vec2 wo = uC + mod(aO.xy-uC, ${S.toFixed(1)}) - ${(S / 2).toFixed(1)}; vec2 uw = (wo+vec2(${LX}.,${LZ}.))/vec2(${LX * 2}.,${LZ * 2}.); vec4 ve = texture2D(uVe, uw), so = texture2D(uW0, uw); vec3 gr = texture2D(uBr, wo*.0105).rgb, gm = texture2D(uBr, wo.yx*.043+.4).rgb;
- float dens = ve.r, sorte = floor(ve.g*4.+.5), bord = 1.-smoothstep(${(S * .36).toFixed(1)},${(S * .5).toFixed(1)}, length(wo-uC)); float tou = smoothstep(.30,.62,gm.r*.6+gr.b*.5); float k = step(aO.z*.92+.05, dens*(.45+.65*tou))*bord;
- float r = aO.w; float ca = r < .52 ? 0. : r < .80 ? 1. : 0.; if(r > .80 && r < .86 && gr.g > .52) ca = 2.; if(r > .86 && gr.g+ve.b*.8 > .52+aO.z*.25) ca = r > .93 ? 5. : 4.; float hh = ca < .5 ? .62 : ca < 1.5 ? .95 : 1.02; if(ca > 3.5) hh = .74;
- if(sorte > .5 && sorte < 1.5){ ca = r < .45 ? 3. : r < .8 ? 0. : 1.; hh = r < .45 ? .82 : .6; } if(sorte > 1.5 && sorte < 2.5 && r > .30){ ca = 6.; hh = 1.45; } if(sorte > 2.5){ ca = 7.; hh = 1.12; k = step(.06, dens)*bord; }
- hh *= ${ech.toFixed(2)}*(.78+.5*fract(r*7.3))*(.75+.4*ve.a); float la = (ca > 6.5 ? 1.25 : 1.35)*${ech.toFixed(2)}; float an = aO.z*50.; mat2 ro = mat2(cos(an),-sin(an),sin(an),cos(an)); vec3 pp = vec3(ro*position.xz*la, position.y*hh).xzy*k;
- float ra = texture2D(uBr, wo*.012-vec2(uT*.055,uT*.02)).r; float ven = (smoothstep(.35,.75,ra)*.85+.10*sin(uT*2.3+wo.x*.9+r*6.)+.06*sin(uT*4.1+wo.y*1.7)); float fl = aH.y*aH.y*hh; pp.xz += vec2(.42,.16)*ven*fl*k; pp.y -= ven*ven*.10*fl*k;
- float yy = ht(wo); vec3 transformed = pp+vec3(wo.x, yy-.05, wo.y); if(k < .01) transformed.y = -90.; vXZ = wo;
- vU = (vec2(mod(ca,4.), floor(ca/4.))+vec2(.015+.97*aH.x, .995-.985*aH.y))*vec2(.25,.5); float sec = clamp(so.y*1.15+smoothstep(.46,.68,gr.g)*.55*so.x, 0., 1.); vCo = ca > 6.5 ? vec3(1.) : mix(vec3(.80,.98,.60), vec3(1.38,1.14,.62), sec)*(.72+.36*gr.r+.24*gm.g)*(.80+.34*fract(r*13.7)); if(ca > 3.5 && ca < 5.5) vCo = mix(vCo, vec3(1.05), smoothstep(.35,.6,aH.y)); vCo *= mix(.62, 1.10+.22*ven, aH.y);`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU; varying vec3 vCo; varying vec2 vXZ; uniform sampler2D uHe;\n' + NUAGE).replace('#include <map_fragment>', 'vec4 he = texture2D(uHe, vU); vec2 dt = fwidth(vU*vec2(1024.,512.)); he.a *= 1.+.28*max(0., log2(max(dt.x,dt.y))); diffuseColor = vec4(he.rgb*vCo*nuage(vXZ), min(1.,he.a));').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aO; attribute vec2 aH; uniform vec2 uC; uniform sampler2D uW0, uVe; uniform highp sampler2D uHt; varying vec2 vU; varying vec3 vCo; varying vec2 vXZ; varying vec2 vMe;\n${NUAGE}${GL_HT} float hz(vec2 w){ return texelFetch(uHt, ivec2(clamp(w+vec2(${LX}.5,${LZ}.5), vec2(1.), vec2(${LX * 2 - 1}.,${LZ * 2 - 1}.))), 0).r; }`)
+        .replace('#include <beginnormal_vertex>', `vec2 wo = uC + mod(aO.xy-uC, ${S.toFixed(1)}) - ${(S / 2).toFixed(1)}; vec3 objectNormal = normalize(vec3(hz(wo-vec2(1.,0.))-hz(wo+vec2(1.,0.)), 2., hz(wo-vec2(0.,1.))-hz(wo+vec2(0.,1.))));`)
+        .replace('#include <begin_vertex>', `vec2 uw = (wo+vec2(${LX}.,${LZ}.))/vec2(${LX * 2}.,${LZ * 2}.); vec4 ve = texture2D(uVe, uw), so = texture2D(uW0, uw); vec3 gr = texture2D(uBr, wo*.0105).rgb, gm = texture2D(uBr, wo.yx*.043+.4).rgb;
+ float dens = ve.r, sorte = floor(ve.g*4.+.5), bord = 1.-smoothstep(${(S * .20).toFixed(1)},${(S * .5).toFixed(1)}, length(wo-uC)); float r = aO.w, k = smoothstep(.10,.55, dens-aO.z*.35)*bord;
+ float ca = r < .55 ? 0. : r < .955 ? 1. : r < .967 ? 2. : r < .984 ? 4. : 5.; float hh = ca < .5 ? .50 : ca < 1.5 ? .60 : .78; hh *= .82+.36*gm.b;
+ if(sorte > .5 && sorte < 1.5){ ca = r < .34 ? 3. : r < .8 ? 0. : 1.; hh = r < .34 ? .80 : .5; } if(sorte > 1.5 && sorte < 2.5 && r > .45){ ca = 6.; hh = 1.35; } if(sorte > 2.5){ ca = 7.; hh = 1.12; k = step(.06, dens)*step(.02,bord); }
+ hh *= ${ech.toFixed(2)}*(.80+.4*fract(r*7.3)); float la = (ca > 6.5 ? 1.25 : 1.30)*${ech.toFixed(2)}; float an = aO.z*50.; mat2 ro = mat2(cos(an),-sin(an),sin(an),cos(an)); vec3 pp = vec3(ro*position.xz*la*mix(.6,1.,k), position.y*hh*k).xzy;
+ float ra = texture2D(uBr, wo*.012-vec2(uT*.055,uT*.02)).r; float ven = (smoothstep(.35,.75,ra)*.85+.10*sin(uT*2.3+wo.x*.9+r*6.)+.06*sin(uT*4.1+wo.y*1.7)); float fl = aH.y*aH.y*hh; pp.xz += vec2(.40,.15)*ven*fl*k; pp.y -= ven*ven*.10*fl*k;
+ vec3 transformed = pp+vec3(wo.x, ht(wo)-.04, wo.y); if(k < .02) transformed.y = -90.; vXZ = wo;
+ vU = (vec2(mod(ca,4.), floor(ca/4.))+vec2(.015+.97*aH.x, .995-.985*aH.y))*vec2(.25,.5); float sec = so.y/max(.01,so.x+so.y); vCo = mix(vec3(.0804,.1274,.0260)*vec3(.80,.84,.75), vec3(.1441,.1568,.0361), sec)*NUANCE_H; vMe = vec2(ca, aH.y);`.replace('NUANCE_H', '(.80+.24*gr.r+.16*gm.g)'));
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU; varying vec3 vCo; varying vec2 vXZ; varying vec2 vMe; uniform sampler2D uHe;\n' + NUAGE).replace('#include <map_fragment>', `vec4 he = texture2D(uHe, vU); vec2 dt = fwidth(vU*vec2(1024.,512.)); he.a *= 1.+.28*max(0., log2(max(dt.x,dt.y))); float ca = floor(vMe.x+.5), y = vMe.y;
+ float brin = clamp(dot(he.rgb, vec3(.25,.68,.07))/.140, 0., 2.2); vec3 c = vCo*mix(1., brin, smoothstep(.0,.40,y))*mix(vec3(.97), vec3(.93,.97,.84), y);
+ if(ca > 3.5 && ca < 5.5) c = mix(c, he.rgb*1.05, smoothstep(.38,.58,y)); else if(ca > 1.5 && ca < 2.5) c = mix(c, he.rgb*.8, smoothstep(.5,.8,y)); else if(ca > 6.5) c = he.rgb*.72; else if(ca > 2.5) c = mix(vCo, he.rgb*vec3(.95,.92,.8), smoothstep(.0,.3,y));
+ diffuseColor = vec4(c*nuage(vXZ), min(1.,he.a));`).replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     };
-    const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.receiveShadow = true; sc.add(e); M.herbes.push(e); return e;
+    const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.receiveShadow = true; e.renderOrder = 3; sc.add(e); M.herbes.push(e); return e;
   };
-  couche(q.herbe, 50, .72, true); couche(q.herbe, 116, 1.12, false);
+  couche(q.herbe, 56, .74, true); couche(q.herbe * 1.5, 150, 1.05, false);
 }
 
 /* ---------- arbres et buissons ---------- */
@@ -151,7 +160,7 @@ export class Foret {
     this.sph = new THREE.Sphere();
   }
   habit(s, om) {
-    Object.assign(s.uniforms, { uT: temps, uFe: { value: MAT.feuilles }, uEc: { value: MAT.ecorce }, uBr: uni.bruit, uFoc: uni.regard, uSo: uni.soleil });
+    Object.assign(s.uniforms, { uT: temps, uFe: { value: MAT.feuilles }, uEc: { value: MAT.ecorce }, uBr: uni.bruit, uSo: uni.soleil });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aQ, iA, iB; varying vec2 vU; varying vec4 vQ; varying vec3 vMo; varying float vR; uniform float uT; uniform sampler2D uBr; mat3 mA;
 mat3 pose(){ float c = cos(iA.w), s = sin(iA.w); mat3 Y = mat3(c,0.,-s, 0.,1.,0., s,0.,c); float a = iB.y, ca = cos(a), sa = sin(a), k = cos(iB.z), l = sin(iB.z); vec3 u = vec3(k,0.,l); mat3 K = mat3(0.,u.z,-u.y, -u.z,0.,u.x, u.y,-u.x,0.); mat3 T = mat3(1.)+K*sa+K*K*(1.-ca); return T*Y; }`)
       .replace('#include <beginnormal_vertex>', 'mA = pose(); vec3 objectNormal = mA*normal.xyz;')
@@ -191,8 +200,8 @@ export const matRoche = (or = 0) => {
  vW = (mm*vec4(position,1.)).xyz; vNw = normalize(mat3(mm)*normal); vLo = position; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vNw, vLo; vec3 gN; float gO = 0.;\n' + SOL_GLSL).replace('#include <map_fragment>', `{ vec3 n = normalize(vNw), b = pow(abs(n), vec3(4.)); b /= b.x+b.y+b.z; vec3 p = vW/2.6; vec3 c = vec3(0.); vec3 d = vec3(0.); float h = 0.;
  { vec4 t = texture(uSN, vec3(p.zy,3.)); c += b.x*texture(uSC, vec3(p.zy,3.)).rgb; d += b.x*vec3(0., -(t.g*2.-1.), t.r*2.-1.); h += b.x*t.b; } { vec4 t = texture(uSN, vec3(p.xz,3.)); c += b.y*texture(uSC, vec3(p.xz,3.)).rgb; d += b.y*vec3(t.r*2.-1., 0., -(t.g*2.-1.)); h += b.y*t.b; } { vec4 t = texture(uSN, vec3(p.xy,3.)); c += b.z*texture(uSC, vec3(p.xy,3.)).rgb; d += b.z*vec3(t.r*2.-1., -(t.g*2.-1.), 0.); h += b.z*t.b; }
- c = mix(c, vec3(dot(c,vec3(.33)))*vec3(1.02,1.,.96), .5)*(.55+.95*h); vec3 br = texture2D(uBr, vW.xz*.12+vW.y*.05).rgb; float mo = smoothstep(.45,.85, n.y+.55*(br.r-.5))*${or ? '.25' : '.85'}; c = mix(c, texture(uSC, vec3(vW.xz/2.2,0.)).rgb*.72, mo);
- ${or ? 'float ve = abs(texture2D(uBr, vLo.xy*.34+vLo.z*.21).g-.5+.12*(h-.5)); gO = smoothstep(.034,.016,ve)*step(-.55,vLo.y); c = mix(c, vec3(.92,.58,.13)*(.55+.8*h), gO);' : ''}
+ c = mix(c, vec3(dot(c,vec3(.33)))*vec3(1.02,1.,.96), .5)*(.55+.95*h); vec3 br = texture2D(uBr, vW.xz*.12+vW.y*.05).rgb; float mo = smoothstep(.45,.85, n.y+.55*(br.r-.5))*${or === 1 ? '.25' : or === 2 ? '.12' : '.85'}; c = mix(c, texture(uSC, vec3(vW.xz/2.2,0.)).rgb*.72, mo);
+ ${or === 2 ? 'c = mix(c, vec3(dot(c,vec3(.33))), .6)*1.75+.03;' : or ? 'float ve = abs(texture2D(uBr, vLo.xy*.34+vLo.z*.21).g-.5+.12*(h-.5)); gO = smoothstep(.034,.016,ve)*step(-.55,vLo.y); c = mix(c, vec3(.92,.58,.13)*(.55+.8*h), gO);' : ''}
  diffuseColor.rgb *= c*nuage(vW.xz); gN = normalize(n+d*.95); }`).replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .28, gO);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = gO*.9;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.42,.22,.03)*gO*(.55+.25*sin(uT*2.+vLo.x*5.));');
   }; m.customProgramCacheKey = () => 'roche' + or; return m;
 };
