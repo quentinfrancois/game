@@ -52,7 +52,7 @@ function initAgents(){
   addAgent(2180,1);addAgent(2520,-1);                // salle 2
 }
 
-var state="title",tick=0,score=0,camX=0,parts=[],floats=[],slashes=[],msg="",msgT=0,endT=0,shake=0;
+var state="title",tick=0,score=0,camX=0,parts=[],floats=[],slashes=[],jps=[],prevJump=false,msg="",msgT=0,endT=0,shake=0;
 var keys={},tch={};
 function held(k){return keys[k]||tch[k];}
 function flash(t){msg=t;msgT=110;}
@@ -88,6 +88,7 @@ function moveBody(o){
 function overlapCover(o){for(var i=0;i<crates.length;i++){var c=crates[i];if(o.x+o.w>c.x-6&&o.x<c.x+c.w+6&&o.y+o.h>c.y)return true;}return false;}
 function burst(x,y,c,n,sp){for(var i=0;i<n;i++)parts.push({x:x,y:y,vx:(Math.random()-0.5)*(sp||6),vy:-Math.random()*6-1,life:24+Math.random()*16,c:c,s:3+Math.random()*4});}
 function floatText(x,y,t,c){floats.push({x:x,y:y,t:t,c:c,life:48});}
+function jpText(txt,x,y,c,big){jps.push({x:x,y:y,txt:txt,c:c||"#ffd23a",life:64,vy:-0.7,age:0,big:big?1:0});}
 
 /* ====== vision des agents ====== */
 function inCone(a){
@@ -111,7 +112,8 @@ function ninjaAttack(){
   var box={x:ninja.dir>0?ninja.x+ninja.w-4:ninja.x-46,y:ninja.y+6,w:50,h:ninja.h-6};
   for(var i=0;i<agents.length;i++){var a=agents[i];if(a.dead)continue;
     if(hit(box,a)){a.hp--;a.hurt=16;a.vx=ninja.dir*5;a.state="chase";a.see=120;sfx("hitA");shake=8;burst(a.x+a.w/2,a.y+24,"#ff5d5d",8,6);
-      if(a.hp<=0){a.dead=1;score+=150;sfx("down");floatText(a.x,a.y-10,"+150","#ffd23a");burst(a.x+a.w/2,a.y+30,"#ff5d5d",16,8);}
+      jpText("斬",a.x+a.w/2,a.y+6,"#ff5d5d");
+      if(a.hp<=0){a.dead=1;score+=150;sfx("down");floatText(a.x,a.y-26,"+150","#ffd23a");jpText("一閃！",a.x+a.w/2,a.y-6,"#ffd23a",1);burst(a.x+a.w/2,a.y+30,"#ff5d5d",16,8);}
       else floatText(a.x,a.y-6,"-1","#fff");
     }}
 }
@@ -128,20 +130,27 @@ function update(){
   tick++;if(msgT>0)msgT--;if(shake>0)shake--;
   for(var i=parts.length-1;i>=0;i--){var p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=0.25;p.life--;if(p.life<=0)parts.splice(i,1);}
   for(i=floats.length-1;i>=0;i--){floats[i].y-=1;floats[i].life--;if(floats[i].life<=0)floats.splice(i,1);}
+  for(i=jps.length-1;i>=0;i--){var J=jps[i];J.age++;J.y+=J.vy;J.vy*=0.92;J.life--;if(J.life<=0)jps.splice(i,1);}
   for(i=slashes.length-1;i>=0;i--){slashes[i].t++;if(slashes[i].t>12)slashes.splice(i,1);}
   if(state!=="play"){endT++;camX+=((ninja.x-W/2)-camX)*0.05;return;}
 
   // ninja
   var crouch=held("hide")&&ninja.on;
+  var wasHidden=ninja.hidden;
   ninja.hidden=crouch&&overlapCover(ninja);
+  if(ninja.hidden&&!wasHidden)jpText("隠",ninja.x+ninja.w/2,ninja.y-6,"#9fd3ff");
   if(!crouch){
     if(held("left")&&!held("right")){ninja.vx-=0.8;ninja.dir=-1;}
     else if(held("right")&&!held("left")){ninja.vx+=0.8;ninja.dir=1;}
     else ninja.vx*=0.72;
   } else ninja.vx*=0.6;
   var mx=crouch?1.6:4.2;if(ninja.vx>mx)ninja.vx=mx;if(ninja.vx<-mx)ninja.vx=-mx;
-  if(held("jump")&&ninja.on&&!crouch){ninja.vy=-12.2;ninja.on=false;sfx("jump");}
-  var wasOn=ninja.on;moveBody(ninja);if(!wasOn&&ninja.on&&ninja.vy===0)sfx("land");
+  var jnow=held("jump"),jEdge=jnow&&!prevJump;prevJump=jnow;
+  if(jEdge&&!crouch){
+    if(ninja.on){ninja.vy=-12.2;ninja.on=false;ninja.jumps=1;sfx("jump");jpText("跳",ninja.x+ninja.w/2,ninja.y-6,"#ffd23a");}
+    else if((ninja.jumps||0)<2){ninja.vy=-11;ninja.jumps=2;sfx("jump");jpText("二段跳び",ninja.x+ninja.w/2,ninja.y-8,"#6cd0ff",1);burst(ninja.x+ninja.w/2,ninja.y+ninja.h,"#9fd3ff",6,4);}
+  }
+  var wasOn=ninja.on;moveBody(ninja);if(ninja.on)ninja.jumps=0;if(!wasOn&&ninja.on&&ninja.vy===0)sfx("land");
   if(ninja.on&&Math.abs(ninja.vx)>0.3)ninja.run+=0.3;else ninja.run*=0.8;
   if(held("atk"))ninjaAttack();
   if(ninja.atk>0)ninja.atk--;
@@ -149,7 +158,7 @@ function update(){
   ninja.hide=crouch?Math.min(1,ninja.hide+0.2):Math.max(0,ninja.hide-0.2);
 
   // ouverture des portes
-  for(i=0;i<gates.length;i++){if(!gates[i].open&&clearedRoom(gates[i].room)){gates[i].open=true;sfx("gate");flash("Porte ouverte !");}}
+  for(i=0;i<gates.length;i++){if(!gates[i].open&&clearedRoom(gates[i].room)){gates[i].open=true;sfx("gate");flash("Porte ouverte !");jpText("突破！",ninja.x+ninja.w/2,ninja.y-10,"#6cff9a",1);}}
 
   // agents
   for(i=0;i<agents.length;i++){var a=agents[i];if(a.dead){continue;}
@@ -188,7 +197,7 @@ function update(){
   camX=Math.max(0,Math.min(WORLD-W,camX));
 
   // sortie
-  if(gates[1].open&&clearedRoom(2)&&ninja.x+ninja.w>EXIT.x){state="win";endT=0;score+=500;sfx("win");}
+  if(gates[1].open&&clearedRoom(2)&&ninja.x+ninja.w>EXIT.x){state="win";endT=0;score+=500;sfx("win");jpText("任務完了！",ninja.x+ninja.w/2,ninja.y-14,"#6cff9a",1);}
 }
 
 /* ====== DESSIN ====== */
@@ -361,6 +370,8 @@ function render(){
   // éclairage (multiply)
   buildLight();
   ctx.save();ctx.globalCompositeOperation="multiply";ctx.drawImage(lc,0,0,W,H);ctx.restore();
+  // écritures japonaises (par-dessus l'éclairage, façon manga)
+  for(i=0;i<jps.length;i++){var J=jps[i];var pop=Math.min(1,J.age/6),sz=(J.big?40:28)*(0.6+pop*0.5),jx=J.x-camX,jy=J.y;ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,J.life/18));ctx.translate(jx,jy);ctx.rotate(-0.06);ctx.font="900 "+sz+"px 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP','Noto Serif CJK JP',serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=7;ctx.strokeStyle="rgba(10,8,16,.95)";ctx.lineJoin="round";ctx.strokeText(J.txt,0,0);ctx.lineWidth=3;ctx.strokeStyle="#fff";ctx.strokeText(J.txt,0,0);ctx.fillStyle=J.c;ctx.fillText(J.txt,0,0);ctx.restore();}
 
   // HUD
   if(state==="play"){
@@ -428,7 +439,7 @@ function frame(ts){requestAnimationFrame(frame);if(!ts)ts=performance.now();if(!
 function startGame(){unlock();if(state==="play")return;
   for(var i=0;i<gates.length;i++)gates[i].open=false;
   initAgents();ninja.x=80;ninja.y=FLOOR-64;ninja.vx=ninja.vy=0;ninja.hp=5;ninja.inv=0;ninja.atk=0;ninja.dir=1;ninja.hide=0;ninja.hidden=false;
-  score=0;camX=0;parts=[];floats=[];slashes=[];state="play";flash("SALLE 1");
+  score=0;camX=0;parts=[];floats=[];slashes=[];jps=[];prevJump=false;ninja.jumps=0;state="play";flash("SALLE 1");
 }
 function toLogic(cx,cy){var dpr=window.devicePixelRatio||1;return {x:(cx*dpr-ox)/R,y:(cy*dpr-oy)/R};}
 function btnAt(x,y){var B=[["left",58,H-54,42],["right",138,H-54,42],["hide",W-184,H-50,40],["atk",W-110,H-70,42],["jump",W-46,H-44,44]];for(var i=0;i<B.length;i++){var dx=x-B[i][1],dy=y-B[i][2];if(dx*dx+dy*dy<=B[i][3]*B[i][3])return B[i][0];}return null;}
