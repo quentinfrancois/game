@@ -45,7 +45,7 @@ function enigme(n){var o=vide(n),r=rnd(n*617+31+G*97),x=520,T0=["echo","devinett
     o.enig.push(g);x+=1010;for(j=0;j<4;j++)o.jarres.push({x:x+j*46,v:j%3});x+=230;if(i<NS-1){o.autels.push({x:x+40});x+=170;w=130+Math.round(r()*30);o.pits.push([x+20,x+20+w]);x+=w+140;}}var w;
   return ferme(o,x+200);}
 /* lieux hors mission */
-function special(m){var o=vide(1);if(m==="village"){o.lieux=[{x:330,id:"echoppe",nom:"Échoppe"},{x:760,id:"armurerie",nom:"Armurerie"},{x:1180,id:"forge",nom:"Forge"},{x:1600,id:"dojo",nom:"Dojo"},{x:2010,id:"arene",nom:"Arène"},{x:2310,id:"porte",nom:"Partir en mission"}];ferme(o,1e6);o.W=2440;}
+function special(m){var o=vide(1);if(m==="village"){o.lieux=[{x:470,id:"echoppe",nom:"Échoppe"},{x:1230,id:"armurerie",nom:"Armurerie"},{x:2050,id:"tailleur",nom:"Tailleur"},{x:2770,id:"forge",nom:"Forge"},{x:3950,id:"dojo",nom:"Dojo"},{x:4410,id:"arene",nom:"Arène"},{x:4675,id:"porte",nom:"Partir en mission"}];ferme(o,1e6);o.W=18000;}
   else if(m==="champions"){o.arenes=[{x0:240,x1:1140,v:["!","!","!","!","!"],st:0,h:[0,1]}];o.herses=[{x:240,o:1},{x:1140,o:1}];ferme(o,1e6);o.W=1380;}
   else{ferme(o,1e6);o.W=m==="dojo"?1300:1200;}return o;}
 var SPEC={village:["Village de Hanamura",10,"aube","concrete"],dojo:["Dojo, entraînement",2,"marche","wood"],duel:["Arène des amis",9,"fureur","concrete"],champions:["Arène des champions",8,"fureur","wood"]};
