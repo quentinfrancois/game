@@ -2,24 +2,57 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Nos jeux</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="apple-touch-icon" href="banane-ninja/banane-icone-180.png">
-<link rel="icon" type="image/png" href="banane-ninja/banane-icone-180.png">
+<title>Mes jeux</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mes jeux">
 <style>
-*{-webkit-box-sizing:border-box;box-sizing:border-box;margin:0;padding:0}
-body{min-height:100%;background:#140d2e;background:-webkit-linear-gradient(top,#1d1442,#6b3fa0 70%,#ff8a7a);background:linear-gradient(to bottom,#1d1442,#6b3fa0 70%,#ff8a7a);color:#fff;font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;text-align:center;padding:48px 20px}
+*{margin:0;padding:0;box-sizing:border-box}
 html{height:100%}
-h1{font-size:34px;margin-bottom:8px;color:#ffd93b}
-p{color:#e9e2ff;margin-bottom:34px;font-size:17px}
-.jeu{display:inline-block;width:220px;color:#fff;text-decoration:none;margin:10px}
-.jeu img{width:150px;height:150px;border-radius:34px;display:block;margin:0 auto 12px;-webkit-box-shadow:0 14px 34px rgba(0,0,0,.4);box-shadow:0 14px 34px rgba(0,0,0,.4)}
-.jeu span{font-size:20px;font-weight:700}
+body{min-height:100%;background:linear-gradient(160deg,#2b1f63,#6b3fa0 45%,#ff8a5c 90%,#ffc24a);color:#fff;font-family:-apple-system,"Avenir Next","Helvetica Neue",Arial,sans-serif;text-align:center;padding:40px 18px 60px;-webkit-text-size-adjust:100%}
+h1{font-size:40px;font-weight:800;letter-spacing:.5px;margin-bottom:6px;text-shadow:0 3px 0 rgba(0,0,0,.2)}
+.sub{color:rgba(255,255,255,.85);font-size:17px;margin-bottom:34px}
+.grid{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;max-width:820px;margin:0 auto}
+.card{display:block;text-decoration:none;color:#fff;width:230px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:24px;padding:26px 18px 22px;transition:transform .15s ease,background .15s ease;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.card:active{transform:scale(.97)}
+.card:hover{background:rgba(255,255,255,.2)}
+.emo{font-size:62px;line-height:1.1;margin-bottom:10px}
+.emo small{font-size:38px}
+.name{font-size:21px;font-weight:700;margin-bottom:4px}
+.desc{font-size:14px;color:rgba(255,255,255,.82);line-height:1.4}
+.foot{margin-top:40px;color:rgba(255,255,255,.6);font-size:13px}
 </style>
 </head>
 <body>
-<h1>Nos jeux</h1>
-<p>Choisis un jeu</p>
-<a class="jeu" href="banane-ninja/"><img src="banane-ninja/banane-icone-180.png" alt=""><span>Banane Ninja</span></a>
+<h1>🎮 Mes jeux</h1>
+<div class="sub">Touche un jeu pour commencer</div>
+<div class="grid">
+
+  <a class="card" href="ninja/">
+    <div class="emo">🥷</div>
+    <div class="name">Ninja Infiltration</div>
+    <div class="desc">Tranche les agents 🕵️, cache-toi dans les plantes 🪴, 3 niveaux</div>
+  </a>
+
+  <a class="card" href="banane-ninja/">
+    <div class="emo">🍌</div>
+    <div class="name">Banane Ninja</div>
+    <div class="desc">Cours, saute, fais des figures et évite les noix de coco 🥥</div>
+  </a>
+
+  <a class="card" href="totem/">
+    <div class="emo"><small>🐢🦫</small><br><small>🐒🐱</small></div>
+    <div class="name">Les 4 Totems</div>
+    <div class="desc">À 4 autour de la tablette, amenez les animaux au totem 🗿</div>
+  </a>
+
+  <a class="card" href="adele/">
+    <div class="emo">🐱<small>🎉</small></div>
+    <div class="name">Bonne fête Adèle</div>
+    <div class="desc">Le chat attrape les cadeaux 🎁 et les cœurs 💖 qui tombent</div>
+  </a>
+
+</div>
+<div class="foot">Fait avec ❤️ · ajoute cette page à ton écran d'accueil</div>
 </body>
 </html>
