@@ -254,70 +254,13 @@ function outline(g){g.strokeStyle=INK;g.lineWidth=3.2;g.stroke();}
 function legs(g,x,y,anim,col){var s=Math.sin(anim)*4;g.fillStyle=col;
   rr(g,x-9,y-6,7,12+s,3);g.fill();outline(g);rr(g,x+2,y-6,7,12-s,3);g.fill();outline(g);}
 
-function drawCastor(g,p){
-  var cx=p.x+p.w/2,fy=p.y+p.h,c=P.castor;g.save();g.translate(cx,fy);g.scale(p.dir,1);
-  // queue plate
-  g.save();g.rotate(p.build>0?-0.5:-0.1);g.fillStyle=c.dark;rr(g,-34,-20,22,30,8);g.fill();outline(g);
-  g.strokeStyle=c.main;g.lineWidth=2;for(var i=-16;i<8;i+=7){g.beginPath();g.moveTo(-32,i-2);g.lineTo(-14,i-2);g.stroke();}g.restore();
-  legs(g,0,0,p.anim,c.dark);
-  g.fillStyle=c.main;rr(g,-15,-38,30,34,13);g.fill();outline(g);         // corps
-  g.fillStyle=c.light;rr(g,-9,-26,18,18,8);g.fill();                      // ventre
-  g.fillStyle=c.main;rr(g,-16,-54,32,24,12);g.fill();outline(g);         // tête
-  g.fillStyle=c.dark;g.beginPath();g.arc(-11,-54,5,0,7);g.arc(11,-54,5,0,7);g.fill();outline(g); // oreilles
-  eyes(g,0,-46,7,6,p.blink,p.dir);
-  g.fillStyle="#2a1e16";g.beginPath();g.arc(0,-38,3.2,0,7);g.fill();      // museau
-  g.fillStyle="#fff";rr(g,-5,-35,10,7,2);g.fill();g.strokeStyle=INK;g.lineWidth=1.5;g.beginPath();g.moveTo(0,-35);g.lineTo(0,-28);g.stroke(); // dents
-  g.restore();
-}
-function drawTortue(g,p){
-  var cx=p.x+p.w/2,fy=p.y+p.h,c=P.tortue;g.save();g.translate(cx,fy);g.scale(p.dir,1);
-  legs(g,0,0,p.anim,c.dark);
-  g.fillStyle=c.light;rr(g,8,-30,20,16,8);g.fill();outline(g);           // tête
-  eyes(g,20,-24,5,5,p.blink,p.dir);
-  g.fillStyle=c.main;g.beginPath();g.arc(0,-20,24,Math.PI,0);g.closePath();g.fill();outline(g); // carapace
-  g.fillStyle=c.dark;for(var i=0;i<5;i++){var a=Math.PI+ (i+0.5)*Math.PI/5;g.beginPath();g.arc(Math.cos(a)*12,-20+Math.sin(a)*12,5.5,0,7);g.fill();}
-  g.strokeStyle=c.dark;g.lineWidth=2;g.beginPath();g.arc(0,-20,16,Math.PI,0);g.stroke();
-  g.restore();
-}
-function drawSinge(g,p){
-  var cx=p.x+p.w/2,fy=p.y+p.h,c=P.singe;g.save();g.translate(cx,fy);g.scale(p.dir,1);
-  g.strokeStyle=c.dark;g.lineWidth=7;g.lineCap="round";g.beginPath();   // longue queue
-  g.moveTo(-10,-20);g.quadraticCurveTo(-40,-10,-34,-40);g.quadraticCurveTo(-30,-58,-16,-50);g.stroke();
-  legs(g,0,0,p.anim,c.dark);
-  g.fillStyle=c.main;rr(g,-14,-38,28,34,12);g.fill();outline(g);
-  g.fillStyle=c.light;rr(g,-8,-26,16,18,8);g.fill();
-  g.fillStyle=c.main;g.beginPath();g.arc(0,-50,15,0,7);g.fill();outline(g); // tête
-  g.fillStyle=c.dark;g.beginPath();g.arc(-15,-52,7,0,7);g.arc(15,-52,7,0,7);g.fill();outline(g); // oreilles
-  g.fillStyle=c.light;g.beginPath();g.arc(0,-46,10,0,7);g.fill();        // face
-  eyes(g,0,-50,6,5.5,p.blink,p.dir);
-  g.fillStyle="#2a1e16";g.beginPath();g.arc(0,-43,2.6,0,7);g.fill();
-  g.restore();
-}
-function drawChat(g,p){
-  var cx=p.x+p.w/2,fy=p.y+p.h,c=P.chat;g.save();g.translate(cx,fy);g.scale(p.dir,1);
-  g.strokeStyle=c.main;g.lineWidth=7;g.lineCap="round";g.beginPath();    // queue
-  g.moveTo(-10,-18);g.quadraticCurveTo(-36,-24,-30,-48);g.stroke();
-  if(p.climb){ // posture collée au mur : pattes écartées
-    g.fillStyle=c.dark;rr(g,-13,-8,7,10,3);g.fill();outline(g);rr(g,6,-8,7,10,3);g.fill();outline(g);
-  } else legs(g,0,0,p.anim,c.dark);
-  g.fillStyle=c.main;rr(g,-14,-38,28,34,12);g.fill();outline(g);
-  g.fillStyle=c.light;rr(g,-8,-24,16,16,7);g.fill();
-  g.fillStyle=c.main;g.beginPath();g.arc(0,-48,14,0,7);g.fill();outline(g);
-  g.fillStyle=c.main;g.beginPath();g.moveTo(-14,-54);g.lineTo(-6,-66);g.lineTo(-2,-54);g.closePath();g.fill();outline(g); // oreilles
-  g.beginPath();g.moveTo(14,-54);g.lineTo(6,-66);g.lineTo(2,-54);g.closePath();g.fill();outline(g);
-  eyes(g,0,-48,6,5.5,p.blink,p.dir);
-  g.strokeStyle=INK;g.lineWidth=1.6;g.beginPath();g.moveTo(-14,-44);g.lineTo(-24,-46);g.moveTo(-14,-41);g.lineTo(-24,-40);g.moveTo(14,-44);g.lineTo(24,-46);g.moveTo(14,-41);g.lineTo(24,-40);g.stroke(); // moustaches
-  g.restore();
-}
+var EMO={castor:"🦫",tortue:"🐢",singe:"🐒",chat:"🐱"};
 function drawAnimal(g,p){
-  if(p.kind==="castor")drawCastor(g,p);
-  else if(p.kind==="tortue")drawTortue(g,p);
-  else if(p.kind==="singe")drawSinge(g,p);
-  else drawChat(g,p);
-  // halo de couleur sous les pieds + nom
-  var c=P[p.kind];
-  g.save();g.globalAlpha=0.9;g.strokeStyle=c.ring;g.lineWidth=3;
-  g.beginPath();g.ellipse(p.x+p.w/2,p.y+p.h-2,16,5,0,0,7);g.stroke();g.restore();
+  var cx=p.x+p.w/2,cy=p.y+p.h/2,c=P[p.kind];
+  g.save();g.fillStyle="rgba(20,10,40,.22)";g.beginPath();g.ellipse(cx,p.y+p.h-2,15,5,0,0,7);g.fill();g.restore();
+  g.save();g.globalAlpha=0.9;g.strokeStyle=c.ring;g.lineWidth=3;g.beginPath();g.ellipse(cx,p.y+p.h-2,16,5,0,0,7);g.stroke();g.restore();
+  g.save();g.translate(cx,cy);if(p.dir<0)g.scale(-1,1);
+  g.font="42px serif";g.textAlign="center";g.textBaseline="middle";g.fillText(EMO[p.kind]||"❓",0,0);g.restore();
 }
 
 /* ============ BOUTONS (4 COINS) ============ */
@@ -390,8 +333,7 @@ function render(){
     for(var k=pl.x+12;k<pl.x+pl.w;k+=18){ctx.beginPath();ctx.moveTo(k,pl.y+2);ctx.lineTo(k,pl.y+pl.h-2);ctx.stroke();}}
 
   // crochet du singe
-  ctx.fillStyle="#6b4a2e";ctx.beginPath();ctx.arc(HOOK.x,HOOK.y,9,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.stroke();
-  ctx.lineWidth=4;ctx.strokeStyle="#6b4a2e";ctx.beginPath();ctx.arc(HOOK.x,HOOK.y+10,8,0.2,Math.PI-0.2);ctx.stroke();
+  ctx.font="30px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("🪝",HOOK.x,HOOK.y);
 
   // pendule
   var bx=PEND.px+Math.sin(PEND.ang)*PEND.len,by=PEND.py+Math.cos(PEND.ang)*PEND.len;
@@ -400,14 +342,11 @@ function render(){
   ctx.fillStyle="#a83528";for(var s=0;s<6;s++){var a=s*Math.PI/3+tick*0.05;ctx.beginPath();ctx.arc(bx+Math.cos(a)*20,by+Math.sin(a)*20,5,0,7);ctx.fill();}
   function outlineAt(g){g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.arc(bx,by,20,0,7);g.stroke();}
 
-  // BUT (totem)
-  var gy=GOAL.y+GOAL.h, pulse=Math.sin(tick*0.1)*4;
-  ctx.save();ctx.globalAlpha=0.5;ctx.fillStyle="#ffe9a8";ctx.beginPath();ctx.arc(GOAL.x+GOAL.w/2,gy-30,46+pulse,0,7);ctx.fill();ctx.restore();
-  var tx=GOAL.x+GOAL.w/2;
-  ["#ff5d8f","#ffd23a","#2bd6c4","#ff9f43"].forEach(function(col,idx){
-    var yy=gy-8-idx*16;ctx.fillStyle=col;rr(ctx,tx-24,yy-16,48,16,6);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=2.6;ctx.stroke();
-    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(tx-10,yy-8,3,0,7);ctx.arc(tx+10,yy-8,3,0,7);ctx.fill();ctx.fillStyle=INK;ctx.beginPath();ctx.arc(tx-10,yy-8,1.4,0,7);ctx.arc(tx+10,yy-8,1.4,0,7);ctx.fill();});
-  text(ctx,"TOTEM",tx,gy-82,15,"#fff","center",4);
+  // BUT (totem) en emoji
+  var gy=GOAL.y+GOAL.h,tx=GOAL.x+GOAL.w/2,pulse=Math.sin(tick*0.1)*4;
+  ctx.save();ctx.globalAlpha=0.5;ctx.fillStyle="#ffe9a8";ctx.beginPath();ctx.arc(tx,gy-30,46+pulse,0,7);ctx.fill();ctx.restore();
+  ctx.font="60px serif";ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText("🗿",tx,gy-6);
+  text(ctx,"TOTEM",tx,gy-80,15,"#fff","center",4);
 
   // joueurs + grappin
   for(i=0;i<players.length;i++){var p=players[i];
