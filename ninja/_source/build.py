@@ -1,0 +1,10 @@
+import json
+p=open('crayon.js').read().replace('/*CORE*/',open('core.js').read())
+j=open('jeu.js').read().replace('__BULLES__',json.dumps(json.load(open('bulles.json')))).replace('/*FX*/',open('fx.js').read())
+s=open('son.js').read().replace('__SONS__',open('sons.json').read()).replace('__ZIK__',open('zik.json').read())
+for n,x in(('persos.js',p),('jeu.build.js',j),('son.build.js',s)):open(n,'w').write(x)
+try:
+    h=open('page.html').read()
+    for k,x in(('/*PERSOS*/',p),('/*SON*/',s),('/*NIVEAUX*/',open('niveaux.js').read()),('/*JEU*/',j)):h=h.replace(k,x)
+    open('../index.html','w').write(h);print(len(h))
+except FileNotFoundError:pass

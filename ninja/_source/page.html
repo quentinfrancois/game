@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Petit samouraï</title>
+<meta name="claude:search" content="Jeu d'action en 2D dessiné : un petit samouraï à deux katanas traverse 30 niveaux en 3 chapitres (l'aube, la tempête, la lune de sang). Garde, parade, attaque depuis le plafond, ennemis variés, pièges, boss au hasard, pièces, cœurs et échoppe. Jeu de plateforme et de combat japonais jouable au doigt sur iPad ou au clavier.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Petit samouraï">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Boku&family=Caveat+Brush&family=Patrick+Hand&display=swap">
+<style>
+:root{color-scheme:dark;--fond:#171312;--papier:#f6f1e7;--encre:#1b1715;--doux:#cdc4b6;--or:#ffd97a;--rouge:#c8283a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--fond);color:var(--papier);font:400 19px/1.35 "Patrick Hand","Bradley Hand","Comic Sans MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+h1,h2{font-family:"Caveat Brush","Bradley Hand","Comic Sans MS",cursive;font-weight:400;line-height:1.02;margin:0;text-wrap:balance}
+p{margin:0;color:var(--doux)}
+button{font:inherit;line-height:1.1;color:var(--papier);background:rgba(246,241,231,.1);border:1.6px solid rgba(246,241,231,.55);border-radius:12px;min-height:50px;padding:8px 20px;cursor:pointer;touch-action:manipulation}
+button.fort{background:var(--rouge);border-color:var(--rouge);color:#fff}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+#jeu{position:fixed;inset:0;display:flex;flex-direction:column;touch-action:none}
+#ecran{display:block;flex:none}
+#haut{position:absolute;top:0;right:0;display:flex;gap:6px;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) 0 0;z-index:3}
+#haut button{min-height:44px;width:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(20,16,15,.55)}
+svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#pads{flex:1;display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:12px;padding:10px 10px max(14px,env(safe-area-inset-bottom));touch-action:none}
+#dir{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-self:center;height:min(124px,100%)}
+#act{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:8px;align-self:center;height:min(220px,100%)}
+.pad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1.6px solid rgba(246,241,231,.6);border-radius:18px;background:rgba(246,241,231,.08);font-size:15px;line-height:1;touch-action:none;color:var(--papier)}
+.pad svg{width:36px;height:36px}.pad.on{background:rgba(246,241,231,.85);color:var(--encre)}
+.pad[data-a=taille]{border-color:#ff8b95;background:rgba(200,40,58,.42)}.pad[data-a=garde]{border-color:var(--or);background:rgba(227,179,65,.26)}
+.pad[data-a=taille].on{background:var(--rouge);color:#fff}.pad[data-a=garde].on{background:var(--or);color:var(--encre)}
+#jeu.large #pads{position:absolute;inset:auto 0 0 0;height:min(216px,56%);pointer-events:none;justify-content:space-between;grid-template-columns:min(230px,28vw) min(330px,40vw);align-items:end;padding:0 max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#jeu.large #pads>*{pointer-events:auto;align-self:end}
+#jeu.large .pad{background-color:rgba(20,16,15,.42)}#jeu.large .pad[data-a=taille]{background-color:rgba(150,24,40,.55)}#jeu.large .pad[data-a=garde]{background-color:rgba(130,94,20,.55)}
+#jeu.large .pad.on{background-color:rgba(246,241,231,.85)}#jeu.large .pad[data-a=taille].on{background-color:var(--rouge)}#jeu.large .pad[data-a=garde].on{background-color:var(--or)}
+#jeu.large #dir{height:min(100px,24vh)}#jeu.large #act{height:min(184px,46vh)}
+@media (orientation:landscape) and (max-height:520px){#jeu.large #pads{height:78px;grid-template-columns:min(150px,19vw) min(430px,56vw);padding-bottom:max(6px,env(safe-area-inset-bottom))}#jeu.large #dir,#jeu.large #act{height:66px}#jeu.large #act{grid-template-columns:repeat(6,1fr);grid-template-rows:1fr;gap:6px}#jeu.large #act .pad{font-size:13px}#jeu.large .pad svg{width:27px;height:27px}}
+#jeu.clavier #pads{display:none}
+#menu{position:absolute;z-index:5;inset:0;display:grid;place-items:center;padding:14px;overflow-y:auto;touch-action:pan-y;background:rgba(12,9,9,.5)}
+#menu[hidden]{display:none}
+.carte{background:#211b19;border:1.6px solid rgba(246,241,231,.3);border-radius:18px;padding:24px;width:min(100%,560px);display:grid;gap:14px;text-align:center}
+.carte h2{font-size:36px}.rang{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#menu.titre{place-items:end center;padding-bottom:max(24px,env(safe-area-inset-bottom));background:linear-gradient(transparent 45%,rgba(12,9,9,.82) 80%)}
+#menu.titre .carte{border:0;background:none;padding:0;width:min(100%,420px)}#menu.titre p{color:var(--papier)}
+#jeu.large #menu.titre{place-items:center end;padding-right:max(5vw,env(safe-area-inset-right));background:linear-gradient(90deg,transparent 40%,rgba(12,9,9,.8) 78%)}#jeu.large #menu.titre .carte{width:min(40vw,400px)}
+h1{font-size:clamp(50px,13vw,76px)}#jeu.large h1{font-size:clamp(42px,6.4vw,84px)}
+#menu.plein{background:rgba(18,14,13,.96);place-items:start center}#menu.plein .carte{border:0;background:none;width:min(100%,860px);padding:8px 0 36px}
+.chap{display:grid;gap:8px;text-align:left}.chap b{font-weight:400;font-size:24px;color:var(--or)}
+.niv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.niv button{padding:8px 12px;text-align:left;font-size:17px;display:grid;gap:3px}.niv small{font-size:15px;color:var(--doux)}.niv .ici{border-color:var(--or);background:rgba(227,179,65,.2)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:0;text-align:left;align-items:baseline}dt{font-size:22px;color:var(--or)}dd{margin:0}
+.ach{display:grid;gap:8px;text-align:left}.ach div{display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center;padding:10px 14px;border:1.4px solid rgba(246,241,231,.22);border-radius:14px}.ach span{font-size:21px}.ach small{grid-column:1;font-size:16px;color:var(--doux)}.ach button{grid-column:2;grid-row:1/3;min-width:104px;padding:8px 12px}
+.bilan{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}.bilan div{display:grid;gap:2px}.bilan b{font-weight:400;font-size:27px;color:var(--or)}.bilan small{font-size:15px;color:var(--doux)}
+#attente{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:var(--fond);font-size:24px;color:var(--doux)}#attente[hidden]{display:none}
+</style></head><body>
+<div id="jeu"><canvas id="ecran" aria-label="Petit samouraï, écran de jeu"></canvas>
+<div id="haut"><button id="son" aria-label="Couper le son"></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="22"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="pads"><div id="dir"><div class="pad" data-d="g"><svg viewBox="0 0 24 24"><path d="M15 4 6 12l9 8"/></svg></div><div class="pad" data-d="d"><svg viewBox="0 0 24 24"><path d="m9 4 9 8-9 8"/></svg></div></div>
+<div id="act"><div class="pad" data-a="poing"><svg viewBox="0 0 24 24"><path d="M4 9c0-2 2-3 4-3h8c3 0 4 2 4 5v3c0 3-2 5-5 5H9c-3 0-5-2-5-5zM9 6v5M13 6v5M17 7v4"/></svg>Poing</div><div class="pad" data-a="balai"><svg viewBox="0 0 24 24"><path d="M3 18c6 4 13 3 18-2M21 21v-5h-5M5 5l5 7 9-2"/></svg>Balayette</div><div class="pad" data-a="plafond"><svg viewBox="0 0 24 24"><path d="M3 3h18M12 21V8M7 12l5-5 5 5"/></svg>Plafond</div>
+<div class="pad" data-a="garde"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 7.6 8 9 4.6-1.4 8-4 8-9V6z"/></svg>Garde</div><div class="pad" data-a="taille"><svg viewBox="0 0 24 24"><path d="M3 21 20 3M21 21 4 3M3 16l5 5M21 16l-5 5"/></svg>Sabres</div><div class="pad" data-a="saut"><svg viewBox="0 0 24 24"><path d="M4 21h16M5 17C6 8 10 5 17 6M13 2l5 4-4 5"/></svg>Saut</div></div></div>
+<div id="attente" hidden>Chargement du niveau…</div><div id="menu"></div></div>
+<script>
+/*PERSOS*/
+</script>
+<script>
+/*SON*/
+</script>
+<script>
+/*NIVEAUX*/
+</script>
+<script>
+/*JEU*/
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),jeu=$("jeu"),cv=$("ecran"),menu=$("menu"),S=Jeu.S,CLE="petit-samourai-2",N=Niveaux.N;
+let sauve={n:1,max:1,son:1,pts:0,ach:{},rangs:{}};try{Object.assign(sauve,JSON.parse(localStorage.getItem(CLE)||"{}"));}catch(e){}
+Object.assign(S.ach,sauve.ach);sauve.ach=S.ach;
+const garde=()=>{try{localStorage.setItem(CLE,JSON.stringify(sauve));}catch(e){}},nb=x=>x.toLocaleString("fr-FR");
+let ecran="titre",pause=false,tour=0,moy=6,cadence=1,attend=0;
+const nom=n=>Niveaux.info(n).nom;
+/* ---- mise en page ---- */
+function cale(){const w=innerWidth,h=innerHeight,large=w>h*1.05;jeu.classList.toggle("large",large);const plein=large||ecran==="titre",H=plein?h:Math.round(Math.min(h*.54,w*.98));cv.style.width=w+"px";cv.style.height=H+"px";S.marge=106;Jeu.taille(cv,w,H,Math.min(2,devicePixelRatio||1),!large);if(ecran==="titre")affiche();else if(pause&&!attend)Jeu.dessine(cv);}
+/* ---- image de titre ---- */
+const heros=Persos.mk("ninja",0,0,1);let tT=0;Persos.play(heros,"attente",1);
+function affiche(){const f=Jeu.fond(cv,900+tT*.35),g=cv.getContext("2d"),large=jeu.classList.contains("large"),z=large?1.25:1.5;Persos.k.init(g);tT++;heros.wind=1.6;Persos.step(heros);const cx=large?f.vw*.3:f.vw*.5,cy=large?f.sol+18:Math.min(f.sol,f.vh*.6);
+  g.save();g.setTransform(f.k*z,0,0,f.k*z,cx*f.k,cy*f.k);g.fillStyle="rgba(8,6,8,.4)";g.beginPath();g.ellipse(0,4,50,6,0,0,7);g.fill();heros.x=0;heros.y=0;Persos.ninja(g,heros);g.restore();}
+/* ---- menus ---- */
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e;};
+const btn=(t,f,c,muet)=>{const b=el("button",t,c);b.onclick=()=>{Son.reveil();if(!muet)Son.joue("menu");f();};return b;};
+function ouvre(cl,titre,textes,boutons,tag){menu.className=cl;menu.hidden=false;const c=el("div",null,"carte");c.append(el(tag||"h2",titre));for(const t of textes)c.append(typeof t==="string"?el("p",t):t);if(boutons){const r=el("div",null,"rang");r.append(...boutons);c.append(r);}menu.replaceChildren(c);menu.scrollTop=0;}
+function boutons(v){$("haut").style.display=$("pads").style.display=v?"":"none";}
+function titre(){ecran="titre";pause=false;relache();$("attente").hidden=true;boutons(0);Jeu.decor(3,0);Son.combat(0);Son.theme("aube");ouvre("titre","Petit samouraï",["Deux katanas, trente niveaux, une mission."],[btn(sauve.n>1?"Continuer, niveau "+sauve.n:"Jouer",()=>lance(sauve.n),"fort"),btn("Niveaux",carte),btn("Échoppe",()=>echoppe(titre)),btn("Commandes",()=>aide(titre))],"h1");cale();}
+function carte(){const l=[el("p","Tous les niveaux sont ouverts pour l’essai.")];Niveaux.CH.forEach((c,k)=>{const s=el("div",null,"chap"),d=el("div",null,"niv");s.append(el("b","Chapitre "+(k+1)+", "+c.toLowerCase()));for(let n=k*10+1;n<=k*10+10;n++){const b=btn("",()=>lance(n),n===sauve.n?"ici":"");b.append(el("span",n+". "+Niveaux.info(n).lieu),el("small",sauve.rangs[n]||(n%10===0?"Grand boss":"À jouer")));d.append(b);}s.append(d);l.push(s);});ouvre("plein","Niveaux",l,[btn("Retour",titre)]);}
+function aide(retour){const d=el("dl");for(const [a,b] of [["Sabres","Trois coups à enchaîner. Touche X."],["Garde","Tiens le bouton pour bloquer. Appuie juste avant le coup : parade parfaite, l’ennemi est sonné et tes coups font double. Ta garde s’épuise, surveille la barre dorée. Touche F."],["危 rouge","Attaque impossible à bloquer. Saute ou monte au plafond."],["Poing","Brise la garde d’un ennemi qui bloque. Touche C."],["Balayette","Fait tomber l’ennemi. Touche V."],["Saut","Deux appuis pour un double saut. Sabres en l’air : attaque plongeante. Touche Espace."],["Plafond","Personne ne te voit pendant quelques secondes. Sabres depuis le plafond : attaque surprise. Touche W."],["Cœurs","Casse les jarres, bats les ennemis, atteins les autels."],["Pièces","Elles donnent des points. Enchaîner les ennemis sans être touché les multiplie. Dépense-les à l’échoppe."]])d.append(el("dt",a),el("dd",b));ouvre("plein","Commandes",[d,el("p","Sons et musique : enregistrements libres de droits (CC0) et banque FluidR3 (licence MIT).")],[btn("Retour",retour,"fort")]);}
+const ACH=[["coeur","Cœur de tigre","Un cœur de plus",[6e3,12e3,18e3,24e3,3e4,36e3]],["lame","Lame affûtée","Les sabres font plus mal",[15e3,35e3,6e4]],["garde","Garde de fer","Bloque plus longtemps",[8e3,2e4,4e4]],["vie","Talisman","Une vie de plus par niveau",[15e3,4e4]],["prise","Griffes d’acier","Tient plus longtemps au plafond",[5e3,12e3]]];
+function echoppe(retour){const d=el("div",null,"ach");for(const [k,t,x,p] of ACH){const v=S.ach[k]||0,c=el("div"),b=btn(v>=p.length?"Complet":nb(p[v]),()=>{sauve.pts-=p[v];S.ach[k]=v+1;Son.joue("achat");garde();echoppe(retour);},"fort",1);b.disabled=v>=p.length||sauve.pts<p[v];c.append(el("span",t),el("small",x+" ("+v+" sur "+p.length+")"),b);d.append(c);}ouvre("plein","Échoppe",[nb(sauve.pts)+" points à dépenser",d],[btn("Retour",retour)]);}
+function lance(n){sauve.n=n;sauve.max=Math.max(sauve.max,n);garde();ecran="jeu";pause=false;S.pts=sauve.pts;menu.hidden=true;boutons(1);Jeu.charge(n);cale();relache();$("attente").hidden=false;attend=performance.now();}
+function mettrePause(){if(ecran!=="jeu"||pause||!menu.hidden)return;pause=true;relache();Son.pause(1);ouvre("","Pause",["Niveau "+S.n+", "+nom(S.n)],[btn("Reprendre",reprendre,"fort"),btn("Commandes",()=>aide(()=>{menu.hidden=true;pause=false;mettrePause();})),btn("Quitter",()=>{Son.pause(0);titre();})]);}
+function reprendre(){pause=false;menu.hidden=true;Son.pause(0);}
+$("pause").onclick=()=>{Son.reveil();mettrePause();};
+function dessSon(){$("son").innerHTML='<svg viewBox="0 0 24 24" width="22"><path d="M4 9v6h4l5 4V5L8 9z"/>'+(sauve.son?'<path d="M17 9c1.6 1.8 1.6 4.2 0 6"/>':'<path d="m17 9 5 6M22 9l-5 6"/>')+"</svg>";$("son").setAttribute("aria-label",sauve.son?"Couper le son":"Remettre le son");Son.coupe(!sauve.son);}
+$("son").onclick=()=>{sauve.son=sauve.son?0:1;garde();Son.reveil();dessSon();};dessSon();
+const RANG=[[2,"Rang Maître",1500],[6,"Rang Expert",800],[11,"Rang Guerrier",300],[999,"Rang Apprenti",0]];
+function finNiveau(n){const s=Jeu.stat(),t=Jeu.duree(),r=RANG.find(q=>s.touche<=q[0]),b=el("div",null,"bilan");sauve.rangs[n]=r[1];for(const [v,x] of [[nb(s.pts+r[2]),"points gagnés"],[Math.floor(t/60)+" min "+(t%60<10?"0":"")+t%60,"durée"],[s.tues,"ennemis battus"],[s.parades,"parades parfaites"],[s.touche,"cœurs perdus"]]){const c=el("div");c.append(el("b",v),el("small",x));b.append(c);}
+  sauve.pts=S.pts=S.pts+r[2];sauve.n=Math.min(N,n+1);sauve.max=Math.max(sauve.max,sauve.n);garde();
+  const vue=()=>ouvre("",n===N?"Mission accomplie !":"Niveau "+n+" réussi !",["Boss battu : "+S.boss.nom,r[1],b],n===N?[btn("Retour au titre",titre,"fort")]:[btn("Niveau "+(n+1),()=>lance(n+1),"fort"),btn("Échoppe",()=>echoppe(vue)),btn("Titre",titre)]);vue();}
+Jeu.sur(k=>{const n=S.n;if(k==="vie"){sauve.pts=S.pts;garde();relache();return;}relache();
+  if(k==="gagne")finNiveau(n);else{const p=Math.max(1,n-1);sauve.n=p;sauve.pts=S.pts;garde();const vue=()=>ouvre("","Plus de vies…",[n>1?"Tu reviens au niveau "+p+", "+nom(p)+".":"Le niveau 1 recommence.","Tu gardes tes "+nb(S.pts)+" points."],[btn(n>1?"Niveau "+p:"Recommencer",()=>lance(p),"fort"),btn("Échoppe",()=>echoppe(vue)),btn("Titre",titre)]);vue();}});
+/* ---- commandes tactiles ---- */
+const doigts=new Map(),dir=$("dir");
+function relache(){doigts.clear();for(const k of ["g","d","garde"])Jeu.tient(k,0);for(const p of document.querySelectorAll(".pad"))p.classList.remove("on");}
+function sens(){const v=new Set(doigts.values());for(const k of ["g","d"]){Jeu.tient(k,v.has(k));dir.querySelector("[data-d="+k+"]").classList.toggle("on",v.has(k));}}
+const cote=e=>{const r=dir.getBoundingClientRect();return e.clientX<r.left+r.width/2?"g":"d";};
+dir.addEventListener("pointerdown",e=>{e.preventDefault();Son.reveil();try{dir.setPointerCapture(e.pointerId);}catch(_){}doigts.set(e.pointerId,cote(e));sens();});
+dir.addEventListener("pointermove",e=>{if(doigts.has(e.pointerId)){doigts.set(e.pointerId,cote(e));sens();}});
+for(const t of ["pointerup","pointercancel","lostpointercapture"])dir.addEventListener(t,e=>{doigts.delete(e.pointerId);sens();});
+for(const p of document.querySelectorAll("[data-a]")){const a=p.dataset.a;p.addEventListener("pointerdown",e=>{e.preventDefault();Son.reveil();p.classList.add("on");if(a==="garde"){try{p.setPointerCapture(e.pointerId);}catch(_){}Jeu.tient("garde",1);}else{Jeu.appuie(a);setTimeout(()=>p.classList.remove("on"),130);}});
+  if(a==="garde")for(const t of ["pointerup","pointercancel","lostpointercapture"])p.addEventListener(t,()=>{Jeu.tient("garde",0);p.classList.remove("on");});}
+$("pads").addEventListener("touchstart",e=>e.preventDefault(),{passive:false});for(const t of ["contextmenu","gesturestart","dblclick","selectstart"])document.addEventListener(t,e=>e.preventDefault());
+/* ---- clavier ---- */
+const TOUCHE={x:"taille",c:"poing",v:"balai"," ":"saut",arrowup:"saut",w:"plafond",z:"plafond",arrowdown:"plafond"};
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(ecran!=="jeu"||!menu.hidden)return;if(k==="escape"||k==="p"){mettrePause();return;}Son.reveil();if(k==="arrowleft"||k==="arrowright"){Jeu.tient(k==="arrowleft"?"g":"d",1);jeu.classList.add("clavier");e.preventDefault();}else if(k==="f"||k==="shift"){Jeu.tient("garde",1);}else if(TOUCHE[k]){if(!e.repeat)Jeu.appuie(TOUCHE[k]);e.preventDefault();}});
+addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k==="arrowleft")Jeu.tient("g",0);if(k==="arrowright")Jeu.tient("d",0);if(k==="f"||k==="shift")Jeu.tient("garde",0);});
+addEventListener("touchstart",()=>jeu.classList.remove("clavier"),{passive:true});addEventListener("pointerdown",()=>Son.reveil(),{passive:true});
+addEventListener("resize",cale);addEventListener("orientationchange",()=>setTimeout(cale,250));
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(ecran==="jeu"&&menu.hidden)mettrePause();else Son.pause(1);}else if(!pause)Son.pause(0);});
+/* ---- boucle : 60 calculs par seconde, l’affichage s’adapte à la tablette ---- */
+let avant=0,acc=0,lent=0;const PAS=1000/60,calme=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function boucle(ts){requestAnimationFrame(boucle);const dt=Math.min(90,ts-(avant||ts));avant=ts;
+  if(ecran==="titre"){if(menu.className==="titre"&&(!calme||tT<3||!Jeu.pret())){acc+=dt;if(acc>=32){acc=0;affiche();}}return;}
+  if(attend){if(!Jeu.pret()&&performance.now()-attend<9000)return;attend=0;$("attente").hidden=true;acc=0;}
+  if(pause)return;acc+=dt;let n=0;while(acc>=PAS-.6&&n<4){acc=Math.max(0,acc-PAS);n++;Jeu.tic();}if(n===4)acc=0;tour+=n;if(n&&tour>=cadence){tour=0;const a=performance.now();Jeu.dessine(cv);const d=performance.now()-a;if(d<120)moy+=(d-moy)*.06;
+  cadence=moy>11?2:1;if(moy>17&&S.q>.6){if(++lent>50){lent=0;S.q*=.82;moy=12;cale();}}else lent=0;}}
+if(document.fonts)Promise.all(['40px "Yuji Boku"','20px "Patrick Hand"','20px "Caveat Brush"'].map(f=>document.fonts.load(f,"斬忍éa"))).catch(()=>{});
+titre();requestAnimationFrame(boucle);window.__jeu={lance,titre,carte,aide,cale,echoppe,pause:v=>{pause=v;}};
+}
+</script>
+</body></html>
