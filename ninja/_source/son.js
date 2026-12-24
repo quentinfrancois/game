@@ -3,7 +3,7 @@ var Son=(function(){
 "use strict";
 var AC=window.AudioContext||window.webkitAudioContext,ac=null,sfx=null,zik=null,mst=null,plan=null,buf=null,dec=0,bq={},cours=null,muet=false,der={},att={},SJ=__SONS__,ZJ=__ZIK__,base="sons/";
 function dbuf(ab){return new Promise(function(ok,ko){var p=ac.decodeAudioData(ab,ok,ko);if(p&&p.then)p.then(ok,ko);});}
-function charge(n){if(!bq[n])bq[n]=fetch(base+n+".mp3").then(function(r){return r.arrayBuffer();}).then(dbuf).catch(function(){delete bq[n];return null;});return bq[n];}
+function charge(n){if(!bq[n])bq[n]=fetch(base+n+".mp3?v=5").then(function(r){return r.arrayBuffer();}).then(dbuf).catch(function(){delete bq[n];return null;});return bq[n];}
 function init(){if(ac||!AC)return;try{ac=new AC();mst=ac.createDynamicsCompressor();mst.threshold.value=-12;mst.ratio.value=5;mst.attack.value=.003;mst.release.value=.18;var v=ac.createGain();v.gain.value=.95;mst.connect(v);v.connect(ac.destination);sfx=ac.createGain();sfx.gain.value=muet?0:1;sfx.connect(mst);zik=ac.createGain();zik.gain.value=muet?0:.62;zik.connect(mst);
   charge("sons").then(function(b){if(!b)return;var d=b.getChannelData(0),i=0;while(i<d.length&&Math.abs(d[i])<.35)i++;dec=i/b.sampleRate-SJ.repere;if(Math.abs(dec)>.2)dec=0;buf=b;});if(plan){var p=plan;plan=null;theme(p);}}catch(e){ac=null;}}
 function reveil(){init();if(ac&&ac.state!=="running")ac.resume();}

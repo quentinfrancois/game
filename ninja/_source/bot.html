@@ -1,7 +1,7 @@
 <!DOCTYPE html><meta charset=utf-8><body><script src="persos.js"></script><script src="son.build.js"></script><script src="niveaux.js"></script><script src="jeu.build.js"></script><script>
 // robot : a = adresse (0 à 1), m = coups par image
-function robot(B){var s=Jeu._(),h=s.h,L=s.L,a=B.a;Jeu.tient('g',0);Jeu.tient('d',0);if(s.phase==='gagne'||h.st==='mort'){Jeu.tient('garde',0);return;}
- var c=s.foes.filter(e=>e.st!=='mort'&&Math.abs(e.x-h.x)<800).concat(s.bs&&s.bs.st!=='mort'?[s.bs]:[]),t=null,m=1e9;c.forEach(e=>{var d=Math.abs(e.x-h.x);if(d<m){m=d;t=e;}});
+function robot(B){var s=Jeu._(),h=s.h,L=s.L,a=B.a;Jeu.tient('g',0);Jeu.tient('d',0);Jeu.tient('h',0);Jeu.tient('b',0);if(s.phase==='gagne'||h.st==='mort'){Jeu.tient('garde',0);return;}
+ var c=s.foes.filter(e=>e.st!=='mort'&&Math.abs(e.x-h.x)<800).concat(s.bs&&s.bs.st!=='mort'?[s.bs]:[]),t=null,m=1e9;c.forEach(e=>{var d=Math.abs(e.x-h.x);if(d+Math.abs(e.pr-h.pr)<m){m=d+Math.abs(e.pr-h.pr);t=e;}});if(t)m=Math.abs(t.x-h.x);var dq=t?t.pr-h.pr:0;
  var dir=1;if(t&&(m<430||s.arene||s.bs))dir=t.x>h.x?1:-1;
  // menace la plus proche dans le temps
  var men=null,rouge=false;c.forEach(e=>{var d=Math.abs(e.x-h.x);if((e.st==='arme'||e.st==='frappe'&&e.t<23)&&d<200*(e.sz||1)){men=e;}if(e.danger&&d<(e.st==='special'?230:230))rouge=true;if(e.st==='special'&&e.q==='saut'&&e.vy>0&&d<130)rouge=true;});
@@ -11,15 +11,17 @@ function robot(B){var s=Jeu._(),h=s.h,L=s.L,a=B.a;Jeu.tient('g',0);Jeu.tient('d'
  if((men||tir)&&B.ok&&B.d<=0&&h.sol&&!rouge){Jeu.tient('garde',1);return;}
  Jeu.tient('garde',0);
  if(!h.sol&&h.st==='air')Jeu.tient(dir>0?'d':'g',1);
-const POR=h.perso===2?360:h.perso===1?150:116;
- if(t&&m<POR&&h.sol&&(t.x-h.x)*h.dir>0){if(Math.random()<B.m){var k='taille';if(t.st==='couvre')k=Math.random()<a?'poing':'taille';else if(Math.random()<.14)k=Math.random()<.5?'poing':'balai';Jeu.appuie(k);}return;}
+if(t&&m<330&&Math.abs(dq)>13&&h.st!=='mort'){Jeu.tient(dq>0?'b':'h',1);}
+ const tre=s.obj.find(o=>(o.k==='pouvoir'||o.k==='coffre')&&Math.abs(o.x-h.x)<300);if(tre&&!(t&&m<120)){Jeu.tient(tre.x>h.x?'d':'g',1);if(Math.abs(tre.pr-h.pr)>8)Jeu.tient(tre.pr>h.pr?'b':'h',1);return;}
+ const POR=h.perso===2?360:h.perso===1?150:116;
+ if(t&&m<POR&&Math.abs(dq)<34&&h.sol&&(t.x-h.x)*h.dir>0){if(Math.random()<B.m){var k='taille';if(t.st==='couvre')k=Math.random()<a?'poing':'taille';else if(Math.random()<.14)k=Math.random()<.5?'poing':'balai';Jeu.appuie(k);}return;}
  if(t&&m<60&&(t.x-h.x)*h.dir<0){Jeu.tient(dir>0?'d':'g',1);return;}
  var dv=dir>0,av=x=>dv?x-h.x:h.x-x;
- if(L.lames.some(l=>av(l.x)>0&&av(l.x)<70&&(l.y>0||l.v))||L.jets.some(j=>av(j.x)>0&&av(j.x)<62&&(j.on||j.av))||L.stal.some(j=>av(j.x)>0&&av(j.x)<58&&(j.st===1||j.st===2)))return;
+ if(L.lames.some(l=>Math.abs(l.pr-h.pr)<30&&av(l.x)>0&&av(l.x)<70&&(l.y>0||l.v))||L.jets.some(j=>Math.abs(j.pr-h.pr)<28&&av(j.x)>0&&av(j.x)<62&&(j.on||j.av))||L.stal.some(j=>av(j.x)>0&&av(j.x)<58&&(j.st===1||j.st===2)))return;
  // cœurs et pièces proches
  Jeu.tient(dv?'d':'g',1);
- if(h.sol){for(const p of L.pits)if(dv?(p[0]-h.x<28&&p[0]-h.x>-8):(h.x-p[1]<28&&h.x-p[1]>-8))Jeu.appuie('saut');for(const q of L.crates)if(dv?(q[0]-h.x<74&&q[0]-h.x>0&&h.y>330-q[2]+5):(h.x-q[0]-q[1]<74&&h.x-q[0]-q[1]>0&&h.y>330-q[2]+5))Jeu.appuie('saut');for(const q of L.masques)if(q.hp>0&&Math.abs(q.x-h.x)<90&&Math.random()<.3)Jeu.appuie('taille');for(const j of L.jarres)if(!j.ko&&Math.abs(j.x-h.x)<80&&Math.random()<.08)Jeu.appuie('taille');}
- else if(h.vy>1&&h.sauts<2&&L.pits.some(p=>h.x>p[0]&&h.x<p[1]-10))Jeu.appuie('saut');
+ if(h.sol){for(const p of L.pits)if(dv?(p[0]-h.x-h.pr*.42<28&&p[0]-h.x-h.pr*.42>-8):(h.x+h.pr*.42-p[1]<28&&h.x+h.pr*.42-p[1]>-8))Jeu.appuie('saut');for(const q of L.crates)if(Math.abs(q[3]-h.pr)<24&&dv?(q[0]-h.x<74&&q[0]-h.x>0&&h.y>330-q[2]+5):(h.x-q[0]-q[1]<74&&h.x-q[0]-q[1]>0&&h.y>330-q[2]+5))Jeu.appuie('saut');for(const q of L.masques)if(q.hp>0&&Math.abs(q.x-h.x)<90&&Math.random()<.3)Jeu.appuie('taille');for(const j of L.jarres)if(!j.ko&&Math.abs(j.pr-h.pr)<34&&Math.abs(j.x-h.x)<80&&Math.random()<.08)Jeu.appuie('taille');}
+ else if(h.vy>1&&h.sauts<2&&L.pits.some(p=>h.x+h.pr*.42>p[0]&&h.x+h.pr*.42<p[1]-10))Jeu.appuie('saut');
 }
 function joue(n,a,m,inv,ach){var fin='',vies=0,B={a:a,m:m,d:0};Jeu.sur(k=>{if(k==='vie')vies++;else fin=k;});Object.assign(Jeu.S.ach,{coeur:0,lame:0,garde:0,vie:0,prise:0},ach||{});Jeu.charge(n);var i=0;while(!fin&&i<60000){if(inv){var h=Jeu._().h;if(h.hp<3)h.hp=h.max;}robot(B);Jeu.tic();i++;}var s=Jeu._();return {f:fin||'bloqué',t:Math.round(i/60),v:vies,x:Math.round(s.h.x),W:s.L.W,st:s.h.st,y:Math.round(s.h.y),ph:s.phase,ar:!!s.arene,bs:s.bs&&s.bs.st,fo:s.foes.map(e=>e.ty+e.st).join(','),pts:Jeu.stat().pts,pa:Jeu.stat().parades};}
 
