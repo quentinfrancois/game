@@ -35,7 +35,7 @@ export class Effets {
       f.t += dt; const t = Math.min(1, f.t / f.T); if (t >= 1 && !f.fin) { f.fin = 1; f.fini?.(); if (f.feu) return false; }
       if (f.t > f.T + 2.5) return false; const px = f.a[0] + (f.b[0] - f.a[0]) * t, pz = f.a[2] + (f.b[2] - f.a[2]) * t, y = q => f.a[1] + (f.b[1] - f.a[1]) * q + 4 * f.h * q * (1 - q);
       O.position.set(px, y(t), pz); if (f.feu) { if (m < 12) { O.scale.setScalar(1); O.updateMatrix(); this.boules.setMatrixAt(m++, O.matrix); this.braise(px, y(t), pz, .7); } return true; }
-      const d = .02, t2 = Math.min(1, t + d), t1 = t2 - d; u.set((f.b[0] - f.a[0]) * d, y(t2) - y(t1), (f.b[2] - f.a[2]) * d).add(O.position); O.lookAt(u); O.scale.setScalar(1); O.updateMatrix(); if (n < 220) this.fl.setMatrixAt(n++, O.matrix); return true;
+      const d = .02, t2 = Math.min(1, t + d), t1 = t2 - d; u.set((f.b[0] - f.a[0]) * d, y(t2) - y(t1), (f.b[2] - f.a[2]) * d).add(O.position); O.lookAt(u); O.scale.setScalar(.8); O.updateMatrix(); if (n < 220) this.fl.setMatrixAt(n++, O.matrix); return true;
     }); this.fl.count = n; this.fl.instanceMatrix.needsUpdate = true; this.boules.count = m; this.boules.instanceMatrix.needsUpdate = true;
   }
   finAnneaux(n, dt) { this.ondes = this.ondes.filter(o => { o.t += dt; const k = o.t / o.T; if (k > 1) return false; const m = o.R > 8 ? 26 : 1; if (m === 1) this.anneau(o.x, o.z, o.R * (1.3 - .9 * k), o.c, n++); else for (let i = 0; i < m; i++) { const a = i / m * 6.283, r = o.R * Math.sqrt(k); this.anneau(o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, 1.8 * (1 - k), o.c, n++); } return true; }); this.anneaux.count = Math.min(260, n); this.anneaux.instanceMatrix.needsUpdate = true; this.anneaux.instanceColor.needsUpdate = true; }

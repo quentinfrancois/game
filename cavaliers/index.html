@@ -37,20 +37,25 @@ svg{width:24px;height:24px;display:block;flex:none}
 #messages .rouge{background:rgba(120,26,8,.88)}#messages .or{background:rgba(94,62,10,.90)}#messages .part{opacity:0}
 @keyframes entre{from{opacity:0;transform:translateY(-6px)}}
 #carte{left:calc(8px + var(--g));bottom:calc(8px + var(--b));width:92px;height:136px;padding:0;touch-action:none}
-#groupes{bottom:calc(8px + var(--b));left:calc(108px + var(--g));display:flex;gap:6px;flex-wrap:wrap;max-width:300px}
+#groupes{bottom:calc(8px + var(--b));left:calc(108px + var(--g));display:flex;gap:6px;flex-wrap:wrap;max-width:330px}
 #groupes button{position:relative;width:46px;height:46px;display:grid;place-items:center;background:rgba(24,17,10,.80);border:1px solid rgba(234,181,76,.38);border-radius:10px}
-#groupes button.on{background:#1f4f9e;border-color:#bcd9ff}#groupes button.vide{opacity:.4}
+#groupes button.on{background:#1f4f9e;border-color:#bcd9ff}#groupes #plusieurs{border-style:dashed;border-color:#cfe4ff}#groupes button.vide{opacity:.4}
 #groupes b{position:absolute;right:4px;bottom:0;font-size:14px;line-height:1.2;color:var(--or)}#groupes .on b{color:#fff}
 #pouvoirs{right:calc(8px + var(--d));bottom:calc(8px + var(--b));display:grid;gap:10px}
 #pouvoirs button{--p:0;position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--or) calc(var(--p)*360deg),rgba(70,52,28,.85) 0);color:#a08c66}
 #pouvoirs button::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#21180e}#pouvoirs svg{position:relative;width:30px;height:30px}
 #pouvoirs .pret{color:#ffd878;box-shadow:0 0 18px rgba(255,190,70,.55)}#pouvoirs .vise::before{background:#7a4a08}
-#sel{left:calc(108px + var(--g));bottom:calc(62px + var(--b));display:flex;gap:6px;align-items:center;max-width:calc(100vw - 190px)}
+#cartes{left:calc(108px + var(--g));right:calc(84px + var(--d));bottom:calc(60px + var(--b));display:flex;gap:5px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;padding:1px}
+#cartes::-webkit-scrollbar{display:none}
+.joue #cartes{pointer-events:none}.joue #cartes button{pointer-events:auto}
+#cartes button{flex:none;width:44px;height:48px;display:grid;justify-items:center;align-content:center;gap:4px;background:rgba(24,17,10,.80);border:1px solid rgba(234,181,76,.38);border-radius:10px;touch-action:pan-x}
+#cartes button.on{background:#1f4f9e;border-color:#cfe4ff;box-shadow:0 0 0 1px #cfe4ff}#cartes button.feu svg{color:#ff9b73}
+#cartes i{display:block;width:30px;height:4px;border-radius:2px;background:rgba(0,0,0,.6);overflow:hidden}#cartes u{display:block;height:100%;background:#7fd06a}
+#sel{left:calc(108px + var(--g));bottom:calc(114px + var(--b));display:flex;gap:6px;align-items:center}
 .joue #sel{pointer-events:none}
-#sel .qui{flex:none;display:flex;flex-wrap:wrap;gap:0 12px;background:rgba(24,17,10,.80);border-radius:10px;padding:6px 12px;font-size:17px;font-weight:600;line-height:1.25}
-#sel span{display:flex;gap:6px;align-items:center;white-space:nowrap}#sel span svg{width:18px;height:18px;color:var(--or)}
+#sel .qui{flex:none;background:rgba(24,17,10,.80);border-radius:10px;padding:8px 13px;font-size:18px;font-weight:600;line-height:1.25;white-space:nowrap}
 #sel button{width:44px;height:44px;display:grid;place-items:center;background:rgba(24,17,10,.80);border:1px solid rgba(234,181,76,.38);border-radius:10px;flex:none}#sel button.on{background:#1f4f9e}#sel button svg{width:22px;height:22px}
-#astuce{left:50%;transform:translateX(-50%);bottom:calc(178px + var(--b));width:max-content;max-width:86vw;background:rgba(246,233,203,.94);color:#2a1c0c;border-radius:10px;padding:7px 16px;font-size:17px;font-weight:600;text-align:center;pointer-events:none!important}
+#astuce{left:50%;transform:translateX(-50%);bottom:calc(200px + var(--b));width:max-content;max-width:86vw;background:rgba(246,233,203,.94);color:#2a1c0c;border-radius:10px;padding:7px 16px;font-size:17px;font-weight:600;text-align:center;pointer-events:none!important}
 body.menu .hud:not(#menu,#haut,#messages){opacity:0;pointer-events:none}body.menu .hud:not(#menu,#haut,#messages) *{pointer-events:none}
 #menu{right:calc(8px + var(--d));left:calc(8px + var(--g));bottom:calc(8px + var(--b));margin:auto;max-width:430px;padding:12px;display:grid;gap:7px;background:rgba(27,19,11,.95);z-index:3}
 #menu h2,.page h2{font:600 27px/1 "Grenze Gotisch",Georgia,serif;color:var(--or)}#menu p{color:#dcc89c}
@@ -70,10 +75,11 @@ body.menu .hud:not(#menu,#haut,#messages){opacity:0;pointer-events:none}body.men
 #niveaux button{flex:1;min-height:46px;font-size:18px}#niveaux [aria-pressed=true]{background:#1f4f9e;color:#fff;font-weight:600}
 #chargement{width:min(300px,76vw)}#etat{margin-bottom:8px}#credits{font-size:13px;color:#d9c7a0;text-shadow:0 1px 6px #000}#credits a{color:inherit}
 #fin h2{font-size:clamp(44px,11vw,84px);color:#ffd878}#fin.perdu h2{color:#ff8a5c}#fin p{font-size:21px;max-width:26em}
+#reglages{display:grid;grid-template-columns:auto minmax(0,220px);gap:12px 16px;align-items:center;font-size:20px;text-align:left}#reglages input{width:100%;height:36px;accent-color:var(--or)}
 #bilan{display:flex;gap:26px;flex-wrap:wrap;justify-content:center;font-size:17px}#bilan b{display:block;font-size:30px;line-height:1.1;color:#fff3d6}
-@media(min-width:760px){#carte{width:122px;height:180px}#groupes,#sel{left:calc(140px + var(--g))}#sel{bottom:calc(64px + var(--b))}#astuce{bottom:calc(24px + var(--b))}#menu{left:auto;width:390px;margin:0;right:calc(84px + var(--d))}}
-@media(max-width:480px){#haut .vg{position:absolute;top:50px;left:0;height:32px;font-size:15px}#messages{top:calc(94px + var(--h))}#messages div{font-size:16px}#carte{width:84px;height:124px}#groupes{left:calc(98px + var(--g));right:calc(8px + var(--d));flex-wrap:nowrap;gap:5px}#groupes button{flex:1;max-width:52px;height:46px}#pouvoirs{bottom:calc(120px + var(--b))}#pouvoirs button{width:58px;height:58px}#sel{left:calc(98px + var(--g));bottom:calc(62px + var(--b));gap:5px;max-width:none;right:calc(8px + var(--d))}#sel .qui{font-size:16px;padding:9px 10px}#astuce{bottom:calc(142px + var(--b));font-size:16px;padding:6px 14px;max-width:calc(100vw - 150px);left:8px;transform:none}}
-@media(max-height:460px){#astuce{bottom:auto;top:calc(60px + var(--h))}#messages{top:calc(100px + var(--h))}#carte{width:80px;height:118px}#groupes,#sel{left:calc(96px + var(--g))}#titre h1{font-size:46px}#titre h1 span{display:inline;font-size:1em}#accueil{grid-template-columns:1fr auto;max-width:640px}#accueil p{display:none}}
+@media(min-width:760px){#carte{width:122px;height:180px}#groupes,#sel,#cartes{left:calc(140px + var(--g))}#astuce{bottom:calc(24px + var(--b));left:calc(50% + 120px)}#menu{left:auto;width:390px;margin:0;right:calc(84px + var(--d))}}
+@media(max-width:480px){#haut .vg{position:absolute;top:50px;left:0;height:32px;font-size:15px}#messages{top:calc(94px + var(--h))}#messages div{font-size:16px}#carte{width:84px;height:124px}#groupes{left:calc(98px + var(--g));right:calc(8px + var(--d));flex-wrap:nowrap;gap:5px}#groupes button{flex:1;max-width:52px;height:46px}#pouvoirs{bottom:calc(66px + var(--b))}#cartes{left:calc(98px + var(--g));right:calc(74px + var(--d))}#pouvoirs button{width:58px;height:58px}#sel{left:calc(98px + var(--g));bottom:calc(114px + var(--b));gap:5px}#sel .qui{font-size:16px;padding:9px 10px}#astuce{bottom:calc(198px + var(--b));font-size:16px;padding:6px 14px;max-width:calc(100vw - 150px);left:8px;transform:none}}
+@media(max-height:460px){#astuce{bottom:auto;top:calc(60px + var(--h))}#messages{top:calc(100px + var(--h))}#carte{width:80px;height:118px}#groupes,#sel,#cartes{left:calc(96px + var(--g))}#titre h1{font-size:46px}#titre h1 span{display:inline;font-size:1em}#accueil{grid-template-columns:1fr auto;max-width:640px}#accueil p{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -87,7 +93,7 @@ body.menu .hud:not(#menu,#haut,#messages){opacity:0;pointer-events:none}body.men
     <p>Défends Hautgarde, rassemble ta cavalerie et renverse la Tour de Cendre.</p>
     <div id="niveaux" role="group" aria-label="Difficulté"><button>Écuyer</button><button>Chevalier</button><button>Légende</button></div>
     <button class="grand" id="jouer">Livrer bataille</button>
-    <div id="credits">Cheval : <a href="https://sketchfab.com/3d-models/horse-d9af6902210645d995e37ba4319957b6">MAXDESIGN-3D</a>, <a href="credits.html">crédits</a></div>
+    <div id="credits">Cheval : MAXDESIGN-3D · Musique : Alexander Nakarada, Kevin MacLeod · <a href="credits.html">Tous les crédits</a></div>
   </div>
 </section>
 
@@ -101,11 +107,12 @@ body.menu .hud:not(#menu,#haut,#messages){opacity:0;pointer-events:none}body.men
 <div class="hud" id="astuce" hidden></div>
 <canvas class="hud plq" id="carte" width="244" height="360" aria-label="Carte"></canvas>
 <div class="hud" id="sel" hidden></div>
+<div class="hud" id="cartes" role="group" aria-label="Tes armées"></div>
 <div class="hud" id="groupes"></div>
 <div class="hud" id="pouvoirs"><button id="aube" aria-label="La charge de l’aube" title="La charge de l’aube"></button><button id="cor" aria-label="Sonner le cor de guerre" title="Sonner le cor de guerre"></button></div>
 <div class="hud plq" id="menu" hidden></div>
 
-<section class="page" id="pausePage" hidden><h2 style="font-size:52px">Pause</h2><button class="grand" id="reprendre">Reprendre</button><button class="autre" id="abandon">Quitter la bataille</button></section>
+<section class="page" id="pausePage" hidden><h2 style="font-size:52px">Pause</h2><div id="reglages"><label for="vMus">Musique</label><input id="vMus" type="range" min="0" max="100"><label for="vFx">Bruitages</label><input id="vFx" type="range" min="0" max="100"></div><button class="grand" id="reprendre">Reprendre</button><button class="autre" id="abandon">Quitter la bataille</button></section>
 <section class="page" id="fin" hidden><h2 id="finTitre"></h2><p id="finTexte"></p><div id="bilan"></div><button class="grand" id="rejouer">Rejouer</button></section>
 <script type="module" src="jeu/main.js"></script>
 </body>
