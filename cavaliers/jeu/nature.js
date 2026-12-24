@@ -37,6 +37,19 @@ export const NUAGE = 'uniform sampler2D uBr; uniform float uT; float nuage(vec2 
 // ce qui frôle la caméra s'efface, tout le reste demeure plein
 export const VOILE = 'float voile(vec3 w){ return smoothstep(6.5,3.5,length(w-cameraPosition)); }\nfloat trame(){ vec2 px = mod(floor(gl_FragCoord.xy), 4.); return fract(px.x*.25+px.y*.5+floor(px.y*.5)*.125+.0625+px.x*px.y*.31); }\n';
 
+// Matières sans répétition : le sol est pavé d'hexagones, chacun pioche ailleurs dans l'image (décalée, tournée),
+// et les morceaux se rejoignent par les creux et les bosses. Aucun motif ne revient à intervalle régulier.
+export const SANS = `
+vec4 hx(ivec2 c, int l){ uint n = uint(c.x+4096)*1597334673U ^ uint(c.y+4096)*3812015801U ^ uint(l+7)*2798796415U; n ^= n>>15; n *= 2246822519U; n ^= n>>13; uvec4 r = uvec4(n, n*1664525U+1013904223U, n*22695477U+1U, n*134775813U+7U); r ^= r>>16; return vec4(r & 65535U)/65535.; }
+vec3 hW; ivec2 hV[3];
+void hexa(vec2 p){ vec2 s = vec2(p.x-.57735027*p.y, 1.15470054*p.y); ivec2 b = ivec2(floor(s)); vec3 t = vec3(fract(s), 0.); t.z = 1.-t.x-t.y; float e = step(0., -t.z), f = 2.*e-1.; int i = int(e); hW = vec3(-t.z*f, e-t.y*f, e-t.x*f); hW *= hW; hW *= hW; hW /= hW.x+hW.y+hW.z; hV[0] = b+ivec2(i,i); hV[1] = b+ivec2(i,1-i); hV[2] = b+ivec2(1-i,i); }
+`;
+// teinte de l'herbe : touffes plus claires ou plus sombres, à toutes les échelles, fixes dans le décor
+export const TEINTE = `
+vec3 teinte(vec2 p){ vec3 a = texture2D(uBr, p*.0105).rgb, b = texture2D(uBr, mat2(.8,.6,-.6,.8)*p*.047+.4).rgb, c = texture2D(uBr, mat2(.28,.96,-.96,.28)*p*.163+.7).rgb; float L = 1.+.16*(a.r-.5)+.30*(b.b-.5)+.62*(c.g-.5)+.62*(c.b-.5), y = .5*(b.g-.5)+.6*(c.r-.5); return L*vec3(1.+.42*y, 1.+.06*y, 1.-.40*y); }
+vec2 ecart(vec2 p){ return (texture2D(uBr, p*.071+.2).rg-.5)*5.+(texture2D(uBr, p.yx*.29+.6).gb-.5)*1.9; }
+`;
+
 /* ---------- le ciel ---------- */
 export const CIEL = `uniform sampler2D uCi; uniform vec3 uSo; vec3 ciel(vec3 d){ float u = (atan(d.z,d.x)-atan(uSo.z,uSo.x))/6.2831853+.594; float v = acos(clamp(d.y,-1.,1.))/3.14159265*1024./560.; vec3 e = texture2D(uCi, vec2(u, clamp(v,.002,.998))).rgb; e = pow(e, vec3(2.2)); return e/max(vec3(.03), 1.-e)*vec3(1.75,1.68,1.60); }\n`;
 export function creerCiel(sc, S) {
@@ -51,24 +64,29 @@ void main(){ vec3 d = normalize(vD); vec3 c = ciel(normalize(vec3(d.x, max(d.y,.
 /* ---------- le sol ---------- */
 // 0 herbe, 1 prairie sèche, 2 terre, 3 roche, 4 galets, 5 cendres, 6 sous-bois, 7 pavés
 export const SOL_GLSL = `
-#define NUANCE (.80+.24*gr.r+.16*gm.g)
-precision highp sampler2DArray; uniform sampler2DArray uSC, uSN; ${NUAGE}
+precision highp sampler2DArray; uniform sampler2DArray uSC, uSN; ${NUAGE}${SANS}${TEINTE}
 const float EC[8] = float[8](3.6, 3.6, 4.6, 9., 3.2, 6.5, 4.6, 3.6);
-void couche(int i, float w, vec2 p, vec2 dx, vec2 dy, inout vec3 C, inout vec2 N, inout float S){ float e = EC[i]; vec4 n = textureGrad(uSN, vec3(p/e, float(i)), dx/e, dy/e); vec3 c = textureGrad(uSC, vec3(p/e, float(i)), dx/e, dy/e).rgb; float k = w*(.12+n.b*n.b+w); C += c*k; N += (n.rg*2.-1.)*k; S += k; }
+void couche(int i, float w, vec2 p, vec2 dx, vec2 dy, inout vec3 C, inout vec2 N, inout float S){ float e = EC[i]; for(int k = 0; k < 3; k++){ float h = hW[k]; if(h < .05) continue; vec4 r = hx(hV[k], i); float a = i == 3 ? 0. : r.z*6.2832, co = cos(a), si = sin(a); mat2 R = mat2(co,-si,si,co)/e; vec3 q = vec3(R*p+r.xy, float(i)); vec2 qx = R*dx, qy = R*dy;
+ vec4 n = textureGrad(uSN, q, qx, qy); vec3 c = textureGrad(uSC, q, qx, qy).rgb; float f = w*w*h*(.16+n.b*n.b); vec2 g = vec2(n.r*2.-1., 1.-n.g*2.)*R*e; C += c*(.93+.14*r.w)*f; N += vec2(g.x,-g.y)*f; S += f; } }
+// pavés : chaque rang glisse à sa façon, les joints restent nets
+const float PR[13] = float[13](.0156,.0938,.1582,.2305,.3008,.3672,.4551,.5469,.6191,.6895,.7871,.8633,.9434);
+void paves(float w, vec2 p, vec2 dx, vec2 dy, inout vec3 C, inout vec2 N, inout float S){ vec2 q = p/3.6; float v = fract(q.y); int l = int(floor(q.y))*13-1; for(int k = 0; k < 13; k++) l += int(v > PR[k]); vec4 r = hx(ivec2(l, 3), 7); vec3 u = vec3(q.x+r.x, q.y, 7.); vec4 n = textureGrad(uSN, u, dx/3.6, dy/3.6); vec3 c = textureGrad(uSC, u, dx/3.6, dy/3.6).rgb; float f = w*w*(.10+n.b*n.b); C += c*f; N += (n.rg*2.-1.)*f; S += f; }
+vec3 loin(int i, vec2 p, float e){ vec2 dx = dFdx(p)/e, dy = dFdy(p)/e; hexa(p/e*1.7); vec3 C = vec3(0.); float S = 0.; for(int k = 0; k < 3; k++){ if(hW[k] < .05) continue; vec4 r = hx(hV[k], i+20); C += textureGrad(uSC, vec3(p/e+r.xy, float(i)), dx, dy).rgb*hW[k]; S += hW[k]; } return C/S; }
 `;
-export function matiereSol(W0, W1) {
+export function matiereSol(W0, W1, LX, LZ) {
   const m = new THREE.MeshLambertMaterial(); m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uSC: { value: MAT.sol.c }, uSN: { value: MAT.sol.n }, uW0: W0, uW1: W1, uBr: uni.bruit, uT: temps });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aS; varying vec2 vS; varying vec3 vW, vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position; vS = aS; vNw = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vS; varying vec3 vW, vNw; uniform sampler2D uW0, uW1; vec3 gN; float braise = 0.;\n' + SOL_GLSL)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define UVM vec2(${(.5 / LX).toFixed(7)},${(.5 / LZ).toFixed(7)})`+'\nvarying vec2 vS; varying vec3 vW, vNw; uniform sampler2D uW0, uW1; vec3 gN; float braise = 0.;\n' + SOL_GLSL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(2.2,.42,.05)*braise*(.75+.35*sin(uT*1.3+vW.x*.7+vW.z*.5));')
-      .replace('#include <map_fragment>', `{ vec4 a = texture2D(uW0, vS), b = texture2D(uW1, vS); vec3 Nw = normalize(vNw); vec2 p = vW.xz, dx = dFdx(p), dy = dFdy(p); vec3 C = vec3(0.); vec2 N = vec2(0.); float S = 1e-4;
- vec3 gr = texture2D(uBr, p*.0105).rgb, gm = texture2D(uBr, p.yx*.043+.4).rgb; float pe = 1.-smoothstep(.66,.84, Nw.y+.10*(gm.b-.5)); a.w = max(a.w, pe); a.xyz *= 1.-pe; b *= 1.-pe;
- if(a.x > .012){ couche(0, a.x*.72, p, dx, dy, C, N, S); vec2 q = mat2(.8,.6,-.6,.8)*p*.41; couche(0, a.x*.42, q, mat2(.8,.6,-.6,.8)*dx*.41, mat2(.8,.6,-.6,.8)*dy*.41, C, N, S); }
- if(a.y > .012){ couche(1, a.y*.72, p, dx, dy, C, N, S); vec2 q = mat2(.8,.6,-.6,.8)*p*.41; couche(1, a.y*.42, q, mat2(.8,.6,-.6,.8)*dx*.41, mat2(.8,.6,-.6,.8)*dy*.41, C, N, S); } if(a.z > .012) couche(2, a.z, p, dx, dy, C, N, S);
- if(a.w > .012){ vec2 q = abs(Nw.x) > abs(Nw.z) ? vW.zy : vW.xy, qx = abs(Nw.x) > abs(Nw.z) ? dFdx(vW.zy) : dFdx(vW.xy), qy = abs(Nw.x) > abs(Nw.z) ? dFdy(vW.zy) : dFdy(vW.xy); if(Nw.y > .86){ q = p; qx = dx; qy = dy; } couche(3, a.w, q, qx, qy, C, N, S); }
- if(b.x > .012) couche(4, b.x, p, dx, dy, C, N, S); if(b.y > .012){ couche(5, b.y*.6, p, dx, dy, C, N, S); vec2 q = mat2(.6,.8,-.8,.6)*p*.37; couche(5, b.y*.55, q, mat2(.6,.8,-.8,.6)*dx*.37, mat2(.6,.8,-.8,.6)*dy*.37, C, N, S); } if(b.z > .012) couche(6, b.z, p, dx, dy, C, N, S); if(b.w > .012) couche(7, b.w, p, dx, dy, C, N, S);
- C /= S; N /= S; C *= NUANCE; float mo = smoothstep(.55,.05,vW.y)*(1.-a.x*.5); C *= 1.-.42*mo;
+      .replace('#include <map_fragment>', `{ vec3 Nw = normalize(vNw); vec2 p = vW.xz, dx = dFdx(p), dy = dFdy(p), sv = vS+ecart(p)*UVM; vec4 a = texture2D(uW0, sv), b = texture2D(uW1, sv); vec3 C = vec3(0.); vec2 N = vec2(0.); float S = 1e-5;
+ vec3 gr = texture2D(uBr, p*.0105).rgb, gm = texture2D(uBr, p.yx*.043+.4).rgb, te = teinte(p); float pe = 1.-smoothstep(.66,.84, Nw.y+.10*(gm.b-.5)); a.w = max(a.w, pe); a.xyz *= 1.-pe; b *= 1.-pe;
+ // la terre remonte par endroits entre les pavés, les cailloux affleurent sur les chemins
+ float us = smoothstep(.50,.66, gm.g*.6+gm.b*.4)*b.w*.75; a.z += us; b.w -= us*.75; float ga = smoothstep(.55,.70, gm.r*.5+gm.b*.5)*a.z*.55; b.x += ga; a.z -= ga*.4;
+ hexa(p*.47); if(a.x > .02) couche(0, a.x, p, dx, dy, C, N, S); if(a.y > .02) couche(1, a.y, p, dx, dy, C, N, S); if(a.z > .02) couche(2, a.z, p, dx, dy, C, N, S);
+ if(b.x > .02) couche(4, b.x, p, dx, dy, C, N, S); if(b.y > .02) couche(5, b.y, p, dx, dy, C, N, S); if(b.z > .02) couche(6, b.z, p, dx, dy, C, N, S); if(b.w > .02) paves(b.w, p, dx, dy, C, N, S);
+ if(a.w > .02){ bool cx = abs(Nw.x) > abs(Nw.z); vec2 q = cx ? vW.zy : vW.xy; if(Nw.y > .86) q = p; hexa(q*.19); couche(3, a.w, q, dFdx(q), dFdy(q), C, N, S); }
+ C /= S; N /= S; { float he = clamp(a.x+a.y+b.z*.6, 0., 1.); C *= mix(vec3(1.+.7*(dot(te,vec3(.3333))-1.)), te, he); } float mo = smoothstep(.55,.05,vW.y)*(1.-a.x*.5); C *= 1.-.42*mo;
  { float cr = abs(texture2D(uBr, p*.021+.13).g-.5)+.35*abs(texture2D(uBr, p*.09).b-.5); braise = b.y*b.y*smoothstep(.060,.018,cr)*smoothstep(.42,.62,gr.r); C = mix(C, C*vec3(.45,.36,.34), b.y*smoothstep(.13,.05,cr)); } diffuseColor.rgb = C*nuage(p); gN = normalize(Nw+vec3(N.x,0.,-N.y)*(1.05-.35*(a.x+a.y))); }`)
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);');
   }; return m;
@@ -84,8 +102,8 @@ export function creerMonts(sc, LX, LZ, relief, q) {
   const m = new THREE.MeshLambertMaterial(); m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uSC: { value: MAT.sol.c }, uSN: { value: MAT.sol.n }, uN: { value: tn }, uBr: uni.bruit, uT: temps }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; attribute float aB; varying float vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position; vB = aB;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying float vB; uniform sampler2D uN; vec3 gN;\n' + SOL_GLSL).replace('#include <map_fragment>', `{ vec2 p = vW.xz; vec4 t = texture2D(uN, p/1400.+.5); vec3 n = normalize(t.rgb*2.-1.); vec2 q = abs(n.x) > abs(n.z) ? vW.zy : vW.xy; vec3 br = texture2D(uBr, p*.006).rgb;
- vec4 r1 = texture(uSN, vec3(q/34., 3.)), r2 = texture(uSN, vec3(q/9., 3.)); vec3 ro = texture(uSC, vec3(q/34., 3.)).rgb*.6+texture(uSC, vec3(q/9., 3.)).rgb*.4; ro = mix(ro, vec3(dot(ro, vec3(.33)))*vec3(.98,1.,1.06), .45)*(.62+.75*r1.b);
- vec3 he = mix(texture(uSC, vec3(p/16., 0.)).rgb, texture(uSC, vec3(p/30., 1.)).rgb, smoothstep(.35,.65,br.g))*(.75+.5*br.r); float ny = n.y+.16*(br.b-.5)+.10*(r1.b-.5);
+ vec4 r1 = texture(uSN, vec3(q/34., 3.)), r2 = texture(uSN, vec3(q/9., 3.)); vec3 ro = loin(3, q, 34.)*.6+loin(3, q.yx, 9.)*.4; ro = mix(ro, vec3(dot(ro, vec3(.33)))*vec3(.98,1.,1.06), .45)*(.62+.75*r1.b);
+ vec3 he = mix(loin(0, p, 16.), loin(1, p, 27.), smoothstep(.35,.65,br.g))*(.75+.5*br.r); float ny = n.y+.16*(br.b-.5)+.10*(r1.b-.5);
  vec3 c = mix(ro, he, smoothstep(.70,.86,ny)*smoothstep(118.,60.,vW.y+40.*(br.r-.5))); float fo = smoothstep(.66,.80,ny)*smoothstep(.38,.55,br.g)*smoothstep(80.,46.,vW.y)*smoothstep(8.,20.,vW.y); c = mix(c, vec3(.028,.050,.020)*(.6+1.1*texture(uSN, vec3(p/11.,4.)).b), fo*.88);
  float ne = smoothstep(84.,112.,vW.y+34.*(br.b-.5))*smoothstep(.58,.76,ny+.05); c = mix(c, vec3(.86,.89,.95), ne); diffuseColor.rgb = c*mix(1., nuage(p), .7); vec2 dn = (r1.rg*2.-1.)*.5+(r2.rg*2.-1.)*.35; gN = normalize(n+vec3(dn.x, 0., -dn.y)*(1.-ne*.7)); }`).replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);');
   };
@@ -118,34 +136,48 @@ void main(){ vec2 p = vW.xz; float fond = ht(p); if(fond > .03) discard; float p
 }
 
 /* ---------- herbes et fleurs ---------- */
-// Chaque touffe prend exactement la couleur du sol à son pied : l'œil ne voit ni bord ni zone.
-export function creerHerbes(sc, M, q, LX, LZ, tH, GL_HT, W0, uVe) {
-  const uC = { value: new THREE.Vector2() }; M.centreHerbe = uC.value; M.herbes = [];
-  const couche = (nb, S, ech, proche) => {
-    const g = new THREE.InstancedBufferGeometry(), p = [], h = [], id = []; const seg = proche ? 2 : 1, np = 3; for (let k = 0; k < np; k++) { const a = k / np * Math.PI + .3, c = Math.cos(a), s = Math.sin(a), o = p.length / 3; for (let j = 0; j <= seg; j++) for (const e of [-1, 1]) { const t = j / seg, pen = .30 * t * (k % 2 ? 1 : -1); p.push(e * .5 * c - s * pen, t, e * .5 * s + c * pen); h.push((e + 1) / 2, t); } for (let j = 0; j < seg; j++) { const i = o + j * 2; id.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(h, 2)); g.setIndex(id);
-    // semis régulier : une touffe par case, décalée au hasard
-    const n = Math.floor(Math.sqrt(nb)), N = n * n, o = new Float32Array(N * 4), cases = [...Array(N).keys()]; for (let i = N - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[cases[i], cases[j]] = [cases[j], cases[i]]; } for (let i = 0; i < N; i++) { const c = cases[i]; o[i * 4] = ((c % n) + .1 + .8 * Math.random()) * S / n; o[i * 4 + 1] = ((c / n | 0) + .1 + .8 * Math.random()) * S / n; o[i * 4 + 2] = Math.random(); o[i * 4 + 3] = Math.random(); } g.setAttribute('aO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = N;
-    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: .40, alphaToCoverage: true }); m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { uC, uT: temps, uW0: W0, uVe, uHt: { value: tH }, uHe: { value: MAT.herbes }, uBr: uni.bruit });
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aO; attribute vec2 aH; uniform vec2 uC; uniform sampler2D uW0, uVe; uniform highp sampler2D uHt; varying vec2 vU; varying vec3 vCo; varying vec2 vXZ; varying vec2 vMe;\n${NUAGE}${GL_HT} float hz(vec2 w){ return texelFetch(uHt, ivec2(clamp(w+vec2(${LX}.5,${LZ}.5), vec2(1.), vec2(${LX * 2 - 1}.,${LZ * 2 - 1}.))), 0).r; }`)
-        .replace('#include <beginnormal_vertex>', `vec2 wo = uC + mod(aO.xy-uC, ${S.toFixed(1)}) - ${(S / 2).toFixed(1)}; vec3 objectNormal = normalize(vec3(hz(wo-vec2(1.,0.))-hz(wo+vec2(1.,0.)), 2., hz(wo-vec2(0.,1.))-hz(wo+vec2(0.,1.))));`)
-        .replace('#include <begin_vertex>', `vec2 uw = (wo+vec2(${LX}.,${LZ}.))/vec2(${LX * 2}.,${LZ * 2}.); vec4 ve = texture2D(uVe, uw), so = texture2D(uW0, uw); vec3 gr = texture2D(uBr, wo*.0105).rgb, gm = texture2D(uBr, wo.yx*.043+.4).rgb;
- float dens = ve.r, sorte = floor(ve.g*4.+.5), bord = 1.-smoothstep(${(S * .20).toFixed(1)},${(S * .5).toFixed(1)}, length(wo-uC)); float r = aO.w, k = smoothstep(.10,.55, dens-aO.z*.35)*bord;
- float ca = r < .55 ? 0. : r < .955 ? 1. : r < .967 ? 2. : r < .984 ? 4. : 5.; float hh = ca < .5 ? .50 : ca < 1.5 ? .60 : .78; hh *= .82+.36*gm.b;
- if(sorte > .5 && sorte < 1.5){ ca = r < .34 ? 3. : r < .8 ? 0. : 1.; hh = r < .34 ? .80 : .5; } if(sorte > 1.5 && sorte < 2.5 && r > .45){ ca = 6.; hh = 1.35; } if(sorte > 2.5){ ca = 7.; hh = 1.12; k = step(.06, dens)*step(.02,bord); }
- hh *= ${ech.toFixed(2)}*(.80+.4*fract(r*7.3)); float la = (ca > 6.5 ? 1.25 : 1.30)*${ech.toFixed(2)}; float an = aO.z*50.; mat2 ro = mat2(cos(an),-sin(an),sin(an),cos(an)); vec3 pp = vec3(ro*position.xz*la*mix(.6,1.,k), position.y*hh*k).xzy;
+// L'herbe est plantée dans le décor, carré par carré, partout où l'œil porte : rien ne suit la caméra.
+// Au loin, chaque touffe s'efface à sa propre distance et celles qui restent sont un peu plus larges.
+const CASE = 5, PALIERS = [[46, 1, 2, 3], [92, .66, 1, 3], [160, .26, 1, 2], [250, .13, 1, 2]]; // distance, part des touffes, segments, lames croisées
+export function creerHerbes(sc, M, q, LX, LZ, tH, GL_HT, W0, W1, uVe) {
+  const NT = q.touffes, NX = Math.ceil(LX * 2 / CASE), NZ = Math.ceil(LZ * 2 / CASE), uD = { value: 1 }, uZ = { value: 1 };
+  // semis : chaque nouvelle touffe se place le plus loin possible des précédentes, le carré se raccorde à lui-même
+  let g0 = 4321; const H = () => (g0 = (g0 * 16807) % 2147483647) / 2147483647, P = []; for (let i = 0; i < NT; i++) { let m = -1, b = null; for (let k = 0; k < 14 + i; k++) { const x = H(), z = H(); let d = 9; for (const p of P) { let u = Math.abs(p[0] - x), v = Math.abs(p[1] - z); u = Math.min(u, 1 - u); v = Math.min(v, 1 - v); d = Math.min(d, u * u + v * v); } if (d > m) { m = d; b = [x, z]; } } P.push(b); }
+  const aO = new Float32Array(NT * 4); P.forEach((p, i) => aO.set([p[0], p[1], (i + .5) / NT, H()], i * 4));
+  const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: .40, alphaToCoverage: true }); mat.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uT: temps, uW0: W0, uW1: W1, uVe, uHt: { value: tH }, uHe: { value: MAT.herbes }, uBr: uni.bruit, uD, uZ });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aO; attribute vec2 aH; attribute vec3 iC; uniform float uD, uZ; uniform sampler2D uW0, uW1, uVe; uniform highp sampler2D uHt; varying vec2 vU; varying vec3 vCo; varying vec2 vXZ; varying vec3 vMe;\n${NUAGE}${SANS}${TEINTE}${GL_HT} float hz(vec2 w){ return texelFetch(uHt, ivec2(clamp(w+vec2(${LX}.5,${LZ}.5), vec2(1.), vec2(${LX * 2 - 1}.,${LZ * 2 - 1}.))), 0).r; }`)
+      .replace('#include <beginnormal_vertex>', `vec4 hc = hx(ivec2(iC.xy), 11); vec2 uc = aO.xy; if(hc.z > .5) uc = uc.yx; if(hc.w > .5) uc.x = 1.-uc.x; vec2 wo = iC.xy+fract(uc+hc.xy)*${CASE.toFixed(1)}; vec3 objectNormal = normalize(vec3(hz(wo-vec2(1.,0.))-hz(wo+vec2(1.,0.)), 2., hz(wo-vec2(0.,1.))-hz(wo+vec2(0.,1.))));`)
+      .replace('#include <begin_vertex>', `vec2 uw = (wo+ecart(wo)+vec2(${LX}.,${LZ}.))/vec2(${LX * 2}.,${LZ * 2}.); vec4 ve = texture2D(uVe, uw), so = texture2D(uW0, uw); vec3 gm = texture2D(uBr, wo.yx*.043+.4).rgb; float yo = ht(wo);
+ float dens = ve.r, sorte = floor(texture2D(uVe, (wo+vec2(${LX}.,${LZ}.))/vec2(${LX * 2}.,${LZ * 2}.)).g*4.+.5), r = fract(aO.w+hc.x*7.31+aO.z*3.7), rg = hc.y*.13+aO.z; float d = length(cameraPosition-vec3(wo.x,yo,wo.y))*uZ, fin = min(248., 30.*pow(aO.z, -.77)*uD*iC.z), k = smoothstep(.10,.55, dens-fract(r*5.3+rg)*.35)*smoothstep(fin, fin*.70, d); if(sorte < .5) k *= smoothstep(.12,.62,so.x+so.y+texture2D(uW1, uw).b); float am = clamp(pow(max(d,30.)/30., .36), 1., 1.5);
+ float fle = smoothstep(.47,.62, texture2D(uBr, wo*.019+.15).b*.5+gm.r*.5); float ca = r < .60 ? 0. : 1.; if(r > .93 && fract(r*41.) < fle*.8+.06) ca = fract(r*173.) < .45 ? 2. : fract(r*173.) < .8 ? 4. : 5.; float hh = ca < .5 ? .50 : ca < 1.5 ? .58 : .74; hh *= .74+.52*gm.b;
+ if(sorte > .5 && sorte < 1.5){ ca = r < .34 ? 3. : r < .8 ? 0. : 1.; hh = r < .34 ? .80 : .5; } if(sorte > 1.5 && sorte < 2.5 && r > .45){ ca = 6.; hh = 1.35; } if(sorte > 2.5){ ca = 7.; hh = 1.12; k = step(.06, dens)*smoothstep(fin, fin*.8, d); }
+ hh *= (.66+.38*fract(r*7.3))*(sorte > 1.5 ? 1.25 : 1.)*mix(1., am, .5); float la = (ca > 6.5 ? 1.25 : .92)*am*(.80+.4*fract(r*23.)); float an = (r+rg)*50.; mat2 ro = mat2(cos(an),-sin(an),sin(an),cos(an)); vec3 pp = vec3(ro*position.xz*la*mix(.5,1.,k), position.y*hh*k).xzy;
  float ra = texture2D(uBr, wo*.012-vec2(uT*.055,uT*.02)).r; float ven = (smoothstep(.35,.75,ra)*.85+.10*sin(uT*2.3+wo.x*.9+r*6.)+.06*sin(uT*4.1+wo.y*1.7)); float fl = aH.y*aH.y*hh; pp.xz += vec2(.40,.15)*ven*fl*k; pp.y -= ven*ven*.10*fl*k;
- vec3 transformed = pp+vec3(wo.x, ht(wo)-.04, wo.y); if(k < .02) transformed.y = -90.; vXZ = wo;
- vU = (vec2(mod(ca,4.), floor(ca/4.))+vec2(.015+.97*aH.x, .995-.985*aH.y))*vec2(.25,.5); float sec = so.y/max(.01,so.x+so.y); vCo = mix(vec3(.0804,.1274,.0260)*vec3(.80,.84,.75), vec3(.1441,.1568,.0361), sec)*NUANCE_H; vMe = vec2(ca, aH.y);`.replace('NUANCE_H', '(.80+.24*gr.r+.16*gm.g)'));
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU; varying vec3 vCo; varying vec2 vXZ; varying vec2 vMe; uniform sampler2D uHe;\n' + NUAGE).replace('#include <map_fragment>', `vec4 he = texture2D(uHe, vU); vec2 dt = fwidth(vU*vec2(1024.,512.)); he.a *= 1.+.28*max(0., log2(max(dt.x,dt.y))); float ca = floor(vMe.x+.5), y = vMe.y;
- float brin = clamp(dot(he.rgb, vec3(.25,.68,.07))/.140, 0., 2.2); vec3 c = vCo*mix(1., brin, smoothstep(.0,.40,y))*mix(vec3(.97), vec3(.93,.97,.84), y);
+ vec3 transformed = pp+vec3(wo.x, yo-.04, wo.y); if(k < .03) transformed = vec3(wo.x, -90., wo.y); vXZ = wo;
+ vU = (vec2(mod(ca,4.), floor(ca/4.))+vec2(.015+.97*aH.x, .995-.985*aH.y))*vec2(.25,.5); float sec = so.y/max(.01,so.x+so.y); vCo = mix(vec3(.0804,.1274,.0260)*vec3(.80,.84,.75), vec3(.1441,.1568,.0361), sec)*teinte(wo); if(sorte < .5) vCo = mix(vec3(.118,.098,.040), vCo, smoothstep(.25,.85,so.x+so.y+.5*texture2D(uW1, uw).b)); vMe = vec3(ca, aH.y, smoothstep(24.,80.,d));`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vU; varying vec3 vCo; varying vec2 vXZ; varying vec3 vMe; uniform sampler2D uHe;\n' + NUAGE).replace('#include <map_fragment>', `vec4 he = texture2D(uHe, vU); vec2 dt = fwidth(vU*vec2(1024.,512.)); he.a *= 1.+.28*max(0., log2(max(dt.x,dt.y))); float ca = floor(vMe.x+.5), y = vMe.y;
+ float brin = clamp(dot(he.rgb, vec3(.25,.68,.07))/.140, .45, 1.75); brin = mix(brin, 1.+(brin-1.)*.45, vMe.z); vec3 c = vCo*mix(1., brin, smoothstep(.0,.40,y))*mix(vec3(.97), vec3(.93,.97,.84), y);
  if(ca > 3.5 && ca < 5.5) c = mix(c, he.rgb*1.05, smoothstep(.38,.58,y)); else if(ca > 1.5 && ca < 2.5) c = mix(c, he.rgb*.8, smoothstep(.5,.8,y)); else if(ca > 6.5) c = he.rgb*.72; else if(ca > 2.5) c = mix(vCo, he.rgb*vec3(.95,.92,.8), smoothstep(.0,.3,y));
  diffuseColor = vec4(c*nuage(vXZ), min(1.,he.a));`).replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
-    };
-    const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.receiveShadow = true; e.renderOrder = 3; sc.add(e); M.herbes.push(e); return e;
   };
-  couche(q.herbe, 56, .74, true); couche(q.herbe * 1.5, 150, 1.05, false);
+  // un maillage par palier de distance : toutes les touffes d'un carré d'un coup
+  const lots = PALIERS.map(([, part, seg, lames], n) => {
+    const N = Math.ceil(NT * part), p = [], h = [], o = [], id = []; for (let t = 0; t < N; t++) for (let l = 0; l < lames; l++) { const a = l / lames * Math.PI + .3, c = Math.cos(a), s = Math.sin(a), b = p.length / 3; for (let j = 0; j <= seg; j++) for (const e of [-1, 1]) { const u = j / seg, pen = .30 * u * (l % 2 ? 1 : -1); p.push(e * .5 * c - s * pen, u, e * .5 * s + c * pen); h.push((e + 1) / 2, u); o.push(aO[t * 4], aO[t * 4 + 1], aO[t * 4 + 2], aO[t * 4 + 3]); } for (let j = 0; j < seg; j++) { const i = b + j * 2; id.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
+    const max = [420, 1000, 2200, 4200][n], g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(h, 2)); g.setAttribute('aO', new THREE.Float32BufferAttribute(o, 4)); g.setIndex(id); const ic = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); ic.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iC', ic); g.instanceCount = 0;
+    const e = new THREE.Mesh(g, mat); e.frustumCulled = false; e.receiveShadow = true; e.renderOrder = 3; sc.add(e); return { e, g, ic, max, n: 0 };
+  });
+  // carrés où il pousse quelque chose, avec leur altitude ; les blés restent denses plus loin
+  const V = uVe.value.image.data, VW = uVe.value.image.width, VH = uVe.value.image.height, T = tH.image.data, TW = tH.image.width, vie = new Float32Array(NX * NZ), haut = new Float32Array(NX * NZ);
+  const relever = (i, j) => { const u0 = Math.max(0, Math.floor(((i * CASE - 1.5) / (LX * 2)) * VW)), u1 = Math.min(VW - 1, Math.ceil((((i + 1) * CASE + 1.5) / (LX * 2)) * VW)), v0 = Math.max(0, Math.floor(((j * CASE - 1.5) / (LZ * 2)) * VH)), v1 = Math.min(VH - 1, Math.ceil((((j + 1) * CASE + 1.5) / (LZ * 2)) * VH)); let m = 0, b = 0; for (let v = v0; v <= v1; v++) for (let u = u0; u <= u1; u++) { const o = (v * VW + u) * 4; if (V[o] > m) m = V[o]; if (V[o + 1] > 160 && V[o] > 20) b = 1; } vie[j * NX + i] = m > 24 ? b ? 2.6 : 1 : 0; const y = T[Math.min(tH.image.height - 1, Math.round((j + .5) * CASE)) * TW + Math.min(TW - 1, Math.round((i + .5) * CASE))]; haut[j * NX + i] = Number.isFinite(y) ? y : 0; };
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) relever(i, j);
+  const sph = new THREE.Sphere(new THREE.Vector3(), 4.6);
+  M.herbe = { uD, lots, replanter(x, z, r) { const i0 = Math.max(0, Math.floor((x - r + LX) / CASE)), i1 = Math.min(NX - 1, Math.floor((x + r + LX) / CASE)), j0 = Math.max(0, Math.floor((z - r + LZ) / CASE)), j1 = Math.min(NZ - 1, Math.floor((z + r + LZ) / CASE)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) relever(i, j); },
+    dessiner(cam, fr) {
+      const k = uZ.value = Math.tan(cam.fov * Math.PI / 360) / .364, C = cam.position, R = 252 / k; for (const l of lots) l.n = 0; const i0 = Math.max(0, Math.floor((C.x - R + LX) / CASE)), i1 = Math.min(NX - 1, Math.floor((C.x + R + LX) / CASE)), j0 = Math.max(0, Math.floor((C.z - R + LZ) / CASE)), j1 = Math.min(NZ - 1, Math.floor((C.z + R + LZ) / CASE));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const n = j * NX + i, v = vie[n]; if (!v) continue; const x = i * CASE - LX, z = j * CASE - LZ, y = haut[n]; sph.center.set(x + 2.5, y + .5, z + 2.5); const d = (Math.hypot(sph.center.x - C.x, y - C.y, sph.center.z - C.z) - 3.6) * k; if (d > 250 || !fr.intersectsSphere(sph)) continue; const e = d / (v * uD.value); let q = e < PALIERS[0][0] ? 0 : e < PALIERS[1][0] ? 1 : e < PALIERS[2][0] ? 2 : 3; let l = lots[q]; while (l.n >= l.max && q < 3) l = lots[++q]; if (l.n >= l.max) continue; const o = l.n++ * 3, A = l.ic.array; A[o] = x; A[o + 1] = z; A[o + 2] = v; }
+      for (const l of lots) { l.g.instanceCount = l.n; l.e.visible = l.n > 0; l.ic.clearUpdateRanges(); l.ic.addUpdateRange(0, l.n * 3); l.ic.needsUpdate = true; }
+    } };
 }
 
 /* ---------- arbres et buissons ---------- */
