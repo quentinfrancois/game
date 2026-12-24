@@ -16,9 +16,42 @@ function suite(n){if(n<=4)return SUITE[n-1];var q0=CAL[n]||[0,0],r=rnd(n*4133+7+
   function groupe(b){var s="",q=0;while(s.length<5){var c=t[Math.floor(r()*t.length)],m=PO[c];if(q+m>b+.45){c="";for(var z in PO)if(t.indexOf(z)>=0&&q+PO[z]<=b+.45&&(!c||PO[z]>PO[c]))c=z;if(!c)break;m=PO[c];}if((c==="C"&&s.indexOf("C")>=0&&n<24)||(c==="E"&&s.split("E").length>(n<22?1:2))){t2++;if(t2>30)break;continue;}s+=c;q+=m;}return s||"R";}
   var t2=0;function tr(){return pt[Math.floor(r()*pt.length)];}
   for(a=0;a<3;a++){var B=3.0+3.0*Math.pow(k/26,.8)+a*.3+fin+q0[1];p.push("g:"+groupe(B));p.push(tr());if(n>13||a===1)p.push(tr());p.push("j");var w=[],nb=2+(a===2?1:0)+(n>20&&a===1?1:0);for(i=0;i<nb;i++){t2=0;w.push(groupe(B-.5+i*.5));}p.push("e:"+w.join(","));if(a<2){p.push("*");if(a===0){p.push("t");p.push("c");}p.push(tr());}}return p.join(" ");}
-function info(n){var c=Math.floor((n-1)/10),l=ORD[c][(n-1)%10],L=LIEU[l];return {n:n,c:c,ch:CH[c],l:l,lieu:L[0],nom:L[0]+(c===1?", dans la tempête":c===2?", sous la lune de sang":""),zik:c===2&&L[1]==="aube"?"ombre":L[1],pas:L[2]};}
-function faire(n){
-  var o={n:n,W:0,crates:[],pits:[],lames:[],masques:[],jets:[],stal:[],foes:[],arenes:[],herses:[],jarres:[],pieces:[],autels:[]},x=560,r=rnd(n*911+5+(CAL[n]?CAL[n][0]:0));
+/* types de missions : combat, agilité, énigme, combat, boss */
+var TYPES=["boss","combat","agilite","enigme","combat"],NTYPE={boss:"Boss",combat:"Combat",agilite:"Agilité",enigme:"Énigme"};
+function type(n){return TYPES[n%5];}
+function info(n){var c=Math.floor((n-1)/10),l=ORD[c][(n-1)%10],L=LIEU[l];return {n:n,type:type(n),ntype:NTYPE[type(n)],c:c,ch:CH[c],l:l,lieu:L[0],nom:L[0]+(c===1?", dans la tempête":c===2?", sous la lune de sang":""),zik:c===2&&L[1]==="aube"?"ombre":L[1],pas:L[2]};}
+var ENIG=[["J’ai une carapace et je ne suis jamais pressée. Qui suis-je ?","Tortue","Renard","Grue"],["Plus je sèche, plus je suis mouillée. Qui suis-je ?","Serviette","Pluie","Mer"],["Je tombe sans jamais me faire mal. Qui suis-je ?","Neige","Sabre","Ninja"],["Quel dessin est au centre du drapeau du Japon ?","Soleil","Fleur","Dragon"],["Deux samouraïs ont chacun deux katanas. Combien de katanas ?","4","2","3"],["J’ai des dents mais je ne mords jamais. Qui suis-je ?","Peigne","Tigre","Loup"],["Comment dit-on merci en japonais ?","Arigato","Konnichiwa","Sayonara"],["Comment dit-on bonjour en japonais ?","Konnichiwa","Arigato","Sushi"],["La nuit, je change de forme chaque jour. Qui suis-je ?","Lune","Étoile","Lanterne"],["Je monte et je descends sans jamais bouger. Qui suis-je ?","Escalier","Oiseau","Vent"],["Quelle est la plus haute montagne du Japon ?","Mont Fuji","Mont Blanc","Everest"],["Trois ninjas battent trois ennemis chacun. Combien d’ennemis ?","9","6","3"],["Plus il y en a, moins on y voit. Qui suis-je ?","Brouillard","Lanterne","Étoile"],["Je cours dans la vallée mais je n’ai pas de jambes. Qui suis-je ?","Rivière","Cheval","Ninja"],["Je suis plein de trous mais je garde l’eau. Qui suis-je ?","Éponge","Seau","Tambour"],["Il faut me casser avant de se servir de moi. Qui suis-je ?","Œuf","Arc","Masque"],["Cinq ninjas ont deux étoiles chacun. Combien d’étoiles ?","10","7","12"],["Je grandis sans être vivant et l’eau me tue. Qui suis-je ?","Feu","Arbre","Glace"],["J’ai un chapeau et un pied, mais ni tête ni chaussure.","Champignon","Samouraï","Montagne"],["Qu’est-ce qui monte et ne redescend jamais ?","L’âge","La pluie","Le soleil"],["Combien de pattes ont deux chevaux ?","8","4","6"],["Comment s’appelle le sabre du samouraï ?","Katana","Kimono","Sumo"],["Comment s’appelle l’habit traditionnel du Japon ?","Kimono","Katana","Judo"],["Quelle est la capitale du Japon ?","Tokyo","Pékin","Séoul"],["J’ai huit bras et je vis dans la mer. Qui suis-je ?","Pieuvre","Requin","Tortue"],["Comment compte-t-on un, deux, trois en japonais ?","Ichi ni san","Uno dos tres","One two three"],["Quel plat japonais mélange riz et poisson ?","Sushi","Pizza","Crêpe"],["Je brille le jour et je dors la nuit. Qui suis-je ?","Soleil","Lune","Lanterne"]],G=0;
+var GC=["#d62c40","#2f7fd6","#e2a90f","#2f9d4c"],GK=["火","水","金","木"],SY=["日","月","山","波"];
+function vide(n){return {n:n,W:0,crates:[],pits:[],lames:[],masques:[],jets:[],stal:[],foes:[],arenes:[],herses:[],jarres:[],pieces:[],autels:[],plats:[],tonn:[],gongs:[],enig:[],lieux:[]};}
+function ferme(o,x){o.herses.push({x:1e6,o:1});o.boss={x0:1e6,x1:1e6+900};o.porte=x;o.W=x+260;return o;}
+/* parcours d'agilité : fosses, radeaux, lames, tonneaux, presque pas d'ennemis */
+function agile(n){var o=vide(n),r=rnd(n*733+19),x=560,k=0,M=["p","l","r","t","s","v","p2","r2","l2"],nb=11+Math.min(9,Math.floor(n/3)),der="",i,m,w;
+  for(k=0;k<nb;k++){do m=M[Math.floor(r()*Math.min(M.length,5+Math.floor(n/3)))];while(m===der);der=m;
+    if(k===Math.floor(nb/3)||k===Math.floor(nb*2/3)){o.autels.push({x:x+70});x+=200;}
+    if(m[0]==="p"){for(i=0;i<(m[1]?3:2);i++){w=150+Math.round(r()*40)+Math.min(50,n*2);o.pits.push([x+20,x+20+w]);for(var z=0;z<4;z++)o.pieces.push([x+20+w*(z+1)/5,FL-130-(z===1||z===2?34:0)]);x+=w+120;}x+=30;}
+    else if(m[0]==="r"){w=m[1]?620:430;o.pits.push([x+20,x+20+w]);if(m[1]){o.plats.push({x0:x+20,x1:x+20+w/2+10,w:128,per:210-n*2,ph:0},{x0:x+20+w/2-10,x1:x+20+w,w:128,per:190-n*2,ph:2.4});}else o.plats.push({x0:x+20,x1:x+20+w,w:138,per:240-n*3,ph:r()*6});for(z=0;z<6;z++)o.pieces.push([x+60+z*(w-80)/5,FL-96]);x+=w+150;}
+    else if(m[0]==="l"){for(i=0;i<(m[1]?6:4);i++){o.lames.push({x:x+50,ph:i*(m[1]?26:38),y:0});x+=104;}x+=70;}
+    else if(m==="v"){for(i=0;i<5;i++){o.jets.push({x:x+44,ph:i*40});x+=96;}x+=70;}
+    else if(m==="s"){for(i=0;i<6;i++)o.stal.push({x:x+50+i*86,h:60+Math.round(r()*24),st:0,k:0,y:0});x+=590;}
+    else if(m==="t"){o.tonn.push({x0:x,x1:x+760,per:Math.max(46,92-n*1.5)});for(z=0;z<8;z++)o.pieces.push([x+80+z*80,FL-(z%2?100:30)]);x+=820;}
+    if(k%3===1){for(i=0;i<3;i++)o.jarres.push({x:x+i*46,v:i%3});x+=170;}
+  }return ferme(o,x+240);}
+/* énigmes : trois salles fermées, une énigme par salle */
+function enigme(n){var o=vide(n),r=rnd(n*617+31+G*97),x=520,T0=["echo","devinette","statues"],i,j,g,t,a,q,d=Math.floor(n/5),NS=n>12?4:3;
+  for(i=0;i<NS;i++){t=T0[(i+d)%3];o.herses.push({x:x,o:1},{x:x+940,o:0});g={type:t,x0:x,x1:x+940,st:0,k:0,h:[o.herses.length-2,o.herses.length-1],g0:o.gongs.length,lit:-1,rep:0,val:[]};
+    if(t==="echo"){g.n=4;g.rounds=[3,4,5].map(function(z){return z+(n>10?1:0)+(n>20?1:0);});g.seq=[];for(j=0;j<9;j++)g.seq.push(j?(g.seq[j-1]+1+Math.floor(r()*3))%4:Math.floor(r()*4));for(j=0;j<4;j++)o.gongs.push({x:x+210+j*175,pr:[26,66,26,66][j],c:GC[j],lab:GK[j]});}
+    else if(t==="devinette"){a=ENIG[(n*2+i*5+d+G)%ENIG.length];q=[1,2,3].sort(function(){return r()-.5;});g.n=3;g.txt=a[0];g.sol=q.indexOf(1);for(j=0;j<3;j++)o.gongs.push({x:x+260+j*210,pr:[36,60,36][j],c:GC[[1,2,3][j]],lab:"",txt:a[q[j]]});}
+    else{g.n=3;g.but=[Math.floor(r()*4)];for(j=0;j<2;j++)g.but.push((g.but[j]+1+Math.floor(r()*3))%4);g.val=g.but.map(function(v){return (v+1+Math.floor(r()*3))%4;});for(j=0;j<3;j++)o.gongs.push({x:x+260+j*210,pr:[34,58,34][j],c:"#8d857b",lab:"",stat:1});}
+    o.enig.push(g);x+=1010;for(j=0;j<4;j++)o.jarres.push({x:x+j*46,v:j%3});x+=230;if(i<NS-1){o.autels.push({x:x+40});x+=170;w=130+Math.round(r()*30);o.pits.push([x+20,x+20+w]);x+=w+140;}}var w;
+  return ferme(o,x+200);}
+/* lieux hors mission */
+function special(m){var o=vide(1);if(m==="village"){o.lieux=[{x:330,id:"echoppe",nom:"Échoppe"},{x:760,id:"armurerie",nom:"Armurerie"},{x:1180,id:"forge",nom:"Forge"},{x:1600,id:"dojo",nom:"Dojo"},{x:2010,id:"arene",nom:"Arène"},{x:2310,id:"porte",nom:"Partir en mission"}];ferme(o,1e6);o.W=2440;}
+  else if(m==="champions"){o.arenes=[{x0:240,x1:1140,v:["!","!","!","!","!"],st:0,h:[0,1]}];o.herses=[{x:240,o:1},{x:1140,o:1}];ferme(o,1e6);o.W=1380;}
+  else{ferme(o,1e6);o.W=m==="dojo"?1300:1200;}return o;}
+var SPEC={village:["Village de Hanamura",10,"aube","concrete"],dojo:["Dojo, entraînement",2,"marche","wood"],duel:["Arène des amis",9,"fureur","concrete"],champions:["Arène des champions",8,"fureur","wood"]};
+function infoS(m){var q=SPEC[m];return {n:0,type:m,ntype:"",c:0,ch:"",l:q[1],lieu:q[0],nom:q[0],zik:q[2],pas:q[3]};}
+function faire(n){var ty=type(n);if(ty==="agilite")return agile(n);if(ty==="enigme")return enigme(n);
+  var o={n:n,W:0,crates:[],pits:[],lames:[],masques:[],jets:[],stal:[],foes:[],arenes:[],herses:[],jarres:[],pieces:[],autels:[],plats:[],tonn:[],gongs:[],enig:[],lieux:[]},x=560,r=rnd(n*911+5+(CAL[n]?CAL[n][0]:0));
   suite(n).split(" ").forEach(function(k){var m=k[0],q=k[1]===":"?0:+(k.slice(1)||1),i,w;
     if(m==="m")x+=160;
     else if(m==="j"){for(i=0;i<3;i++)o.jarres.push({x:x+40+i*46,v:Math.floor(r()*3)});x+=230;}
@@ -33,7 +66,7 @@ function faire(n){
     else if(m==="g"){w=k.slice(2);var L0=300+w.length*90;for(i=0;i<w.length;i++)o.foes.push({t:w[i],a:x+20,b:x+L0,x:x+L0*(i+1)/(w.length+.6),dir:r()<.7?-1:1});x+=L0+90;}
     else if(m==="e"){o.arenes.push({x0:x,x1:x+900,v:k.slice(2).split(","),st:0});o.herses.push({x:x,o:1},{x:x+900,o:1});o.arenes[o.arenes.length-1].h=[o.herses.length-2,o.herses.length-1];x+=980;}
   });
-  o.herses.push({x:x+40,o:1});o.boss={x0:x+40,x1:x+1010};o.W=x+1060;o.porte=o.W-84;return o;}
+  if(ty!=="boss"){ferme(o,x+170);return o;}o.herses.push({x:x+40,o:1});o.boss={x0:x+40,x1:x+1010};o.W=x+1060;o.porte=o.W-84;return o;}
 var FL=330,CE=24;
-return {faire:faire,info:info,suite:suite,CH:CH,CAL:CAL,N:30};
+return {faire:faire,info:info,infoS:infoS,special:special,type:type,graine:function(v){G=v|0;},NTYPE:NTYPE,SY:SY,suite:suite,CH:CH,CAL:CAL,N:30};
 })();

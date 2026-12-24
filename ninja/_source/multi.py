@@ -14,7 +14,7 @@ with sync_playwright() as p:
         for ch in code:J[i].get_by_role('button',name=ch,exact=True).tap()
         J[i].wait_for_function("__jeu.RES.mode===2",timeout=15000)
     J[0].wait_for_timeout(300);print('joueurs',J[0].evaluate("__jeu.RES.joueurs.map(j=>j.perso)"));J[0].screenshot(path='m2.jpg',type='jpeg',quality=80);J[2].screenshot(path='m3.jpg',type='jpeg',quality=80)
-    J[0].get_by_role('button',name='Commencer à 4').tap()
+    J[0].evaluate('__jeu.RES.n=5');J[0].get_by_role('button',name='Commencer à 4').tap()
     for q in J:q.wait_for_function("Jeu._().phase==='jeu'",timeout=25000)
     x=J[0].evaluate("Jeu._().H.map(a=>Math.round(a.x))");print('départ',x)
     # chaque invité avance puis attaque depuis son propre écran
@@ -52,6 +52,6 @@ with sync_playwright() as p:
     J[0].evaluate("()=>{}");J[0].wait_for_timeout(7000);J[0].screenshot(path='m14.jpg',type='jpeg',quality=80)
     for i in(0,2):print(i,J[i].locator('.carte').inner_text().replace('\n',' / ')[:230])
     J[2].screenshot(path='m12.jpg',type='jpeg',quality=80)
-    J[0].get_by_role('button',name='Niveau 2').tap();J[2].wait_for_function("Jeu.S.n===2&&Jeu._().phase==='jeu'",timeout=20000);print('niveau 2 chez l’invité ok')
+    J[0].get_by_role('button',name='Niveau 6').tap();J[2].wait_for_function("Jeu.S.n===6&&Jeu._().phase==='jeu'",timeout=20000);print('niveau 6 chez l’invité ok')
     J[0].evaluate("__jeu.titre()");J[2].wait_for_timeout(1500);print(J[2].locator('.carte').inner_text().replace('\n',' / ')[:120])
     b.close()
