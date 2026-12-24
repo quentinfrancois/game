@@ -9,16 +9,16 @@ def go(l):
         for a in l:r.append((a,pg.evaluate(J,a)))
         b.close()
     return r
-def cible(n):return .06+.94*((n-1)/29)**1.05
+def cible(n):return .1+.82*((n-1)/29)**.85
 if __name__=='__main__':
     ex=ProcessPoolExecutor(2)
     if sys.argv[1]=='cal':
-        jobs=[[n,10,.6,.095,[s,d]] for n in range(5,31) for s in range(4) for d in (-.9,-.3,.3,.9,1.6)]
+        jobs=[[n,8,.6,.095,[s,d]] for n in range(5,31) for s in range(3) for d in (-.9,-.4,0,.5,1.1)]
         res=[x for y in ex.map(go,[jobs[0::2],jobs[1::2]]) for x in y]
         best={}
         for (n,R,a,m,c),r in res:best.setdefault(n,[]).append((abs(r[0]-cible(n)),c,r))
         # deuxième passe : 5 meilleurs, plus de parties
-        jobs=[[n,30,.6,.095,x[1]] for n in best for x in sorted(best[n],key=lambda v:v[0])[:5]]
+        jobs=[[n,24,.6,.095,x[1]] for n in best for x in sorted(best[n],key=lambda v:v[0])[:4]]
         res=[x for y in ex.map(go,[jobs[0::2],jobs[1::2]]) for x in y]
         b2={}
         for (n,R,a,m,c),r in res:
@@ -28,6 +28,6 @@ if __name__=='__main__':
         for n in cal:print(n,cal[n],'cible %.2f mesure %.2f'%(cible(n),b2[n][2][0]))
         s=open('niveaux.js').read();i=s.index('var CAL=');j=s.index('/*CAL*/');s=s[:i]+'var CAL='+json.dumps(cal,separators=(',',':'))+';'+s[j:];open('niveaux.js','w').write(s)
     else:
-        P=[(.25,.055),(.6,.095),(.88,.14)];jobs=[[n,20,a,m,None] for n in range(1,31) for a,m in P]
+        P=[(.25,.055),(.6,.095),(.88,.14)];NN=[int(x) for x in sys.argv[2].split(',')] if len(sys.argv)>2 else range(1,31);jobs=[[n,20,a,m,None] for n in NN for a,m in P]
         res=[x for y in ex.map(go,[jobs[0::2],jobs[1::2]]) for x in y];d={(x[0][0],x[0][2]):x[1] for x in res}
-        for n in range(1,31):print(n,' | '.join('%.2f %3d%% %3ds%s'%(d[(n,a)][0],d[(n,a)][1]*100,d[(n,a)][2],' BLOQUÉ' if d[(n,a)][3] else '') for a,m in P))
+        for n in NN:print(n,' | '.join('%.2f %3d%% %3ds%s'%(d[(n,a)][0],d[(n,a)][1]*100,d[(n,a)][2],' BLOQUÉ' if d[(n,a)][3] else '') for a,m in P))

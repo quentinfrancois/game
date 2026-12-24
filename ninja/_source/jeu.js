@@ -29,7 +29,7 @@ var TY={
 var NOM1=["Kuro","Raiden","Goro","Yami","Tetsu","Ryuma","Jin","Hebi","Kage","Akuma","Danzo","Shiro","Tora","Maru","Zenko","Gensai"],NOM2=["le Balafré","l’Ogre","la Foudre","le Colosse","l’Ombre","Poing de Fer","le Dragon","le Muet","le Serpent","sans Visage","le Démon","le Traître","le Fantôme","le Tigre","l’Enragé","le Rusé"];
 var TETES=["kasa","kabuto","oni","haut","crane","couronne","capuche","chignon","bandana"],COUPS=["charge","saut","lames","fumee","toupie"],CNOM={charge:"突進！",saut:"天落！",lames:"手裏剣！",fumee:"煙！",toupie:"旋風！",sbires:"集え！"};
 function faireBoss(n){var fin=n%10===0,sh=n===30,c=COUPS.slice().sort(function(){return Math.random()-.5;}),l={boss:1,tete:sh?"kabuto":pris(TETES),cape:sh||Math.random()<.6,armure:sh||Math.random()<.5,deux:sh||Math.random()<.35,w:1.1+Math.random()*.4};if(!l.armure){l.corps=1;l.c=ROUGE;}if(Math.random()<.4&&!l.deux)l.arme="katana";
-  return {look:l,coups:c,nom:sh?"Le Shogun des Ombres":pris(NOM1)+", "+pris(NOM2),hp:Math.round((44+n*6)*(fin?1.18:1)),sz:fin?1.36:1.2+Math.random()*.08};}
+  return {look:l,coups:c,nom:sh?"Le Shogun des Ombres":pris(NOM1)+", "+pris(NOM2),hp:Math.round((34+n*6.4)*(fin?1.18:1)),sz:fin?1.36:1.2+Math.random()*.08};}
 var AC2={coeur:0,lame:0,garde:0,vie:0,prise:0};
 
 /* ---------- état ---------- */
@@ -161,7 +161,7 @@ function visible(){return h.flip>0&&h.st!=="monte"&&h.st!=="mort";}
 function voit(e){if(!visible())return false;var d=(h.x-e.x)*e.dir;if(d<-30||d>300+Math.min(140,S.n*8))return false;for(var i=0;i<L.crates.length;i++){var c=L.crates[i],m=c[0]+c[1]/2;if(m>Math.min(e.x,h.x)&&m<Math.max(e.x,h.x)&&h.y>FL-20&&d>200)return false;}return true;}
 function bouge(e,v){var n=e.x+v;if(e.za!=null)n=clamp(n,e.za,e.zb);n=clamp(n,60,L.W-60);var r=Math.abs(n-e.x)>.01;e.wind=n-e.x;e.x=n;return r;}
 function jeton(){var m=S.n<4?1:S.n<14?2:3;return foes.filter(function(o){return o.st==="arme"||o.st==="frappe"||o.st==="estoc";}).length<m;}
-function deg(e){var d=(e.T&&e.T.deg)||1;return d+(Math.random()<(S.n-3)*.035?1:0);}
+function deg(e){var d=(e.T&&e.T.deg)||1;return d+(Math.random()<(S.n-9)*.03?1:0);}
 function diff(){return Math.max(.5,1-(S.n-1)*.019);}
 function porte(e,a,por,haut){var dx=(h.x-e.x)*e.dir;if(dx<-18||dx>por*(e.sz||1)||!visible()||Math.abs(h.y-e.y)>(haut||86))return 0;a.x=e.x;a.e=e;return recoit(a);}
 function arme(e,w){e.st="arme";e.k=0;anim(e,"frappe",1);e.rate=18/w;par.push({x:e.x+e.dir*18,y:e.y-205*e.sz,k:4,l:w,m:w,vx:0,vy:0});if(Math.random()<.5)son(e.boss?"boss":e.T.voix,e.x,{v:e.boss?.6:.55,mini:.5,d:w/60*.7});}
@@ -206,17 +206,18 @@ function foe(e){
 function saute(e){e.st="recule";e.k=0;e.vy=-7.6;e.y-=1;e.rate=1;anim(e,"bondit",1);son("saut",e.x);}
 
 /* ---------- les boss ---------- */
-function entreeBoss(){var b=faireBoss(S.n);bs=Persos.mk("agent",L.boss.x1-170,FL,-1);bs.look=b.look;bs.sz=b.sz;bs.hp=bs.max=b.hp;bs.nom=b.nom;bs.pool=b.coups;bs.coups=b.coups.slice(0,S.n<4?1:2);bs.boss=1;bs.st="entree";bs.k=0;bs.cool=40;bs.za=L.boss.x0+60;bs.zb=L.boss.x1-60;bs.red=0;bs.ph=1;bs.enc=0;anim(bs,"alerte",1);bs.alpha=0;fumee(bs.x,FL-100,18,1.3);bub.push({k:"kill",x:0,y:0,a:0,l:130,s:-1,who:bs,ox:-26*bs.sz,oy:-160*bs.sz});son("roulement");son("gong",null,{d:1.45});son("boss",bs.x,{d:1.6});S.boss=b;Son.theme(S.n%10===0?"final":"boss");}
-function rage(e){e.ph++;e.st="special";e.q="rage";e.k=0;e.rate=1;e.inv=1;e.enc=0;e.danger=0;e.y=FL;anim(e,"alerte",1);son("boss",e.x,{v:1.1});son("roulement",null,{v:.6});sec=14;var n=e.pool.filter(function(c){return e.coups.indexOf(c)<0;});if(n.length)e.coups.push(n[0]);if(S.n>2)e.coups=e.coups.filter(function(c){return c!=="sbires";}).concat("sbires");kj("怒！",e.x,Math.max(CE+50,e.y-232*e.sz),64,ROUGE);if((h.x-e.x)*(h.x-e.x)<150*150)h.vx=(h.x<e.x?-1:1)*9;}
+function entreeBoss(){var b=faireBoss(S.n);bs=Persos.mk("agent",L.boss.x1-170,FL,-1);bs.look=b.look;bs.sz=b.sz;bs.hp=bs.max=b.hp;bs.nom=b.nom;bs.pool=b.coups;bs.coups=b.coups.slice(0,S.n<9?1:2);bs.boss=1;bs.st="entree";bs.k=0;bs.cool=40;bs.za=L.boss.x0+60;bs.zb=L.boss.x1-60;bs.red=0;bs.ph=1;bs.enc=0;anim(bs,"alerte",1);bs.alpha=0;fumee(bs.x,FL-100,18,1.3);bub.push({k:"kill",x:0,y:0,a:0,l:130,s:-1,who:bs,ox:-26*bs.sz,oy:-160*bs.sz});son("roulement");son("gong",null,{d:1.45});son("boss",bs.x,{d:1.6});S.boss=b;Son.theme(S.n%10===0?"final":"boss");}
+function rage(e){e.ph++;e.st="special";e.q="rage";e.k=0;e.rate=1;e.inv=1;e.enc=0;e.danger=0;e.y=FL;anim(e,"alerte",1);son("boss",e.x,{v:1.1});son("roulement",null,{v:.6});sec=14;var n=e.pool.filter(function(c){return e.coups.indexOf(c)<0;});if(n.length&&(S.n>4||e.ph===2))e.coups.push(n[0]);if(S.n>5)e.coups=e.coups.filter(function(c){return c!=="sbires";}).concat("sbires");kj("怒！",e.x,Math.max(CE+50,e.y-232*e.sz),64,ROUGE);if((h.x-e.x)*(h.x-e.x)<150*150)h.vx=(h.x<e.x?-1:1)*9;}
+function DB(){return Math.max(0,10-S.n);} // les premiers boss sont plus lents
 function boss1(e){
   e.k++;if(e.cool>0)e.cool--;e.wind*=.8;if(e.st==="mort"){foe(e);return;}
-  var dx=h.x-e.x,ad=Math.abs(dx),d=1+(Math.random()<.2+S.n*.03?1:0),df=diff()*(e.ph===3?.78:e.ph===2?.9:1),v=(2.6+Math.min(1.2,S.n*.04))*(e.ph>1?1.12:1);
+  var dx=h.x-e.x,ad=Math.abs(dx),d=1+(Math.random()<.05+S.n*.025?1:0),df=diff()*(e.ph===3?.78:e.ph===2?.9:1),v=(2.6+Math.min(1.2,S.n*.04))*(e.ph>1?1.12:1);
   if(phase==="perdu"){anim(e,"alerte");e.rate=1;if(e.y<FL)e.y=Math.min(FL,e.y+9);e.alpha=1;return;}
   if(e.st==="entree"){e.alpha=Math.min(1,e.alpha+.08);if(e.k>128){e.st="chasse";e.k=0;}return;}
   if(e.st==="touche"){e.vx*=.88;bouge(e,e.vx);if(e.k>22){e.st="chasse";e.cool=8;}return;}
   if(e.st==="sonne"){e.vx*=.86;bouge(e,e.vx);if(e.k>e.ds){e.st="chasse";e.cool=6;}return;}
   if(e.st==="couvre"){e.dir=dx<0?-1:1;if(e.k>e.dg){e.st="chasse";e.cool=Math.min(e.cool,4);}return;}
-  if(e.st==="repos"){anim(e,"garde");e.rate=.7;if(e.k>48*df){e.st="chasse";e.k=0;}return;}
+  if(e.st==="repos"){anim(e,"garde");e.rate=.7;if(e.k>48*df+DB()*3){e.st="chasse";e.k=0;}return;}
   if(e.st==="arme"){if(e.k<4)e.dir=dx<0?-1:1;if(e.t>=18){e.st="frappe";e.rate=1;e.fait=0;}return;}
   if(e.st==="frappe"){if(e.t<26)bouge(e,e.dir*3.4);if(e.t>=23&&!e.fait){e.fait=1;son("lourd",e.x);porte(e,{d:d,t:e.enc?"lame":"lourd"},128+22*(e.look.w-1));if(e.st!=="frappe")return;}if(e.t>=(e.enc>0?30:40)){if(e.enc>0){e.enc--;e.dir=dx<0?-1:1;arme(e,Math.max(11,20*df));}else{e.st="repos";e.k=0;}}return;}
   if(e.st==="estoc"){if(e.t>=22&&e.t<28)bouge(e,e.dir*10);if(e.t>=24&&!e.fait){e.fait=1;son("lourd",e.x);porte(e,{d:d+1,t:"danger"},170,70);}if(e.t>=40){e.st="repos";e.k=0;e.danger=0;}return;}
@@ -224,7 +225,7 @@ function boss1(e){
   e.dir=dx<0?-1:1;e.rate=1;var cache=!visible();e.att=cache?(e.att||0)+1:0;
   if(cache&&e.att>64){lance(e,"saut");return;}
   if(ad>116&&!cache){bouge(e,e.dir*v);anim(e,"avance");e.rate=v/2.6;}else anim(e,"garde");
-  if(e.cool<=0&&!cache){if(Math.random()<(ad>190?.055:.02)){lance(e,pris(e.coups));}else if(ad<140*e.sz&&h.y>FL-96&&h.inv<30){if(Math.random()<.16+.05*e.ph){danger(e);return;}e.enc=Math.random()<.25+.18*e.ph?(e.ph>2?2:1):0;arme(e,Math.max(13,30*df));e.cool=18;}}
+  if(e.cool<=0&&!cache){if(Math.random()<(ad>190?.055:.02)){lance(e,pris(e.coups));}else if(ad<140*e.sz&&h.y>FL-96&&h.inv<30){if(Math.random()<.16+.05*e.ph){danger(e);return;}e.enc=Math.random()<.25+.18*e.ph-DB()*.03?(e.ph>2&&S.n>6?2:1):0;arme(e,Math.max(13,30*df+DB()));e.cool=18;}}
 }
 function lance(e,q){if(q==="sbires"&&foes.filter(function(o){return o.st!=="mort";}).length)q="charge";e.st="special";e.q=q;e.k=0;e.rate=1;e.fait=0;var rg=q==="charge"||q==="saut";kj(CNOM[q],e.x,Math.max(CE+40,e.y-222*e.sz),40,rg?ROUGE:null);son("alerte",e.x);son("boss",e.x,{v:.7,d:.1,mini:1.5});e.danger=q==="charge"?1:0;e.dir=h.x<e.x?-1:1;anim(e,q==="charge"?"pointe":q==="saut"?"bondit":q==="lames"?"lance":q==="toupie"?"garde":"alerte",1);}
 function fini(e){e.st="repos";e.k=0;e.cool=24+Math.random()*26;e.y=FL;e.rate=1;e.danger=0;}

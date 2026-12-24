@@ -7,15 +7,15 @@ var SUITE=[
 "g:A j c p e:A,AA * g:AA l t j e:AA,RA * p g:R c j e:RA,RA m",
 "g:AA l j p e:RA,RA * t c g:RR l2 j e:RR,AAA * f g:KA p e:KR,RAA",
 "g:RK l2 j e:KK,RRA * f c t g:RR p j e:KR,RRK * l2 g:KK f j e:RRA,KKR",
-"g:RT p2 j e:KT,RRK * l2 c g:LR t j e:LK,RRT * f p g:KLT j e:LRK,EK"];
-var CAL={"5":[3,0.9],"6":[1,0.3],"7":[1,-0.9],"8":[2,-0.9],"9":[2,-0.9],"10":[1,0.9],"11":[1,-0.9],"12":[1,-0.9],"13":[1,-0.9],"14":[1,0.9],"15":[3,-0.3],"16":[0,-0.9],"17":[3,-0.9],"18":[2,-0.9],"19":[3,-0.9],"20":[3,-0.9],"21":[1,-0.9],"22":[3,-0.9],"23":[2,-0.9],"24":[3,-0.3],"25":[0,-0.9],"26":[3,-0.3],"27":[1,0.3],"28":[1,-0.3],"29":[0,-0.3],"30":[0,-0.3]};/*CAL*/
+"g:RT p2 j e:KT,RK * l2 c g:LR t j e:LK,RAT * f p g:KL j e:LR,EA"];
+var CAL={"5":[2,-0.4],"6":[0,-0.2],"7":[0,-0.7],"8":[2,0.1],"9":[1,-0.9],"10":[1,-0.4],"11":[1,-0.4],"12":[2,-0.4],"13":[0,-0.9],"14":[1,-1.2],"15":[2,1.1],"16":[0,-0.9],"17":[2,0.5],"18":[1,-0.4],"19":[2,0.5],"20":[1,-0.4],"21":[1,-0.4],"22":[1,0.5],"23":[2,-0.9],"24":[2,-0.9],"25":[0,-0.4],"26":[0,-0.9],"27":[0,-0.4],"28":[1,-0.4],"29":[2,-0.9],"30":[0,0]};/*CAL*/
 /* poids de chaque adversaire : le total par vague grandit doucement de niveau en niveau */
 var PO={A:1,R:1.6,K:1.8,L:1.9,T:1.4,O:2.2,C:3.2,E:3.1},DISPO=[[5,"RKLTKL"],[6,"RKLTC"],[7,"KLTCO"],[9,"KLTCOE"],[99,"RKLTOCE"]];
 function rnd(n){return function(){n=(n*16807)%2147483647;return n/2147483647;};}
 function suite(n){if(n<=4)return SUITE[n-1];var q0=CAL[n]||[0,0],r=rnd(n*4133+7+q0[0]*977),t=DISPO.filter(function(d){return n<=d[0];})[0][1],p=[],k=n-4,fin=n%10===0?.35:0,pt=["l2","p2","f",n>7?"v2":"l2","s2","p","l"+(n>15?3:2),"v"+(n>18?3:2),"s"+(n>14?3:2)],i,a;
   function groupe(b){var s="",q=0;while(s.length<5){var c=t[Math.floor(r()*t.length)],m=PO[c];if(q+m>b+.45){c="";for(var z in PO)if(t.indexOf(z)>=0&&q+PO[z]<=b+.45&&(!c||PO[z]>PO[c]))c=z;if(!c)break;m=PO[c];}if((c==="C"&&s.indexOf("C")>=0&&n<24)||(c==="E"&&s.split("E").length>(n<22?1:2))){t2++;if(t2>30)break;continue;}s+=c;q+=m;}return s||"R";}
   var t2=0;function tr(){return pt[Math.floor(r()*pt.length)];}
-  for(a=0;a<3;a++){var B=3.9+2.55*Math.pow(k/26,.55)+a*.3+fin+q0[1];p.push("g:"+groupe(B));p.push(tr());if(n>13||a===1)p.push(tr());p.push("j");var w=[],nb=2+(a===2?1:0)+(n>20&&a===1?1:0);for(i=0;i<nb;i++){t2=0;w.push(groupe(B-.5+i*.5));}p.push("e:"+w.join(","));if(a<2){p.push("*");if(a===0){p.push("t");p.push("c");}p.push(tr());}}return p.join(" ");}
+  for(a=0;a<3;a++){var B=3.0+3.0*Math.pow(k/26,.8)+a*.3+fin+q0[1];p.push("g:"+groupe(B));p.push(tr());if(n>13||a===1)p.push(tr());p.push("j");var w=[],nb=2+(a===2?1:0)+(n>20&&a===1?1:0);for(i=0;i<nb;i++){t2=0;w.push(groupe(B-.5+i*.5));}p.push("e:"+w.join(","));if(a<2){p.push("*");if(a===0){p.push("t");p.push("c");}p.push(tr());}}return p.join(" ");}
 function info(n){var c=Math.floor((n-1)/10),l=ORD[c][(n-1)%10],L=LIEU[l];return {n:n,c:c,ch:CH[c],l:l,lieu:L[0],nom:L[0]+(c===1?", dans la tempête":c===2?", sous la lune de sang":""),zik:c===2&&L[1]==="aube"?"ombre":L[1],pas:L[2]};}
 function faire(n){
   var o={n:n,W:0,crates:[],pits:[],lames:[],masques:[],jets:[],stal:[],foes:[],arenes:[],herses:[],jarres:[],pieces:[],autels:[]},x=560,r=rnd(n*911+5+(CAL[n]?CAL[n][0]:0));
