@@ -11,7 +11,8 @@ function robot(B){var s=Jeu._(),h=s.h,L=s.L,a=B.a;Jeu.tient('g',0);Jeu.tient('d'
  if((men||tir)&&B.ok&&B.d<=0&&h.sol&&!rouge){Jeu.tient('garde',1);return;}
  Jeu.tient('garde',0);
  if(!h.sol&&h.st==='air')Jeu.tient(dir>0?'d':'g',1);
- if(t&&m<116&&h.sol&&(t.x-h.x)*h.dir>0){if(Math.random()<B.m){var k='taille';if(t.st==='couvre')k=Math.random()<a?'poing':'taille';else if(Math.random()<.14)k=Math.random()<.5?'poing':'balai';Jeu.appuie(k);}return;}
+const POR=h.perso===2?360:h.perso===1?150:116;
+ if(t&&m<POR&&h.sol&&(t.x-h.x)*h.dir>0){if(Math.random()<B.m){var k='taille';if(t.st==='couvre')k=Math.random()<a?'poing':'taille';else if(Math.random()<.14)k=Math.random()<.5?'poing':'balai';Jeu.appuie(k);}return;}
  if(t&&m<60&&(t.x-h.x)*h.dir<0){Jeu.tient(dir>0?'d':'g',1);return;}
  var dv=dir>0,av=x=>dv?x-h.x:h.x-x;
  if(L.lames.some(l=>av(l.x)>0&&av(l.x)<70&&(l.y>0||l.v))||L.jets.some(j=>av(j.x)>0&&av(j.x)<62&&(j.on||j.av))||L.stal.some(j=>av(j.x)>0&&av(j.x)<58&&(j.st===1||j.st===2)))return;
@@ -21,4 +22,8 @@ function robot(B){var s=Jeu._(),h=s.h,L=s.L,a=B.a;Jeu.tient('g',0);Jeu.tient('d'
  else if(h.vy>1&&h.sauts<2&&L.pits.some(p=>h.x>p[0]&&h.x<p[1]-10))Jeu.appuie('saut');
 }
 function joue(n,a,m,inv,ach){var fin='',vies=0,B={a:a,m:m,d:0};Jeu.sur(k=>{if(k==='vie')vies++;else fin=k;});Object.assign(Jeu.S.ach,{coeur:0,lame:0,garde:0,vie:0,prise:0},ach||{});Jeu.charge(n);var i=0;while(!fin&&i<60000){if(inv){var h=Jeu._().h;if(h.hp<3)h.hp=h.max;}robot(B);Jeu.tic();i++;}var s=Jeu._();return {f:fin||'bloqué',t:Math.round(i/60),v:vies,x:Math.round(s.h.x),W:s.L.W,st:s.h.st,y:Math.round(s.h.y),ph:s.phase,ar:!!s.arene,bs:s.bs&&s.bs.st,fo:s.foes.map(e=>e.ty+e.st).join(','),pts:Jeu.stat().pts,pa:Jeu.stat().parades};}
+
+// équipe de robots
+function equipe(n,R,a,m,nb){let w=0,t=0,v=0,av=0,bl=0;for(let k=0;k<R;k++){let fin='',BB=[];for(let i=0;i<nb;i++)BB.push({a:a,m:m,d:0});Jeu.sur(x=>{if(x==='vie')v++;else fin=x;});Jeu.reseau(1,Array.from({length:nb},(_,i)=>({perso:i,ach:{coeur:Math.floor((n-1)/4.5),lame:n>16?2:n>7?1:0,garde:n>12?2:n>4?1:0},nom:''})),0,()=>{});Jeu.charge(n);let i=0;while(!fin&&i<60000){for(let q=0;q<nb;q++)robotM(BB[q],q);Jeu.tic();if(i%2===0)Jeu.instant();i++;}if(fin==='gagne'){w++;t+=i/60;}else if(!fin){bl++;const s=Jeu._();console.log('BLOQUÉ',n,s.phase,s.H.map(h=>h.st+Math.round(h.x)).join(' '),s.foes.map(e=>e.ty+e.st+Math.round(e.x)).join(','));}av+=Math.max(...Jeu._().H.map(h=>h.x))/Jeu._().L.W;}Jeu.reseau(0);return [Math.round(w/R*100)+'%',w?Math.round(t/w)+'s':'-','vies '+(v/R).toFixed(1),'av '+Math.round(av/R*100),bl];}
+function robotM(B,i){const J=Jeu,V=J._,s=V(),h=s.H[i];if(!h)return;const t0=J.tient,a0=J.appuie;J.tient=(k,v)=>J.commande(i,{t:k,v:v?1:0});J.appuie=k=>J.commande(i,{a:k});J._=()=>Object.assign({},s,{h:h});try{robot(B);}finally{J.tient=t0;J.appuie=a0;J._=V;}}
 </script>
