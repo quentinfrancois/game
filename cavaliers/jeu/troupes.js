@@ -1,6 +1,7 @@
 // Chevaux et soldats : des centaines de personnages animés, dessinés en quelques appels.
 // Chaque pose est rangée dans une petite texture ; la carte graphique plie les corps elle-même.
 import * as THREE from '../lib/three.module.min.js';
+import { ombrer } from './ombres.js';
 
 export const temps = { value: 0 };
 
@@ -54,7 +55,7 @@ function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragDecl = '
       .replace('#include <common>', '#include <common>\nvarying vec3 vRepos; flat varying vec4 vInst; varying float vEclat;\n' + fragDecl)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + frag)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rug)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.42,.32,.20)*max(vEclat,0.);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.42,.32,.20)*max(vEclat,0.);'); ombrer(s);
   };
   mat.customProgramCacheKey = () => frag + sommet + (pos ? 'p' : '') + rug;
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });

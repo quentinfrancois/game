@@ -1,15 +1,17 @@
 // Lancement, boucle d'image, écran titre et fin de partie.
 import * as THREE from '../lib/three.module.min.js';
 import { temps, chargerCheval, chargerSoldats, chargerBetes, Troupe, Silhouette } from './troupes.js';
-import { creerMonde, matDrapeau, hauteur, chargerEmbleme, riviere, bois } from './monde.js';
-import { chargerNature, uni } from './nature.js';
+import { creerMonde, matDrapeau, hauteur, chargerEmbleme, riviere, bois, LX, LZ } from './monde.js';
+import { chargerNature, uni, geoRoche, matRoche } from './nature.js';
 import { Effets } from './effets.js';
+import { OmbresFixes, calerSoleil } from './ombres.js';
+import { Ancrage } from './ancrage.js';
 import { Jeu, Rendu } from './bataille.js';
 import { Son } from './son.js';
 import { Interface } from './interface.js';
 
 const $ = i => document.getElementById(i), doigt = matchMedia('(pointer:coarse)').matches, calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const q = doigt ? { touffes: 46, particules: 480, ombre: 1536, chevaux: 130, dpr: 1.75, detail: .55 } : { touffes: 72, particules: 900, ombre: 2048, chevaux: 130, dpr: 1.75, detail: 1 };
+const q = doigt ? { brins: 58, fleurs: 26, fixe: 3072, particules: 900, ombre: 1536, chevaux: 130, dpr: 1.75, detail: .55 } : { brins: 95, fleurs: 34, fixe: 4096, particules: 1600, ombre: 2048, chevaux: 130, dpr: 1.75, detail: 1 };
 const attendre = () => new Promise(r => setTimeout(r, 0));
 
 async function lancer() {
@@ -19,9 +21,13 @@ async function lancer() {
   const sc = new THREE.Scene(); sc.fog = new THREE.FogExp2(new THREE.Color(.60, .62, .64), .0019); const cam = new THREE.PerspectiveCamera(42, 1, .6, 2000);
   const S = new THREE.Vector3(-.70, .74, -.32).normalize(), sol = new THREE.DirectionalLight(new THREE.Color(1, .88, .70), 4.3); uni.soleil.value.copy(S); sol.castShadow = true; sol.shadow.mapSize.set(q.ombre, q.ombre); sol.shadow.bias = -.0006; sol.shadow.normalBias = .05; sc.add(sol, sol.target); sc.add(new THREE.HemisphereLight(new THREE.Color(.62, .76, 1), new THREE.Color(.42, .40, .24), 1.45)); const contre = new THREE.DirectionalLight(new THREE.Color(.55, .68, 1), .55); contre.position.set(.5, .5, .8); sc.add(contre);
   avance(.05); let c1 = 0, c2 = 0, c3 = 0; const av = () => avance(.04 + c1 * .08 + c2 * .36 + c3 * .36); const [cheval, soldats, betes] = await Promise.all([chargerCheval(v => { c1 = v; av(); }), chargerSoldats(v => { c2 = v; av(); }), chargerBetes(), chargerEmbleme(), chargerNature(v => { c3 = v; av(); })]); await attendre();
-  const M = creerMonde(sc, q); avance(.9); await attendre();
+  const M = creerMonde(sc, q);
+  // tout ce qui ne bouge pas rejoint la carte d'ombres fixe et s'ancre dans le sol
+  M.ombres = new OmbresFixes(r, S, q.fixe, M.foret); M.ancrage = new Ancrage(sc, LX, LZ, hauteur, geoRoche(41, 1), matRoche(0)); M.fixer = o => { M.ombres.fixer(o); M.ancrage.poser(o); }; M.detacher = o => { M.ombres.liberer(o); M.ancrage.oter(o); };
+  for (const n in M.foret.esp) M.foret.esp[n].lots[2].userData.mobile = true; for (const m of M.moulins) m.ailes.traverse(e => e.userData.mobile = true); for (const o of [...sc.children]) { if (o === M.ancrage.p) continue; let v = false; o.traverse(e => { if (e.isMesh && e.castShadow && !e.userData.mobile) v = true; }); if (v) M.fixer(o); } M.ancrage.points = M.points; M.ancrage.semis(M.points);
+  avance(.9); await attendre();
   { const p = new THREE.PMREMGenerator(r), e = new THREE.Scene(); e.add(M.ciel.clone()); sc.environment = p.fromScene(e, .02, .1, 1000).texture; sc.environmentIntensity = .32; p.dispose(); }
-  const fx = new Effets(sc, q), son = new Son(), rendu = new Rendu(sc, cheval, soldats, betes, Troupe, Silhouette, q); try { son.muet = localStorage.getItem('valorne-muet') === '1'; } catch { }
+  const fx = new Effets(sc, q), son = new Son(), rendu = new Rendu(sc, cheval, soldats, betes, Troupe, Silhouette, q); fx.preparerTraces(sc, M, doigt ? 700 : 1200); try { son.muet = localStorage.getItem('valorne-muet') === '1'; } catch { }
   let jeu = new Jeu(M, fx, son, sc, 1, true), pause = false, ui; const fr = new THREE.Frustum(), mt = new THREE.Matrix4();
   ui = new Interface({ toile, sur: $('sur'), camera: cam, son, fx, fond: M.carte, calme, drapeau: matDrapeau, lireJeu: () => jeu, actif: () => !jeu.demo && !pause && !jeu.fin, finPartie: v => setTimeout(() => finPartie(v), v ? 5200 : 3600) });
 
@@ -43,11 +49,11 @@ async function lancer() {
       const b = jeu.bats[1] || jeu.bats[0], t = temps.value * .11, [x, z] = jeu.bats[0].centre(), cp = jeu.bats[0].cap; const k = 1 - Math.exp(-dt * 2.2); const D = pas.D ??= { x, z, a: cp + 2.2 }; const bv = jeu.bats[0].v * .42; D.x += (x + Math.sin(cp) * (bv - 3) - D.x) * k; D.z += (z + Math.cos(cp) * (bv - 3) - D.z) * k; let e = (cp + .95 + .45 * Math.sin(t) - D.a + Math.PI) % (Math.PI * 2); if (e < 0) e += Math.PI * 2; D.a += (e - Math.PI) * Math.min(1, dt * .8); const R = cam.aspect < 1 ? 15.5 : 11.5, X = D.x + Math.sin(D.a) * R, Z = D.z + Math.cos(D.a) * R, H = Math.max(0, hauteur(D.x, D.z)); cam.position.set(X, Math.max(H + 2.6, Math.max(0, hauteur(X, Z)) + 1.5), Z); cam.lookAt(D.x, H + (cam.aspect < 1 ? 3.0 : 2.4), D.z); ui.cam.x = D.x; ui.cam.z = D.z; ui.cam.d = 14;
     } else { ui.majCamera(dt, jeu.secousse); if (!pause) ui.maj(dt); if (jeu.fin && !pas.f) { pas.f = 1; ui.lacher(); jeu.fin.victoire ? ui.viser(jeu.tourN.x, jeu.tourN.z + 16, 58) : ui.viser(jeu.donjon.x, jeu.donjon.z - 10, 58); document.body.classList.remove('joue'); } }
     if (!pause) fx.maj(dt); fx.finAnneaux(jeu.demo ? 0 : ui.cercles(), dt);
-    const c = ui.cam, l = Math.min(92, 15 + c.d * .98), k = l / q.ombre * 8, sx = Math.round(c.x / k) * k, sz = Math.round((c.z - (jeu.demo ? 0 : c.d * .10)) / k) * k; sol.target.position.set(sx, 0, sz); sol.position.set(sx + S.x * 150, S.y * 150, sz + S.z * 150); const o = sol.shadow.camera; if (o.right !== l) { o.left = o.bottom = -l; o.right = o.top = l; o.near = 20; o.far = 290; o.updateProjectionMatrix(); }
-    cam.updateMatrixWorld(); fr.setFromProjectionMatrix(mt.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); rendu.dessiner(jeu, cam, fr); M.foret.dessiner(cam, fr); M.herbe.dessiner(cam, fr); r.render(sc, cam); ui.surcouche(ui.dprSur);
+    const c = ui.cam; calerSoleil(sol, S, c.x, c.z - (jeu.demo ? 0 : c.d * .10), Math.min(92, 15 + c.d * .98), sol.shadow.mapSize.x, pas); M.ancrage.maj(dt); M.ombres.maj(dt);
+    cam.updateMatrixWorld(); fr.setFromProjectionMatrix(mt.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); rendu.dessiner(jeu, cam, fr); M.foret.dessiner(cam, fr); M.herbe.dessiner(cam, fr, fx.uE.value); r.render(sc, cam); ui.surcouche(ui.dprSur);
   };
   avance(1); pas(.016); $('chargement').hidden = true; $('accueil').hidden = false;
-  window.valorne = { fr, rendu, uni, pas, ui, r, cam, sc, M, sol, demarrer, get jeu() { return jeu; }, cadrer: (a, b) => { cam.position.set(...a); cam.lookAt(...b); cam.updateMatrixWorld(); fr.setFromProjectionMatrix(mt.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); rendu.dessiner(jeu, cam, fr); M.foret.dessiner(cam, fr); M.herbe.dessiner(cam, fr); r.render(sc, cam); }, stop: () => manuel = true };
+  window.valorne = { fr, rendu, uni, pas, ui, r, cam, sc, M, sol, demarrer, get jeu() { return jeu; }, cadrer: (a, b) => { cam.position.set(...a); cam.lookAt(...b); cam.updateMatrixWorld(); fr.setFromProjectionMatrix(mt.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); rendu.dessiner(jeu, cam, fr); M.foret.dessiner(cam, fr); M.herbe.dessiner(cam, fr, fx.uE.value); r.render(sc, cam); }, stop: () => manuel = true };
   const boucle = t => { if (manuel) return; requestAnimationFrame(boucle); const dt = Math.min(.10, (t - der) / 1000); der = t; if (dt <= 0) return; pas(dt); regler(dt); }; requestAnimationFrame(boucle);
   try { const n = sessionStorage.getItem('valorne-niv'); if (n !== null) { sessionStorage.removeItem('valorne-niv'); niv = +n; cocher(); demarrer(niv); } } catch { }
 }

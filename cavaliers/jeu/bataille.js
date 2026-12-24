@@ -1,6 +1,6 @@
 // La bataille : bataillons, chevaux, combats, économie, vagues ennemies.
 import * as THREE from '../lib/three.module.min.js';
-import { hauteur, bloque, obstacle, surface, couvrir, decouvrir, cache, FORT, CENDRE, HUTTES, MOULINS, MINES, ENTREPOT, LX, LZ, lisse, mel } from './monde.js';
+import { hauteur, bloque, obstacle, surface, matiere, couvrir, decouvrir, cache, FORT, CENDRE, HUTTES, MOULINS, MINES, ENTREPOT, LX, LZ, lisse, mel } from './monde.js';
 import { Cite, BATIS } from './cite.js';
 import { Remparts } from './remparts.js';
 import { Faune } from './faune.js';
@@ -120,7 +120,7 @@ export class Jeu {
     b.mort = true; this.batis = this.batis.filter(q => q !== b); this.fx.boum(b.x, hauteur(b.x, b.z), b.z, 40, !b.camp); this.son.jouer('chute', b.x, b.z); this.secousse = Math.max(this.secousse, .6);
     if (b.occ) { for (const q of b.couv || []) decouvrir(...q); if (b.genre === 'bergerie') this.oterMoutons(b); for (const [x, z, r] of b.occ) obstacle(x, z, r, -1); if (b.ronde) this.perdreRonde(b); if (b.chantier) this.sc.remove(b.chantier); }
     if (b.genre === 'hutte') { decouvrir(b.x, b.z); obstacle(b.x, b.z, 5.2, -1); this.dire('info', 'Un antre des Cendreux est détruit : leurs vagues faiblissent.'); this.or += 200; } majPassages();
-    this.ruines ??= []; if (b.mesh) this.ruines.push({ m: b.mesh, t: 0, y: b.mesh.position.y, a: b.chute || 1.6, T: b.chute ? 4.8 : 3, x: b.x, z: b.z, s: hauteur(b.x, b.z), r: b.chute ? 13 : 7 });
+    if (b.mesh) this.M.detacher(b.mesh); this.ruines ??= []; if (b.mesh) this.ruines.push({ m: b.mesh, t: 0, y: b.mesh.position.y, a: b.chute || 1.6, T: b.chute ? 4.8 : 3, x: b.x, z: b.z, s: hauteur(b.x, b.z), r: b.chute ? 13 : 7 });
     if (b.genre === 'tour') this.finir(true); if (b.genre === 'donjon' || b.genre === 'forteresse') { if (!this.batis.some(q => q.camp && q.pret && (q.genre === 'donjon' || q.genre === 'forteresse'))) this.finir(false); else if (b.genre === 'donjon') this.dire('alerte', 'Hautgarde est tombée ! Ta dernière forteresse doit tenir.'); } if (b.camp && b.genre !== 'donjon') this.dire('alerte', b.nom + ' : détruit !');
   }
   finir(v) { if (this.fin) return; this.fin = { victoire: v, t: this.t }; this.dire('fin', v); this.son.jouer(v ? 'victoire' : 'defaite'); if (v) for (const b of this.bats) if (b.camp) for (const a of b.membres) { a.cri = 6 + R(); if (b.cav && R() < .5) a.veutCabrer = R() * 1.5; } }
@@ -260,8 +260,8 @@ export class Jeu {
     const h1 = hauteur(a.x + Math.sin(a.cap) * 1.1, a.z + Math.cos(a.cap) * 1.1), h0 = hauteur(a.x - Math.sin(a.cap) * .9, a.z - Math.cos(a.cap) * .9); a.y += ((h1 + h0) / 2 - a.y) * Math.min(1, dt * 16); a.tang += (-Math.atan2(h1 - h0, 2) * .85 - a.tang) * Math.min(1, dt * 9);
     // allures
     const al = a.al, v = a.v; let n = v < .15 ? 'idle' : v < (al === 'walk' ? 2.7 : 2.2) ? 'walk' : v < (al === 'trot' ? 5.4 : 4.8) ? 'trot' : v < (al === 'canter' ? 8.6 : 7.8) ? 'canter' : 'gallop'; if (al === 'hit' && a.chB < .8) n = al; if (n !== al) this.allure(a, n);
-    const fl = { idle: 0, walk: 1.95, trot: 2.75, canter: 4.1, gallop: 6.9 }[a.al] || 0; if (a.al === 'idle') a.chB += dt / 3.33; else if (a.al === 'hit') a.chB = Math.min(.99, a.chB + dt / 1.1); else { const p0 = a.chB % 1; a.chB += v * dt / fl; a.chA += v * dt / fl; const p1 = p0 + v * dt / fl, L = FOULEE[a.al]; if (L && !this.demo) for (const [q, f] of L) if (p0 <= q && p1 > q || p1 > 1 + q) this.son.sabot(a.x, a.z, f, a.y < .1 ? 2 : surface(a.x, a.z)); }
-    a.foul = (a.foul || 0) + v * dt; if (v > 4.5 && a.foul > (v > 8 ? 1.7 : 2.6)) { a.foul = 0; const q = -.9 + R() * 1.6, X = a.x + Math.sin(a.cap) * q, Z = a.z + Math.cos(a.cap) * q; if (a.y < .12) this.fx.goutte(X, 0, Z, a.vx, a.vz); else { this.fx.poussiere(X, a.y, Z, a.vx, a.vz, v > 8 ? 1 : .7); if (v > 8 && R() < .7) this.fx.motte(X, a.y, Z, a.vx, a.vz); } }
+    const fl = { idle: 0, walk: 1.95, trot: 2.75, canter: 4.1, gallop: 6.9 }[a.al] || 0; if (a.al === 'idle') a.chB += dt / 3.33; else if (a.al === 'hit') a.chB = Math.min(.99, a.chB + dt / 1.1); else { const p0 = a.chB % 1; a.chB += v * dt / fl; a.chA += v * dt / fl; const p1 = p0 + v * dt / fl, L = FOULEE[a.al]; if (L && !this.demo) for (let k = 0; k < L.length; k++) { const [q, f] = L[k]; if (p0 <= q && p1 > q || p1 > 1 + q) { this.son.sabot(a.x, a.z, f, a.y < .1 ? 2 : surface(a.x, a.z)); this.empreinte(a, k); } } }
+    a.foul = (a.foul || 0) + v * dt; if (v > 4.5 && a.foul > (v > 8 ? 1.7 : 2.6)) { a.foul = 0; const q = -.9 + R() * 1.6, X = a.x + Math.sin(a.cap) * q, Z = a.z + Math.cos(a.cap) * q; if (a.y < .12) this.fx.goutte(X, 0, Z, a.vx, a.vz); else { const m = matiere(X, Z); this.fx.sillage(X, a.y, Z, a.vx, a.vz, v > 8 ? 1.15 : .75, m); if (v > 8 && m !== 1) { if (m === 0) this.fx.brins(X, a.y, Z, a.vx, a.vz); if (R() < .6) this.fx.motte(X, a.y, Z, a.vx, a.vz); } } }
     // cabrer
     if (a.veutCabrer !== undefined && a.v < 2.5) { a.veutCabrer -= dt; if (a.veutCabrer <= 0) { a.veutCabrer = undefined; a.cabre = 1.9; this.son.jouer('hennir', a.x, a.z); } } if (a.cabre > 0) a.cabre -= dt;
     // le choc de la charge
@@ -309,7 +309,7 @@ export class Jeu {
     const T = a.T;
     if (!(a.coup > 0) && b.civ && !(a.touche > 0)) { const g = a.geste && a.v < 1 ? a.geste : a.charge > 0 && !(b.fuite > 0) ? a.v > .4 ? a.quoi === 'bois' ? 'vPorteBois' : 'vPorteOr' : 'vRepos' : a.v > 2.6 ? 'vCourse' : a.v > .4 ? 'vMarche' : 'vRepos'; this.anim(a, g, .22, PAS[a.clB] ? a.phB % 1 : 0); if (a.geste && a.phGeste !== undefined && g !== 'vBatir') a.phB = a.phGeste; }
     else if (!(a.coup > 0)) { const M = MVT[b.type]; this.anim(a, a.cri > 0 ? 'cri' : a.touche > 0 ? 'touche' : a.v > 2.6 ? M.course : a.v > .4 ? M.marche : b.melee || T.pique && b.garnison ? M.garde : M.repos, .2, a.v > .4 && PAS[a.clB] ? a.phB % 1 : R()); }; if (a.cri > 0) a.cri -= dt;
-    a.touche = Math.max(0, (a.touche || 0) - dt); const c = a.clB; if (PAS[c]) a.phB += a.v * dt / (PAS[c] * (T.geant ? 1 : a.ech)); else if (a.coup > 0) a.phB = Math.min(.999, a.phB + dt / a.duree); else if (c === 'touche') a.phB = Math.min(.999, a.phB + dt / .33); else if (c === 'vCouper' || c === 'vMiner' || c === 'vFaucher' || c === 'vTir') { } else a.phB += dt / (c === 'cri' ? 1 : c === 'vBatir' ? 1.1 : c === 'vDepecer' ? 2.1 : 2.5);
+    a.touche = Math.max(0, (a.touche || 0) - dt); const c = a.clB; if (PAS[c]) { const p = Math.floor(a.phB * 2 + .2); a.phB += a.v * dt / (PAS[c] * (T.geant ? 1 : a.ech)); if (Math.floor(a.phB * 2 + .2) !== p && !a.sur && a.v > .5 && !this.demo) this.pied(a, Math.floor(a.phB * 2 + .2) & 1); } else if (a.coup > 0) a.phB = Math.min(.999, a.phB + dt / a.duree); else if (c === 'touche') a.phB = Math.min(.999, a.phB + dt / .33); else if (c === 'vCouper' || c === 'vMiner' || c === 'vFaucher' || c === 'vTir') { } else a.phB += dt / (c === 'cri' ? 1 : c === 'vBatir' ? 1.1 : c === 'vDepecer' ? 2.1 : 2.5);
   }
   tirerBati(a, b) { const an = Math.atan2(a.x - b.x, a.z - b.z), x = b.x + Math.sin(an) * b.r * .8, z = b.z + Math.cos(an) * b.r * .8; this.son.jouer('arc', a.x, a.z); this.fx.fleche([a.x, a.y + 1.5, a.z], [x, hauteur(x, z) + 2 + R() * 3, z], .5 + Math.hypot(x - a.x, z - a.z) / 34, false, () => { if (!b.mort) this.frapperBati(b, a.T.deg * .5, a); }); }
   envol(a, dt) {
@@ -322,7 +322,14 @@ export class Jeu {
     const w = dt > 0 ? borne(angle(a.cap - (a.capA ?? a.cap)) / dt, -4, 4) : 0; a.capA = a.cap; a.vb = (a.vb || 0) + (( w * .22 * (.35 + S[1]) - S[2]) * 26 - (a.vb || 0) * 6.5) * Math.min(dt, .05); S[2] = borne(S[2] + a.vb * dt, -.7, .7);
     const r = a.T.cheval && a.v > 2.5 ? Math.sin((a.chB || 0) * TAU) * .05 * S[1] : 0; S[3] += (r - S[3]) * Math.min(1, dt * 10);
   }
-  commun(a, dt) { this.souffler(a, dt); a.eclat = Math.max(0, a.eclat - dt); if (a.mx < 1) a.mx = Math.min(1, a.mx + dt * (a.mvt || 6)); if (a.chM < 1) a.chM = Math.min(1, a.chM + dt * (a.cvt || 3)); if (a.etat === 'mort') { if (a.al === 'death') a.chB = Math.min(.999, a.chB + dt / 1.7); if (a.clB.startsWith('mort')) a.phB = Math.min(.999, a.phB + dt / (a.clB === 'mortA' ? 1.9 : 1.0) / (a.T.geant ? 1.5 : 1)); } }
+  /* ----- traces de passage ----- */
+  empreinte(a, k) { // un sabot touche le sol
+    const lat = k & 1 ? .20 : -.20, av = k > 1 ? .62 : -.72, s = Math.sin(a.cap), c = Math.cos(a.cap), x = a.x + s * av + c * lat, z = a.z + c * av - s * lat; if (a.y < .1) { if (a.v > 1) this.fx.goutte(x, 0, z, a.vx * .6, a.vz * .6); return; } const m = matiere(x, z); if (m !== 1) this.fx.trace(x, z, a.cap + (R() - .5) * .2, 0, 1, m); if (a.v > 1.2 && a.v < 4.6 && R() < .5) this.fx.sillage(x, a.y, z, a.vx, a.vz, .32, m); }
+  pied(a, g) { // un pas de fantassin
+    const T = a.T, s = Math.sin(a.cap), c = Math.cos(a.cap), l = (g ? .13 : -.13) * a.ech, x = a.x + c * l, z = a.z - s * l; if (a.y < .1) { this.fx.goutte(x, 0, z, a.vx * .4, a.vz * .4); return; } const m = matiere(x, z);
+    if (T.geant) { this.fx.trace(x + c * l * 2, z - s * l * 2, a.cap, 1, 3.4, m); for (let i = 0; i < 7; i++) { const b = i / 7 * TAU; this.fx.sillage(x + Math.cos(b) * .9, a.y, z + Math.sin(b) * .9, Math.cos(b) * 9, Math.sin(b) * 9, 1.1, m); } this.fx.motte(x, a.y, z, 0, 0); this.secousse = Math.max(this.secousse, .10); return; }
+    if (m !== 1) this.fx.trace(x, z, a.cap, 1, a.ech, m); if (a.v > 2.2 || R() < .35) this.fx.sillage(x, a.y, z, a.vx, a.vz, a.v > 2.2 ? .55 : .30, m); if (m === 0 && a.v > 2.2 && R() < .25) this.fx.brins(x, a.y, z, a.vx, a.vz); }
+  commun(a, dt) { this.souffler(a, dt); if (a.etat !== 'vol' && !a.sur && a.y > .1 && !this.demo) this.M.ancrage?.fouler(a.x, a.z, a.T.geant ? 1.5 : a.T.cheval && !a.seul ? 1.0 : .5, a.v > .3 || a.etat === 'mort' ? 1 : .8, dt * (a.v > .5 ? a.T.geant ? 3 : a.T.cheval ? 2.2 : 1.0 : .03)); a.eclat = Math.max(0, a.eclat - dt); if (a.mx < 1) a.mx = Math.min(1, a.mx + dt * (a.mvt || 6)); if (a.chM < 1) a.chM = Math.min(1, a.chM + dt * (a.cvt || 3)); if (a.etat === 'mort') { if (a.al === 'death') a.chB = Math.min(.999, a.chB + dt / 1.7); if (a.clB.startsWith('mort')) a.phB = Math.min(.999, a.phB + dt / (a.clB === 'mortA' ? 1.9 : 1.0) / (a.T.geant ? 1.5 : 1)); } }
   couleur(a) { return a.teinte ? a.teinte : a.camp ? (a.T === TYPES.ysoline ? COUL.ysoline : a.T === TYPES.aube ? COUL.aube : COUL.joueur) : COUL.ennemi; }
 }
 
