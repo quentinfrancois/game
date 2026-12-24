@@ -12,6 +12,7 @@ attribute vec4 iPos;   // x, y, z, cap
 attribute vec4 iRot;   // tangage, roulis, échelle, éclat
 attribute vec4 iAnim;  // image A, image B, mélange, hasard
 attribute vec4 iVar;   // robe, élan, r, g/b
+attribute vec4 iSou;   // étoffes et crins : phase de l'onde, élan lissé, balancement, rebond
 varying vec3 vRepos; flat varying vec4 vInst; varying float vEclat;
 void lireOs(int f, int j, float w, inout vec4 a, inout vec4 b, inout vec4 c){
   a += w*texelFetch(uOs, ivec2(j*3, f), 0); b += w*texelFetch(uOs, ivec2(j*3+1, f), 0); c += w*texelFetch(uOs, ivec2(j*3+2, f), 0);
@@ -68,11 +69,11 @@ function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragDecl = '
 }
 
 export class Troupe {
-  constructor(geo, mats, max, scene, ombre = true) {
+  constructor(geo, mats, max, scene, ombre = true, souple = false) {
     const g = new THREE.InstancedBufferGeometry();
     g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
     this.tab = {};
-    for (const k of ['iPos', 'iRot', 'iAnim', 'iVar']) {
+    for (const k of souple ? ['iPos', 'iRot', 'iAnim', 'iVar', 'iSou'] : ['iPos', 'iRot', 'iAnim', 'iVar']) {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); this.tab[k] = a;
     }
     this.max = max; this.n = 0; this.geo = g;
@@ -80,15 +81,15 @@ export class Troupe {
     this.mesh.frustumCulled = false; this.mesh.castShadow = ombre; this.mesh.receiveShadow = true; scene.add(this.mesh);
   }
   vider() { this.n = 0; }
-  mettre(x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3) {
+  mettre(x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3, s) {
     if (this.n >= this.max) return; const o = this.n++ * 4;
     let t = this.tab.iPos.array; t[o] = x; t[o + 1] = y; t[o + 2] = z; t[o + 3] = cap;
     t = this.tab.iRot.array; t[o] = tang; t[o + 1] = roul; t[o + 2] = ech; t[o + 3] = eclat;
     t = this.tab.iAnim.array; t[o] = fa; t[o + 1] = fb; t[o + 2] = mel; t[o + 3] = has;
-    t = this.tab.iVar.array; t[o] = v0; t[o + 1] = v1; t[o + 2] = v2; t[o + 3] = v3;
+    t = this.tab.iVar.array; t[o] = v0; t[o + 1] = v1; t[o + 2] = v2; t[o + 3] = v3; if (s && this.tab.iSou) this.tab.iSou.array.set(s, o);
   }
   envoyer() {
-    this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0;
+    this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0 && !this.cache;
     for (const k in this.tab) { const a = this.tab[k]; a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
   }
 }
@@ -171,57 +172,69 @@ export async function chargerCheval(suivi) {
   const geos = [0, 1, 2].map(l => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(lire('idx' + l).slice(), 1)); return g; });
   const H = lire('os'), F = new Float32Array(H.length); for (let i = 0; i < H.length; i++) F[i] = THREE.DataUtils.fromHalfFloat(H[i]);
   const os = textureOs(F, meta.os, meta.images);
+  // de près, la selle est un vrai objet : on ne la peint sur la robe que de loin
+  const nue = ROBE_FRAG.replace(/  \/\/ tapis de selle brodé[\s\S]*?(?=  diffuseColor\.rgb = robe;)/, '');
   const fab = (nm) => habiller(new THREE.MeshStandardMaterial({ map: robe, normalMap: nm ? relief : null, normalScale: new THREE.Vector2(1.15, 1.15), roughness: .52, metalness: 0 }), os, {
-    fragDecl: ROBE_DECL, frag: ROBE_FRAG, rug: 'roughnessFactor = gOr>.5 ? .38 : gDrap>.5 ? .92 : gCuir>0. ? .5 : roughnessFactor;',
+    fragDecl: ROBE_DECL, frag: nm ? nue : ROBE_FRAG, rug: 'roughnessFactor = gOr>.5 ? .38 : gDrap>.5 ? .92 : gCuir>0. ? .5 : roughnessFactor;',
   });
-  return { meta, geos, mats: [fab(true), fab(true), fab(false)], crins: crins(P, at, os, meta), clips: meta.clips, assise: meta.assise };
+  return { meta, geos, mats: [fab(true), fab(true), fab(false)], crins: crins(P, at, os, meta), selle: await selle(meta, os, base), clips: meta.clips, assise: meta.assise };
 }
 
-/* Crinière et queue : mèches effilées, soulevées par la vitesse */
-function crins(P, at, os, meta) {
-  const J = at.aOs.array, W = at.aPoids.array, n = P.length / 3;
-  const pos = [], jo = [], we = [], a = [], b = [], nor = [], idx = [];
+/* Selle, étriers, bride et rênes : cuir, laiton et drap aux couleurs du cavalier */
+async function selle(meta, os, base) {
+  const bin = await (await fetch(new URL('selle.bin', base))).arrayBuffer(), T = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [o, n, c] = meta.selle.table[k]; return new T[c](bin, o, n); }, n = meta.selle.sommets, q = lire('p'), P = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) P[i * 3 + k] = q[i * 4 + k] / 32767 * 3;
+  const at = { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(lire('n'), 4, true), aOs: new THREE.BufferAttribute(lire('j'), 4), aPoids: new THREE.BufferAttribute(lire('w'), 4, true), aU: new THREE.BufferAttribute(lire('u'), 4) };
+  const geos = [0, 1].map(l => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(lire('i' + l), 1)); return g; });
+  const paire = habiller(new THREE.MeshStandardMaterial({ roughness: .6, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 1.6 }), os, {
+    sommet: 'attribute vec4 aU; varying vec3 vUm;', fragDecl: `varying vec3 vUm; float gMe = 0., gRu = .6; float hq(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); } float nq(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hq(i),hq(i+vec2(1,0)),f.x),mix(hq(i+vec2(0,1)),hq(i+vec2(1,1)),f.x),f.y); }`,
+    frag: `{ int k = int(vUm.z+.5); vec2 q = vUm.xy; vec3 p = vRepos; vec3 eq = vec3(vInst.z, floor(vInst.y)/255., fract(vInst.y)); float g = nq(p.zy*38.+p.x*30.), g2 = nq(p.zy*7.+p.x*9.);
+ if(k == 0){ diffuseColor.rgb = vec3(.120,.047,.018)*(.62+.45*g+.5*g2); gRu = .42+.2*g; } else if(k == 1){ float bo = min(1.-abs(q.x), min(q.y,1.-q.y)*2.); float co = smoothstep(.06,.075,bo)*(1.-smoothstep(.095,.11,bo)); diffuseColor.rgb = mix(vec3(.185,.078,.030)*(.62+.45*g+.5*g2), vec3(.62,.44,.20), co*step(.4,fract(q.x*22.+q.y*22.))*.8); gRu = .46+.2*g; }
+ else if(k == 2){ diffuseColor.rgb = vec3(.86,.55,.17)*(.72+.4*g); gMe = .95; gRu = .30+.15*g; } else if(k == 3){ diffuseColor.rgb = vec3(.62,.63,.66)*(.7+.45*g); gMe = .95; gRu = .32; } else if(k == 6){ diffuseColor.rgb = vec3(.72,.68,.58)*(.75+.35*g); gRu = .95; }
+ else { float bx = 1.-abs(q.x), bz = min(q.y,1.-q.y)*1.02/.86; float b = min(bx*1.45, bz), aa = max(fwidth(b), .003); float ga = smoothstep(.030-aa,.030+aa,b)*(1.-smoothstep(.115-aa,.115+aa,b)); ga *= .55+.45*step(.35, abs(sin((q.x+q.y*.7)*46.))); ga = max(ga, smoothstep(.150-aa,.150+aa,b)*(1.-smoothstep(.170-aa,.170+aa,b))); vec2 e = vec2((q.y-.22)*1.02, (abs(q.x)-.60)*1.62); float re = length(e), ar = max(fwidth(re), .004); ga = max(ga, 1.-smoothstep(.012,.012+ar,abs(re-.118))); ga = max(ga, (1.-smoothstep(.0,ar, re-.052-.030*cos(atan(e.y,e.x)*8.)))); float l = .5+.5*sin(p.z*150.)*sin(p.y*150.+p.x*150.); diffuseColor.rgb = mix(eq*(.72+.34*g2+.10*l), vec3(.74,.48,.15)*(.8+.3*g), ga); gRu = mix(.9,.45,ga); gMe = ga*.35; } }`,
+    rug: 'roughnessFactor = gRu;',
+  });
+  const ob = paire[0].onBeforeCompile; paire[0].onBeforeCompile = (s, r) => { ob(s, r); s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>').replace('vRepos = position;', 'vRepos = position; vUm = vec3(aU.xy/127., aU.z);'); s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = gMe;'); };
+  return { geos, mats: paire };
+}
+
+/* Crinière, toupet et queue : de grandes nappes souples. L'onde avance à rythme continu
+   (la phase est cumulée image après image) et chaque nappe est d'un seul tenant. */
+function crins(P, at, os) {
+  const J = at.aOs.array, W = at.aPoids.array, n = P.length / 3, pos = [], jo = [], we = [], a = [], b = [], nor = [], idx = [];
   const proche = (x, y, z) => { let m = 9, mi = 0; for (let i = 0; i < n; i++) { const d = (P[i * 3] - x) ** 2 + (P[i * 3 + 1] - y) ** 2 + (P[i * 3 + 2] - z) ** 2; if (d < m) { m = d; mi = i; } } return mi; };
   const crete = z => { let m = -9; for (let i = 0; i < n; i++) if (Math.abs(P[i * 3 + 2] - z) < .05 && Math.abs(P[i * 3]) < .045 && P[i * 3 + 1] > m) m = P[i * 3 + 1]; return m; };
-  let g = 7; const h = () => (g = (g * 16807) % 2147483647) / 2147483647;
-  const meche = (x, y, z, type, cote, L, l, seg) => {
-    const v = proche(x, y, z), d = pos.length / 3, r = h();
-    for (let s = 0; s <= seg; s++) for (let k = 0; k < 2; k++) {
-      const t = s / seg; pos.push(x, y, z); for (let q = 0; q < 4; q++) { jo.push(J[v * 4 + q]); we.push(W[v * 4 + q]); }
-      a.push(t, k * 2 - 1, L, l * Math.pow(1 - t, .55) * (type ? 1 : .55 + 1.1 * Math.sin(Math.min(1, t * 1.6) * 1.9))); b.push(type, cote, r, h() * 0); nor.push(cote * .6, .8, 0);
-    }
-    for (let s = 0; s < seg; s++) { const i = d + s * 2; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); }
-  };
-  for (let i = 0; i < 20; i++) meche((h() - .5) * .07, 1.44 + (h() - .5) * .05, -.80 + (h() - .5) * .04, 0, (h() - .5) * 2, .80 + h() * .32, .045, 8);
-  for (let i = 0; i < 34; i++) { const t = i / 33, z = .40 + t * .70, y = crete(z) - .012; for (const c of [1, -1]) meche(c * .012, y, z, 1, c * (.75 + h() * .5), .20 + .13 * Math.sin(t * 2.6) + h() * .07, .034, 4); }
-  for (let i = 0; i < 6; i++) meche((h() - .5) * .05, crete(1.13) - .01, 1.14, 2, (h() - .5) * 2, .22 + h() * .08, .026, 4);
+  const som = (x, y, z, v, t, u, L, la, type, cote, r) => { pos.push(x, y, z); for (let q = 0; q < 4; q++) { jo.push(J[v * 4 + q]); we.push(W[v * 4 + q]); } a.push(t, u, L, la); b.push(type, cote, r, 0); nor.push(cote * .8, .6, 0); };
+  const grille = (nu, nv, d) => { for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = d + j * (nu + 1) + i, l = k + nu + 1; idx.push(k, k + 1, l, k + 1, l + 1, l); } };
+  // crinière : deux épaisseurs à droite, une plus courte à gauche
+  const nu = 26, Z = [...Array(nu + 1)].map((_, i) => { const z = .36 + i / nu * .80; return [z, crete(z)]; }); for (let k = 0; k < 2; k++) for (let i = 1; i < nu; i++) Z[i][1] = (Z[i - 1][1] + Z[i][1] * 2 + Z[i + 1][1]) / 4; const V = Z.map(([z, y]) => proche(0, y, z));
+  for (const [cote, long, nv, r] of [[1, 1, 7, .15], [1, .80, 6, .75], [-1, .62, 5, .45]]) { const d = pos.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const t = j / nv, u = i / nu, L = (.36 + .15 * Math.sin(u * 2.7) - .12 * (1 - u) ** 4) * long; som(cote * (.010 + r * .016), Z[i][1] - .010 + r * .008, Z[i][0], V[i], t, u, L, 0, 1, cote, r); } grille(nu, nv, d); }
+  // toupet
+  { const v = proche(0, crete(1.13), 1.14), d = pos.length / 3; for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) som((i / 4 - .5) * .075, crete(1.13) - .006, 1.15, v, j / 4, i / 4, .27, 0, 2, 0, .5); grille(4, 4, d); }
+  // queue : trois nappes croisées autour d'une même courbe
+  { const v = proche(0, 1.45, -.80); for (let k = 0; k < 3; k++) { const d = pos.length / 3; for (let j = 0; j <= 12; j++) for (let i = 0; i <= 3; i++) som(0, 1.455, -.795, v, j / 12, i / 3, 1.06, .030 + .085 * Math.sin(Math.PI * Math.min(1, j / 12 * .92 + .06)), 0, k, .3 + k * .2); grille(3, 12, d); } }
   const G = new THREE.BufferGeometry(); G.setIndex(idx);
-  G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  G.setAttribute('aOs', new THREE.Float32BufferAttribute(jo, 4)); G.setAttribute('aPoids', new THREE.Float32BufferAttribute(we, 4));
-  G.setAttribute('aA', new THREE.Float32BufferAttribute(a, 4)); G.setAttribute('aB', new THREE.Float32BufferAttribute(b, 4));
+  G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); G.setAttribute('aOs', new THREE.Float32BufferAttribute(jo, 4)); G.setAttribute('aPoids', new THREE.Float32BufferAttribute(we, 4)); G.setAttribute('aA', new THREE.Float32BufferAttribute(a, 4)); G.setAttribute('aB', new THREE.Float32BufferAttribute(b, 4));
   const sommet = `
-attribute vec4 aA, aB; varying float vT, vR;
+attribute vec4 aA, aB; varying vec3 vCr;
 vec3 crin(out vec3 nn){
   vec4 a,b,c; osser(a,b,c); vec4 p = vec4(position,1.); vec3 r = vec3(dot(a,p),dot(b,p),dot(c,p));
-  float e = clamp(iRot.w < -.5 ? 0. : fract(iVar.w), 0., 1.), t = aA.x, L = aA.z, ph = iAnim.w*40. + aB.z*6., c0 = aB.y; vec3 A, B, l;
-  float w = uT*(4.+7.*e);
-  if(aB.x < .5){ A = mix(vec3(c0*.10,.02,-.62), vec3(c0*.20,.34,-.92), e); B = mix(vec3(c0*.04,-.92,.40), vec3(c0*.16,-.30,-.10), e); l = vec3(.8,.35*c0,.2); }
-  else if(aB.x < 1.5){ A = mix(vec3(c0*.62,.12,-.02), vec3(c0*.42,.62,-.72), e); B = mix(vec3(-c0*.10,-1.05,-.02), vec3(c0*.10,-.42,-.62), e); l = vec3(0.,.25,1.); }
-  else { A = mix(vec3(c0*.25,.10,.55), vec3(c0*.35,.50,-.30), e); B = mix(vec3(0.,-1.05,.10), vec3(0.,-.30,-.40), e); l = vec3(1.,0.,.1); }
-  vec3 o = L*(A*t + B*t*t);
-  float amp = t*t*L*(.10+.24*e);
-  o += amp*vec3(sin(w*.8-t*3.+ph), .8*sin(w-t*4.2+ph*1.7), .25*sin(w*.6+ph));
-  nn = normalize(vec3(aB.y*.7, .9, -.2) + .35*(A+2.*B*t));
-  return r + o + normalize(l)*aA.y*aA.w*(1.+.5*aB.z);
+  float e = iSou.y, t = aA.x, u = aA.y, L = aA.z, w = iSou.x, la = iSou.z, c0 = aB.y; vec3 A, B, o, d;
+  if(aB.x < .5){ // queue
+    A = mix(vec3(la*.25,.10,-.52), vec3(la*.35,.30,-.98), e); B = mix(vec3(la*.35,-1.02,.36), vec3(la*.8,-.44,.02), e); o = L*(A*t+B*t*t); float am = L*t*(.35+t)*(.055+.085*e);
+    o += am*vec3(sin(w-t*3.4), .55*sin(w*1.31-t*4.1+1.)+iSou.w*.8, 0.); d = normalize(A+2.*B*t); vec3 X = vec3(1.,0.,0.), Y = normalize(cross(d,X)); float an = c0*2.0944+.35; vec3 l = X*cos(an)+Y*sin(an); nn = normalize(cross(d,l)*.55+Y*.6+vec3(0.,.35,0.)); return r+o+l*(u*2.-1.)*aA.w*(1.+.35*(1.-e)*t); }
+  if(aB.x < 1.5){ // crinière : chaque point suit ses voisins, l'onde court de la nuque au garrot
+    float r0 = sin(u*9.+aB.z*7.)*.06+sin(u*23.+aB.z*3.)*.035; A = mix(vec3(c0*(.60+r0),.16,-.04), vec3(c0*(.46+r0),.62,-.60), e); B = mix(vec3(-c0*(.14+r0),-1.10,-.02), vec3(c0*.06,-.72,-.42), e); A.x += la*.35; o = L*(A*t+B*t*t);
+    float am = L*t*(.045+.115*e); o += am*vec3(c0*.8*sin(w+u*4.6-t*2.), sin(w*1.17+u*5.4-t*2.6+aB.z*2.)+iSou.w, .45*sin(w*.9+u*3.8)); d = normalize(A+2.*B*t); nn = normalize(cross(vec3(0.,0.,1.), d)*-c0+vec3(c0*.35,.55,0.)+vec3(0.,0.,1.)*r0*4.); return r+o; }
+  A = mix(vec3(la*.2,.16,.62), vec3(la*.4,.62,-.10), e); B = mix(vec3(0.,-1.12,.02), vec3(0.,-.62,-.55), e); A.x += (u-.5)*.5; o = L*(A*t+B*t*t)+L*t*(.05+.09*e)*vec3(sin(w+u*2.),sin(w*1.2+u),0.); nn = normalize(vec3((u-.5),.5,.8)); return r+o;
 }`;
-  const pos_ = {
-    normale: `mat3 mM = poseMonde(); vec3 nC; vec3 pC = crin(nC); vRepos = position; vInst = iVar; vEclat = 0.; vT = aA.x; vR = aB.z; vec3 objectNormal = mM*nC;`,
-    place: `vec3 transformed = mM*(pC*iRot.z) + iPos.xyz;`,
-  };
-  const mats = habiller(new THREE.MeshStandardMaterial({ roughness: .5, side: THREE.DoubleSide }), os, {
-    sommet, pos: pos_, ombre: `mat3 mM = poseMonde(); vec3 nC; vec3 pC = crin(nC); vRepos = position; vInst = iVar; vEclat = 0.; vT = 0.; vR = 0.; vec3 transformed = mM*(pC*iRot.z) + iPos.xyz;`,
-    fragDecl: `varying float vT, vR; const vec3 R_K[7] = vec3[7](${tabGLSL('k')});`,
-    frag: `diffuseColor.rgb = R_K[int(vInst.x+.5)]*(.62+.55*vR)*(.75+.45*vT);`,
+  const mats = habiller(new THREE.MeshStandardMaterial({ roughness: .55, side: THREE.DoubleSide }), os, {
+    sommet, pos: { normale: 'mat3 mM = poseMonde(); vec3 nC; vec3 pC = crin(nC); vRepos = position; vInst = iVar; vEclat = 0.; vCr = vec3(aA.xy, aB.x+aB.z*.5); vec3 objectNormal = mM*nC;', place: 'vec3 transformed = mM*(pC*iRot.z) + iPos.xyz;' },
+    ombre: 'mat3 mM = poseMonde(); vec3 nC; vec3 pC = crin(nC); vRepos = position; vInst = iVar; vEclat = 0.; vCr = vec3(0.); vec3 transformed = mM*(pC*iRot.z) + iPos.xyz;',
+    fragDecl: `varying vec3 vCr; const vec3 R_K[7] = vec3[7](${tabGLSL('k')}); float h1(float n){ return fract(sin(n*127.1)*43758.5453); } float n1(float x){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(h1(i),h1(i+1.),f); }`,
+    frag: `{ float ty = floor(vCr.z), gr = fract(vCr.z)*40.+ty*17., t = vCr.x, u = vCr.y, F = ty < .5 ? 5. : ty < 1.5 ? 46. : 7.; float net = 1.-smoothstep(.25,.8, fwidth(u*F*3.));
+ float bas = ty < .5 ? .80+.20*n1(u*F+gr) : .66+.34*n1(u*F*.55+gr); if(t > bas) discard; float jour = n1(u*F*3.+gr*2.); if(net > .5 && jour < smoothstep(.55,1.15,t/bas)*.75) discard;
+ float br = mix(.5, n1(u*F*5.+gr)*.6+n1(u*F*2.+t*1.5+gr)*.4, net); vec3 c = R_K[int(vInst.x+.5)]; diffuseColor.rgb = c*(.50+.78*br)*(.72+.42*t); if(!gl_FrontFacing) diffuseColor.rgb *= .8; }`,
+    rug: 'roughnessFactor = .5;',
   });
   return { geo: G, mats };
 }
@@ -231,6 +244,7 @@ vec3 crin(out vec3 nn){
 // style : éclat du métal, clarté des étoffes et cuirs, teinte froide du métal, usure
 const STYLES = {
   epee: [2.1, 1.05, 1, 0], lance: [2.0, 1, 1, 0], arc: [1.6, 1, 1, 0], cavalier: [2.35, 1, 1, 0], ysoline: [2.1, 1.25, 0, 0],
+  villageois: [1.5, 1.25, 1, 0], villageoise: [1.5, 1.25, 1, 0],
   pillard: [.55, .30, 0, 1], piquier: [.50, .42, 0, 1], archerNoir: [.6, .34, 0, 1], colosse: [.42, .30, 0, 1],
 };
 export async function chargerSoldats(suivi) {
@@ -238,7 +252,7 @@ export async function chargerSoldats(suivi) {
   const tex = (f, srgb) => new Promise((ok, ko) => tl.load(new URL(f, base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, ko));
   const [meta, bin, map, mat, rel, emb] = await Promise.all([
     fetch(new URL('soldats.json', base)).then(r => r.json()),
-    fetch(new URL('soldats.bin', base)).then(async r => { const lec = r.body.getReader(), bouts = []; let n = 0; for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; suivi?.(Math.min(1, n / 2.6e6)); } const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer; }),
+    fetch(new URL('soldats.bin', base)).then(async r => { const lec = r.body.getReader(), bouts = []; let n = 0; for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; suivi?.(Math.min(1, n / 3.7e6)); } const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer; }),
     tex('soldats-couleur.webp', true), tex('soldats-matiere.webp'), tex('soldats-relief.webp'), tex('embleme.png'),
   ]);
   const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [o, n, c] = meta.table[k]; return new Ty[c](bin, o, n); };
@@ -265,7 +279,7 @@ export async function chargerSoldats(suivi) {
 /* Capes : un drap accroché aux épaules, qui tombe, ondule et s'envole avec la vitesse.
    iVar.x choisit la coupe : 0 garde, 1 cavalier, 2 Ysoline, 3 pèlerine d'archer, 4 haillon, 5 colosse */
 function cape(os, emb) {
-  const nu = 8, nv = 9, p = [], c = [], n = [], jo = [], we = [], id = [];
+  const nu = 10, nv = 12, p = [], c = [], n = [], jo = [], we = [], id = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, v = j / nv; p.push(u * .185, 1.515 - .035 * u * u, -.165 + .085 * u * u); c.push(u, v); n.push(0, 0, -1); jo.push(3, 0, 0, 0); we.push(1, 0, 0, 0); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; id.push(a, a + 1, b, a + 1, b + 1, b); }
   const G = new THREE.BufferGeometry(); G.setIndex(id); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); G.setAttribute('aC', new THREE.Float32BufferAttribute(c, 2)); G.setAttribute('aOs', new THREE.Float32BufferAttribute(jo, 4)); G.setAttribute('aPoids', new THREE.Float32BufferAttribute(we, 4));
@@ -273,15 +287,18 @@ function cape(os, emb) {
 attribute vec2 aC; varying vec2 vC; varying float vOmb;
 const float C_L[6] = float[6](1.08, 1.12, 1.28, .62, .70, 1.10); const float C_E[6] = float[6](.13, .22, .26, .15, .10, .16); const float C_M[6] = float[6](0.,1.,1.,0.,0.,0.); const float C_Z[6] = float[6](.205,.205,.175,.180,.190,.215);
 vec3 drap(vec4 a, vec4 b, vec4 c, float u, float v){
-  int k = int(iVar.x+.5); float L = C_L[k], e = clamp(fract(iVar.w), 0., 1.), mo = C_M[k], ph = iAnim.w*40.; float el = mo > .5 ? smoothstep(.12,.75,e) : smoothstep(.10,.55,e)*.62;
+  int k = int(iVar.x+.5); float L = C_L[k], e = iSou.y, mo = C_M[k], ph = iAnim.w*40.; float el = mo > .5 ? smoothstep(.12,.75,e) : smoothstep(.10,.55,e)*.62;
   vec4 p = vec4(u*(k == 5 ? .26 : .19), 1.525-.045*u*u, -C_Z[k]+.11*u*u, 1.); vec3 P = vec3(dot(a,p),dot(b,p),dot(c,p)); vec3 bas = -vec3(a.y,b.y,c.y), dos = -vec3(a.z,b.z,c.z);
   vec3 A = mix(vec3(u*C_E[k], -1., -.15), vec3(u*C_E[k]*.8, -.30, -1.), el), B = mix(vec3(0.,0.,-.05), vec3(0.,-.34,.10), el);
   float couche = smoothstep(.72,.25,-bas.y); A = mix(A, bas+dos*.06+vec3(u*.12,0.,0.), couche); B *= 1.-couche;
-  vec3 o = L*(A*v + B*v*v); float w = uT*(2.2+6.5*el);
-  float pli = sin(u*8.5+ph)*.030+sin(u*15.+ph*2.)*.012; o += dos*(-pli)*v*(1.+el);
-  o.y += v*v*L*(.05+.10*el)*sin(w-v*4.4+ph)*el; o.z += v*v*L*.035*sin(w*.8-v*3.+ph); o.x += v*v*L*(.03+.07*el)*sin(w*.66-v*2.6+ph*1.7);
+  vec3 o = L*(A*v + B*v*v); float w = iSou.x; vec3 cote = vec3(a.x,b.x,c.x); o += cote*(iSou.z*L*v*v*.75);
+  float pli = sin(u*8.5+ph)*.030*(1.-.35*el)+sin(u*15.+ph*2.)*.010; o += dos*(-pli)*v*(1.+el);
+  o.y += v*v*L*((.03+.075*el)*sin(w-v*3.2)+iSou.w*.10)*el; o.z += v*v*L*.030*sin(w*.8-v*2.4+1.); o.x += v*v*L*(.025+.050*el)*sin(w*.66-v*2.2+u*.8+2.);
   vec3 q = P + o;
-  if(mo > .5){ float lim = .955-.10*abs(u)*abs(u)-.05*v; float d = lim-q.y; if(d > -.06){ float s = d < .06 ? (d+.06)*(d+.06)/.24 : d; q.y += s; q.z -= s*.92; } }
+  if(mo > .5){ // à cheval : au vent quand il court, posée sur le troussequin et la croupe quand il s'arrête
+    float lim = mix(1.06, .92, smoothstep(-.28,-.60,q.z))-.12*u*u; float d = lim-q.y; if(d > -.08 && q.z > -1.05){ float s = d < .08 ? (d+.08)*(d+.08)/.32 : d; q.y += s; q.z -= s*.5; }
+    float s = L*v; vec2 p1 = vec2(1.085,-.305), p2 = vec2(.965,-.64), p3 = vec2(.74,-.87), g = s < .46 ? mix(P.yz, p1, s/.46) : s < .80 ? mix(p1, p2, (s-.46)/.34) : s < 1.10 ? mix(p2, p3, (s-.80)/.30) : p3-vec2(s-1.10, .02);
+    float ct = smoothstep(.15,.65,s); vec3 r0 = vec3(P.x+u*.15*v+iSou.z*.10*v*v, g.x-.20*u*u*ct+(pli*.8+.012*sin(w*.7-v*3.))*ct, g.y-pli*(1.-ct)); q = mix(r0, q, el); }
   q.y = max(q.y, .03+.02*sin(u*6.+v*9.)); return q; }
 vec3 poserDrap(out vec3 nn){ vec4 a,b,c; osser(a,b,c); float e = .04; vec3 q = drap(a,b,c,aC.x,aC.y); vec3 du = drap(a,b,c,aC.x+e,aC.y)-q, dv = drap(a,b,c,aC.x,aC.y+e)-q; nn = normalize(cross(du,dv)+vec3(0.,1e-5,0.)); vC = aC; return q*iRot.z; }`;
   const pos = { normale: 'mat3 mM = poseMonde(); vec3 nC; vec3 pC = poserDrap(nC); vRepos = position; vInst = iVar; vEclat = 0.; vec3 objectNormal = mM*nC;', place: 'vec3 transformed = mM*pC + iPos.xyz;' };
