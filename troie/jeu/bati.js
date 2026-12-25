@@ -32,6 +32,8 @@ export class Bati {
   couronne(x, y, z, r, col, n = 10) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; this.repere(x + Math.sin(a) * r, y, z + Math.cos(a) * r, a).boite(0, 0, 0, r * 3.6 / n, .95, .5, col).fin(); } return this; }
   // bords bas des murs : là où la construction touche la terre [x0, z0, x1, z1, normale x, normale z, matière, y]
   bords() { const L = [], I = this.i, P = this.p, N = this.n, y0 = this.sol || 0; for (let t = 0; t + 2 < I.length;) { const n = I[t]; if (!(I[t + 1] === n + 1 && I[t + 2] === n + 2 && I[t + 3] === n && I[t + 4] === n + 2 && I[t + 5] === n + 3)) { t += 3; continue; } t += 6; const a = n * 3, b = a + 3, c = a + 6, d = a + 9; if (Math.abs(N[a + 1]) > .5 || Math.min(P[a + 1], P[b + 1]) - y0 > .4 || Math.max(P[c + 1], P[d + 1]) - y0 < .45) continue; const l = Math.hypot(N[a], N[a + 2]) || 1; L.push([P[a], P[a + 2], P[b], P[b + 2], N[a] / l, N[a + 2] / l, Math.round(this.m[n]), y0]); } return L; }
+  // un dieu sculpté d'après son modèle
+  modele(nom, col, m = 3) { const [T, bin] = MAT.statues, [o, nv, ni] = T[nom] || T.athena, P = new Int16Array(bin, o, nv * 4), N = new Int8Array(bin, o + nv * 8, nv * 4), I = new Uint16Array(bin, o + nv * 12, ni), E = 2.7 / 32767, b = this.p.length / 3; this.graine(); for (let i = 0; i < nv; i++) this.v([P[i * 4] * E, P[i * 4 + 1] * E, P[i * 4 + 2] * E], [N[i * 4] / 127, N[i * 4 + 1] / 127, N[i * 4 + 2] / 127], [0, 0], col, m); for (let i = 0; i < ni; i++) this.i.push(b + I[i]); return this; }
   // dessiner dans le repère général, sans l'échelle en cours
   libre(f) { this.pile.push([this.t.clone(), this.k]); this.t = new THREE.Matrix4(); this.k = 1; f(this); return this.fin(); }
   geo() { const g = new THREE.BufferGeometry(); g.userData.bords = this.bords(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('aUv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aM', new THREE.Float32BufferAttribute(this.m, 1)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
@@ -41,10 +43,10 @@ export class Bati {
 export const matBati = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide });
 export const uHt = { value: null }, HT_GLSL = `uniform highp sampler2D uHt; float ht(vec2 w){ vec2 g = clamp(w+vec2(${LX}.,${LZ}.), vec2(0.), vec2(${NX - 2}.,${NZ - 2}.)); ivec2 i = ivec2(g); vec2 f = fract(g); return mix(mix(texelFetch(uHt,i,0).r, texelFetch(uHt,i+ivec2(1,0),0).r,f.x), mix(texelFetch(uHt,i+ivec2(0,1),0).r, texelFetch(uHt,i+ivec2(1,1),0).r,f.x), f.y); }\n`;
 matBati.onBeforeCompile = s => {
-  Object.assign(s.uniforms, { uHt, uT: temps, uBC: { value: MAT.bati.c }, uBN: { value: MAT.bati.n }, uBr: uni.bruit, uNu: uni.nuit });
+  Object.assign(s.uniforms, { uHt, uT: temps, uBC: { value: MAT.bati.c }, uBN: { value: MAT.bati.n }, uBr: uni.bruit, uNu: uni.nuit, uDore: { value: 0 } });
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aUv; attribute float aM; varying vec2 vQ; flat varying float vM; varying vec3 vMo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = aUv; vM = aM; vMo = (modelMatrix*vec4(position,1.)).xyz;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray; varying vec2 vQ; flat varying float vM; varying vec3 vMo; uniform sampler2DArray uBC, uBN; uniform float uNu; vec2 gR = vec2(0.); float gS = 0.;
+precision highp sampler2DArray; varying vec2 vQ; flat varying float vM; varying vec3 vMo; uniform sampler2DArray uBC, uBN; uniform float uNu, uDore; vec2 gR = vec2(0.); float gS = 0.;
 ${NUAGE}${VOILE}${SANS}${HT_GLSL}
 const float BE[11] = float[11](3.6, 2.1, 2.9, 1., 1., 1., 2.6, 3.6, 4., 2.4, 3.2); const float BL[11] = float[11](0., 1., 2., 0., 0., 0., 4., 3., 5., 6., 7.); const float BM[11] = float[11](.333, .305, .195, 1., 1., 1., .305, .375, .56, .265, .52);
 const float PL[9] = float[9](.1211,.2402,.3496,.4570,.5586,.6621,.7754,.8828,.9980);`)
@@ -65,9 +67,11 @@ if(voile(vMo)*.93 > trame()) discard;
   // le bas des murs : boue éclaboussée, humidité et ombre dans l'angle avec le sol
   if(k != 4 && k != 5){ float hs = vMo.y-ht(vMo.xz); if(hs < 2.6){ float s_ = smoothstep(1.7,-.1, hs+(b3.g-.5)*2.6+(b3.b-.5)*1.4)*(.35+.65*droit); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.60,.50,.37)+vec3(.018,.014,.006), s_*.85); diffuseColor.rgb *= 1.-.55*smoothstep(.75,0.,hs)*droit; } }
   if(k != 4) diffuseColor.rgb *= nuage(vMo.xz); }`)
-    .replace('#include <normal_fragment_maps>', `if(gS > .5){ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vQ), s1 = dFdy(vQ); vec3 T = normalize(q0*s1.y-q1*s0.y+1e-6), B = normalize(-q0*s1.x+q1*s0.x+1e-6); float si = sign(s0.x*s1.y-s1.x*s0.y); normal = normalize(normal+(T*gR.x+B*gR.y)*si*.95); }`)
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(vM > 3.5 && vM < 4.5) { diffuseColor.rgb *= 0.; totalEmissiveRadiance += vColor.rgb*(.95+.22*sin(uT*7.+vMo.x)+.14*sin(uT*13.+vMo.y)); }'); ombrer(s);
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat gM = 0.; { vec3 a = vColor.rgb-vec3(.88,.60,.19), b = vColor.rgb-vec3(.62,.37,.13); if(vM > 2.5 && vM < 3.5){ if(dot(a,a) < .004) gM = 1.; else if(dot(b,b) < .004) gM = .8; } if(uDore > .5 && vM < 9.5 && (vM < 3.5 || vM > 4.5)){ vec3 c = vColor.rgb-vec3(.40,.06,.028), d = vColor.rgb-vec3(.040,.125,.30); if(dot(c,c) < .003 || dot(d,d) < .003){ gM = 1.; diffuseColor.rgb = vec3(.90,.62,.20); } if(vM > 1.5 && vM < 2.45 && fract(vQ.y/1.5+.06) < .115) { gM = 1.; } } if(gM > 0.){ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.,.69,.27)*(gM > .9 ? 1. : .70), .85); roughnessFactor = .34; } }').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = gM*.46;').replace('#include <normal_fragment_maps>', `if(gS > .5){ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vQ), s1 = dFdy(vQ); vec3 T = normalize(q0*s1.y-q1*s0.y+1e-6), B = normalize(-q0*s1.x+q1*s0.x+1e-6); float si = sign(s0.x*s1.y-s1.x*s0.y); normal = normalize(normal+(T*gR.x+B*gR.y)*si*.95); }`)
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.150,.092,.026)*gM*(1.-.6*uNu);\nif(vM > 3.5 && vM < 4.5) { diffuseColor.rgb *= 0.; totalEmissiveRadiance += vColor.rgb*(.95+.22*sin(uT*7.+vMo.x)+.14*sin(uT*13.+vMo.y)); }'); ombrer(s);
 };
+// la même matière, pour les bâtiments ornés : frises et bandeaux deviennent d'or
+export const matDore = matBati.clone(); matDore.onBeforeCompile = s => { matBati.onBeforeCompile(s); s.uniforms.uDore = { value: 1 }; }; matDore.customProgramCacheKey = () => 'dore'; matBati.customProgramCacheKey = () => 'bati';
 export const maille = (B, x = 0, y = 0, z = 0, ry = 0) => { const m = new THREE.Mesh(B.geo ? B.geo() : B, matBati); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; return m; };
 
 
@@ -81,7 +85,7 @@ export function colonne(B, x, y, z, r, h, st = 'dorique') {
   return B.fut(x, y, z, r, r * .80, h - r * .9, MARBRE, 3, 14, false, true).fut(x, y + h - r * .9, z, r * .80, r * 1.28, r * .45, MARBRE, 3, 14).boite(x, y + h - r * .45, z, r * 2.7, r * .45, r * 2.7, MARBRE, 3);
 }
 export function temple(B, { w = 8, l = 13, h = 4.6, n = 6, m = 8, r = .34, toitc = TUILE, bande = BLEU } = {}) { // façade vers +z
-  for (let i = 0; i < 3; i++) B.boite(0, -.9 + i * .42 - (i ? 0 : .4), 0, w + 2.4 - i * .6, .42 + (i ? 0 : .4), l + 2.4 - i * .6, CALC2, BL_); const y = .36, W = w - .2, L = l - .2;
+  for (let i = 0; i < 3; i++) B.boite(0, -.66 + i * .42 - (i ? 0 : .6), 0, w + 2.4 - i * .6, .42 + (i ? 0 : .6), l + 2.4 - i * .6, CALC2, BL_); const y = .60, W = w - .2, L = l - .2;
   for (let i = 0; i < n; i++) for (const s of [-1, 1]) colonne(B, -W / 2 + i * W / (n - 1), y, s * L / 2, r, h); for (let j = 1; j < m - 1; j++) for (const s of [-1, 1]) colonne(B, s * W / 2, y, -L / 2 + j * L / (m - 1), r, h);
   B.boite(0, y, -.2, w - 2.6, h, l - 4.2, BLANC, CR).boite(0, y, l / 2 - 2.16, 1.7, h * .74, .16, BOIS, 1).boite(0, y + h * .74, l / 2 - 2.14, 2.2, .22, .2, OR, 3); for (const s of [-1, 1]) B.boite(s * 1.0, y, l / 2 - 2.14, .2, h * .74, .2, MARBRE, 3);
   B.boite(0, y + h, 0, w + .8, .5, l + .8, MARBRE, 3).boite(0, y + h + .5, 0, w + .72, .56, l + .72, bande, 3); const tri = (a, b, c, d) => { const q = Math.round(Math.hypot(c - a, d - b) / .82); for (let i = 0; i <= q; i++) B.boite(mel_(a, c, i / q), y + h + .5, mel_(b, d, i / q), .36, .56, .36, MARBRE, 3); }; for (const s of [-1, 1]) { tri(-w / 2 - .3, s * (l / 2 + .28), w / 2 + .3, s * (l / 2 + .28)); tri(s * (w / 2 + .28), -l / 2, s * (w / 2 + .28), l / 2); }

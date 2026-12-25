@@ -28,26 +28,26 @@ export const HEROS = {
   // Dieux
   zeus: { nom: 'Zeus', titre: 'Roi des dieux', dieu: 1, lo: 22.12, la: 40.03, som: -2.1, gr: 1.16, tenue: [.80, .76, .66], pose: 'foudroie', aura: [1, .88, .50], bio: 'Il pèse le destin des hommes sur sa balance d’or. Sa foudre ne manque jamais.' },
   hera: { nom: 'Héra', titre: 'Reine des dieux', dieu: 1, lo: 22.58, la: 40.03, som: 2.2, tenue: [.44, .10, .34], pose: 'lanceRepos', aura: [1, .60, .85], bio: 'Vexée par le choix de Pâris, elle a juré la perte de Troie.' },
-  poseidon: { nom: 'Poséidon', titre: 'Dieu des mers', dieu: 1, lo: 24.70, la: 39.30, y: -.5, gr: 1.25, tenue: [.05, .30, .40], pose: 'foudroie', aura: [.40, .85, 1], bio: 'Il fait trembler la terre et se cabrer les vagues.' },
+  poseidon: { nom: 'Poséidon', titre: 'Dieu des mers', dieu: 1, lo: 24.7, la: 39.1, mer: 1, gr: 1.25, tenue: [.05, .30, .40], pose: 'foudroie', aura: [.40, .85, 1], bio: 'Il fait trembler la terre et se cabrer les vagues.' },
   athena: { nom: 'Athéna', titre: 'Déesse de la sagesse', dieu: 1, lo: 24.02, la: 37.86, tenue: [.16, .30, .52], pose: 'lanceRepos', aura: [.72, .85, 1], bio: 'Née tout armée du front de Zeus. Elle souffle à Ulysse ses meilleures ruses.' },
   apollon: { nom: 'Apollon', titre: 'Dieu de la lumière', dieu: 1, lo: 22.16, la: 38.52, tenue: [.78, .56, .18], pose: 'repos', aura: [1, .82, .35], bio: 'Archer et musicien. Il a bâti les murs de Troie et les protège encore.' },
   artemis: { nom: 'Artémis', titre: 'Déesse de la chasse', dieu: 1, lo: 27.72, la: 37.84, tenue: [.22, .38, .24], pose: 'repos', aura: [.80, .95, 1], bio: 'Sœur d’Apollon. Elle a retenu les vents et la flotte grecque à Aulis.' },
   ares: { nom: 'Arès', titre: 'Dieu de la guerre', dieu: 1, lo: 25.35, la: 41.08, gr: 1.08, tenue: [.50, .05, .04], cape: [.42, .03, .02], pose: 'lanceRepos', aura: [1, .32, .16], bio: 'Il n’aime que le fracas des armes. Il se bat pour Troie.' },
-  aphrodite: { nom: 'Aphrodite', titre: 'Déesse de l’amour', dieu: 1, lo: 23.10, la: 35.98, y: .05, flotte: 1, tenue: [.70, .30, .34], pose: 'parle', aura: [1, .66, .74], bio: 'Née de l’écume. Elle a promis Hélène à Pâris : tout vient de là.' },
-  hermes: { nom: 'Hermès', titre: 'Messager des dieux', dieu: 1, lo: 21.95, la: 37.72, flotte: 1, tenue: [.24, .40, .46], pose: 'parle', aura: [.85, 1, .80], bio: 'Des ailes au chapeau et aux sandales. Il guide les voyageurs et les âmes.' },
-  hephaistos: { nom: 'Héphaïstos', titre: 'Dieu forgeron', dieu: 1, lo: 25.48, la: 39.72, y: .1, tenue: [.36, .20, .10], pose: 'gardeEpee', aura: [1, .52, .18], bio: 'Sous son volcan, il a forgé le bouclier d’Achille.' },
+  aphrodite: { nom: 'Aphrodite', titre: 'Déesse de l’amour', dieu: 1, lo: 22.98, la: 36.24, tenue: [.70, .30, .34], pose: 'parle', aura: [1, .66, .74], bio: 'Née de l’écume. Elle a promis Hélène à Pâris : tout vient de là.' },
+  hermes: { nom: 'Hermès', titre: 'Messager des dieux', dieu: 1, lo: 21.95, la: 37.72, tenue: [.24, .40, .46], pose: 'parle', aura: [.85, 1, .80], bio: 'Des ailes au chapeau et aux sandales. Il guide les voyageurs et les âmes.' },
+  hephaistos: { nom: 'Héphaïstos', titre: 'Dieu forgeron', dieu: 1, lo: 25.25, la: 39.9, tenue: [.36, .20, .10], pose: 'gardeEpee', aura: [1, .52, .18], bio: 'Sous son volcan, il a forgé le bouclier d’Achille.' },
   demeter: { nom: 'Déméter', titre: 'Déesse des moissons', dieu: 1, lo: 21.92, la: 39.62, tenue: [.34, .40, .12], pose: 'lanceRepos', aura: [.95, .95, .45], bio: 'Quand sa fille descend aux Enfers, l’hiver couvre la terre.' },
-  dionysos: { nom: 'Dionysos', titre: 'Dieu de la vigne', dieu: 1, lo: 25.72, la: 36.92, y: .15, tenue: [.34, .08, .30], pose: 'lanceRepos', aura: [.85, .55, 1], bio: 'Fêtes, théâtre et vin nouveau. À Naxos, il a consolé Ariane.' },
+  dionysos: { nom: 'Dionysos', titre: 'Dieu de la vigne', dieu: 1, lo: 25.52, la: 37.05, tenue: [.34, .08, .30], pose: 'lanceRepos', aura: [.85, .55, 1], bio: 'Fêtes, théâtre et vin nouveau. À Naxos, il a consolé Ariane.' },
   hades: { nom: 'Hadès', titre: 'Dieu des Enfers', dieu: 1, lo: 20.60, la: 39.42, gr: 1.05, tenue: [.10, .09, .13], cape: [.06, .05, .09], pose: 'lanceRepos', aura: [.55, .35, 1], bio: 'Il règne sur les ombres. Beaucoup de héros vont bientôt le rejoindre.' },
 };
 export const CHAPITRES = [
   { n: 'I', nom: 'La guerre de Troie', lo: 26.42, la: 39.95, ouvert: 1 }, { n: 'II', nom: 'Le Cyclope', lo: 18.75, la: 37.6 }, { n: 'III', nom: 'L’Hydre de Lerne', lo: 23.0, la: 37.32 }, { n: 'IV', nom: 'La colère des Titans', lo: 22.55, la: 38.95 },
 ];
 export const CHANT = [
-  { qui: ['zeus', 'hera'], t: 'Au sommet de l’Olympe, les déesses se disputent une pomme d’or.', c: [22.35, 40.06, 22, { i: .22, y: 7.4, a: .12 }], T: 5.4 },
-  { qui: ['aphrodite'], t: 'Aphrodite l’emporte. Elle a promis à Pâris la plus belle des mortelles.', c: [23.1, 36.0, 15, { i: .42, a: -.3 }], T: 5.0 },
-  { qui: ['helene', 'menelas'], t: 'Hélène quitte Sparte. Ménélas crie vengeance.', c: [22.42, 36.98, 15, { i: .48, a: .2 }], T: 4.6 },
-  { qui: ['agamemnon'], t: 'Agamemnon, roi des rois, appelle toute la Grèce aux armes.', c: [22.9, 37.86, 15, { i: .46, a: -.2 }], T: 4.6 },
-  { qui: ['poseidon'], t: 'Mille nefs quittent Aulis. Poséidon leur ouvre la mer.', c: [24.7, 38.95, 23, { i: .52, a: -.35 }], T: 5.0 },
-  { qui: ['hector', 'priam'], t: 'En face se dresse Troie, la ville aux hautes murailles. Et son rempart vivant : Hector.', c: [26.55, 39.80, 17, { i: .46, a: .25 }], T: 5.6 },
+  { qui: ['zeus', 'hera'], t: 'Au sommet de l’Olympe, les déesses se disputent une pomme d’or.', f: 'zeus', d: 12, i: .20, a: .10, T: 7.2 },
+  { qui: ['aphrodite'], t: 'Aphrodite l’emporte. Elle a promis à Pâris la plus belle des mortelles.', f: 'aphrodite', d: 12.5, i: .24, a: -.10, T: 7.4 },
+  { qui: ['helene', 'menelas'], t: 'Hélène quitte Sparte. Ménélas crie vengeance.', f: 'menelas', d: 10.5, i: .30, a: .10, T: 6.8 },
+  { qui: ['agamemnon'], t: 'Agamemnon, roi des rois, appelle toute la Grèce aux armes.', f: 'agamemnon', d: 11, i: .28, a: -.10, T: 6.8 },
+  { qui: ['poseidon'], t: 'Mille nefs quittent Aulis. Poséidon leur ouvre la mer.', f: 'poseidon', d: 14, i: .34, a: -.22, T: 7.6 },
+  { qui: ['hector', 'priam'], t: 'En face se dresse Troie, la ville aux hautes murailles. Et son rempart vivant : Hector.', f: 'hector', d: 11, i: .30, a: .16, T: 8.0 },
 ];
