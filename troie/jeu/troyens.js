@@ -4,6 +4,7 @@ import { hauteur, obstacle, couvrir, sol, BASE, poserBase, TROIE, cote, etendard
 import { TYPES, pointLibre, majPassages } from './bataille.js';
 import { PLANS, BLEU, ROUGE, maille, matSuie, couleursTroyennes } from './bati.js';
 import { BATIS } from './cite.js';
+import { palais } from './ville.js';
 import { HEROS } from './heros.js';
 
 const R = Math.random, TAU = Math.PI * 2;
@@ -20,7 +21,7 @@ export function choisirCamp(camp) { // camp 1 : Achéens ; 0 : Troyens
   for (const [k, F, nom, role] of [['caserne', ['garde', 'dardanien'], 'Quartier de la garde', 'Forme les gardes de Troie et les Dardaniens'], ['archerie', ['archerTroyen'], 'Champ de tir de Pâris', 'Forme les archers troyens'], ['haras', ['amazone', 'charT'], 'Haras de Troie', 'Homère dit Troie « aux beaux chevaux »']]) { const D = BATIS[k]; FORMES0[k] ??= D.forme; NOMS0[k] ??= [D.nom, D.role]; D.forme = camp ? FORMES0[k] : F; [D.nom, D.role] = camp ? NOMS0[k] : [nom, role]; }
   // un héros ennemi vaut un chef de guerre, le tien un héros
   const H = TYPES.hector; H.camp0 ??= { pv: H.pv, deg: H.deg }; Object.assign(H, camp ? H.camp0 : { pv: 2360, deg: 94 }); delete H.b0; const A = TYPES.achille; A.camp0 ??= { pv: A.pv, deg: A.deg }; Object.assign(A, camp ? A.camp0 : { pv: 3900, deg: 88 }); delete A.b0; const X = TYPES.ajax; X.camp0 ??= { pv: X.pv, deg: X.deg }; Object.assign(X, camp ? X.camp0 : { pv: 2100, deg: 58 }); delete X.b0;
-  couleursTroyennes(!camp); BATIS.donjon.nom = camp ? 'Pavillon d’Agamemnon' : 'Mégaron d’Hector'; poserBase(camp ? null : { x: 0, z: -120, r: 52, donjon: [0, -138], face: 1 });
+  couleursTroyennes(!camp); BATIS.donjon.nom = camp ? 'Palais d’Agamemnon' : 'Mégaron d’Hector'; poserBase(camp ? null : { x: 0, z: -120, r: 52, donjon: [0, -138], face: 1 });
 }
 
 export const Troyens = {
@@ -29,6 +30,8 @@ export const Troyens = {
   devant(d = 16) { return [BASE.donjon[0], BASE.donjon[1] + BASE.face * d]; },
   pres(genre, x, z, max = 46) { for (let r = 0; r < max; r += 2.5) { const n = r ? Math.ceil(r * 1.3) : 1; for (let k = 0; k < n; k++) { const a = x + Math.cos(k / n * TAU) * r, b = z + Math.sin(k / n * TAU) * r; if (!this.peutBatir(genre, a, b)) return [Math.round(a), Math.round(b)]; } } return null; },
   // la demeure d'Hector, au pied des murs
+  // dès le premier jour, un palais de pierre et de tuiles domine la plage
+  batirPalais() { const M = this.M, m = M.donjonMesh; M.detacher?.(m); m.geometry = palais(BLEU, ROUGE).geo(); m.rotation.y = Math.PI; for (const e of m.children) { e.position.y -= 4.6; } M.fixer?.(m); return m; },
   megaron() { const [x, z] = BASE.donjon, M = this.M; let y = M.preparer(x, z, 13.5); for (const a of this.arbresSous(x, z, 14)) this.abattre(a, true); const m = maille(PLANS.megaron(), x, y, z); m.castShadow = m.receiveShadow = true; this.sc.add(m); etendard(m, -7.6, 1.0, 6.4, 8.4, 0, 2.8); etendard(m, 7.6, 1.0, 6.4, 8.4, 0, 2.8); M.fixer(m); for (const [u, v, r] of [[0, -1, 8.4], [-6, -1, 6], [6, -1, 6]]) obstacle(x + u, z + v, r, 1); couvrir(x, z - 1, 9, y + 8); majPassages(x, z, 18); return { mesh: m, y }; },
   postesAvances() {
     const M = this.M, niv = this.niv; for (const h of M.huttes) h.visible = true; const L = []; this.coupes ??= []; for (const [nom, p, x0, z0] of AVANT) { const q = this.pres('caserne', x0, z0) || pointLibre(x0, z0), [x, z] = q; for (const a of this.arbresSous(x, z, 9)) this.abattre(a, true); const y = M.preparer(x, z, 8.6), m = maille(PLANS.avantposte(), x, y, z, Math.atan2(-x * .3, -60 - z)); m.castShadow = m.receiveShadow = true; this.sc.add(m); etendard(m, 0, .2, -5.4, 7.4, 1, 2.6); M.fixer(m); obstacle(x, z, 5.2, 1); couvrir(x, z, 5, y + 6); majPassages(x, z, 10); const v = [2200, 3200, 3900][niv]; L.push({ genre: 'hutte', peuple: p, nom, camp: 0, x, z, r: 6.4, pv: v, max: v, h: 7, mesh: m }); } this.batis.push(...L); this.coupes.length = 0; return L;

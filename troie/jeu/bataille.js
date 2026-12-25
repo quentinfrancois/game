@@ -8,6 +8,7 @@ import { HEROS } from './heros.js';
 import { Histoire } from './histoire.js';
 import { Reseau, PAVE, surRoute, TRACES } from './reseau.js';
 import { Places } from './places.js';
+import { Tissu } from './tissu.js';
 import { Polis, METIERS } from './polis.js';
 import { creerChars } from './chars.js';
 import { Memoire } from './memoire.js';
@@ -128,7 +129,7 @@ export class Jeu {
     if (typeof ch === 'number') ch = { niv: ch, hero: 'achille', dieu: 'zeus', camp: 1 }; const niv = ch.niv, charge = ch.charge; if (charge) { ch = { ...ch }; delete ch.charge; } this.ch = ch; const grec = ch.camp !== 0; choisirCamp(grec); this.dieu = ch.dieu; this.dons = HEROS[ch.hero].v || {}; Object.assign(this, { M, fx, son, sc, niv }); this.prendreDons(); this.t = 0; this.or = [350, 260, 200][niv]; this.bois = [420, 340, 280][niv]; this.nour = [460, 380, 320][niv]; this.pierre = [320, 260, 210][niv]; this.am = { lames: 0, cottes: 0, fleches: 0, bardes: 0 }; this.budget = 0; this.geos = { ...M.geos }; this.gloire = 0; this.base = 14 + (this.dons.armee || 0); this.bats = []; this.corps = []; this.batis = []; this.tues = 0; this.pertes = 0; this.vague = 0; this.proch = [500, 400, 310][niv]; this.fin = null; this.evts = []; this.corT = 0; this.herosT = 0; this.tirs = 0; this.secousse = 0;
     this.acte = 0; this.t0 = 0; this.reserve = []; ville.fermee = true; if (!M.porte.fermee) M.porte.basculer(false); M.porte.ouvre = M.porte.vers = 0; majPassages(); this.demo = demo; if (demo) { this.moulins = []; this.donjon = this.tourN = { mort: true, x: 999, z: 999, r: 1 }; [['achille', 0, 0], ['cavalier', -9, 11], ['cavalier', 9, 11], ['char', 0, 24]].forEach(([t, x, z]) => { const b = this.creer(t, 1, -40 - z, 262 + x * .6, -Math.PI / 2); b.boucle = [x, z]; b.ordre = 'defile'; b.age = 0; }); return; }
     const B = (o) => { this.batis.push(o); return o; };
-    const mg = grec ? { mesh: M.donjonMesh, y: FORT.h } : this.megaron(); this.donjon = B({ genre: 'donjon', nom: grec ? 'Pavillon d’Agamemnon' : 'Mégaron d’Hector', camp: 1, x: BASE.donjon[0], z: BASE.donjon[1], r: 11.5, pv: 6500, max: 6500, h: 13, mesh: mg.mesh, chute: 1.6, pret: true, file: [], y: mg.y });
+    const mg = grec ? { mesh: this.batirPalais(), y: FORT.h } : this.megaron(); this.donjon = B({ genre: 'donjon', nom: grec ? 'Palais d’Agamemnon' : 'Mégaron d’Hector', camp: 1, x: BASE.donjon[0], z: BASE.donjon[1], r: 11.5, pv: 6500, max: 6500, h: 13, mesh: mg.mesh, chute: 1.6, pret: true, file: [], y: mg.y });
     this.tourN = { genre: 'tour', nom: 'Palais de Priam', camp: 0, x: TROIE.palais[0], z: TROIE.palais[1], r: 15, pv: [14000, 26000, 36000][niv], max: [14000, 26000, 36000][niv], h: 18, tir: 0, mesh: M.palais, chute: 2.2 };
     if (!grec) this.postesAvances(); else ALLIES.forEach(({ x, z, nom, genre }, i) => B({ genre: 'hutte', peuple: genre, nom, camp: 0, x, z, r: 6.4, pv: [2200, 3200, 3900][niv], max: [2200, 3200, 3900][niv], h: 8, mesh: M.huttes[i] }));
     this.moulins = MOULINS.map(([x, z], i) => ({ x, z, i, camp: 0, prise: -1, m: M.moulins[i] }));
@@ -156,7 +157,7 @@ export class Jeu {
   /* ----- bâtiments ----- */
   detruire(b) {
     if (b.mort) return; this.recT = 0; b.feu = 0; if (b.engin) this.sc.remove(b.engin); if (b.roue) this.sc.remove(b.roue); if (b.parure) { this.M.detacher(b.parure); this.sc.remove(b.parure); } if (b.trace) { this.perdrePas(b); this.batis = this.batis.filter(q => q !== b); this.fx.boum(b.x, hauteur(b.x, b.z), b.z, 26); this.son.jouer('chute', b.x, b.z); if (b.pret && !b.rase) this.dire('alerte', b.nom + ' : une brèche !'); if (b.mesh) this.sc.remove(b.mesh); return; } if (b.tourDe) b.tourDe.sale = true; if (BATIS[b.genre]?.debit || BATIS[b.genre]?.cuve) this.eauSale = true; if (b.genre === 'agora') this.cites = this.cites.filter(c => c.bati !== b);
-    b.mort = true; this.batis = this.batis.filter(q => q !== b); this.fx.boum(b.x, hauteur(b.x, b.z), b.z, 40, !b.camp); this.son.jouer('chute', b.x, b.z); this.secousse = Math.max(this.secousse, .6);
+    if (b.pieds) this.oterArbres(b.pieds); b.mort = true; this.batis = this.batis.filter(q => q !== b); this.fx.boum(b.x, hauteur(b.x, b.z), b.z, 40, !b.camp); this.son.jouer('chute', b.x, b.z); this.secousse = Math.max(this.secousse, .6);
     if (b.occ) { for (const q of b.couv || []) decouvrir(...q); if (b.genre === 'bergerie') this.oterMoutons(b); for (const [x, z, r] of b.occ) obstacle(x, z, r, -1); if (b.ronde) this.perdreRonde(b); if (b.chantier) this.sc.remove(b.chantier); }
     if (b.genre === 'nef') return this.nefTombe(b); if (b.genre === 'hutte') { decouvrir(b.x, b.z); obstacle(b.x, b.z, 5.2, -1); this.or += 220; this.allieTombe(b); } majPassages();
     if (b.mesh) this.M.detacher(b.mesh); this.ruines ??= []; if (b.mesh) this.ruines.push({ m: b.mesh, t: 0, y: b.mesh.position.y, a: b.chute || 1.6, T: b.chute ? 4.8 : 3, x: b.x, z: b.z, s: hauteur(b.x, b.z), r: b.chute ? 13 : 7 });
@@ -193,7 +194,7 @@ export class Jeu {
   tuer(a, dx, dz) {
     const b = a.bat, l = Math.hypot(dx, dz); a.pv = 0; b.membres.splice(b.membres.indexOf(a), 1); { let d = null; for (const m of b.membres) if (!d || m.i > d.i) d = m; if (d && d.i > a.i) d.i = a.i; } a.rail = null; this.corps.push(a); if (a.camp) { if (!b.civ) this.pertes++; } else { this.tues++; if (!this.fin) this.gloire = Math.min(100, this.gloire + (a.T.geant ? 18 : a.T.hero ? 25 : a.T.char ? 4 : 1.15)); }
     if (a.etat !== 'vol') { a.etat = 'mort'; a.t = 0; if (b.cav) { this.allure(a, 'death', .12); const c = { ...a, bat: null, seul: true, etat: 'vol', t: 0, ty: 1.5, vx: Math.sin(a.cap) * a.v * .7 + dx, vz: Math.cos(a.cap) * a.v * .7 + dz, vy: 3.2, clA: 'vol', clB: 'vol', phB: R(), tang: 0, spin: 4, pv: 0 }; a.sansCavalier = true; this.corps.push(c); this.son.jouer('hennir', a.x, a.z); } else { this.anim(a, R() < .55 ? 'mortA' : 'mortB', .10); this.son.jouer('cri', a.x, a.z); this.son.jouer('corps', a.x, a.z); } if (a.T.geant) { this.secousse = .7; this.fx.boum(a.x, a.y, a.z, 20); this.son.jouer('chute', a.x, a.z); } } else a.t = 0;
-    if (!b.membres.length) { this.bats.splice(this.bats.indexOf(b), 1); b.mort = true; if (b.T.hero && b.armee) { b.armee.retour = 45; if (b === this.heros) this.herosT = 0; this.dire('alerte', b.T.nom + ' est à terre ! Il reviendra mener son armée.'); } else if (b === this.heros) { this.herosT = 40; this.dire('alerte', b.T.nom + ' est à terre ! On le soigne, il reviendra au pavillon.'); } if (b.armee) this.dire('armees'); this.apresMort(b); }
+    if (!b.membres.length) { this.bats.splice(this.bats.indexOf(b), 1); b.mort = true; if (b.T.hero && b.armee) { b.armee.retour = 45; if (b === this.heros) this.herosT = 0; this.dire('alerte', b.T.nom + ' est à terre ! Il reviendra mener son armée.'); } else if (b === this.heros) { this.herosT = 40; this.dire('alerte', b.T.nom + ' est à terre ! On le soigne, il reviendra au palais.'); } if (b.armee) this.dire('armees'); this.apresMort(b); }
   }
   projeter(a, dx, dz, f) { if (a.T.geant) return; a.etat = 'vol'; a.vx = dx * f + (R() - .5) * 2; a.vz = dz * f + (R() - .5) * 2; a.vy = 3.0 + f * .42 + R() * 1.6; a.ty = .05; a.spin = (R() < .5 ? -1 : 1) * (5 + R() * 6); a.cap = Math.atan2(-dx, -dz) + (R() - .5); this.anim(a, 'vol', .08); a.cible = null; }
 
@@ -468,4 +469,4 @@ export class Rendu {
     const e = a.T.hero ? .30 : .28; homme('cocher', -e, .12, 'cocher', 'cocher', a.chB * .5, 0, 1, false); homme(a.T.geo, e + .02, -.10, SURCHAR[a.clB] || 'charRepos', SURCHAR[a.clA] || 'charRepos', a.phB, a.phA, a.mx, CAPE[a.T.geo] !== undefined);
   }
 }
-Object.assign(Jeu.prototype, Cite, Remparts, Faune); for (const M of [Histoire, Reseau, Places, Polis, Memoire, Combat, Troyens, Vie]) Object.defineProperties(Jeu.prototype, Object.getOwnPropertyDescriptors(M));
+Object.assign(Jeu.prototype, Cite, Remparts, Faune); for (const M of [Histoire, Reseau, Places, Tissu, Polis, Memoire, Combat, Troyens, Vie]) Object.defineProperties(Jeu.prototype, Object.getOwnPropertyDescriptors(M));

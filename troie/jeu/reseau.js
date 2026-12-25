@@ -14,8 +14,8 @@ const mel = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => v < a ? a : v > b
 export const TRACES = {
   palissade: { nom: 'Palissade', pas: 5.4, cout: { bois: 14 }, pv: 620, temps: 2.4, r: 2.7, role: 'Rapide à dresser autour d’un camp', mur: 1, h: 3.2, ch: 2.2, L: 1.35 },
   rempart: { nom: 'Rempart de pierre', pas: 6.4, cout: { pierre: 18 }, pv: 2100, temps: 5, r: 3.2, role: 'Solide, digne d’une grande cité', mur: 1, h: 4.6, ch: 4.6, L: 1.9 },
-  route: { nom: 'Rue pavée', pas: 6, cout: { pierre: 5 }, pv: 1, temps: 1.2, r: 3, role: 'Relie les bâtiments. L’eau de la citerne court dans sa rigole, et l’on y marche plus vite' },
-  place: { nom: 'Place pavée', pas: 8, cout: { pierre: 6 }, pv: 1, temps: 2.2, r: 3.4, role: 'Entoure une zone du doigt : elle se pave tout entière, et l’eau y court vers chaque bâtiment', zone: 1 },
+  route: { nom: 'Rue pavée', pas: 6, cout: { pierre: 5 }, pv: 1, temps: 1.2, r: 3, role: 'On y marche plus vite, et elle relie à l’eau un bâtiment isolé de la cité' },
+  place: { nom: 'Place pavée', pas: 8, cout: { pierre: 6 }, pv: 1, temps: 2.2, r: 3.4, role: 'Entoure une zone du doigt : elle se pave tout entière, de grandes dalles taillées', zone: 1 },
   aqueduc: { nom: 'Grand aqueduc', pas: 8, cout: { pierre: 9 }, pv: 480, temps: 2.4, r: 2.2, role: 'De la prise d’eau à la citerne centrale : l’eau n’y coule que s’il touche les deux', eau: 1 },
 };
 export const TOURS = {
@@ -161,6 +161,7 @@ export const Reseau = {
     if (fait) { for (const s of c.pas) if (!s.mort) this.finirPas(s, true); this.refaire(c); } return c;
   },
   dresserPas(c, i, gratuit) {
+    if (this.tissu?.length && !TRACES[c.type].zone) { const a = c.P[i], b = c.P[i + 1], q = c.type === 'route' ? 2.4 : c.type === 'aqueduc' ? 1.6 : 3.4; for (let k = 0; k <= 3; k++) this.faireplace(mel(a[0], b[0], k / 3), mel(a[1], b[1], k / 3), q); }
     if (TRACES[c.type].zone) { // un pan de place : une pile de dalles attend les bâtisseurs
       const T = TRACES[c.type], [x, z] = this.placeDePan(c.pans[i]), s = { genre: c.type, trace: c, k: i, nom: T.nom, camp: 1, x, z, r: T.r, pv: gratuit ? T.pv : T.pv * .1, max: T.pv, h: .8, avance: gratuit ? 1 : 0, pret: !!gratuit, file: [], ry: 0, e: 1, l: PAN, occ: [], y: sol(x, z), a: [x - 2, z], b: [x + 2, z] }; c.pas[i] = s; this.batis.push(s);
       if (!gratuit) { const B = new Bati(); for (let q = 0; q < 4; q++) B.repere(x + .12 * S(q * 3), sol(x, z) - .05 + q * .17, z + .12 * C(q * 5), q * .7 + i).boite(0, 0, 0, 1.25 - q * .08, .15, .95, CALC2, 7).fin(); for (const [u, v] of [[-1.7, .6], [1.5, -1.1]]) B.repere(x + u, sol(x + u, z + v) - .05, z + v, u + i).boite(0, 0, 0, .9, .15, .7, CALC, 7).fin(); s.piquet = maille(B); this.sc.add(s.piquet); } return s;

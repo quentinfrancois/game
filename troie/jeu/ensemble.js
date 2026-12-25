@@ -76,11 +76,11 @@ export class Ensemble {
   }
   habiller(b) { if (!this.invite) return; const E = this; for (const n of ['aller', 'attaquer']) { const f = b[n]; b[n] = function (...a) { if (!E.dedans && !E.prof && b.camp) E.diffuser({ c: [n, [E.coder(b), ...a.map(q => E.coder(q))]] }); E.prof++; try { return f.apply(b, a); } finally { E.prof--; } }; } }
   // chez l'invité, le jeu bouge tout seul mais ne décide de rien : ni coups, ni vagues, ni richesses
-  apprivoiser(j) {
+  apprivoiser(j) { j.tisFige = true;
     const rien = () => { }; for (const n of ['ennemi', 'ennemiT', 'penser', 'apresMort', 'grandir', 'incendies_', 'noyer', 'escarmouches', 'surveillerCheval', 'infiltration', 'sac', 'majPostures', 'tenirTerres', 'degager', 'boire', 'frapperBati', 'finir']) if (j[n]) j[n] = rien; const E = this;
     j.photo = () => null; j.blesser = (a, d) => { if (a.etat !== 'vif') return; a.eclat = a.T.geant ? .05 : .16; if (!a.bat?.cav && !a.T.geant && Math.random() < .4) a.touche = .33; }; j.projeter = rien; j.herosT = 0;
     j.histoire = dt => { j.t0 += dt; j.sortie_ = Math.max(0, (j.sortie_ || 0) - dt); if (j.acte === 4) j.jouerCine?.(dt); }; j.debutNuit = function () { E.passe = 5; }; j.economie = dt => { j.tomber(dt); for (const b of j.batis) { b.ouvriers?.clear(); if (b.file?.[0]?.am && Math.random() < dt * 1.4) j.son.jouer('enclume', b.x, b.z); } };
-    j.majCite = dt => { j.recT -= dt; if (j.recT <= 0) { j.recT = 1; j.recenser(); } j.M.couler?.(dt); for (const b of j.batis) if (b.roue) b.roue.rotation.x -= dt * (b.sert ? .9 : .35); }; const ab = j.abattre.bind(j); j.abattre = (a, net) => { if (net || E.prof || E.syn) ab(a, net); };
+    j.majCite = dt => { j.recT -= dt; if (j.recT <= 0) { j.recT = 1; j.recenser(); } j.coulerCite?.(dt); for (const b of j.batis) if (b.roue) b.roue.rotation.x -= dt * (b.sert ? .9 : .35); }; const ab = j.abattre.bind(j); j.abattre = (a, net) => { if (net || E.prof || E.syn) ab(a, net); };
     const d = j.dire.bind(j); j.dire = (k, o) => { if (E.dedans && !E.syn && (DITS.includes(k) || k === 'gain')) return; d(k, o); };
   }
   avant() { this.dedans = true; }
@@ -98,13 +98,14 @@ export class Ensemble {
   bati(b) { return [b.genre, r1(b.x), r1(b.z), r2(b.ry || 0), b.pret ? 1 : r2(b.avance || 0), r2(b.pv / b.max), b.orne ? 1 : 0, r2(b.jarre ?? 1), b.feu > 0 ? r2(b.feu) : 0, b.file?.length ? b.file.map(f => ({ ...f, t: r2(f.t) })) : 0, b.camp ? 1 : 0, b.va || 0, b.ral ? b.ral.map(Math.round) : 0]; }
   // les tracés et les arbres : seulement ce qui a changé
   differences(c, j) {
+    if (c.tisV !== j.tisV) { c.tisV = j.tisV; this.envoyer(c, { V: j.photoTissu() }); }
     const T = (j.traces || []).map(q => ({ type: q.type, P: q.P.map(p => p.map(r2)), pas: q.pas.map(s => s.mort ? 0 : [s.porte_ ? 2 : 1, r2(s.pv / s.max), s.pret ? 1 : 0]), tours: j.batis.filter(b => b.tourDe === q && !b.mort).map(b => [b.arme, r2(b.x), r2(b.z), b.pret ? 1 : 0, b.orne ? 1 : 0]), id: q.id })), N = []; for (const q of T) { const k = JSON.stringify([q.pas.map(s => s && [s[0], s[2]]), q.tours]); if (c.vusT.get(q.id) !== k) { c.vusT.set(q.id, k); N.push(q); } } const A = (j.coupes || []).slice(c.coupes); c.coupes += A.length; const Z = (j.traces || []).length; if (N.length || A.length || c.nT !== Z) { c.nT = Z; this.envoyer(c, { T: N, A, Z: T.map(q => [q.type, r1(q.P[0][0]), r1(q.P[0][1]), r1(q.P.at(-1)[0]), r1(q.P.at(-1)[1])]) }); }
   }
 
   /* ----- côté invité : se recaler sur l'hôte ----- */
   recuInvite(m) {
     if (m.ping) return; if (m.bye) return this.o.coupure?.('La partie est terminée : l’autre joueur est parti.'); if (m.n) { this.n = m.n; this.o.change?.(); } if (m.patience) return this.o.patience?.(); if (m.photo) return this.o.photo?.(m.photo); if (m.cur) return void this.curseurs.set(m.de ?? 0, m.cur); if (m.pause !== undefined) return this.o.pause?.(m.pause); const j = this.jeu; if (!j || j.demo || !this.invite) return; if (m.fin !== undefined) { Object.getPrototypeOf(j).finir.call(j, !!m.fin); return; }
-    this.syn = true; const de = this.dedans; this.dedans = true; try { if (m.T) this.recevoirTraces(j, m); if (m.b) this.recevoirBatis(j, m.b); if (m.e) this.recevoirEtat(j, m.e); if (m.u) this.recevoirUnites(j, m.u); if (m.k) this.recevoirArmees(j, m.k); if (m.dj !== undefined) j.donjon.pv = j.donjon.max * m.dj; for (const [k, o] of m.d || []) { if (k === 'moulin') { const q = j.moulins[o]; if (q) j.dire('moulin', q); } else j.dire(k, o); } } catch (e) { console.warn('recalage', e); } finally { this.syn = false; this.dedans = de; }
+    this.syn = true; const de = this.dedans; this.dedans = true; try { if (m.V) j.recevoirTissu(m.V); if (m.T) this.recevoirTraces(j, m); if (m.b) this.recevoirBatis(j, m.b); if (m.e) this.recevoirEtat(j, m.e); if (m.u) this.recevoirUnites(j, m.u); if (m.k) this.recevoirArmees(j, m.k); if (m.dj !== undefined) j.donjon.pv = j.donjon.max * m.dj; for (const [k, o] of m.d || []) { if (k === 'moulin') { const q = j.moulins[o]; if (q) j.dire('moulin', q); } else j.dire(k, o); } } catch (e) { console.warn('recalage', e); } finally { this.syn = false; this.dedans = de; }
   }
   recevoirEtat(j, e) {
     [j.or, j.bois, j.nour, j.pierre, j.eau, j.gloire] = e; const [acte, pal, vague, proch, t, corT, obj, am, , ded, tues, pertes, sortie, porteT, tn, mou] = e.slice(6); j.vague = vague; j.proch = proch; j.t = t; j.corT = corT; Object.keys(j.am).forEach((k, i) => j.am[k] = am[i]); j.tues = tues; j.pertes = pertes; if (sortie > (j.sortie_ || 0)) j.sortie_ = sortie; j.porteT = porteT; mou.forEach((c, i) => { const q = j.moulins[i]; if (q && q.camp !== c) { q.camp = c; q.prise = c ? 1 : -1; j.dire('moulin', q); } });

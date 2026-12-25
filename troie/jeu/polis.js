@@ -6,7 +6,7 @@ import { parure } from './modeles.js';
 import { TYPES, chemin, pointLibre, graines } from './bataille.js';
 import { BATIS } from './cite.js';
 import { TRACES, surRoute } from './reseau.js';
-import { Rigoles } from './rigoles.js';
+import { Conduites, Fontaines, couler } from './conduites.js';
 
 /* l'eau que boit chaque bâtiment ; à sec, il travaille dix fois moins vite */
 export const BOIT = { maison: .5, ecole: 1, caserne: 1, archerie: .9, haras: 1.2, forge: 1.1, hospice: 1, ferme: 1.2, bergerie: 1, taverne: 1, jardin: .6, stade: .5, theatre: .4, tholos: .4, temple: .5 };
@@ -21,11 +21,11 @@ export const METIERS = {
   pierre: { nom: 'Carrier', role: 'Taille le marbre et la pierre', c: [.50, .47, .42] }, eau: { nom: 'Porteur d’eau', role: 'Porte l’eau de la citerne aux bâtiments assoiffés', c: [.07, .26, .42] }, or: { nom: 'Mineur d’or', role: 'Extrait l’or de la montagne', c: [.74, .50, .08] },
 };
 Object.assign(BATIS, {
-  maison: { nom: 'Demeure', cout: { bois: 50, pierre: 20 }, pv: 900, temps: 12, r: 4.7, h: 6, forme: [], role: 'Loge 6 habitants de plus', loge: 6, cat: 'cite' },
+  maison: { nom: 'Pâté de maisons', cout: { bois: 50, pierre: 20 }, pv: 900, temps: 12, r: 6.6, h: 6, forme: [], role: 'Loge 6 habitants. Bâtis serré : les vides se remplissent de maisons, qui logent encore du monde', loge: 6, cat: 'cite' },
   agora: { nom: 'Agora', cout: { pierre: 170, bois: 120, or: 60 }, pv: 3400, temps: 40, r: 11, h: 7, forme: [], role: 'Fonde une nouvelle cité : 12 habitants, dépôt, marché', loge: 12, depot: 1, cat: 'cite' },
   avantposte: { nom: 'Avant-poste', cout: { bois: 90, pierre: 40 }, pv: 1700, temps: 18, r: 7.4, h: 6, forme: [], role: 'Un camp au loin : dépôt, archers de garde, et le don de la terre où il se dresse', loge: 4, depot: 1, tir: 4.2, cat: 'cite' },
   ecole: { nom: 'Académie', cout: { bois: 120, pierre: 70 }, pv: 1700, temps: 26, r: 8.2, h: 7, forme: [], role: 'Forme les villageois au métier de ton choix', cat: 'cite' },
-  citerne: { nom: 'Citerne', cout: { pierre: 80, bois: 20 }, pv: 1800, temps: 16, r: 5.2, h: 6, forme: [], role: 'Le cœur de l’eau : le grand aqueduc la remplit, les rues en partent. Réserve de 250', cuve: 250, point: 1, cat: 'eau', pierre: 1 },
+  citerne: { nom: 'Citerne', cout: { pierre: 80, bois: 20 }, pv: 1800, temps: 16, r: 5.2, h: 6, forme: [], role: 'Le cœur de l’eau : le grand aqueduc la remplit, et elle sert toute la cité autour d’elle. Réserve de 250', cuve: 250, point: 1, cat: 'eau', pierre: 1 },
   captage: { nom: 'Prise d’eau', cout: { bois: 60, pierre: 30 }, pv: 1100, temps: 14, r: 4.4, h: 5, forme: [], role: 'À poser au bord de la rivière ou sur une source', debit: 1.5, cat: 'eau', point: 1 },
   dessalement: { nom: 'Alambics de Poséidon', cout: { bois: 130, pierre: 90, or: 60 }, pv: 1500, temps: 30, r: 6.6, h: 5, forme: [], role: 'Près du rivage : tire de l’eau douce de la mer', debit: 1.1, cat: 'eau', point: 1 },
   autel: { nom: 'Autel de Zeus', cout: { pierre: 90, or: 30 }, pv: 1500, temps: 18, r: 5.0, h: 5, forme: [], role: 'Culte : le peuple devient solidaire', culte: 1, beau: .8, cat: 'culte', pierre: 1 },
@@ -48,25 +48,28 @@ export const NOMS = [
 const NOMS_T = [['Dardanos', 'Fondée par Dardanos, fils de Zeus et ancêtre des rois de Troie.'], ['Thymbra', 'Là se dressait le temple d’Apollon où, dit-on, Achille tomba.'], ['Thèbes sous le Placos', 'La cité d’Andromaque, femme d’Hector.'], ['Zéleia', 'La ville de Pandaros, l’archer qui rompit la trêve.'], ['Abydos', 'Au bord de l’Hellespont. Léandre, plus tard, y nagera chaque nuit vers Héro.'], ['Percote', 'Le devin Mérops y supplia ses fils de ne pas partir. Ils n’écoutèrent pas.']];
 
 export const Polis = {
-  fonderCites() { this.eau = [180, 140, 110][this.niv]; this.faim = 0; this.cites = [{ id: 0, bati: this.donjon, x: this.donjon.x, z: this.devant(16)[1], r: 66, nom: this.grec ? NOMS[0][0] : 'Faubourg de Troie', conte: this.grec ? NOMS[0][1] : 'Hors des murs vivent les potiers, les forgerons et les éleveurs. Homère nomme leur ville « Ilion aux beaux chevaux ».', note: .2, n: {} }]; this.recT = 0; this.brasiers = []; this.sols = []; this.irriguer(); this.recenser(); },
+  fonderCites() { this.eau = [180, 140, 110][this.niv]; this.faim = 0; this.cites = [{ id: 0, bati: this.donjon, x: this.donjon.x, z: this.devant(16)[1], r: 66, nom: this.grec ? NOMS[0][0] : 'Faubourg de Troie', conte: this.grec ? NOMS[0][1] : 'Hors des murs vivent les potiers, les forgerons et les éleveurs. Homère nomme leur ville « Ilion aux beaux chevaux ».', note: .2, n: {} }]; this.recT = 0; this.brasiers = []; this.sols = []; this.embellir(0); this.irriguer(); this.recenser(); },
   citeDe(x, z) { let m = 1e9, r = null; for (const c of this.cites) { const d = Math.hypot(c.x - x, c.z - z); if (d < c.r && d < m) { m = d; r = c; } } return r; },
   nouvelleCite(b) { const n = this.cites.length, [nom, conte] = this.grec ? NOMS[Math.min(NOMS.length - 1, n)] : NOMS_T[Math.min(NOMS_T.length - 1, n - 1)], c = { id: n, bati: b, x: b.x, z: b.z, r: 44, nom, conte, note: .2, n: {} }; this.cites.push(c); graines.push([b.x, b.z + b.r + 4]); b.nom = 'Agora de ' + nom; this.dire('recit', [nom, conte]); this.irriguer(); this.recenser(); return c; },
 
   /* ----- habitants et logements ----- */
   get habitants() { let s = 0; for (const b of this.bats) if (b.camp && !b.decor) s += b.civ ? 1 : b.T.pop || 0; for (const b of this.batis) for (const f of b.file || []) s += f.type === 'villageois' ? 1 : TYPES[f.type]?.pop || 0; return s; },
-  get logements() { let s = this.dons.armee || 0; for (const b of this.batis) if (b.camp && b.pret) s += BATIS[b.genre]?.loge || 0; return Math.min(170, s); },
+  get logements() { let s = this.dons.armee || 0; for (const b of this.batis) if (b.camp && b.pret) s += BATIS[b.genre]?.loge || 0; return Math.min(170, s + this.logeTissu); },
 
   /* ----- l'eau ----- */
-  // grand aqueduc : de la source à la citerne ; rigoles des rues : de la citerne aux bâtiments. Rien ne coule tant que tout ne se touche pas.
-  // les rigoles suivent le bord des rues, de la citerne à chaque bâtiment servi, et jusqu'au bout de chaque rue
-  rigoler(res, bat) {
-    const D = this.donjon, C = bat.filter(b => b.pret && !b.mort && b.genre !== 'citerne').map(b => [b.x, b.z, b.r, 0]); if (D) { C.push([D.x, D.z, 14.6, 1]); if (this.palier) { const f = Math.sign(this.devant(20)[1] - D.z); C.push([D.x, D.z + f * (this.grec ? 51 : 56), 0, 1]); } }
-    for (const c of this.traces || []) if (c.type === 'route') for (const [s, p] of [[c.pas[0], c.P[0]], [c.pas.at(-1), c.P.at(-1)]]) if (s?.pret && !s.mort) C.push([p[0], p[1], 0, 1]);
-    (this.rig ??= new Rigoles(this.M, this.sc)).refaire(res.map(b => [b.x, b.z, b.r]), C);
-    if (!this.M.rigT) { const T = this.M.rigT = new Rigoles(this.M, this.sc), L = []; for (let k = 0; k < 10; k++) { const a = (k + .5) / 10 * Math.PI * 1.1 - Math.PI * .55; L.push([Math.sin(a) * 58, -250 + Math.cos(a) * 58, 0, 1]); } T.refaire([[0, -208, 17.5]], [[0, -169, 0, 1], ...L.sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]))]); }
+  // grand aqueduc : de la source à la citerne. Ensuite, des conduites enterrées nourrissent toute la cité : la citerne suffit.
+  conduire(res, bat) {
+    (this.cond ??= new Conduites(this.M, this.sc)).refaire(res.map(b => [b.x, b.z, b.r]), bat.filter(b => b.relie && b.pret && !b.mort && b.genre !== 'citerne').map(b => [b.x, b.z, b.r, 1])); this.fontainer();
+  },
+  fontainer() {
+    this.fonV = (this.tisV || 0) + this.batis.length * 1000; const ok = b => b.camp && b.pret && !b.mort, dr = q => ({ x: q.x, z: q.z, ry: q.ry || 0, w: q.w, d: q.d }), res = this.batis.filter(b => ok(b) && b.genre === 'citerne'), M = [...this.batis.filter(b => ok(b) && b.genre === 'maison' && b.w).map(dr), ...(this.tissu || []).filter(q => q.k === 'i').map(dr)]; (this.fon ??= new Fontaines(this.M, this.sc)).refaire(M, this.batis.filter(b => ok(b) && (b.genre === 'fontaine' || b.genre === 'citerne')), res);
+  },
+  // la citerne sert toute la cité autour d'elle ; plus loin, une rue pavée fait suivre l'eau
+  servir(res, bat) {
+    const P = bat.filter(b => b.pret && !b.mort), file = []; for (const b of bat) b.relie = false; if (res.length) for (const b of P) if (res.some(q => Math.hypot(q.x - b.x, q.z - b.z) < 62) || this.M.servi?.(b.x, b.z, b.r)) { b.relie = true; file.push(b); } while (file.length) { const q = file.pop(); for (const b of P) if (!b.relie && Math.hypot(q.x - b.x, q.z - b.z) - q.r - b.r < 22) { b.relie = true; file.push(b); } } return P.filter(b => b.relie).length;
   },
   irriguer() {
-    const ok = b => b.camp && b.pret && !b.mort, src = this.batis.filter(b => ok(b) && BATIS[b.genre]?.debit), res = this.batis.filter(b => ok(b) && b.genre === 'citerne'), G = this.batis.filter(b => b.genre === 'aqueduc' && ok(b)), avant = new Map(G.map(s => [s, !!s.eau])), n0 = this.nIrr, c0 = this.nRel;
+    const ok = b => b.camp && b.pret && !b.mort, src = this.batis.filter(b => ok(b) && BATIS[b.genre]?.debit), res = this.batis.filter(b => ok(b) && b.genre === 'citerne'), G = this.batis.filter(b => b.genre === 'aqueduc' && ok(b)), avant = new Map(G.map(s => [s, !!s.eau])), n0 = this.nIrr;
     for (const s of G) s.eau = false; for (const c of this.cites || []) { c.debit = 0; c.src = []; } this.fuites = []; for (const q of src) q.sert = false; const vers = new Map();
     const bout = (K, tol, loin, fait) => { let m = -1, e = null; for (const s of K) for (const q of [s.a, s.b]) { if (K.filter(t => [t.a, t.b].some(u => Math.hypot(u[0] - q[0], u[1] - q[1]) < tol)).length > 1 && K.length > 1) continue; const d = loin(q); if (d > m) { m = d; e = q; } } if (e) this.fuites.push([e[0], e[1], fait]); }, sens = (K, dep) => { const T = new Set(K.map(s => s.trace)); for (const c of T) { const a = Math.min(...dep.map(q => Math.hypot(q.x - c.P[0][0], q.z - c.P[0][1]))), b = Math.min(...dep.map(q => Math.hypot(q.x - c.P.at(-1)[0], q.z - c.P.at(-1)[1]))); c.sens = a <= b ? 1 : -1; } };
     for (const K of paquets(G, 5)) {
@@ -74,12 +77,11 @@ export const Polis = {
       const d2 = (L, q) => L.length ? Math.min(...L.map(b => Math.hypot(b.x - q[0], b.z - q[1]))) : 0; if (S.length || !D.length) bout(K, 5, q => S.length ? d2(S, q) : -d2(res.length ? res : [this.donjon], q) + 1e4, 'citerne'); if (D.length || !S.length) bout(K, 5, q => D.length ? d2(D, q) : -d2(src.length ? src : res.length ? res : [this.donjon], q) + (src.length ? 1e4 : 2e4 + 2 * d2(res.length ? res : [this.donjon], q)), 'source');
     }
     for (const q of src) { for (const b of res) if (Math.hypot(b.x - q.x, b.z - q.z) < b.r + q.r + 9) vers.set(q, [...(vers.get(q) || []), b]); const D = vers.get(q); if (!D) continue; q.sert = true; const L = [...new Set(D.map(b => this.citeDe(b.x, b.z) || this.cites?.[0]).filter(Boolean))]; for (const c of L) { c.debit += BATIS[q.genre].debit / L.length; c.src.push(q); } }
-    // les rues : l'eau gagne de proche en proche tout ce qui est pavé d'un seul tenant avec une citerne
-    this.M.abreuver?.(res.map(b => [b.x, b.z, b.r + 2.2]), this.eau > 0); this.nRel = 0; const bat = this.batis.filter(b => BOIT[b.genre] && b.camp); for (const b of bat) { b.relie = !!this.M.servi?.(b.x, b.z, b.r); if (b.relie && b.pret) this.nRel++; } this.rigoler(res, bat);
-    if (res.length) { const V = []; for (const c of this.traces || []) if (c.type === 'route' && c.pas.some(s => s.pret && !s.mort)) { let m = 1e9, e = null; for (const s of c.pas) if (s.pret && !s.mort) { if (this.M.servi(s.x, s.z, 0, .8)) { e = null; break; } for (const q of res) { const d = Math.hypot(q.x - s.x, q.z - s.z); if (d < m) { m = d; e = [s.x, s.z, 'rue', d]; } } } if (e && m < 110) V.push(e); } V.sort((a, b) => a[3] - b[3]); this.fuites.push(...V.slice(0, 2)); }
+    this.M.abreuver?.(res.map(b => [b.x, b.z, b.r + 2.2]), this.eau > 0); const bat = this.batis.filter(b => BOIT[b.genre] && b.camp); this.nRel = this.servir(res, bat); this.conduire(res, bat);
     const neufs = new Set(); for (const [s, a] of avant) if (a !== !!s.eau) { s.trace.sale = true; if (s.eau) neufs.add(s.trace); } for (const c of neufs) if (n0 !== undefined && (c.plein === undefined || !c.pas.some(s => avant.get(s)))) c.plein = 0; const n = this.cites?.filter(c => c.debit > 0).length || 0;
-    if (n0 !== undefined && n > n0) { this.dire('info', 'L’aqueduc est relié : l’eau coule jusqu’à la citerne !'); this.son.jouer('pret'); this.son.jouer('plouf'); } else if (n0 !== undefined && n < n0) this.dire('alerte', 'L’eau n’arrive plus : le grand aqueduc est coupé !'); else if (c0 !== undefined && this.nRel > c0 && !this.muet_) { this.dire('info', `L’eau court dans les rues : ${this.nRel} bâtiment${this.nRel > 1 ? 's' : ''} servi${this.nRel > 1 ? 's' : ''}.`); this.son.jouer('plouf'); } this.nIrr = n;
+    if (n0 !== undefined && n > n0) { this.eauVueT = this.t + 9; this.dire('info', 'L’aqueduc est relié : la citerne sert toute la cité !'); this.son.jouer('pret'); this.son.jouer('plouf'); } else if (n0 !== undefined && n < n0) this.dire('alerte', 'L’eau n’arrive plus : le grand aqueduc est coupé !'); this.nIrr = n;
   },
+  coulerCite(dt) { couler(dt, this.eau > 0 && this.batis.some(b => b.camp && b.pret && !b.mort && b.genre === 'citerne'), this.eauVue || this.t < (this.eauVueT || 0), this.cond); if ((this.fonT = (this.fonT || 0) - dt) < 0) { this.fonT = 2.5; if (this.fonV !== (this.tisV || 0) + this.batis.length * 1000) this.fontainer(); } },
   // ce que boit un bâtiment, et son état : 1 plein, 0 à sec
   soif(b) { return b.camp && b.pret && !b.mort && !b.trace ? BOIT[b.genre] || 0 : 0; },
   aSec(b) { return BATIS[b.genre]?.cuve ? this.eau <= 0 : this.soif(b) > 0 && (b.jarre ?? 1) <= 0; },
@@ -103,11 +105,13 @@ export const Polis = {
   /* ----- la note de la cité ----- */
   recenser() {
     const V = this.bats.filter(b => b.civ), A = this.bats.filter(b => b.camp && !b.civ); for (const c of this.cites) c.B = []; for (const b of this.batis) { b.cite = null; if (!b.camp || b.trace || b.genre === 'cheval') continue; const c = this.citeDe(b.x, b.z); b.cite = c; if (c) c.B.push(b); }
+    // la cité s'étend de proche en proche : ce qui touche ses faubourgs en fait partie
+    { const H = this.batis.filter(b => !b.cite && b.camp && !b.trace && !b.mort && !['cheval', 'captage', 'dessalement', 'avantposte'].includes(b.genre)), F = this.cites.flatMap(c => c.B); while (H.length && F.length) { const q = F.pop(); for (let i = H.length - 1; i >= 0; i--) { const b = H[i]; if (Math.hypot(b.x - q.x, b.z - q.z) - b.r - q.r < 22) { H.splice(i, 1); b.cite = q.cite; q.cite.B.push(b); F.push(b); } } } }
     let culte = 0, fete = 0; for (const c of this.cites) {
       const B = c.B.filter(b => b.pret), M = B.filter(b => !b.tourDe); let beau = 0, or = 0; c.culte = c.fete = 0; for (const b of B) { const D = BATIS[b.genre] || {}; beau += D.beau || 0; if (b.arme === 'apparat') beau += 2.4; if (b.orne) { beau += 1.5; or++; } c.culte += D.culte || 0; c.fete += D.fete || 0; } culte += c.culte; fete += c.fete;
       const O = M.filter(b => b.genre !== 'donjon' && b.genre !== 'statue' && b.genre !== 'jardin' && b.genre !== 'fontaine'); c.ornes = O.filter(b => b.orne).length; c.aOrner = O.length; c.or = O.length >= 5 && c.ornes === O.length; const vil = V.filter(b => this.citeDe(b.x, b.z) === c).length, W = M.filter(b => BOIT[b.genre]); c.nW = W.length; c.nR = W.filter(b => b.relie).length; c.nS = W.filter(b => (b.jarre ?? 1) <= .02).length;
-      c.n.beaute = borne(beau / (3 + M.length * .62), 0, 1); c.n.eau = W.length ? borne((c.debit > 0 ? .30 : 0) + .45 * c.nR / W.length + .25 * (1 - c.nS / W.length), 0, 1) : c.debit > 0 ? 1 : 0; const R_ = M.filter(b => b.genre !== 'statue' && b.genre !== 'jardin' && b.genre !== 'fontaine'), desservis = R_.filter(b => { for (let k = 0; k < 16; k++) for (const q of [b.r, b.r + 3]) if (surRoute(b.x + Math.cos(k * .3927) * q, b.z + Math.sin(k * .3927) * q)) return true; return false; }).length; c.n.routes = R_.length ? desservis / R_.length : 0;
-      let f = 0; for (const b of A) f += (b.T.hero ? 4 : b.T.pop || 2) * b.membres.length / b.N; for (const b of B) if (b.tourDe) f += 1.2; c.n.armee = borne(f / (10 + vil * .7), 0, 1); c.vise = (c.n.beaute + c.n.eau + c.n.routes + c.n.armee) / 4; c.note += (c.vise - c.note) * .5; c.habitants = vil;
+      c.n.beaute = borne(beau / (3 + M.length * .62), 0, 1); c.n.eau = W.length ? borne((c.debit > 0 ? .30 : 0) + .45 * c.nR / W.length + .25 * (1 - c.nS / W.length), 0, 1) : c.debit > 0 ? 1 : 0; const R_ = M.filter(b => b.genre !== 'statue' && b.genre !== 'jardin' && b.genre !== 'fontaine'), desservis = R_.filter(b => { for (let k = 0; k < 16; k++) for (const q of [b.r, b.r + 3]) if (this.M.dalle(b.x + Math.cos(k * .3927) * q, b.z + Math.sin(k * .3927) * q)) return true; return false; }).length; c.serre = borne((this.tissu || []).filter(q => q.c === c.id && q.k === 'i').length / Math.max(4, R_.length * 1.1), 0, 1); c.n.routes = R_.length ? .5 * desservis / R_.length + .5 * c.serre : 0;
+      let f = 0; for (const b of A) f += (b.T.hero ? 4 : b.T.pop || 2) * b.membres.length / b.N; for (const b of B) if (b.tourDe) f += 1.2; c.n.armee = borne(f / (10 + vil * .7), 0, 1); c.vise = (c.n.beaute + c.n.eau + c.n.routes + c.n.armee) / 4 * (.52 + .48 * borne((M.length - 2) / 20, 0, 1)); c.note += (c.vise - c.note) * .5; c.habitants = vil;
     }
     this.culte = culte; this.fete = fete; const d = culte - fete; this.solidaire = d > 0 ? 1 : d < 0 ? .5 : culte ? .85 : .75; this.ardeur = 1 + .10 * Math.min(4, fete) - .05 * Math.min(4, culte); this.debitEau = this.cites.reduce((s, c) => s + (c.debit || 0), 0);
   },
@@ -117,7 +121,7 @@ export const Polis = {
   cadence(b) { const sec = this.aSec(b) ? SEC : 1; const c = b.cite || this.cites[0]; return sec * (.85 + .4 * c.note) * (c.or ? 1.3 : 1); },
 
   // une façade regarde toujours la rue ou la place, une prise d'eau regarde le courant
-  orienter(genre, x, z) { if (genre === 'captage') { const s = SOURCES.find(q => Math.hypot(q[0] - x, q[1] - z) < 10); return s ? Math.atan2(s[0] - x, s[1] - z) : coursX(z) > x ? Math.PI / 2 : -Math.PI / 2; } if (genre === 'dessalement') return Math.PI; let m = 15, r = null; for (let k = 0; k < 24; k++) for (let d = 4; d < m; d += 1.5) { const a = k * .2618; if (surRoute(x + Math.sin(a) * d, z + Math.cos(a) * d)) { m = d; r = a; break; } } if (r === null) { const c = this.citeDe(x, z) || this.cites[0]; r = Math.atan2(c.x - x, c.z - z); } return Math.round(r / .3927) * .3927; },
+  orienter(genre, x, z) { if (genre === 'captage') { const s = SOURCES.find(q => Math.hypot(q[0] - x, q[1] - z) < 10); return s ? Math.atan2(s[0] - x, s[1] - z) : coursX(z) > x ? Math.PI / 2 : -Math.PI / 2; } if (genre === 'dessalement') return Math.PI; let m = 15, r = null; for (let k = 0; k < 24; k++) for (let d = 4; d < m; d += 1.5) { const a = k * .2618; if (surRoute(x + Math.sin(a) * d, z + Math.cos(a) * d)) { m = d; r = a; break; } } if (r === null) { const c = this.citeDe(x, z) || this.cites[0]; r = Math.atan2(c.x - x, c.z - z); } return Math.round(r / (Math.PI / 2)) * Math.PI / 2; },
   /* ----- parer d'or un bâtiment ----- */
   prixOr(b) { const D = BATIS[b.genre] || {}; return { or: Math.round((40 + (D.r || 8) * 13) / 10) * 10 }; },
   ornable(b) { return b.pret && !b.orne && !b.tourDe && !b.trace && b.genre !== 'cheval' && b.genre !== 'statue' && b.genre !== 'jardin' && b.genre !== 'fontaine' && b.genre !== 'donjon'; },
@@ -126,7 +130,7 @@ export const Polis = {
   /* ----- le temps qui passe ----- */
   majCite(dt) {
     this.recT -= dt; if (this.recT <= 0) { this.recT = 1; this.recenser(); if (this.cuveSale) { this.cuveSale = false; this.irriguer(); } }
-    const cu = this.cuve; this.eau = borne(this.eau + Math.min(this.debitEau, 9) * dt, 0, cu); this.boire(dt); this.M.couler?.(dt); if (this.eau <= 0 && !this.sec) { this.sec = true; this.eauSale = true; this.dire('alerte', 'La citerne est vide ! Relie-la à une source par un grand aqueduc.'); this.son.jouer('non'); } else if (this.eau > 12 && this.sec) { this.sec = false; this.eauSale = true; }
+    const cu = this.cuve; this.eau = borne(this.eau + Math.min(this.debitEau, 9) * dt, 0, cu); this.boire(dt); this.coulerCite(dt); if (this.eau <= 0 && !this.sec) { this.sec = true; this.eauSale = true; this.dire('alerte', 'La citerne est vide ! Relie-la à une source par un grand aqueduc.'); this.son.jouer('non'); } else if (this.eau > 12 && this.sec) { this.sec = false; this.eauSale = true; }
     // la table commune
     const faim = this.habitants * .0135; this.nour = Math.max(0, this.nour - faim * dt); if (this.nour <= 0) { this.faim += dt; if (!this.disette) { this.disette = true; this.dire('alerte', 'Plus rien à manger ! Sans récolte, les tiens vont mourir un à un.'); this.son.jouer('tambour'); this.faimT = 18; } this.faimT -= dt; if (this.faimT <= 0) { this.faimT = 7; const L = this.bats.filter(b => b.camp && !b.cache && !b.T.hero && !b.haut && (!b.civ || this.nbVil() > 4)), b = L[R() * L.length | 0], a = b?.membres[R() * b.membres.length | 0]; if (a && a.etat === 'vif') { this.tuer(a, 0, 0); this.dire('info', b.civ ? 'Un villageois est mort de faim.' : b.T.nom + ' : un homme est mort de faim.'); } } } else if (this.nour > 15) { this.disette = false; this.faim = 0; }
     for (const p of this.fuites || []) if (p[2] === 'citerne' && this.batis.some(b => BATIS[b.genre]?.debit && b.pret) && R() < dt * 3) { const y = sol(p[0], p[1]) + 1.8; this.fx.goutte?.(p[0], 0, p[1], (R() - .5) * 3, (R() - .5) * 3); this.fx.un?.(p[0], y, p[1], (R() - .5) * 2, .5, (R() - .5) * 2, .9, -7, .16, .30, .55, .75, .85, .8); }
@@ -161,7 +165,7 @@ export const Polis = {
 
   /* ----- l'académie ----- */
   formerMetier(b, spec) { const T = TYPES.villageois; if (!b.pret || this.bloqueMetier(b)) return false; this.payer(T.cout); b.file.push({ type: 'villageois', spec, t: 0 }); return true; },
-  bloqueMetier(b) { return this.manque(TYPES.villageois.cout) || (this.habitants + 1 > this.logements ? 'Il manque des logements : bâtis une demeure' : '') || (b.file.length > 5 ? 'File pleine' : ''); },
+  bloqueMetier(b) { return this.manque(TYPES.villageois.cout) || (this.habitants + 1 > this.logements ? 'Il manque des logements : bâtis des maisons, serrées' : '') || (b.file.length > 5 ? 'File pleine' : ''); },
   // où puiser à la main : la rive, une source ou une prise d'eau
   puits(x, z) { let m = 1e9, r = null; for (const s of SOURCES) { const d = Math.hypot(s[0] - x, s[1] - z); if (d < m) { m = d; r = { x: s[0], z: s[1], r: 2.4 }; } } for (const b of this.batis) if (b.camp && b.pret && BATIS[b.genre]?.debit) { const d = Math.hypot(b.x - x, b.z - z); if (d < m) { m = d; r = { x: b.x, z: b.z, r: b.r }; } } for (const s of [-1, 1]) for (const u of [-8, 0, 8]) { const w = coursX(z + u) + s * 13 * Math.sqrt(1 + coursP(z + u) ** 2), d = Math.hypot(u, w - x); if (d < m && !bloque(w, z + u)) { m = d; r = { x: w - s * 2.5, z: z + u, r: 2.5 }; } } return r; },
 };

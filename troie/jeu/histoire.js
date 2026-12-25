@@ -43,7 +43,7 @@ export const Histoire = {
   apresMort(b) {
     if (!this.grec) return this.apresMortT(b);
     if (b === this.hector && this.acte === HECTOR) { this.gloire = 100; this.acte = RUSE; this.t0 = 0; this.or += 300; this.dire('info', 'Hector est tombé. Troie pleure et s’enferme derrière ses murs.'); this.son.jouer('hourra', b.x, b.z); this.arriverUlysse(); }
-    if (b === this.ulysse && this.ch.hero !== 'ulysse' && this.acte < OFFRANDE) { this.ulysse = null; this.ulT = 35; this.dire('alerte', 'Ulysse est blessé. Il reviendra au pavillon.'); }
+    if (b === this.ulysse && this.ch.hero !== 'ulysse' && this.acte < OFFRANDE) { this.ulysse = null; this.ulT = 35; this.dire('alerte', 'Ulysse est blessé. Il reviendra au palais.'); }
     if (this.acte === NUIT && !this.bats.some(q => q.camp && q.commando)) this.finir(false);
     if (this.acte === ASSAUT && !this.bats.some(q => q.camp && !q.civ)) this.finir(false);
   },
