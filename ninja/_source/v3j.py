@@ -1,0 +1,33 @@
+# un vrai joueur dans le village : clavier, porte, achat, repas, voisin, sommeil, dojo, retour
+import time,json
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    c=b.new_context(viewport={'width':900,'height':640},has_touch=True);pg=c.new_page();er=[];pg.on('pageerror',lambda e:(er.append(str(e)),print('ERR',e,(e.stack or '')[:500])));pg.on('console',lambda m:print(m.type,m.text[:300]) if m.type in('error','warning') and 'ReadPixels' not in m.text else 0)
+    ev=pg.evaluate;pg.goto('http://127.0.0.1:8124/');pg.wait_for_timeout(1200)
+    ev("()=>{const s=__jeu.sauve;s.pts=90000;s.perso=2;s.n=3}")
+    pg.get_by_role('button',name='Village').click();pg.wait_for_function("__jeu.ecran()==='village'&&document.getElementById('attente').hidden",timeout=60000)
+    P=lambda:ev("()=>{const p=Vil3._().P;return [+p.x.toFixed(1),+p.z.toFixed(1),+p.a.toFixed(2),p.lieu]}")
+    print('départ',P());pg.keyboard.down('ArrowUp');pg.wait_for_timeout(2500);pg.keyboard.up('ArrowUp');print('avance',P())
+    pg.keyboard.down('ArrowRight');pg.wait_for_timeout(1200);pg.keyboard.up('ArrowRight');print('droite',P())
+    def btn():return ev("()=>{const a=document.getElementById('achat');return a.hidden?null:a.innerText.replace(/\\n/g,' | ')}")
+    def va(i):ev("i=>Vil3.va(i)",i);pg.wait_for_timeout(500);pg.keyboard.down('ArrowUp');pg.wait_for_timeout(450);pg.keyboard.up('ArrowUp');pg.wait_for_timeout(200)
+    def presse():pg.locator('#achat button').click();pg.wait_for_timeout(700)
+    va('ramen');print(btn());presse();print('dedans',P())
+    # vers le premier plat
+    def pres(i):ev("i=>{const q=Vil3._().piece.obj[i],p=Vil3._().P;p.x=q.x;p.z=q.z+1.2;}",i);pg.wait_for_timeout(300)
+    for i in(0,1,2):pres(i);print(btn());presse();print('  puis',btn())
+    print(ev("[__jeu.sauve.repas,__jeu.sauve.pts]"))
+    ev("()=>{const p=Vil3._().P;p.x=0;p.z=4.6}");pg.wait_for_timeout(300);print(btn());presse();print('dehors',P())
+    va('arsenal');presse();pres(0);print(btn());presse();print('  puis',btn(),ev("[__jeu.sauve.ar,__jeu.sauve.armes]"));pg.screenshot(path='/tmp/w0.jpg',type='jpeg')
+    ev("()=>{const p=Vil3._().P;p.x=0;p.z=4.6}");pg.wait_for_timeout(300);presse()
+    va('voisin2');print(btn());presse();ev("()=>{const p=Vil3._().P;p.x=4.4;p.z=2.7}");pg.wait_for_timeout(400);print(btn());presse();pg.screenshot(path='/tmp/w1.jpg',type='jpeg');pg.get_by_role('button',name='Merci !').click();pg.wait_for_timeout(300);print('après cadeau',btn(),ev("__jeu.sauve.pts"))
+    ev("()=>{const p=Vil3._().P;p.x=0;p.z=4.6}");pg.wait_for_timeout(300);presse()
+    va('maison');presse();ev("()=>{const p=Vil3._().P;p.x=-3;p.z=3.2}");pg.wait_for_timeout(300);print(btn());presse();pg.wait_for_timeout(1500);pg.screenshot(path='/tmp/w2.jpg',type='jpeg');pg.wait_for_timeout(3300);print('réveil',ev("[__jeu.sauve.jour,__jeu.sauve.dodo,__jeu.sauve.cadeaux]"))
+    ev("()=>{const p=Vil3._().P;p.x=-5;p.z=-3.4}");pg.wait_for_timeout(300);print(btn());presse();pg.wait_for_timeout(300);pg.screenshot(path='/tmp/w3.jpg',type='jpeg');pg.get_by_role('button',name='Retour').click();pg.wait_for_timeout(200)
+    ev("()=>{const p=Vil3._().P;p.x=0;p.z=4.6}");pg.wait_for_timeout(300);presse();pg.wait_for_timeout(700);pg.screenshot(path='/tmp/w4.jpg',type='jpeg')
+    pg.locator('#plan').click();pg.wait_for_timeout(300);pg.screenshot(path='/tmp/w5.jpg',type='jpeg');pg.get_by_role('button',name="Salle d’entraînement").click();pg.wait_for_timeout(500)
+    pg.keyboard.down('ArrowUp');pg.wait_for_timeout(450);pg.keyboard.up('ArrowUp');pg.wait_for_timeout(200);print(btn());presse();pg.screenshot(path='/tmp/w6.jpg',type='jpeg')
+    pg.locator('.choix button').nth(0).click();pg.wait_for_timeout(5000);pg.screenshot(path='/tmp/w7.jpg',type='jpeg');print(ev("[__jeu.ecran(),Jeu.S.mode,document.getElementById('jeu').className]"))
+    pg.keyboard.press('Escape');pg.wait_for_timeout(200);pg.get_by_role('button',name='Aller au village').click();pg.wait_for_function("document.getElementById('attente').hidden");pg.wait_for_timeout(400);print('retour',P());pg.screenshot(path='/tmp/w8.jpg',type='jpeg')
+    print('erreurs',er);b.close()
