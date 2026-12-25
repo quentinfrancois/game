@@ -90,7 +90,7 @@ function joints(c){
   g.at=function(x,y){return [x*rx+(-y)*ux,py+x*ry+(-y)*uy];}; // repère du buste
   g.lean=l;
   function arm(s,sh,el,w,ln){var a=dn(sh+p[0]*.35),b=dn(sh+el+p[0]*.35),E=[s[0]+a[0]*L.up,s[1]+a[1]*L.up],W=[E[0]+b[0]*L.fore,E[1]+b[1]*L.fore],q=-w*D;return {S:s,E:E,W:W,q:q,tip:[W[0]+Math.cos(q)*ln,W[1]+Math.sin(q)*ln],mid:[W[0]+Math.cos(q)*ln*.45,W[1]+Math.sin(q)*ln*.45]};}
-  var ln=c.kind==="ninja"?[82,98,16,86,58,54,118,56,62,130,122,36,30,92,56,40,42][c.ar==null?c.perso||0:c.ar]:c.look&&c.look.arme==="lance"?112:(c.look&&c.look.arme==="masse"?84:c.look&&c.look.arme==="griffes"?26:70*((c.look&&c.look.w)||1));
+  var ln=c.kind==="ninja"?[82,98,16,86,58,54,118,56,62,130,122,36,30,92,56,40,42,46,96,78,40,30,86,98,92,96,140,36,112][c.ar==null?[0,1,2,3,4,24][c.perso||0]:c.ar]:c.look&&c.look.arme==="lance"?112:(c.look&&c.look.arme==="masse"?84:c.look&&c.look.arme==="griffes"?26:70*((c.look&&c.look.w)||1));
   g.sF=arm(g.at(-3-13*fr,-47-2*fr),p[8],p[9],p[10],ln);g.sB=arm(g.at(5+11*fr,-46-3*fr),p[11],p[12],p[13],ln);
   g.neck=g.at(1,-55);g.tilt=l*.45+p[1]*D;g.head=g.at(3-3*fr,-72+15*fr);var tc=Math.cos(g.tilt),ts=Math.sin(g.tilt);g.knot=[g.head[0]-15*tc+9*ts,g.head[1]-15*ts-9*tc];
   if(p[15]){ // rotation du corps entier (salto)

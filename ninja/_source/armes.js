@@ -14,7 +14,7 @@ function perche(g,a,b,c1){plein(g,M(a,-2.5).L(b,-2.5).L(b,2.5).L(a,2.5),1,c1,1.7
 function geante(g,x,y,r,t){var i,p=[];for(i=0;i<4;i++){var a=i*T/4+(t||0);p.push([x+Math.cos(a-.42)*r*.3,y+Math.sin(a-.42)*r*.3],[x+Math.cos(a-.05)*r*.75,y+Math.sin(a-.05)*r*.75],[x+Math.cos(a+.18)*r,y+Math.sin(a+.18)*r],[x+Math.cos(a+.34)*r*.55,y+Math.sin(a+.34)*r*.55]);}plein(g,p,1,EL?ELE[EL]:"#c9d0d8",2);if(!HALO){fill(g,oval(x,y,r*.17,r*.17),0,"#2c3342");line(g,oval(x,y,r*.17,r*.17),1.4,1);for(i=0;i<4;i++){a=i*T/4+(t||0);line(g,M(x+Math.cos(a-.2)*r*.3,y+Math.sin(a-.2)*r*.3).L(x+Math.cos(a+.12)*r*.8,y+Math.sin(a+.12)*r*.8),1.1,0,{c:"rgba(60,64,74,.7)",j:.1});}}}
 function arme1(g,w,W,q){
   if(w===0)katana(g,W,q);else if(w===1)baton(g,W,q);else if(w===2)etoileM(g,W,q);else if(w===3)marteau(g,W,q);
-  else sacA(g,W,q,function(){var i,p;
+  else if(w>16)sacA(g,W,q,function(){arme2(g,w);});else sacA(g,W,q,function(){var i,p;
     if(w===4){chaine(g,[-14,0,-34,46,-6,58],8);plein(g,oval(-4,62,7,8),2,"#4a5160",1.8);faucille(g);}
     else if(w===5)eventail(g);
     else if(w===6){perche(g,-66,72,"#8e2434");plein(g,M(70,-3.4).L(80,-4).C(98,-7,116,-16,124,-30).Q(121,-6,98,4).L(80,4.4).L(70,3.4),0,lameC(),1.9);if(!HALO){line(g,M(80,1.4).Q(104,-1,118,-17),1,0,{c:"rgba(60,64,74,.6)",j:.1});[62,67,72].forEach(function(x){line(g,M(x,-3).L(x,3),2,0,{c:"#f0c04a",j:.1});});}}
@@ -29,9 +29,9 @@ function arme1(g,w,W,q){
     else if(w===15){geante(g,16,-2,42,.4);}
     else if(w===16){plein(g,M(-6,-9).L(7,-9).L(7,9).L(-6,9),2,"#30344c",1.6);[-6.5,0,6.5].forEach(function(y){plein(g,M(6,y-2).Q(26,y-6,42,y+3).Q(26,y-1,6,y+2),0,lameC(),1.4);});}
   });}
-function armeH(g,c,s){EL=c.el||0;arme1(g,c.ar==null?c.perso||0:c.ar,s.W,s.q);}
+function armeH(g,c,s){EL=c.el||0;arme1(g,c.ar==null?DEF[c.perso||0]:c.ar,s.W,s.q);}
 /* l'arme rangée dans le dos */
-function armeDos(g,w){if(!w){saya(g,13,-66,Math.PI-.72);saya(g,-15,-64,.95);}else if(w===10)arme1(g,10,[14,-66],Math.PI-.85);else if(w===3||w===13)arme1(g,w,[2,-14],-2.1);else if(w===12)arme1(g,12,[-9,-34],.5);else if(w===15)arme1(g,15,[-22,-36],0);else if([1,6,9].indexOf(w)>=0)arme1(g,w,[-6,-34],-1.05);else if(w===4||w===14)sacA(g,[-13,-18],-1.9,function(){faucille(g);});}
+function armeDos(g,w){if(!w||w===24){saya(g,13,-66,Math.PI-.72);saya(g,-15,-64,.95);}else if(w===10||w===23||w===28)arme1(g,w,[14,-66],Math.PI-.85);else if(w===22)arme1(g,22,[12,-62],Math.PI-.8);else if([3,13,18].indexOf(w)>=0)arme1(g,w,[2,-14],-2.1);else if(w===19)arme1(g,19,[4,-18],-2.05);else if(w===12||w===21)arme1(g,w,[-9,-34],.5);else if(w===15)arme1(g,15,[-22,-36],0);else if([1,6,9,20,26].indexOf(w)>=0)arme1(g,w,[-6,-34],-1.05);else if(w===25)arme1(g,25,[0,-40],-1.05);else if(w===27)arme1(g,27,[-16,-36],0);else if(w===4||w===14)sacA(g,[-13,-18],-1.9,function(){faucille(g);});}
 /* ---------- à manger ---------- */
 function vapeur(g,x,y){if(!HALO)[-12,2,15].forEach(function(u,i){line(g,M(x+u,y).Q(x+u-7,y-9,x+u+1,y-17).Q(x+u+8,y-25,x+u+1,y-33+i*3),2.4,0,{c:"rgba(255,255,255,.8)",j:.2});});}
 function assiette(g,r,c1){plein(g,M(-r,-10).Q(0,2,r,-10).L(r*.5,-1).L(-r*.5,-1),1,c1||"#f4efe4",2);plein(g,oval(0,-11,r,5.4),0,"#fffaf0",1.6);}

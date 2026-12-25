@@ -1,16 +1,16 @@
 /* ---------- les samouraïs vus de dos et de face, pour se promener dans le village en 3D ----------
  face : 1 de face, 0 de dos ; ph : phase du pas (0 à 1) ; mv : 1 en marche, 0 à l'arrêt */
 function vueH(g,c,face,ph,mv){
-  if(!PAT)init(g);BOIL=Math.floor(ph*4);var p=c.perso||0,pl=PAL[p],tn=TEN[c.ten||0],w=c.ar==null?p:c.ar;if(tn)pl={k:tn.k,h:tn.h,c:tn.c,p:pl.p,t:tn.t,te:tn};
+  if(!PAT)init(g);BOIL=Math.floor(ph*4);var p=c.perso||0,pl=PAL[p],tn=TEN[c.ten||0],w=c.ar==null?DEF[p]:c.ar;if(tn)pl={k:tn.k,h:tn.h,c:tn.c,p:pl.p,t:tn.t,te:tn};
   PC={k:pl.k,h:pl.h,c:pl.c,p:pl.p,t:pl.t,a:ARMU[c.arm||0],n:c.arm||0,te:pl.te,g:GANT[c.gan||0],gi:c.gan||0,cq:(c.cas>2&&c.cas!==4&&c.cas!==7)||!c.cas&&c.arm>2};EL=c.el||0;
   var a=ph*T,s=Math.sin(a)*mv,s2=Math.abs(Math.cos(a))*mv,by=-3*s2,gr=p===3?1.1:p===2?.95:1,large=p===3?1.2:p===2?.9:1;
   g.save();g.scale(gr,gr);
   twice(g,gr,function(){
     var arme=function(){g.save();g.translate(0,-92+by);armeDos(g,w);g.restore();};
-    if(face)arme();if(face){echarpe();}
+    if(face&&p===5)anneauF(g,by);if(face)arme();if(face){echarpe();}
     jambe(-1,Math.max(0,s));jambe(1,Math.max(0,-s));
     bras(-1,s);bras(1,-s);corps();
-    if(!face)echarpe();tete();if(!face)arme();
+    if(!face)echarpe();tete();if(!face)arme();if(!face&&p===5)anneauF(g,by);
   });g.restore();PC=null;
   function jambe(d,l){var x=d*10.5*large,y=-l*17,pc=far0(l);
     // pied nu
@@ -45,7 +45,7 @@ function vueH(g,c,face,ph,mv){
   function echarpe(){var C2=COUL[p];[-1,1].forEach(function(d,i){var fx=s*5+d*4,e=M(d*3,-146+by).Q(d*9+fx,-124,d*7+fx*1.5,-96+by-s2*5).L(d*15+fx*1.6,-99+by-s2*5).Q(d*16+fx,-126,d*9,-147+by);line(g,e,1.8,1);fill(g,e,1,C2[i]);});}
   function tete(){g.save();g.translate(0,-164+by);if(face)devant();else derriere();g.restore();}
   function yeux(c1,fille){if(HALO)return;[-1,1].forEach(function(d){var e=M(d*2.6,-1.4).Q(d*6.4,-7,d*13,-6.4).Q(d*12.4,2,d*5.4,1.8);fill(g,e,0,"#fff");line(g,M(d*2.2,-1.6).Q(d*6.4,-7.4,d*13.6,-7.2),2.3,0,{j:.2});line(g,e,1.1,1,{j:.2});solid(g,oval(d*7.6,-2.6,2.2,2.6));if(c1)fill(g,oval(d*7.6,-2.6,1.5,1.8),0,c1);if(fille){line(g,M(d*13,-6.6).L(d*16.4,-9),1.4);}else line(g,M(d*2.6,-7.4).L(d*13.4,-11.4),2.6);});}
-  function visage(){var v=M(-16.5,-6).C(-17,-24,17,-24,16.5,-6).Q(16,9,7,17).Q(0,21,-7,17).Q(-16,9,-16.5,-6);line(g,v,2.4,1);fill(g,v,0,PC.p);[-1,1].forEach(function(d){if(p!==4&&p!==2){line(g,oval(d*17.4,-1,3,5),1.6,1);fill(g,oval(d*17.4,-1,3,5),1,PC.p);}});}
+  function visage(){var v=M(-16.5,-6).C(-17,-24,17,-24,16.5,-6).Q(16,9,7,17).Q(0,21,-7,17).Q(-16,9,-16.5,-6);line(g,v,2.4,1);fill(g,v,0,PC.p);[-1,1].forEach(function(d){if(p!==4&&p!==2&&p!==5||p===5&&PC.cq){line(g,oval(d*17.4,-1,3,5),1.6,1);fill(g,oval(d*17.4,-1,3,5),1,PC.p);}});}
   function chapeau(){ // casques et masques, vus de face ou de dos
     var n=c.cas||(c.arm>=3?(c.arm===4?6:5):0);if(!n)return;var q,i;
     if(n===1){q=M(-18,-12).Q(0,-17,18,-12).L(18,-5).Q(0,-10,-18,-5);line(g,q,1.9,1);fill(g,q,0,"#fbf6ea");if(face){if(!HALO)fill(g,oval(0,-11,3.8,3.4),0,"#d0293a");}else[-1,1].forEach(function(d){var z=M(0,-9).L(d*(12+s*3),4).L(d*(5+s*3),8);line(g,z,1.6,1);fill(g,z,1,"#fbf6ea");});return;}
@@ -68,6 +68,7 @@ function vueH(g,c,face,ph,mv){
       if(p===1){yeux();if(!HALO){line(g,M(0,0).L(-2,6).L(1.6,6.6),1.2);line(g,M(-5,11).Q(1,14.5,7,10),1.8);line(g,M(-13,4).L(-7,8),1.3);}if(!PC.cq){k=M(-17,-2).L(-24,-6).L(-18,-12).L(-28,-24).L(-16,-22).L(-17,-37).L(-6,-26).L(2,-40).L(8,-26).L(20,-34).L(17,-20).L(27,-16).L(17,-3).L(13,-13).L(4,-8).L(-2,-15).L(-8,-7).L(-13,-13);line(g,k,2.3,1);fill(g,k,4);var b=M(-17,-14).Q(0,-19,17,-14).L(17,-7.5).Q(0,-13,-17,-7.5);line(g,b,1.8,1);fill(g,b,1,COUL[1][0]);line(g,oval(0,-13,4,3.4),1.2,1);fill(g,oval(0,-13,4,3.4),0,"#e3b341");}}
       else if(p===2){yeux(0,1);var m=M(-16,3).Q(0,-1,16,3).Q(14,11,7,17.4).Q(0,21.4,-7,17.4).Q(-14,11,-16,3);line(g,m,1.8,1);fill(g,m,1,COUL[2][0]);if(!PC.cq){k=M(-18,10).C(-25,-34,25,-34,18,10).Q(20,-8,12,-14).Q(5,-9,0,-15).Q(-5,-9,-12,-14).Q(-20,-8,-18,10);line(g,k,2.3,1);fill(g,k,4);clairH(g,M(-9,-20).Q(-2,-25,5,-23));}}
       else if(p===3){yeux();if(!HALO&&!PC.cq){line(g,M(-7,-20).Q(0,-23,7,-20),1.2,0,{c:"rgba(255,255,255,.8)"});}if(!PC.cq){var n=oval(0,-28,6,6);line(g,n,2,1);fill(g,n,4);}var bb=M(-17,-2).Q(-10,5,0,5).Q(10,5,17,-2).Q(19,14,12,24).L(8,20).L(4,32).L(0,24).L(-4,32).L(-8,20).L(-12,24).Q(-19,14,-17,-2);line(g,bb,2.2,1);fill(g,bb,3,"#a9a3a3");if(!HALO)line(g,M(-6,11).Q(0,14,6,11),2);}
+      else if(p===5){yeux("#ffb800");if(!HALO){line(g,M(-7,11).Q(1,16.5,8.5,9.6),2);fill(g,M(2,13).L(5.4,12.6).L(4,16.4),0,"#fff");eclairPeau(g,-14,2,.85);line(g,M(0,2).L(-1.4,6).L(1.6,6.4),1.2);}if(!PC.cq){k=M(-17,4).L(-22,-4).L(-31,-4).L(-22,-12).L(-34,-22).L(-19,-21).L(-24,-40).L(-9,-28).L(-5,-50).L(4,-30).L(15,-46).L(16,-26).L(32,-30).L(22,-14).L(33,-8).L(22,-4).L(17,4).L(14,-10).L(8,-4).L(4,-13).L(-1,-4).L(-5,-13).L(-10,-5).L(-13,-12);line(g,k,2.4,1);fill(g,k,2,CHV);if(!HALO){fill(g,M(-9,-28).L(-5,-50).L(4,-30).L(-3,-34),0,MEC);fill(g,M(4,-30).L(15,-46).L(16,-26).L(10,-31),0,MEC);fill(g,M(-22,-12).L(-34,-22).L(-19,-21),0,MEC);fill(g,M(16,-26).L(32,-30).L(22,-14),0,MEC);}}}
       else{yeux("#27e0d2");if(!HALO){line(g,M(-6,12).Q(1,16,8,10.5),1.9);[-1,1].forEach(function(d){line(g,M(d*14,3).L(d*8,8),2.5,0,{c:"#22b3ab",j:.2});line(g,M(d*13,7).L(d*8,11),2,0,{c:"#22b3ab",j:.2});});}if(!PC.cq){k=M(-15,-2).L(-15,-15).Q(0,-22,15,-15).L(15,-2).L(11,-12).L(7,-6).L(3,-13).L(-1,-5).L(-5,-13).L(-9,-6).L(-12,-12);line(g,k,1.8,1);fill(g,k,0,"#f2f5f9");capuche(1);}}}
     chapeau();}
   function capuche(f){var cp=f?M(-19,15).C(-29,-6,-25,-26,-15,-29).L(-19,-48).L(-6,-33).Q(0,-35,6,-33).L(19,-48).L(15,-29).C(25,-26,29,-6,19,15).Q(20,-8,13,-15).Q(0,-22,-13,-15).Q(-20,-8,-19,15):M(-20,16).C(-29,-6,-25,-26,-15,-29).L(-19,-48).L(-6,-33).Q(0,-35,6,-33).L(19,-48).L(15,-29).C(25,-26,29,-6,20,16).Q(0,24,-20,16);line(g,cp,2.4,1);fill(g,cp,1,"#4b5568");if(HALO)return;
@@ -78,6 +79,7 @@ function vueH(g,c,face,ph,mv){
       if(!PC.cq){if(p===1){k=epis();k.Q(9,17,0,18).Q(-9,17,-17,2);line(g,k,2.3,1);fill(g,k,4);var b=M(-18,-13).Q(0,-7,18,-13).L(18,-6).Q(0,0,-18,-6);line(g,b,1.8,1);fill(g,b,1,COUL[1][0]);[-1,1].forEach(function(d){var z=M(0,-6).L(d*(10+s*4),12).L(d*(4+s*4),15);line(g,z,1.6,1);fill(g,z,1,COUL[1][0]);});}
        else if(p===2){k=M(-18,8).C(-25,-34,25,-34,18,8).Q(0,20,-18,8);line(g,k,2.3,1);fill(g,k,4);var qx=s*7,qu=M(-6,-20).C(-14+qx*.4,10,-13+qx,40,-3+qx*1.3,62).C(12+qx,40,14+qx*.4,8,6,-20);line(g,qu,2.2,1);fill(g,qu,4);clairH(g,M(-2,-10).Q(-6+qx*.6,20,-1+qx,44));line(g,oval(0,-18,6,4.4),1.6,1);fill(g,oval(0,-18,6,4.4),0,COUL[2][0]);}
        else if(p===3){var n=M(-6,-20).Q(-11,-33,0,-35).Q(11,-33,6,-20);line(g,n,2,1);fill(g,n,4);if(!HALO)line(g,M(-6,-21).L(6,-21),2.6,0,{c:COUL[3][0],j:.2});}
+       else if(p===5){k=M(-15,14).L(-20,4).L(-31,5).L(-22,-5).L(-34,-16).L(-20,-18).L(-25,-38).L(-9,-28).L(-4,-50).L(4,-30).L(16,-45).L(16,-25).L(32,-28).L(22,-12).L(33,-3).L(21,1).L(24,12).L(14,12).Q(7,20,0,14).Q(-7,20,-15,14);line(g,k,2.4,1);fill(g,k,2,CHV);if(!HALO){fill(g,M(-9,-28).L(-4,-50).L(4,-30).L(-3,-34),0,MEC);fill(g,M(4,-30).L(16,-45).L(16,-25).L(10,-31),0,MEC);fill(g,M(-22,-5).L(-34,-16).L(-20,-18),0,MEC);fill(g,M(16,-25).L(32,-28).L(22,-12),0,MEC);line(g,M(-8,-16).Q(-10,-4,-6,8),1.3);line(g,M(7,-18).Q(10,-5,6,8),1.3);}}
        else{capuche(0);var mx=s*6;[[-1,"#eef1f6"],[1,"#d5dbe6"]].forEach(function(u){var z=M(u[0]*2,10).C(u[0]*10+mx*.5,28,u[0]*9+mx,46,u[0]*4+mx*1.4,60).C(u[0]*-2+mx,44,u[0]*-1+mx*.5,28,u[0]*-3,10);line(g,z,1.9,1);fill(g,z,1,u[1]);});}}}
     chapeau();}
 }

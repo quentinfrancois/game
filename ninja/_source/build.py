@@ -1,5 +1,6 @@
+open('village3d.js','w').write(''.join(open('src9/v%s.js'%k).read() for k in 'ABCDE'))
 import json
-p=open('crayon.js').read().replace('/*ARMES*/',open('armes.js').read()+open('vues.js').read()).replace('/*MECHANTS*/',open('mechants.js').read()).replace('/*CORE*/',open('core.js').read())
+p=open('crayon.js').read().replace('/*ARMES*/',open('armes.js').read()+open('armes2.js').read()+open('betes.js').read()+open('vues.js').read()).replace('/*MECHANTS*/',open('mechants.js').read()).replace('/*CORE*/',open('core.js').read())
 j=open('jeu.js').read().replace('__BULLES__',json.dumps(json.load(open('bulles.json')))).replace('/*FX*/',open('fx.js').read()).replace('/*BOUTIQUE*/',open('boutique.js').read()).replace('__FOULE__',open('foule.json').read())
 s=open('son.js').read().replace('__SONS__',open('sons.json').read()).replace('__ZIK__',open('zik.json').read())
 for n,x in(('persos.js',p),('jeu.build.js',j),('son.build.js',s)):open(n,'w').write(x)
