@@ -19,7 +19,7 @@ export const Remparts = {
   liberer(b) { for (const ro of this.rondes || []) for (let i = 0; i < ro.occ.length; i++) if (ro.occ[i] === b) ro.occ[i] = null; },
 
   monter(b, ro, x, z) {
-    if (b.T.famille !== 'arc' || !ro) return false; const n = b.membres.length, L = []; let s = 0, m = 1e9; this.liberer(b); ro.P.forEach((p, i) => { if (!p[5] || ro.occ[i]) return; L.push(i); const d = Math.hypot(p[0] - x, p[1] - z); if (d < m) { m = d; s = i; } }); if (L.length < n) return false;
+    if (b.T.famille !== 'arc' && b.T.famille !== 'inf' || b.T.geant || !ro) return false; const n = b.membres.length, L = []; let s = 0, m = 1e9; this.liberer(b); ro.P.forEach((p, i) => { if (!p[5] || ro.occ[i]) return; L.push(i); const d = Math.hypot(p[0] - x, p[1] - z); if (d < m) { m = d; s = i; } }); if (L.length < n) return false;
     L.sort((i, j) => Math.abs(ecart(ro, s, i)) - Math.abs(ecart(ro, s, j))); const choix = L.slice(0, n); for (const i of choix) ro.occ[i] = b;
     const dessus = b.membres.filter(a => a.sur), memes = dessus.length && b.ro === ro; if (dessus.length && !memes) { this.quitterMur(b); return false; }
     b.ordre = 'rempart'; b.cible = b.voulu = null; b.ro = ro; b.melee = false; b.capFin = undefined;
@@ -44,7 +44,7 @@ export const Remparts = {
       const p = Math.min(l, v * dt); if (l > .001) { a.x += dx / l * p; a.z += dz / l * p; a.y += dy / l * p; } if (l - p < .06) { if (q[3] >= 0) a.ri = q[3]; if (++a.rk >= P.length) { a.rail = null; if (a.bas) { a.bas = false; a.sur = false; a.ri = undefined; a.y = hauteur(a.x, a.z); } } }
     } else if (a.sur) {
       const p = b.ro?.P[a.post]; if (p) { a.x += (p[0] - a.x) * Math.min(1, dt * 5); a.z += (p[1] - a.z) * Math.min(1, dt * 5); a.y += (p[2] - a.y) * Math.min(1, dt * 5); cv = Math.atan2(p[3], p[4]); } let e = a.cible; const po = this.portee(b);
-      if (b.cible && !b.cible.mort) { a.chx = (a.chx || 0) - dt; if (!e || e.mort || e.pv <= 0 || e.etat && e.etat !== 'vif' || a.chx <= 0) { a.chx = .7 + R() * .5; e = null; if (!b.cible.membres) e = b.cible; else { let m = 1e9; for (const q of b.cible.membres) { if (q.etat !== 'vif') continue; const d = (q.x - a.x) ** 2 + (q.z - a.z) ** 2 + R() * 240; if (d < m) { m = d; e = q; } } } a.cible = e; } if (e) { const ex = e.x - a.x, ez = e.z - a.z; if (Math.hypot(ex, ez) - (e.r || 0) < po + 4) { cv = Math.atan2(ex, ez); if (a.rech <= 0) { const T = a.T; a.rech = T.cad * (.85 + R() * .3); a.coup = a.duree = 1.5; a.clB = ''; this.anim(a, 'tir', .12); a.fleche = { e, t: .96 }; } } } } else a.cible = null;
+      if (b.cible && !b.cible.mort) { a.chx = (a.chx || 0) - dt; if (!e || e.mort || e.pv <= 0 || e.etat && e.etat !== 'vif' || a.chx <= 0) { a.chx = .7 + R() * .5; e = null; if (!b.cible.membres) e = b.cible; else { let m = 1e9; for (const q of b.cible.membres) { if (q.etat !== 'vif') continue; const d = (q.x - a.x) ** 2 + (q.z - a.z) ** 2 + R() * 240; if (d < m) { m = d; e = q; } } } a.cible = e; } if (e) { const ex = e.x - a.x, ez = e.z - a.z; if (Math.hypot(ex, ez) - (e.r || 0) < po + 4) { cv = Math.atan2(ex, ez); if (a.rech <= 0) { const T = a.T; a.rech = T.cad * (.85 + R() * .3); a.coup = a.duree = 1.5; a.clB = ''; this.anim(a, a.T.famille === 'arc' ? 'tir' : 'estoc', .12); if (a.T.famille !== 'arc') { a.rech = 3.4 + R(); a.coup = a.duree = .95; } a.fleche = { e, t: a.T.famille === 'arc' ? .96 : .4 }; } } } } else a.cible = null;
     }
     a.v = v; a.vx = Math.sin(cv ?? a.cap) * v; a.vz = Math.cos(cv ?? a.cap) * v; a.cap += borne(angle((cv ?? a.cap) - a.cap), -8 * dt, 8 * dt);
   },
