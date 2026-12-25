@@ -23,22 +23,26 @@ export class Ensemble {
   async creer() {
     await this.charger(); return new Promise((ok, ko) => { const essai = k => { const code = String(1000 + Math.floor(Math.random() * 9000)), p = new window.Peer(PREF + code, this.courtier()); this.peer = p;
       p.on('open', () => { this.mode = 1; this.code = code; this.rang = 0; this.liens = []; this.n = 1; ok(code); }); p.on('error', e => { if (e.type === 'unavailable-id' && k < 8) { try { p.destroy(); } catch { } essai(k + 1); } else if (this.mode !== 1) ko(e); }); p.on('disconnected', () => { if (this.peer === p && !p.destroyed) try { p.reconnect(); } catch { } });
-      p.on('connection', c => { c.on('data', d => { const m = this.lire(c, d); if (m) this.recuHote(c, m); }); c.on('close', () => this.perdu(c)); c.on('error', () => this.perdu(c)); }); }; essai(0); setTimeout(() => { if (this.mode !== 1) ko(new Error('delai')); }, 15000); });
+      p.on('connection', c => { c.on('data', d => { const m = this.lire(c, d); if (m) this.recuHote(c, m); }); const adieu = () => { c.fini = true; this.perdu(c); }; c.on('close', adieu); c.on('error', adieu); }); }; essai(0); setTimeout(() => { if (this.mode !== 1) ko(new Error('delai')); }, 15000); });
   }
   async rejoindre(code) {
     await this.charger(); return new Promise((ok, ko) => { let fini = false; const rate = t => { if (fini) return; fini = true; this.quitter(true); ko(new Error(t)); }, p = this.peer = new window.Peer(undefined, this.courtier()); setTimeout(() => rate(`Pas de réponse pour le code ${code}. Vérifie le code et internet.`), 15000);
-      p.on('open', () => { const c = p.connect(PREF + code, { reliable: true, serialization: 'raw' }); this.liens = [c]; c.on('open', () => this.envoyer(c, { salut: 1, ver: VER })); c.on('data', d => { const m = this.lire(c, d); if (!m) return; if (m.non) return rate(m.non); if (m.rang) { this.mode = 2; this.code = code; this.rang = m.rang; this.n = m.n; if (!fini) { fini = true; ok(); } } this.recuInvite(m); }); c.on('close', () => { if (this.mode === 2 && this.liens[0] === c) this.o.coupure?.('La partie est terminée : l’autre joueur est parti.'); }); });
+      p.on('open', () => { const c = p.connect(PREF + code, { reliable: true, serialization: 'raw' }); this.liens = [c]; c.on('open', () => this.envoyer(c, { salut: 1, ver: VER })); c.on('data', d => { if (this.muet >= 3) this.o.silence?.(false); this.muet = 0; const m = this.lire(c, d); if (!m) return; if (m.non) return rate(m.non); if (m.rang) { this.mode = 2; this.code = code; this.rang = m.rang; this.n = m.n; if (!fini) { fini = true; ok(); } } this.recuInvite(m); }); c.on('close', () => { if (this.mode === 2 && this.liens[0] === c) this.o.coupure?.('La partie est terminée : l’autre joueur est parti.'); }); });
       p.on('error', e => rate(e.type === 'peer-unavailable' ? `Aucune partie avec le code ${code}.` : 'Connexion impossible. Vérifie internet et réessaie.')); });
   }
   quitter(muet) { if (!muet) this.diffuser({ bye: 1 }); const p = this.peer; this.mode = 0; this.liens = []; this.peer = null; this.n = 1; this.curseurs.clear(); if (p) setTimeout(() => { try { p.destroy(); } catch { } }, 200); }
-  veiller() { if (this.mode === 2) this.diffuser({ ping: 1 }); else if (this.mode === 1) for (const c of [...this.liens]) if (Date.now() - c.vu > 26000) this.perdu(c); }
+  // on compte les silences en battements plutôt qu'en secondes : un appareil mis en veille ne croit pas les autres partis
+  veiller() {
+    if (!this.mode) return; for (const c of this.liens) this.envoyer(c, { ping: 1 }); if (this.mode === 1) { for (const c of [...this.liens]) if ((c.muet = (c.muet || 0) + 1) > 9) this.perdu(c); return; }
+    this.muet = (this.muet || 0) + 1; if (this.muet === 3) this.o.silence?.(true); if (this.muet > 25) { this.muet = 0; this.o.coupure?.('La liaison avec l’autre joueur est perdue.'); }
+  }
   compter() { this.n = this.liens.length + 1; this.liens.forEach((c, i) => { c.rang = i + 1; this.envoyer(c, { rang: i + 1, n: this.n }); }); this.o.change?.(); }
   perdu(c) { const i = this.liens.indexOf(c); if (i < 0) return; this.liens.splice(i, 1); this.curseurs.delete(c.rang); this.compter(); this.jeu && !this.jeu.demo && this.jeu.dire('info', 'Un joueur a quitté la partie.'); }
 
   /* ----- côté hôte ----- */
   recuHote(c, m) {
-    c.vu = Date.now(); if (m.salut) { if (m.ver !== VER) return this.envoyer(c, { non: 'Rechargez la page sur les deux appareils : ils n’ont pas la même version du jeu.' }); if (this.liens.length >= 3) return this.envoyer(c, { non: 'La partie est déjà complète.' }); this.liens.push(c); this.compter(); this.o.arrivee?.(); return this.accueillir(c); }
-    if (!this.liens.includes(c)) return; if (m.bye) return this.perdu(c); if (m.revoir) { c.pret = false; return this.accueillir(c); } if (m.cur) { this.curseurs.set(c.rang, m.cur); for (const d of this.liens) if (d !== c && d.pret) this.envoyer(d, { cur: m.cur, de: c.rang }); return; } if (m.c && this.jeu && !this.jeu.fin) this.executer(m.c);
+    c.muet = 0; if (m.salut) { if (m.ver !== VER) return this.envoyer(c, { non: 'Rechargez la page sur les deux appareils : ils n’ont pas la même version du jeu.' }); if (this.liens.length >= 3) return this.envoyer(c, { non: 'La partie est déjà complète.' }); this.liens.push(c); this.compter(); this.o.arrivee?.(); return this.accueillir(c); }
+    if (m.bye) return this.perdu(c); if (!this.liens.includes(c)) { if (!c.rang || c.fini || this.liens.length >= 3) return; this.liens.push(c); if (c.vusT) { c.vusT = new Map(); c.nT = -1; } if (!c.pret) c.attend = true; this.compter(); this.jeu && !this.jeu.demo && this.jeu.dire('info', 'Un joueur est de retour.'); } if (m.revoir) { c.pret = false; return this.accueillir(c); } if (m.cur) { this.curseurs.set(c.rang, m.cur); for (const d of this.liens) if (d !== c && d.pret) this.envoyer(d, { cur: m.cur, de: c.rang }); return; } if (m.c && this.jeu && !this.jeu.fin) this.executer(m.c);
   }
   // un invité arrive, même en pleine partie : on lui donne une photo complète, puis la suite au fil de l'eau
   accueillir(c) { const j = this.jeu; if (!j || j.demo || j.fin) return; const p = j.photo?.(); if (!p) { c.attend = true; return this.envoyer(c, { patience: 1 }); } c.attend = false; c.vusT = new Map(); c.coupes = (j.coupes || []).length; this.envoyer(c, { photo: p }); c.pret = true; this.tB = 0; j.dire('info', 'Un ami entre dans la partie.'); }
@@ -99,7 +103,7 @@ export class Ensemble {
 
   /* ----- côté invité : se recaler sur l'hôte ----- */
   recuInvite(m) {
-    if (m.bye) return this.o.coupure?.('La partie est terminée : l’autre joueur est parti.'); if (m.n) { this.n = m.n; this.o.change?.(); } if (m.patience) return this.o.patience?.(); if (m.photo) return this.o.photo?.(m.photo); if (m.cur) return void this.curseurs.set(m.de ?? 0, m.cur); if (m.pause !== undefined) return this.o.pause?.(m.pause); const j = this.jeu; if (!j || j.demo || !this.invite) return; if (m.fin !== undefined) { Object.getPrototypeOf(j).finir.call(j, !!m.fin); return; }
+    if (m.ping) return; if (m.bye) return this.o.coupure?.('La partie est terminée : l’autre joueur est parti.'); if (m.n) { this.n = m.n; this.o.change?.(); } if (m.patience) return this.o.patience?.(); if (m.photo) return this.o.photo?.(m.photo); if (m.cur) return void this.curseurs.set(m.de ?? 0, m.cur); if (m.pause !== undefined) return this.o.pause?.(m.pause); const j = this.jeu; if (!j || j.demo || !this.invite) return; if (m.fin !== undefined) { Object.getPrototypeOf(j).finir.call(j, !!m.fin); return; }
     this.syn = true; const de = this.dedans; this.dedans = true; try { if (m.T) this.recevoirTraces(j, m); if (m.b) this.recevoirBatis(j, m.b); if (m.e) this.recevoirEtat(j, m.e); if (m.u) this.recevoirUnites(j, m.u); if (m.k) this.recevoirArmees(j, m.k); if (m.dj !== undefined) j.donjon.pv = j.donjon.max * m.dj; for (const [k, o] of m.d || []) { if (k === 'moulin') { const q = j.moulins[o]; if (q) j.dire('moulin', q); } else j.dire(k, o); } } catch (e) { console.warn('recalage', e); } finally { this.syn = false; this.dedans = de; }
   }
   recevoirEtat(j, e) {
