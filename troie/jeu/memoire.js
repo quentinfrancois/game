@@ -4,7 +4,7 @@ import { hauteur, obstacle, decouvrir } from './monde.js';
 
 const CLES = { partie: 'kleos-partie', etape: 'kleos-etape' }, r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 const TITRES = ['La plage de Troie', 'Hector', 'La ruse d’Ulysse', 'Dans le ventre du cheval'], NIV = ['Récit', 'Aventure', 'Épopée'];
-export const lirePartie = k => { try { const o = JSON.parse(localStorage.getItem(CLES[k])); return o?.v === 1 ? o : null; } catch { return null; } };
+export const lirePartie = k => { try { const o = JSON.parse(localStorage.getItem(CLES[k])); return o?.v === 2 ? o : null; } catch { return null; } };
 export const ecrirePartie = (k, o) => { try { localStorage.setItem(CLES[k], JSON.stringify(o)); return true; } catch { return false; } };
 export const oublierPartie = (...L) => { for (const k of L.length ? L : Object.keys(CLES)) try { localStorage.removeItem(CLES[k]); } catch { } };
 // ce que le menu en dit
@@ -14,7 +14,7 @@ export const Memoire = {
   // Hector en marche, l'offrande et l'assaut se jouent d'une traite : on garde alors la photo d'avant
   photographiable() { return !this.demo && !this.fin && [0, 2, 3].includes(this.acte); },
   photo() {
-    if (!this.photographiable()) return null; const o = { v: 1, quand: Date.now(), ch: { ...this.ch }, t: r1(this.t), t0: r1(this.t0), acte: this.acte }; for (const k of ['or', 'bois', 'nour', 'pierre', 'eau', 'gloire', 'vague', 'proch', 'tues', 'pertes', 'faim', 'corT', 'herosT', 'renfort', 'hT', 'ulT', 'escT']) if (typeof this[k] === 'number' && isFinite(this[k])) o[k] = r2(this[k]); o.am = { ...this.am }; o.carnet = this.carnet_ || 0; o.dedans = this.dedans || []; o.coupes = this.coupes || []; o.moulins = this.moulins.map(m => [m.camp, r2(m.prise)]); o.huttes = {}; for (const b of this.batis) if (b.genre === 'hutte') o.huttes[b.peuple] = r2(b.pv / b.max);
+    if (!this.photographiable()) return null; const o = { v: 2, quand: Date.now(), ch: { ...this.ch }, t: r1(this.t), t0: r1(this.t0), acte: this.acte }; for (const k of ['or', 'bois', 'nour', 'pierre', 'eau', 'gloire', 'vague', 'proch', 'tues', 'pertes', 'faim', 'corT', 'herosT', 'renfort', 'hT', 'ulT', 'escT']) if (typeof this[k] === 'number' && isFinite(this[k])) o[k] = r2(this[k]); o.am = { ...this.am }; o.carnet = this.carnet_ || 0; o.dedans = this.dedans || []; o.coupes = this.coupes || []; o.moulins = this.moulins.map(m => [m.camp, r2(m.prise)]); o.huttes = {}; for (const b of this.batis) if (b.genre === 'hutte') o.huttes[b.peuple] = r2(b.pv / b.max);
     o.donjon = r2(this.donjon.pv / this.donjon.max); o.donjonOr = !!this.donjon.orne; o.gis = [...this.M.mines.map(m => r1(m.or)), ...this.M.carrieres.map(m => r1(m.pierre))];
     o.batis = this.batis.filter(b => b.camp && !b.trace && !b.tourDe && b.genre !== 'donjon' && !b.mort).map(b => ({ g: b.genre, x: b.x, z: b.z, ry: r2(b.ry), pv: r2(b.pv / b.max), av: b.pret ? 1 : r2(b.avance), or: b.orne ? 1 : 0, va: b.va || 0, file: b.file?.length ? b.file.map(f => ({ ...f })) : undefined, ral: b.ral, feu: b.feu > 0 ? r2(b.feu) : undefined }));
     o.traces = (this.traces || []).map(c => ({ type: c.type, P: c.P.map(p => p.map(r2)), pas: c.pas.map(s => s.mort ? 0 : [s.porte_ ? 2 : 1, r2(s.pv / s.max), s.pret ? 1 : r2(s.avance)]), tours: this.batis.filter(b => b.tourDe === c && !b.mort).map(b => [b.arme, r2(b.x), r2(b.z), r2(b.pv / b.max), b.orne ? 1 : 0]) }));

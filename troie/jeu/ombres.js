@@ -20,8 +20,8 @@ float getShadow(sampler2D m, vec2 ta, float inte, float biais, float ray, vec4 c
 
 export class OmbresFixes {
   constructor(r, S, taille, foret) {
-    this.r = r; this.foret = foret; const W = this.W = Math.min(taille, r.capabilities.maxTextureSize), n = Math.hypot(S.x, S.z); this.R = new THREE.Vector3(S.z / n, 0, -S.x / n); this.U = new THREE.Vector3().crossVectors(S, this.R); const hx = 262, hy = 192, H = this.H = Math.round(W * hy / hx);
-    const c = this.cam = new THREE.OrthographicCamera(-hx, hx, hy, -hy, 1, 700); c.position.copy(S).multiplyScalar(340); c.lookAt(0, 0, 0); c.updateMatrixWorld(); this.hx = hx; this.hy = hy;
+    this.r = r; this.foret = foret; const W = this.W = Math.min(taille, r.capabilities.maxTextureSize), n = Math.hypot(S.x, S.z); this.R = new THREE.Vector3(S.z / n, 0, -S.x / n); this.U = new THREE.Vector3().crossVectors(S, this.R); const hx = 392, hy = 292, H = this.H = Math.round(W * hy / hx);
+    const c = this.cam = new THREE.OrthographicCamera(-hx, hx, hy, -hy, 1, 1040); c.position.copy(S).multiplyScalar(510); c.lookAt(0, 0, 0); c.updateMatrixWorld(); this.hx = hx; this.hy = hy;
     const d = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; this.rt = new THREE.WebGLRenderTarget(W, H, { depthTexture: d, format: THREE.RedFormat, type: THREE.UnsignedByteType, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     OMB.uSt.value = d; OMB.uTs.value.set(1 / W, 1 / H); OMB.uMs.value.makeTranslation(.5, .5, .5 - .00055).multiply(new THREE.Matrix4().makeScale(.5, .5, .5)).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
     this.sc = new THREE.Scene(); this.sc.matrixWorldAutoUpdate = false; this.mat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); this.bois = foret.fantomes(this.sc); this.sale = 'tout'; this.att = 0;

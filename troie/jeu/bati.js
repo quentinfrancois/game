@@ -4,7 +4,7 @@ import { temps } from './troupes.js';
 import { ombrer } from './ombres.js';
 import { MAT, uni, NUAGE, VOILE, SANS } from './nature.js';
 
-export const LX = 180, LZ = 236, NX = LX * 2 + 1, NZ = LZ * 2 + 1;
+export const LX = 262, LZ = 356, NX = LX * 2 + 1, NZ = LZ * 2 + 1;
 const mel = (a, b, t) => a + (b - a) * t;
 
 export class Bati {
@@ -34,6 +34,8 @@ export class Bati {
   bords() { const L = [], I = this.i, P = this.p, N = this.n, y0 = this.sol || 0; for (let t = 0; t + 2 < I.length;) { const n = I[t]; if (!(I[t + 1] === n + 1 && I[t + 2] === n + 2 && I[t + 3] === n && I[t + 4] === n + 2 && I[t + 5] === n + 3)) { t += 3; continue; } t += 6; const a = n * 3, b = a + 3, c = a + 6, d = a + 9; if (Math.abs(N[a + 1]) > .5 || Math.min(P[a + 1], P[b + 1]) - y0 > .4 || Math.max(P[c + 1], P[d + 1]) - y0 < .45) continue; const l = Math.hypot(N[a], N[a + 2]) || 1; L.push([P[a], P[a + 2], P[b], P[b + 2], N[a] / l, N[a + 2] / l, Math.round(this.m[n]), y0]); } return L; }
   // un dieu sculpté d'après son modèle
   modele(nom, col, m = 3) { const [T, bin] = MAT.statues, [o, nv, ni] = T[nom] || T.athena, P = new Int16Array(bin, o, nv * 4), N = new Int8Array(bin, o + nv * 8, nv * 4), I = new Uint16Array(bin, o + nv * 12, ni), E = 2.7 / 32767, b = this.p.length / 3; this.graine(); for (let i = 0; i < nv; i++) this.v([P[i * 4] * E, P[i * 4 + 1] * E, P[i * 4 + 2] * E], [N[i * 4] / 127, N[i * 4 + 1] / 127, N[i * 4 + 2] / 127], [0, 0], col, m); for (let i = 0; i < ni; i++) this.i.push(b + I[i]); return this; }
+  // coudre un autre ouvrage à celui-ci
+  joindre(B, x, y, z, ry = 0, s = 1) { const c = Math.cos(ry) , w = Math.sin(ry), b = this.p.length / 3, P = B.p, N = B.n; for (let i = 0; i < P.length; i += 3) { this.p.push(x + (P[i] * c + P[i + 2] * w) * s, y + P[i + 1] * s, z + (P[i + 2] * c - P[i] * w) * s); this.n.push(N[i] * c + N[i + 2] * w, N[i + 1], N[i + 2] * c - N[i] * w); } for (const i of B.i) this.i.push(i + b); for (const k of ['u', 'c', 'm']) for (const v of B[k]) this[k].push(v); return this; }
   // dessiner dans le repère général, sans l'échelle en cours
   libre(f) { this.pile.push([this.t.clone(), this.k]); this.t = new THREE.Matrix4(); this.k = 1; f(this); return this.fin(); }
   geo() { const g = new THREE.BufferGeometry(); g.userData.bords = this.bords(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('aUv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aM', new THREE.Float32BufferAttribute(this.m, 1)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }

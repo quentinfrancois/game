@@ -63,6 +63,7 @@ export class Son {
       case 'criAchille': this.echantillon('criAchille', .95 * Math.max(.6, v), 1, p); this.echantillon('charge', .6, .95, 0, .7); break;
       case 'tambour': this.echantillon('tambour', .85, 1); this.cuivre(t + .2, 1.6, 73, .10); break;
       case 'pret': this.harpe('fini', .30 * Math.max(.5, v)); break;
+      case 'plouf': if (t - (this.dP ?? -9) < .05) return; this.dP = t; this.souffle(t, .34, 1500, 260, .55 * v, 1.1); this.souffle(t + .10, .6, 520, 2400, .20 * v, .7); this.note(t, .22, 170, 52, .30 * v); break;
       case 'non': this.echantillon('cuir1', .3, .8); this.note(t, .22, 150, 118, .09, 'triangle'); break;
       case 'victoire': this.musique('victoire', .8); this.echantillon('hourra', .9, 1, 0, .6); this.echantillon('cor', .7, 1.26, 0, .1); break;
       case 'defaite': this.musique('defaite', 1.2); break;

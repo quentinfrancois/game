@@ -1,6 +1,6 @@
 // La cité : maisons, métiers, eau, cultes et fêtes, beauté, incendies et disette. Bien bâtir vaut autant que bien se battre.
 import * as THREE from '../lib/three.module.min.js';
-import { sol, hauteur, cote, riviere, SOURCES, bloque } from './monde.js';
+import { sol, hauteur, cote, coursX, coursP, SOURCES, bloque } from './monde.js';
 import { PLANS, matBati, matDore, matSuie, maille } from './bati.js';
 import { parure } from './modeles.js';
 import { TYPES, chemin, pointLibre, graines } from './bataille.js';
@@ -77,7 +77,7 @@ export const Polis = {
   cadence(b) { if (this.eau <= 0) return 0; const c = b.cite || this.cites[0]; return (.85 + .4 * c.note) * (c.or ? 1.3 : 1); },
 
   // une façade regarde toujours la rue ou la place, une prise d'eau regarde le courant
-  orienter(genre, x, z) { if (genre === 'captage') { const s = SOURCES.find(q => Math.hypot(q[0] - x, q[1] - z) < 10); return s ? Math.atan2(s[0] - x, s[1] - z) : riviere(x) > z ? 0 : Math.PI; } if (genre === 'dessalement') return Math.PI; let m = 15, r = null; for (let k = 0; k < 24; k++) for (let d = 4; d < m; d += 1.5) { const a = k * .2618; if (surRoute(x + Math.sin(a) * d, z + Math.cos(a) * d)) { m = d; r = a; break; } } if (r === null) { const c = this.citeDe(x, z) || this.cites[0]; r = Math.atan2(c.x - x, c.z - z); } return Math.round(r / .3927) * .3927; },
+  orienter(genre, x, z) { if (genre === 'captage') { const s = SOURCES.find(q => Math.hypot(q[0] - x, q[1] - z) < 10); return s ? Math.atan2(s[0] - x, s[1] - z) : coursX(z) > x ? Math.PI / 2 : -Math.PI / 2; } if (genre === 'dessalement') return Math.PI; let m = 15, r = null; for (let k = 0; k < 24; k++) for (let d = 4; d < m; d += 1.5) { const a = k * .2618; if (surRoute(x + Math.sin(a) * d, z + Math.cos(a) * d)) { m = d; r = a; break; } } if (r === null) { const c = this.citeDe(x, z) || this.cites[0]; r = Math.atan2(c.x - x, c.z - z); } return Math.round(r / .3927) * .3927; },
   /* ----- parer d'or un bâtiment ----- */
   prixOr(b) { const D = BATIS[b.genre] || {}; return { or: Math.round((40 + (D.r || 8) * 13) / 10) * 10 }; },
   ornable(b) { return b.pret && !b.orne && !b.tourDe && !b.trace && b.genre !== 'cheval' && b.genre !== 'statue' && b.genre !== 'jardin' && b.genre !== 'fontaine' && b.genre !== 'donjon'; },
@@ -123,5 +123,5 @@ export const Polis = {
   formerMetier(b, spec) { const T = TYPES.villageois; if (!b.pret || this.bloqueMetier(b)) return false; this.payer(T.cout); b.file.push({ type: 'villageois', spec, t: 0 }); return true; },
   bloqueMetier(b) { return this.manque(TYPES.villageois.cout) || (this.habitants + 1 > this.logements ? 'Il manque des logements : bâtis une demeure' : '') || (b.file.length > 5 ? 'File pleine' : ''); },
   // où puiser à la main : la rive, une source ou une prise d'eau
-  puits(x, z) { let m = 1e9, r = null; for (const s of SOURCES) { const d = Math.hypot(s[0] - x, s[1] - z); if (d < m) { m = d; r = { x: s[0], z: s[1], r: 2.4 }; } } for (const b of this.batis) if (b.camp && b.pret && BATIS[b.genre]?.debit) { const d = Math.hypot(b.x - x, b.z - z); if (d < m) { m = d; r = { x: b.x, z: b.z, r: b.r }; } } for (const s of [-1, 1]) for (const u of [-8, 0, 8]) { const w = riviere(x + u) + s * 9.5, d = Math.hypot(u, w - z); if (d < m && !bloque(x + u, w)) { m = d; r = { x: x + u, z: w - s * 2.5, r: 2.5 }; } } return r; },
+  puits(x, z) { let m = 1e9, r = null; for (const s of SOURCES) { const d = Math.hypot(s[0] - x, s[1] - z); if (d < m) { m = d; r = { x: s[0], z: s[1], r: 2.4 }; } } for (const b of this.batis) if (b.camp && b.pret && BATIS[b.genre]?.debit) { const d = Math.hypot(b.x - x, b.z - z); if (d < m) { m = d; r = { x: b.x, z: b.z, r: b.r }; } } for (const s of [-1, 1]) for (const u of [-8, 0, 8]) { const w = coursX(z + u) + s * 13 * Math.sqrt(1 + coursP(z + u) ** 2), d = Math.hypot(u, w - x); if (d < m && !bloque(w, z + u)) { m = d; r = { x: w - s * 2.5, z: z + u, r: 2.5 }; } } return r; },
 };

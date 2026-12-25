@@ -38,7 +38,7 @@ export const Chantier = {
     if (n > 3) { j.dire('objectif'); return null; } const c = C[n]; this.pingC = (this.pingC ?? 2) - .2; if (this.pingC <= 0 && c[3]) { this.pingC = 14; this.pings.push({ p: c[3], t: 0 }); } return { titre: c[0], texte: c[1], p: n / 4 };
   },
   // la place la plus proche où l'on peut puiser
-  lieuEau(genre) { const j = this.jeu, [a, b] = BASE.donjon; let m = 1e9, r = null; for (let z = -140; z < 200; z += 3) for (let x = -75; x <= 75; x += 3) { const d = Math.hypot(x - a, z - b); if (d < m && !j.peutBatir(genre, x, z)) { m = d; r = [x, z]; } } return r; },
+  lieuEau(genre) { const j = this.jeu, [a, b] = BASE.donjon; let m = 1e9, r = null; for (let z = -240; z < 290; z += 4) for (let x = -200; x <= 200; x += 4) { const d = Math.hypot(x - a, z - b); if (d < m && !j.peutBatir(genre, x, z)) { m = d; r = [x, z]; } } return r; },
   // le tracé conseillé : de la source la plus proche à la cité, en contournant ce qui gêne
   tracerSeul() {
     const j = this.jeu, t = this.trace_, B = j.batis.filter(b => b.camp && !b.mort), S = B.filter(b => BATIS[b.genre]?.debit), D = B.filter(b => BATIS[b.genre]?.cuve || b.genre === 'agora'); let L = []; for (const s of S) for (const d of D) L.push([Math.hypot(s.x - d.x, s.z - d.z) + (s.sert ? 400 : 0), s, d]); L.sort((p, q) => p[0] - q[0]); if (!S.length) { this.son.jouer('non'); return this.message('Pose d’abord une prise d’eau.'); }
