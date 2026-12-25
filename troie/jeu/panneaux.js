@@ -1,0 +1,58 @@
+// Chaque bâtiment porte son nom : un panneau de céramique noire, lettres d'ivoire et mot grec, accroché à la façade tournée vers le joueur.
+import * as THREE from '../lib/three.module.min.js';
+import { Bati, matBati, matDore, MARBRE, OR, BOIS } from './bati.js';
+import { hauteur } from './monde.js';
+
+// le nom gravé, le vrai mot grec, l'emblème
+const NOMS = {
+  donjon: ['Palais', 'ΑΝΑΚΤΟΡΟΝ', 'couronne'], ferme: ['Champ d’orge', 'ΑΓΡΟΣ', 'ble'], bergerie: ['Bergerie', 'ΕΠΑΥΛΙΣ', 'mouton'], entrepot: ['Réserve', 'ΑΠΟΘΗΚΗ', 'entrepot'], caserne: ['Hoplites', 'ΟΠΛΙΤΑΙ', 'casque'], archerie: ['Archers', 'ΤΟΞΟΤΑΙ', 'arc'], haras: ['Écuries', 'ΙΠΠΩΝ', 'cheval'], forge: ['Forge', 'ΧΑΛΚΕΙΟΝ', 'forge'], hospice: ['Asclépios', 'ΑΣΚΛΗΠΙΕΙΟΝ', 'hospice'], temple: ['Temple', 'ΝΑΟΣ', 'temple'], tourGuet: ['Guet', 'ΣΚΟΠΙΑ', 'oeil'],
+  agora: ['Agora', 'ΑΓΟΡΑ', 'temple'], avantposte: ['Avant-poste', 'ΦΡΟΥΡΙΟΝ', 'tous'], ecole: ['Académie', 'ΑΚΑΔΗΜΙΑ', 'villageois'], citerne: ['Citerne', 'ΔΕΞΑΜΕΝΗ', '@eau'], captage: ['Source', 'ΠΗΓΗ', '@eau'], dessalement: ['Alambics', 'ΑΛΟΠΗΓΙΟΝ', 'trident'], autel: ['Zeus', 'ΒΩΜΟΣ', 'foudre'], tholos: ['Athéna', 'ΘΟΛΟΣ', 'chouette'], theatre: ['Théâtre', 'ΘΕΑΤΡΟΝ', 'cor'], stade: ['Stade', 'ΣΤΑΔΙΟΝ', 'laurier'], taverne: ['Dionysos', 'ΚΑΠΗΛΕΙΟΝ', '@nour'], fontaine: ['Fontaine', 'ΚΡΗΝΗ', '@eau'],
+};
+const TROYENS = { caserne: ['Garde', 'ΦΥΛΑΚΕΣ', 'casque'] }, LARG = 512, HAUT = 136, COL = 2, LIG = 15, W = 4.7, H = W * HAUT / LARG;
+export const PAN = { marque: null }; // fournie par l'interface : genre -> svg
+let toile, tex, mat, cadre, cadreOr, pieds, n = 0; const cases = {}, geos = {};
+
+function ecrire(cle, [nom, grec, em]) {
+  if (cases[cle]) return cases[cle]; if (!toile) { toile = document.createElement('canvas'); toile.width = LARG * COL; toile.height = HAUT * LIG; tex = new THREE.CanvasTexture(toile); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .30, roughness: .55 }); }
+  const k = n++, X = k % COL * LARG, Y = (k / COL | 0) * HAUT, x = toile.getContext('2d'), peindre = () => {
+    x.save(); x.translate(X, Y); x.beginPath(); x.rect(0, 0, LARG, HAUT); x.clip(); const g = x.createLinearGradient(0, 0, 0, HAUT); g.addColorStop(0, '#2c1a10'); g.addColorStop(.5, '#1a0f09'); g.addColorStop(1, '#120a06'); x.fillStyle = g; x.fillRect(0, 0, LARG, HAUT);
+    // filet et méandre en ocre
+    x.strokeStyle = '#d98a4a'; x.lineWidth = 3; x.strokeRect(9, 9, LARG - 18, HAUT - 18); x.lineWidth = 3.2; x.beginPath(); for (const y of [16, HAUT - 27]) for (let i = 0; i < 30; i++) { const a = 16 + i * 16; x.moveTo(a, y + 11); x.lineTo(a, y); x.lineTo(a + 11.5, y); x.lineTo(a + 11.5, y + 8); x.lineTo(a + 5.5, y + 8); x.lineTo(a + 5.5, y + 4.5); } x.globalAlpha = .82; x.stroke(); x.globalAlpha = 1;
+    // l'emblème, dans une pastille d'ocre
+    x.beginPath(); x.arc(70, HAUT / 2, 38, 0, 7); x.fillStyle = '#d98a4a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#f3d49a'; x.stroke(); if (im.complete && im.naturalWidth) x.drawImage(im, 70 - 27, HAUT / 2 - 27, 54, 54);
+    // le nom, en capitales taillées ; dessous, le mot grec
+    const T = nom.toLocaleUpperCase('fr'), L = LARG - 146, cx = 118 + L / 2; let s = 66; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; do { x.font = `${s}px Stele, Georgia, serif`; s -= 2; } while (x.measureText(T).width > L && s > 24); x.fillStyle = '#000'; x.fillText(T, cx + 1.5, 77 + 2.5); const q = x.createLinearGradient(0, 30, 0, 80); q.addColorStop(0, '#fff8df'); q.addColorStop(.55, '#ffe9b4'); q.addColorStop(1, '#e9b565'); x.fillStyle = q; x.fillText(T, cx, 77); x.font = '27px Stele, Georgia, serif'; x.fillStyle = '#e2985a'; x.letterSpacing = '4px'; x.fillText(grec, cx + 2, 106); x.letterSpacing = '0px'; x.restore(); tex.needsUpdate = true; };
+  const im = new Image(); im.onload = peindre; const svg = PAN.marque?.(em); if (svg) im.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" color="#1a0f09" ')); peindre(); document.fonts?.load('40px Stele', 'ABÉΩ').then(peindre).catch(() => {});
+  const G = new THREE.BoxGeometry(W, H, .10), U = G.attributes.uv, a = X / toile.width, b = 1 - (Y + HAUT) / toile.height, w = LARG / toile.width, h = HAUT / toile.height; for (let i = 0; i < 24; i++) i >= 16 && i < 20 ? U.setXY(i, a + U.getX(i) * w, b + U.getY(i) * h) : U.setXY(i, a + w * .012, b + h * .5); return cases[cle] = G;
+}
+// le cadre de marbre, son petit fronton et ses palmes d'or
+function encadrer() {
+  const B = new Bati(); for (const s of [-1, 1]) B.boite(0, s > 0 ? H / 2 : -H / 2 - .14, 0, W + .34, .14, .26, MARBRE, 3).boite(s * (W / 2 + .09), -H / 2, 0, .16, H, .22, MARBRE, 3); B.boite(0, H / 2 + .13, .02, W + .5, .07, .32, OR, 3);
+  const y = H / 2 + .20, l = 1.35, h = .44; for (const z of [.12, -.06]) { const q = B.v([-l, y, z], [0, 0, 1], [0, 0], MARBRE, 3); B.v([l, y, z], [0, 0, 1], [1, 0], MARBRE, 3); B.v([0, y + h, z], [0, 0, 1], [.5, 1], MARBRE, 3); B.i.push(q, q + 1, q + 2); } for (const s of [-1, 1]) B.repere(s * l / 2, y + h / 2, .04, 0, 0, -s * Math.atan2(h, l)).boite(0, -.02, 0, Math.hypot(l, h) + .1, .07, .26, OR, 3).fin(); B.repere(0, y + .17, .13, 0, Math.PI / 2).fut(0, 0, 0, .13, .13, .05, OR, 3, 12).fin();
+  for (const [x, k, Y] of [[0, 1, y + h], [-W / 2 - .1, .8, y], [W / 2 + .1, .8, y]]) for (let i = -1; i <= 1; i++) B.repere(x, Y, .02, 0, 0, -i * .55).fut(0, 0, 0, .035 * k, .085 * k, .30 * k, OR, 3, 5, false).fut(0, .30 * k, 0, .085 * k, .01, .09 * k, OR, 3, 5, false).fin(); return B.geo();
+}
+function piquets() { const B = new Bati(); for (const s of [-1, 1]) B.fut(s * (W / 2 - .3), -3.4, -.16, .11, .09, 3.4 + H / 2, BOIS, 1, 7).fut(s * (W / 2 - .3), -3.5, -.16, .3, .24, .5, MARBRE, 3, 9); return B.geo(); }
+
+// où accrocher : on regarde l'ouvrage depuis le sud, et l'on cherche un pan de mur assez plat, assez haut, bien en avant
+function facade(geo, ry, h) {
+  const P = geo.attributes.position.array, I = geo.index.array, c = Math.cos(ry), s = Math.sin(ry), E = .4, NX = 40, NY = 26, x0 = -NX * E / 2, y0 = .6, Z = new Float32Array(NX * NY).fill(-99);
+  for (let t = 0; t < I.length; t += 3) { const v = [0, 1, 2].map(k => { const i = I[t + k] * 3, x = P[i], z = P[i + 2]; return [(x * c + z * s - x0) / E, (P[i + 1] - y0) / E, -x * s + z * c]; }); const [A, B, C] = v, d = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(d) < 1e-4) continue; const i0 = Math.max(0, Math.ceil(Math.min(A[0], B[0], C[0]) - .5)), i1 = Math.min(NX - 1, Math.floor(Math.max(A[0], B[0], C[0]) - .5)), j0 = Math.max(0, Math.ceil(Math.min(A[1], B[1], C[1]) - .5)), j1 = Math.min(NY - 1, Math.floor(Math.max(A[1], B[1], C[1]) - .5)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const u = ((B[1] - C[1]) * (i + .5 - C[0]) + (C[0] - B[0]) * (j + .5 - C[1])) / d, w = ((C[1] - A[1]) * (i + .5 - C[0]) + (A[0] - C[0]) * (j + .5 - C[1])) / d; if (u < -.01 || w < -.01 || u + w > 1.01) continue; const z = u * A[2] + w * B[2] + (1 - u - w) * C[2], q = j * NX + i; if (z > Z[q]) Z[q] = z; } }
+  const lw = Math.ceil(W / E), lh = Math.ceil((H + .3) / E); let best = null, note = -1e9; for (let j = Math.round((2.0 - y0) / E); j + lh <= NY; j++) for (let i = 0; i + lw <= NX; i++) { let a = -99, b = 99, m = 0, vide = 0; for (let v = 0; v < lh; v++) for (let u = 0; u < lw; u++) { const z = Z[(j + v) * NX + i + u]; if (z < -90) { vide++; continue; } if (z > a) a = z; if (z < b) b = z; m += z; } if (vide > lw * lh * .30) continue; const x = x0 + (i + lw / 2) * E, y = y0 + (j + lh / 2) * E, r = a - m / (lw * lh - vide), o = a * .55 - r * 2.2 - (a - b > 1.6 ? 1.2 : 0) - Math.abs(x) * .16 - Math.abs(y - 3.3) * .42 - vide * .045; if (o > note) { note = o; best = [x, y, a + .16, r]; } }
+  if (!best || best[3] > 1.15) return null; best[4] = []; for (const k of [1, 1.25, 1.5]) { let a = best[2] - .16; const cx = (best[0] - x0) / E, cy = (best[1] + (k - 1) * .5 - y0) / E, u = W * k / 2 / E + .5, v = (H / 2 + .25) * k / E; for (let j = Math.max(0, Math.floor(cy - v)); j <= Math.min(NY - 1, cy + v); j++) for (let i = Math.max(0, Math.floor(cx - u)); i <= Math.min(NX - 1, cx + u); i++) a = Math.max(a, Z[j * NX + i]); best[4].push(a + .2 + (k - 1) * .25); } return best;
+}
+// sans façade : un endroit dégagé, le plus au sud possible, où planter le panneau
+function planter(geo, ry, R) {
+  const P = geo.attributes.position.array, c = Math.cos(ry), s = Math.sin(ry), n = 24, E = R * 2.2 / n, T = new Float32Array(n * n); for (let i = 0; i < P.length; i += 3) { const x = P[i] * c + P[i + 2] * s, z = -P[i] * s + P[i + 2] * c, a = Math.floor(x / E + n / 2), b = Math.floor(z / E + n / 2); if (a >= 0 && b >= 0 && a < n && b < n) T[b * n + a] = Math.max(T[b * n + a], P[i + 1]); }
+  let best = [0, R * .95], note = -1e9; const l = Math.ceil(W / E / 2); for (let b = n - 2; b > n / 2; b--) for (let a = l; a < n - l; a++) { let h = 0; for (let k = -l; k <= l; k++) for (let v = 0; v < n - b && v < 3; v++) h = Math.max(h, T[(b + v) * n + a + k]); const x = (a + .5 - n / 2) * E, z = (b + .5 - n / 2) * E; if (Math.hypot(x, z) > R * 1.02) continue; const o = z - Math.abs(x) * .3 - (h > 1.6 ? h * 2 : 0); if (o > note) { note = o; best = [x, z]; } } return best;
+}
+
+export const Panneaux = {
+  // pose les panneaux manquants, un par un, et retire ceux des bâtiments tombés
+  panneauter(k) {
+    const L = this.pans ??= []; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; if (q.b.mort || q.b.pan !== q || !this.batis.includes(q.b)) { this.sc.remove(q.g); q.b.pan = null; L.splice(i, 1); } else if (q.b.orne && !q.or) { q.or = true; q.c.material = matDore; } }
+    for (const b of this.batis) { if (!b.camp || !b.pret || b.mort || b.trace || b.tourDe || b.pan || !b.mesh?.geometry?.index) continue; const D = !this.grec && TROYENS[b.genre] || NOMS[b.genre]; if (!D) continue; const cle = (this.grec ? 'g' : 't') + b.genre, G = ecrire(cle, D), ry = b.mesh.rotation.y, f = geos[cle + (b.va || 0) + Math.round(ry * 20)] ??= [facade(b.mesh.geometry, ry, b.h), planter(b.mesh.geometry, ry, b.r || 6)], F = f[0]; cadre ??= encadrer(); const g = new THREE.Group(), p = new THREE.Mesh(G, mat), c = new THREE.Mesh(cadre, b.orne ? matDore : matBati); p.position.z = .05; g.add(p, c); c.castShadow = true; c.receiveShadow = p.receiveShadow = true;
+      let x, y, z; const y0 = b.mesh.position.y; if (F) { x = b.x + F[0]; y = y0 + F[1]; z = b.z + F[2]; g.rotation.x = -.13; } else { x = b.x + f[1][0]; z = b.z + f[1][1]; y = hauteur(x, z) + 3.1; const q = new THREE.Mesh(pieds ??= piquets(), matBati); q.castShadow = true; g.add(q); g.rotation.x = -.06; } g.position.set(x, y, z); g.userData.mobile = true; this.sc.add(g); const q = b.pan = { b, g, c, y, z, Z: F?.[4], or: !!b.orne, seul: !F, s: 0 }; L.push(q); if (k) return; }
+  },
+  // de loin, le panneau grandit un peu pour rester lisible ; de très loin, il s'efface
+  lirePanneaux(cam, dt) { this.panT = (this.panT || 0) - dt; if (this.panT <= 0) { this.panT = .35; this.panneauter(true); } const p = cam.position, k = Math.tan(cam.fov * Math.PI / 360) / .42; for (const q of this.pans || []) { const g = q.g, d = Math.hypot(p.x - g.position.x, p.y - g.position.y, p.z - g.position.z) * k, but = d > 165 ? 0 : Math.min(1.5, Math.max(1, .55 + d / 70)); q.s += (but - q.s) * Math.min(1, dt * 7); g.visible = q.s > .02 && !this.cine; g.scale.setScalar(Math.max(.01, q.s)); g.position.y = q.y + (q.seul ? (q.s - 1) * 3.0 : (q.s - 1) * .5); if (q.Z) { const t = Math.min(1.999, Math.max(0, (q.s - 1) * 4)), i = t | 0; g.position.z = q.b.z + q.Z[i] + (q.Z[i + 1] - q.Z[i]) * (t - i); } } },
+};

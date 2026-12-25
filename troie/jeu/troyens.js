@@ -1,6 +1,6 @@
 // L'autre côté des murs : défendre Troie, repousser les Achéens, brûler les nefs.
 import * as THREE from '../lib/three.module.min.js';
-import { hauteur, obstacle, couvrir, sol, BASE, poserBase, TROIE, cote, etendard, HUTTES, MOULINS, bloque } from './monde.js';
+import { hauteur, obstacle, couvrir, sol, BASE, poserBase, TROIE, ENCEINTES, dansEnceinte, cote, etendard, HUTTES, MOULINS, bloque } from './monde.js';
 import { TYPES, pointLibre, majPassages } from './bataille.js';
 import { PLANS, BLEU, ROUGE, maille, matSuie, couleursTroyennes } from './bati.js';
 import { BATIS } from './cite.js';
@@ -21,7 +21,7 @@ export function choisirCamp(camp) { // camp 1 : Achéens ; 0 : Troyens
   for (const [k, F, nom, role] of [['caserne', ['garde', 'dardanien'], 'Quartier de la garde', 'Forme les gardes de Troie et les Dardaniens'], ['archerie', ['archerTroyen'], 'Champ de tir de Pâris', 'Forme les archers troyens'], ['haras', ['amazone', 'charT'], 'Haras de Troie', 'Homère dit Troie « aux beaux chevaux »']]) { const D = BATIS[k]; FORMES0[k] ??= D.forme; NOMS0[k] ??= [D.nom, D.role]; D.forme = camp ? FORMES0[k] : F; [D.nom, D.role] = camp ? NOMS0[k] : [nom, role]; }
   // un héros ennemi vaut un chef de guerre, le tien un héros
   const H = TYPES.hector; H.camp0 ??= { pv: H.pv, deg: H.deg }; Object.assign(H, camp ? H.camp0 : { pv: 2360, deg: 94 }); delete H.b0; const A = TYPES.achille; A.camp0 ??= { pv: A.pv, deg: A.deg }; Object.assign(A, camp ? A.camp0 : { pv: 3900, deg: 88 }); delete A.b0; const X = TYPES.ajax; X.camp0 ??= { pv: X.pv, deg: X.deg }; Object.assign(X, camp ? X.camp0 : { pv: 2100, deg: 58 }); delete X.b0;
-  couleursTroyennes(!camp); BATIS.donjon.nom = camp ? 'Palais d’Agamemnon' : 'Mégaron d’Hector'; poserBase(camp ? null : { x: 0, z: -120, r: 52, donjon: [0, -138], face: 1 });
+  couleursTroyennes(!camp); BATIS.donjon.nom = camp ? 'Palais d’Agamemnon' : 'Mégaron d’Hector'; poserBase(camp ? null : { x: 0, z: -120, r: 72, donjon: [0, -138], face: 1 });
 }
 
 export const Troyens = {
@@ -37,8 +37,17 @@ export const Troyens = {
     const M = this.M, niv = this.niv; for (const h of M.huttes) h.visible = true; const L = []; this.coupes ??= []; for (const [nom, p, x0, z0] of AVANT) { const q = this.pres('caserne', x0, z0) || pointLibre(x0, z0), [x, z] = q; for (const a of this.arbresSous(x, z, 9)) this.abattre(a, true); const y = M.preparer(x, z, 8.6), m = maille(PLANS.avantposte(), x, y, z, Math.atan2(-x * .3, -60 - z)); m.castShadow = m.receiveShadow = true; this.sc.add(m); etendard(m, 0, .2, -5.4, 7.4, 1, 2.6); M.fixer(m); obstacle(x, z, 5.2, 1); couvrir(x, z, 5, y + 6); majPassages(x, z, 10); const v = [2200, 3200, 3900][niv]; L.push({ genre: 'hutte', peuple: p, nom, camp: 0, x, z, r: 6.4, pv: v, max: v, h: 7, mesh: m }); } this.batis.push(...L); this.coupes.length = 0; return L;
   },
   fonderTroyens() {
-    const p = (g, x, z, ry) => { const q = this.pres(g, x, z); if (q) return this.construire(g, ...q, ry ?? this.orienter(g, ...q), true); }; p('entrepot', -62, -104, .9); p('haras', 30, -116, -Math.PI / 2); p('ferme', -30, -100, .4); p('ecole', -34, -114, Math.PI / 2); p('maison', 24, -98);
-    const c = this.poserTrace('palissade', this.piliers('palissade', [[-46, -102], [-37, -91], [-26, -85.5], [-15, -82.5], [-5, -81.5], [5, -81], [16, -81.5], [27, -84], [36, -89], [44, -97]]), true); if (c) { const s = c.pas.reduce((m, q) => Math.abs(q.x + 3) < Math.abs(m.x + 3) ? q : m); this.ouvrirPorte_(s, true); for (const d of [-1, 1]) { const v = c.pas[s.k + d]; if (v) this.dresserTour(v, 'guet', v.x + d * 9, v.z, true); } this.refaire(c); }
+    const p = (g, x, z, ry) => { const q = this.pres(g, x, z); if (q) return this.construire(g, ...q, ry ?? this.orienter(g, ...q), true); }; p('entrepot', -62, -104, .9); p('haras', 30, -116, -Math.PI / 2); p('ferme', -30, -100, .4); p('ecole', -34, -114, Math.PI / 2); p('maison', 24, -98); p('statue', 14, -92);
+    p('maison', -14, -88); p('maison', 44, -88); p('maison', 52, -118); this.eclaircir(); this.ceindre();
+  },
+  // la cité est née dans une clairière : quelques arbres restent, pour l'ombre
+  eclaircir() { let k = 0; for (const a of [...this.M.arbres]) if (dansEnceinte(a.x, a.z, this.grec, 0) && (this.M.foret.esp[a.esp].h > 5 || k % 2) && k++ % 7) this.effacer(a); this.defricher(); majPassages(); },
+  // les arbres qu'on ne coupe pas s'effacent aussi des rues
+  defricher() { const F = this.M.foret.liste; let k = 0; for (let i = F.length - 1; i >= 0; i--) { const a = F[i]; if (a.decor || a.bois && this.M.arbres.includes(a) || !dansEnceinte(a.x, a.z, this.grec, 0)) continue; if (this.M.foret.esp[a.esp].h > 3 && k++ % 9 === 4) continue; F.splice(i, 1); if (a.bois) obstacle(a.x, a.z, .9, -1); } },
+  effacer(a) { const L = this.M.arbres, i = L.indexOf(a); if (i < 0) return; (this.coupes ??= []).push(Math.round(a.x * 10) + ',' + Math.round(a.z * 10)); L.splice(i, 1); const j = this.M.foret.liste.indexOf(a); if (j >= 0) this.M.foret.liste.splice(j, 1); a.mort = true; obstacle(a.x, a.z, .9, -1); },
+  // l'enceinte du premier jour : grand appareil, une grande porte entre deux tours, deux poternes
+  ceindre() {
+    const E = ENCEINTES[this.grec ? 1 : 0], c = this.poserTrace('rempart', this.piliers('rempart', E.murs), true); if (!c) return; E.portes.forEach(([x, z], i) => { const s = c.pas.reduce((m, q) => Math.hypot(q.x - x, q.z - z) < Math.hypot(m.x - x, m.z - z) ? q : m); if (s.porte_) return; this.ouvrirPorte_(s, true); for (const d of i ? [1] : [-1, 1]) { const v = c.pas[s.k + d]; if (v) { const e = d > 0 ? v.b : v.a; this.dresserTour(v, 'guet', ...(i ? v.a : e), true); } } }); this.refaire(c);
   },
   peuplerTroyens() {
     const niv = this.niv; this.heros = this.creer(this.ch.hero, 1, 0, -102, 0); this.creer('amazone', 1, -9, -108, 0); this.creer('garde', 1, 9, -108, 0); for (const [t, x, z] of [['nour', -28, -104], ['nour', -26, -102], ['nour', -24, -106], ['nour', -30, -100], ['bois', -58, -116], ['bois', -56, -114], ['bois', -54, -118], ['bois', -60, -112], ['or', -58, -62], ['or', -60, -60], ['pierre', -58, -92], ['pierre', -56, -94], ['eau', -14, -108]]) { const v = this.creer('villageois', 1, x, z, .5); v.spec = t; this.teindre(v); this.recolter(v, t, this.source(t, x, z)); }
