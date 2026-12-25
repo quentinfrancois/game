@@ -154,8 +154,8 @@ export const Reseau = {
   poserTrace(type, Q, gratuit) {
     const T = TRACES[type], n = Q.length - 1; if (n < 1) return null; if (!gratuit) { if (this.manque(this.prixTrace(type, Q))) return null; this.payer(this.prixTrace(type, Q)); }
     const c = { type, P: Q, id: numero++, pas: [], m: null }; (this.traces ??= []).push(c); if (T.eau) c.H = this.niveaux(Q, 1); c.ferme = Math.hypot(Q[0][0] - Q[n][0], Q[0][1] - Q[n][1]) < .1; c.F = []; c.D = [0]; for (let i = 0; i < n; i++) { c.F.push(courbe(Q, i, c.ferme)); c.D.push(c.D[i] + c.F[i].l); } const cx = Q.reduce((s, p) => s + p[0], 0) / Q.length, cz = Q.reduce((s, p) => s + p[1], 0) / Q.length, ferme = Math.hypot(Q[0][0] - Q[n][0], Q[0][1] - Q[n][1]) < .1; let g = [this.donjon.x, this.donjon.z], md = 1e9; if (ferme) g = [cx, cz]; else for (const k of this.cites || []) { const d = Math.hypot(k.x - cx, k.z - cz); if (d < md) { md = d; g = [k.x, k.z]; } } c.centre = g; c.ferme = ferme;
-    for (let i = 0; i < n; i++) this.dresserPas(c, i, gratuit);
-    if (gratuit) { for (const s of c.pas) this.finirPas(s, true); this.refaire(c); } return c;
+    const fait = !!gratuit && gratuit !== 'chantier'; for (let i = 0; i < n; i++) this.dresserPas(c, i, fait);
+    if (fait) { for (const s of c.pas) this.finirPas(s, true); this.refaire(c); } return c;
   },
   dresserPas(c, i, gratuit) {
     const T = TRACES[c.type], type = c.type, g = c.centre, a = c.P[i], b = c.P[i + 1], [x, z] = c.F[i].P(.5), D = droite(a, b), e = (x - g[0]) * D.nx + (z - g[1]) * D.nz > 0 ? 1 : -1; for (const q of this.arbresSous(x, z, D.l * .6 + 1)) if (!T.eau || Math.hypot(q.x - x, q.z - z) < 3) this.abattre(q, true);

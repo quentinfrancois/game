@@ -1,0 +1,33 @@
+// Les lieux de la carte du monde : leurs récits, ceux qui y vivent, et les chapitres qui s'y jouent.
+// a : place sur l'image (0 à 1) ; ch : chapitre ; route : étape de la guerre de Troie
+export const LIEUX_CARTE = {
+  troie: { nom: 'Troie', sous: 'La ville aux hautes murailles', ch: 1, route: 5, titre: 'La guerre de Troie', txt: 'Dix ans de siège, des murs bâtis par un dieu, et un cheval de bois. Prendras-tu la ville que nul n’a prise, ou la sauveras-tu ?', qui: ['hector', 'priam', 'paris', 'enee', 'cassandre'] },
+  olympe: { nom: 'Mont Olympe', sous: 'La demeure des dieux', route: 1, txt: 'Une pomme d’or, « à la plus belle », et trois déesses se disputent. Zeus refuse de trancher. La guerre de Troie commence ici, par une querelle.', qui: ['zeus', 'hera', 'hermes'] },
+  sparte: { nom: 'Sparte', sous: 'Le palais de Ménélas', route: 2, txt: 'Une nuit, Hélène s’enfuit avec Pâris, prince de Troie. Enlevée ou amoureuse ? Les poètes en débattent encore. Ménélas, lui, veut la guerre.', qui: ['menelas', 'helene', 'aphrodite'] },
+  mycenes: { nom: 'Mycènes', sous: 'La cité riche en or', route: 3, txt: 'Derrière ses murs de géants règne Agamemnon, roi des rois. Il appelle toute la Grèce aux armes. On entre chez lui par la porte des Lionnes.', qui: ['agamemnon'] },
+  aulis: { nom: 'Aulis', sous: 'Le port des mille nefs', route: 4, txt: 'La flotte est prête, mais aucun vent ne souffle : Artémis est offensée. Calchas annonce le prix, la vie d’Iphigénie, la fille du roi.', qui: ['calchas', 'nestor'] },
+  phthie: { nom: 'Phthie', sous: 'La patrie d’Achille', txt: 'Ici grandit Achille, élevé par le centaure Chiron. On lui a donné le choix : une vie longue et oubliée, ou brève et glorieuse.', qui: ['achille', 'patrocle'] },
+  ithaque: { nom: 'Ithaque', sous: 'L’île d’Ulysse', txt: 'Pénélope tisse le jour et défait son ouvrage la nuit, pour gagner du temps. Son mari mettra vingt ans à rentrer.', qui: ['ulysse'] },
+  athenes: { nom: 'Athènes', sous: 'La cité d’Athéna', txt: 'Poséidon offrit une source d’eau salée, Athéna un olivier. Les habitants choisirent l’olivier, et la ville prit le nom de la déesse.', qui: ['athena', 'ajax', 'demeter'] },
+  delphes: { nom: 'Delphes', sous: 'Le nombril du monde', txt: 'La Pythie y parle au nom d’Apollon. Ses réponses ont toujours deux sens, et l’on choisit souvent le mauvais.', qui: ['apollon'] },
+  thebes: { nom: 'Thèbes', sous: 'L’énigme du Sphinx', txt: 'Quatre pattes le matin, deux à midi, trois le soir : qui suis-je ? Œdipe répondit « l’homme », et le Sphinx se jeta dans le vide.', qui: [] },
+  cyclope: { nom: 'Île du Cyclope', sous: 'L’antre de Polyphème', ch: 2, titre: 'Le Cyclope', txt: '« Qui t’a crevé l’œil ? Personne ! » Ulysse et ses hommes s’échappèrent cachés sous le ventre des béliers.', qui: ['ulysse'] },
+  lerne: { nom: 'Marais de Lerne', sous: 'L’Hydre aux cent têtes', ch: 3, titre: 'L’Hydre de Lerne', txt: 'Coupe une tête, il en repousse deux. Héraclès en vint à bout avec son neveu Iolaos, qui brûlait chaque plaie à la torche.', qui: ['diomede'] },
+  crete: { nom: 'Crète', sous: 'Le Labyrinthe', ch: 4, titre: 'Le Minotaure', txt: 'Dédale bâtit des couloirs sans fin pour y enfermer le Minotaure. Thésée en ressortit grâce au fil d’Ariane.', qui: ['idomenee'] },
+  iolcos: { nom: 'Iolcos', sous: 'Le départ des Argonautes', ch: 5, titre: 'La Toison d’or', txt: 'Jason y lança l’Argo. Cinquante héros prirent les rames pour aller chercher la Toison d’or, au bout du monde connu.', qui: [] },
+  phlegra: { nom: 'Phlégra', sous: 'La guerre des Géants', ch: 6, titre: 'La colère des Géants', txt: 'Nés de la Terre, les Géants montèrent à l’assaut de l’Olympe. Les dieux ne pouvaient vaincre qu’avec l’aide d’un mortel : Héraclès.', qui: [] },
+  enfers: { nom: 'Porte des Enfers', sous: 'Le royaume des ombres', txt: 'Une pièce pour Charon le passeur, un gâteau de miel pour Cerbère. On y descend facilement. Presque personne n’en remonte.', qui: ['hades'] },
+  naxos: { nom: 'Naxos', sous: 'L’île de Dionysos', txt: 'Thésée y abandonna Ariane endormie. Dionysos la trouva, l’épousa, et lança sa couronne parmi les étoiles.', qui: ['dionysos'] },
+  atlantide: { nom: 'Atlantide', sous: 'La cité engloutie', txt: 'Des anneaux de terre et d’eau, un temple pour Poséidon. Platon raconte que la mer l’avala en un jour et une nuit.', qui: ['poseidon'] },
+  rhodes: { nom: 'Rhodes', sous: 'Le Colosse', txt: 'Un Hélios de bronze, haut de trente mètres, veillait sur le port. Un séisme le coucha, et l’on venait encore l’admirer à terre.', qui: [] },
+  ephese: { nom: 'Éphèse', sous: 'Le grand temple d’Artémis', txt: 'L’une des sept merveilles du monde. Un homme l’incendia dans le seul but que l’on retienne son nom.', qui: ['artemis'] },
+  lemnos: { nom: 'Lemnos', sous: 'La forge d’Héphaïstos', txt: 'Jeté du haut de l’Olympe, le dieu boiteux tomba ici. Au cœur du volcan, il forgera le bouclier d’Achille.', qui: ['hephaistos'] },
+  amazones: { nom: 'Pays des Amazones', sous: 'Les guerrières à cheval', txt: 'Filles d’Arès, elles vivent sans roi. Penthésilée, leur reine, viendra se battre pour Troie.', qui: ['penthesilee', 'ares'] },
+  charybde: { nom: 'Charybde', sous: 'Le gouffre', txt: 'Trois fois par jour, elle avale la mer, puis la recrache. Juste en face guette Scylla, aux six têtes. Il faut choisir.', qui: [] },
+  sirenes: { nom: 'Les Sirènes', sous: 'Le chant qui perd les marins', txt: 'Ulysse voulut les entendre : il se fit attacher au mât, et boucha de cire les oreilles de ses hommes.', qui: [] },
+  gorgones: { nom: 'Île des Gorgones', sous: 'Le regard de Méduse', txt: 'Qui croise ses yeux devient pierre. Persée la vainquit en ne regardant que son reflet dans son bouclier poli.', qui: [] },
+  ceto: { nom: 'Rocher d’Andromède', sous: 'Le monstre Céto', txt: 'Enchaînée pour apaiser Poséidon, Andromède attendait la bête. Persée passa par là, porté par des sandales ailées.', qui: [] },
+  chimere: { nom: 'Lycie', sous: 'La Chimère', txt: 'Lion devant, chèvre au milieu, serpent derrière, et du feu plein la gueule. Bellérophon la vainquit du haut de Pégase.', qui: [] },
+  midas: { nom: 'Phrygie', sous: 'Le roi Midas', txt: 'Tout ce qu’il touche devient or, même son pain et son vin. Mourant de faim, il supplia Dionysos de lui reprendre ce don.', qui: [] },
+};
+export const ROMAINS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'], OR_PAR_LIEU = 10;
