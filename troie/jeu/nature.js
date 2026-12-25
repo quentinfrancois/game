@@ -120,30 +120,6 @@ export function creerMonts(sc, LX, LZ, relief, q, cote) {
 }
 
 /* ---------- la rivière ---------- */
-export function creerEau(sc, M, LX, LZ, NX, NZ, tH, GL_HT, courbe) {
-  const g = new THREE.PlaneGeometry(260, LZ * 2 + 120, 1, 1); g.rotateX(-Math.PI / 2); g.translate(-150, 0, 0);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uHt: { value: null }, uV: { value: null }, uCi: { value: null }, uBr: { value: null }, uSC: { value: null }, uMer: { value: 0 } }]),
-    vertexShader: `varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vec4 mvPosition = viewMatrix*w; gl_Position = projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
-    fragmentShader: `precision highp sampler2DArray; varying vec3 vW; uniform sampler2D uV; uniform highp sampler2D uHt; uniform sampler2DArray uSC; uniform float uMer; ${NUAGE}${CIEL}\n#include <fog_pars_fragment>\n${GL_HT}
-vec3 vague(vec2 p, vec2 f, float e, float t){ // deux phases qui se relaient : le courant avance sans jamais s'étirer
- float a = fract(t), b = fract(t+.5); vec3 n1 = texture2D(uV, (p-f*(a-.5)*3.2)*e).xyz*2.-1., n2 = texture2D(uV, (p-f*(b-.5)*3.2)*e+.37).xyz*2.-1.; return mix(n1, n2, abs(a*2.-1.)); }
-void main(){ vec2 p = vW.xz; float fond = ht(p); if(uMer > .5 && (abs(p.x) > ${LX-1}. || p.y > ${LZ-1}.)) fond = -7.; if(uMer < .5 && p.y > 274.) discard; if(fond > .03) discard; float prof = -fond; float pe = ${courbe}; vec2 f = uMer > .5 ? vec2(.10,-.55) : normalize(vec2(pe, 1.)); float bord = smoothstep(.0,.34,prof); f *= mix(.35,1.,bord);
- float ph = texture2D(uBr, p*.05).g; vec3 n1 = vague(p, f*1.35, .115, uT*.23+ph), n2 = vague(p.yx+7., f.yx*1.8, .31, uT*.36+ph); vec2 nn = n1.xy*.75+n2.yx*.55; float loin_ = length(cameraPosition-vW); if(uMer > .5){ vec3 n3 = vague(p.yx*vec2(1.,.6)+3., vec2(-.6,.1), .022, uT*.06), n4 = vague(p+20., vec2(.1,-.7), .055, uT*.10); nn = nn*mix(.55,.16,smoothstep(40.,260.,loin_))+(n3.xy*.9+n4.xy*.8)*mix(1.,.55,smoothstep(120.,700.,loin_)); } vec3 N = normalize(vec3(nn.x, 3.1, nn.y));
- vec3 V = normalize(cameraPosition-vW); float F = .035+.965*pow(1.-max(dot(N,V),0.),5.); vec3 R = reflect(-V,N); R.y = abs(R.y)+.03; vec3 re = min(ciel(normalize(R)), vec3(2.2))*.80;
- // le lit de galets se voit à travers l'eau claire
- vec2 rf = p+N.xz*prof*1.1; float pr = max(0., -ht(rf)); if(uMer > .5) pr = min(pr, 9.); vec3 lit = uMer > .5 ? texture(uSC, vec3(rf/6.5, 5.)).rgb*.80 : texture(uSC, vec3(rf/3.2, 4.)).rgb*.62; vec3 abs_ = uMer > .5 ? exp(-vec3(1.15,.24,.20)*pr*1.5/max(.35,V.y)) : exp(-vec3(3.0,1.15,1.05)*pr*1.75/max(.30,V.y)); vec3 eau = mix(uMer > .5 ? mix(vec3(.012,.105,.135), vec3(.006,.050,.105), smoothstep(1.5,7.,pr)) : vec3(.022,.066,.064), lit, abs_); float ca = pow(1.-abs(n1.x-n2.y), 9.)*smoothstep(.0,.2,pr)*smoothstep(.62,.2,pr); eau += vec3(.55,.62,.45)*ca*.22;
- float nu = nuage(p); float jo = 1.-.90*uNu; eau *= mix(vec3(1.), vec3(.55,.75,1.), uNu)*jo; vec3 c = mix(eau*nu*1.35, re, clamp(F,0.,1.)); vec3 H = normalize(V+uSo); { vec3 so = mix(vec3(1.,.86,.62), vec3(.10,.13,.18), uNu); c += so*pow(max(dot(N,H),0.),420.)*7.*nu+so*pow(max(dot(N,H),0.),60.)*.10*nu; }
- float ec = texture2D(uBr, (p-f*uT*.9)*.16).b*.6+texture2D(uBr, (p-f*uT*1.3)*.42+.5).g*.55; float ri = smoothstep(.15,.0,prof-.05*sin(uT*1.1+ph*20.))*smoothstep(.46,.72,ec)+smoothstep(.74,.90,ec)*.14*smoothstep(.2,.4,prof)+smoothstep(.62,.10,prof)*smoothstep(.40,.66,ec)*.55; if(uMer > .5){ // les vagues viennent mourir sur la plage
-  float hou = texture2D(uBr, p*vec2(.012,.006)+vec2(0.,uT*.004)).g*2.6, t = fract(prof*.42-(-uT*.105)+hou), cr = smoothstep(.80,.97,t)*smoothstep(1.,.985,t)+.30*smoothstep(.35,.95,t); float den = texture2D(uBr, p*.31+vec2(uT*.01,uT*.03)).b*.6+texture2D(uBr, p*.11).g*.5; ri = cr*smoothstep(2.1,.15,prof)*smoothstep(.40,.66,den+.10*cr)+smoothstep(.10+.07*sin(uT*.8+hou*6.),.0,prof)*.9; ri += smoothstep(.735,.80, texture2D(uBr, p*.035+vec2(uT*.006,-uT*.012)).b*.55+texture2D(uBr, p*.13+vec2(0.,uT*.02)).g*.5)*.35*smoothstep(3.,5.,prof); }
- c = mix(c, vec3(.92,.93,.90)*nu*jo, clamp(ri,0.,1.)*.85);
- float al = smoothstep(-.03,.05,prof); if(uMer < .5) al *= smoothstep(272.,248.,p.y); gl_FragColor = vec4(c, al);
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-#include <fog_fragment>
-}` });
-  Object.assign(m.uniforms, { uT: temps, uNu: uni.nuit, uHt: { value: tH }, uV: { value: MAT.vagues }, uCi: uni.ciel, uSo: uni.soleil, uBr: uni.bruit, uSC: { value: MAT.sol.c } }); const e = new THREE.Mesh(g, m); e.renderOrder = 2; e.frustumCulled = false; sc.add(e); M.eau = m; { const n = m.clone(); n.uniforms = { ...m.uniforms, uMer: { value: 1 } }; const h = new THREE.PlaneGeometry(2600, 1180, 1, 1); h.rotateX(-Math.PI / 2); h.translate(0, 0, 236 + 590); const v = new THREE.Mesh(h, n); v.renderOrder = 1; v.frustumCulled = false; sc.add(v); M.mer = v; }
-}
-
 /* ---------- herbes et fleurs ---------- */
 // De vrais brins, un par un : chacun a sa taille, sa courbure, sa teinte et sa place, fixes dans le décor.
 // Avec la distance ils sont moins nombreux mais jamais plus fins qu'un pixel : l'herbe reste dense, sans scintiller.
