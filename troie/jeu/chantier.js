@@ -5,7 +5,7 @@ import { RES } from './cite.js';
 import { TRACES, TOURS } from './reseau.js';
 import { METIERS } from './polis.js';
 import { medaille } from './medailles.js';
-import { hauteur, sol as terrain, HAUTEURS, table, SOURCES, FORT } from './monde.js';
+import { hauteur, sol as terrain, HAUTEURS, table, SOURCES, BASE } from './monde.js';
 
 const $ = i => document.getElementById(i), mel = (a, b, t) => a + (b - a) * t;
 export const RAYONS = [
@@ -22,23 +22,23 @@ export const Chantier = {
   },
   livre(j, ligne) {
     const r = this.rayon ??= 'cite', R = RAYONS.find(q => q[0] === r), L = R[3]; let h = `<div class="rayons">${RAYONS.map(([k, n, i]) => `<button data-a="rayon" data-k="${k}" aria-pressed="${k === r}">${this.ico(i)}<span>${n}</span></button>`).join('')}</div><p class="dit">${DIT[r]}</p>`;
-    if (j.acte === 2 && r === 'armee') h += ligne('cheval', BATIS.cheval.nom, BATIS.cheval.role, BATIS.cheval.cout, 'poser', j.manque(BATIS.cheval.cout), this.faits('cheval'));
+    if (j.grec && j.acte === 2 && r === 'armee') h += ligne('cheval', BATIS.cheval.nom, BATIS.cheval.role, BATIS.cheval.cout, 'poser', j.manque(BATIS.cheval.cout), this.faits('cheval'));
     for (const q of L) { const tr = q[0] === '~', k = tr ? q.slice(1) : q, D = BATIS[k]; h += ligne(k, D.nom, D.role, D.cout, tr ? 'tracer' : 'poser', j.manque(D.cout), this.faits(k)); } return h;
   },
   cleLivre(j) { return 'c' + this.rayon + j.acte + RAYONS.find(q => q[0] === (this.rayon || 'cite'))[3].map(k => { const D = BATIS[k.replace('~', '')]; return Object.keys(D.cout).map(c => j[c] < D.cout[c] ? 1 : 0).join(''); }).join(); },
 
   /* ----- le carnet du fondateur : quatre gestes pour une cité qui vit ----- */
   carnet() {
-    const j = this.jeu, C = [
-      ['Ta cité a soif', 'Le marteau, puis « Eau » : pose une prise d’eau à la source du Scamandre.', () => j.debitEau > 0 || j.batis.some(b => b.camp && BATIS[b.genre]?.debit), SOURCES[0]],
-      ['Conduis l’eau', 'Encore « Eau » : trace un aqueduc de la prise d’eau jusqu’au pavillon.', () => j.debitEau > 0, SOURCES[0]],
-      ['Loge ton peuple', 'Pas de toit, pas de recrue : bâtis deux demeures.', () => j.logements >= 42, [FORT.donjon[0], FORT.donjon[1] - 22]],
-      ['Pave une voie', '« Vivres », puis « Voie pavée » : relie le pavillon à tes champs. On y marche bien plus vite.', () => j.traces?.some(c => c.type === 'route' && c.pas.some(s => s.pret)), null]];
+    const j = this.jeu, S = j.grec ? SOURCES[0] : SOURCES[2], C = [
+      ['Ta cité a soif', 'Le marteau, puis « Eau » : pose une prise d’eau à la source ' + (j.grec ? 'du Scamandre.' : 'des Nymphes.'), () => j.debitEau > 0 || j.batis.some(b => b.camp && BATIS[b.genre]?.debit), S],
+      ['Conduis l’eau', 'Encore « Eau » : trace un aqueduc de la prise d’eau jusqu’' + (j.grec ? 'au pavillon.' : 'au mégaron.'), () => j.debitEau > 0, S],
+      ['Loge ton peuple', 'Pas de toit, pas de recrue : bâtis deux demeures.', () => j.logements >= 42, j.devant(22)],
+      ['Pave une voie', '« Vivres », puis « Voie pavée » : relie ta demeure à tes champs. On y marche bien plus vite.', () => j.traces?.some(c => c.type === 'route' && c.pas.some(s => s.pret)), null]];
     let n = j.carnet_ || 0; if (n > 3) return null; const de = n; while (n < 4 && C[n][2]()) n++; if (n !== de) { j.carnet_ = n; this.son.jouer('pret'); if (n > 3) this.message('Ta cité est fondée. Fais-la belle, et prépare tes armées.', 'or'); }
     if (n > 3) { j.dire('objectif'); return null; } const c = C[n]; this.pingC = (this.pingC ?? 2) - .2; if (this.pingC <= 0 && c[3]) { this.pingC = 14; this.pings.push({ p: c[3], t: 0 }); } return { titre: c[0], texte: c[1], p: n / 4 };
   },
   // la place la plus proche où l'on peut puiser
-  lieuEau(genre) { const j = this.jeu, [a, b] = FORT.donjon; let m = 1e9, r = null; for (let z = 10; z < 200; z += 3) for (let x = -75; x <= 75; x += 3) { const d = Math.hypot(x - a, z - b); if (d < m && !j.peutBatir(genre, x, z)) { m = d; r = [x, z]; } } return r; },
+  lieuEau(genre) { const j = this.jeu, [a, b] = BASE.donjon; let m = 1e9, r = null; for (let z = -140; z < 200; z += 3) for (let x = -75; x <= 75; x += 3) { const d = Math.hypot(x - a, z - b); if (d < m && !j.peutBatir(genre, x, z)) { m = d; r = [x, z]; } } return r; },
   // le tracé conseillé : de la source la plus proche à la cité, en contournant ce qui gêne
   tracerSeul() {
     const j = this.jeu, t = this.trace_, B = j.batis.filter(b => b.camp && !b.mort), S = B.filter(b => BATIS[b.genre]?.debit), D = B.filter(b => BATIS[b.genre]?.cuve || b.genre === 'agora'); let L = []; for (const s of S) for (const d of D) L.push([Math.hypot(s.x - d.x, s.z - d.z) + (s.sert ? 400 : 0), s, d]); L.sort((p, q) => p[0] - q[0]); if (!S.length) { this.son.jouer('non'); return this.message('Pose d’abord une prise d’eau.'); }
@@ -49,7 +49,7 @@ export const Chantier = {
   /* ----- tracer ----- */
   commencerTrace(type) {
     this.fermerMenu(); this.finPose(); const g = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: .55, depthWrite: false }), 160); m.count = 0; m.frustumCulled = false; m.renderOrder = 4; this.jeu.sc.add(m); this.trace_ = { type, L: [], Q: [], m, no: '', o: new THREE.Object3D(), c: new THREE.Color() }; this.lacher(); this.cam.td = Math.max(46, Math.min(78, this.cam.td)); document.body.classList.add('pose');
-    $('pose').hidden = false; $('pose').innerHTML = `<div><b>${TRACES[type].nom}</b><small>Trace du doigt sur le sol. Deux doigts pour déplacer la vue.</small></div><button id="pTourne" aria-label="Effacer" title="Effacer">${this.ico('gomme')}</button><button id="pNon" aria-label="Annuler" title="Annuler">${this.ico('ferme')}</button><button id="pOui" disabled>${this.ico('valide')}<span>Bâtir</span></button>`; if (type === 'aqueduc') { $('pTourne').insertAdjacentHTML('beforebegin', `<button id="pSeul" aria-label="Tracé conseillé" title="Tracé conseillé">${this.ico('trait')}<span>Tracé</span></button>`); $('pSeul').onclick = () => this.tracerSeul(); const s = this.jeu.batis.filter(b => b.camp && BATIS[b.genre]?.debit && !b.sert).pop(); if (s) this.viser((s.x + FORT.donjon[0]) / 2, (s.z + FORT.donjon[1]) / 2 + 6, 100); } $('pTourne').onclick = () => { this.trace_.L = []; this.apercuTrace(); }; $('pNon').onclick = () => this.finTrace(); $('pOui').onclick = () => this.validerTrace();
+    $('pose').hidden = false; $('pose').innerHTML = `<div><b>${TRACES[type].nom}</b><small>Trace du doigt sur le sol. Deux doigts pour déplacer la vue.</small></div><button id="pTourne" aria-label="Effacer" title="Effacer">${this.ico('gomme')}</button><button id="pNon" aria-label="Annuler" title="Annuler">${this.ico('ferme')}</button><button id="pOui" disabled>${this.ico('valide')}<span>Bâtir</span></button>`; if (type === 'aqueduc') { $('pTourne').insertAdjacentHTML('beforebegin', `<button id="pSeul" aria-label="Tracé conseillé" title="Tracé conseillé">${this.ico('trait')}<span>Tracé</span></button>`); $('pSeul').onclick = () => this.tracerSeul(); const s = this.jeu.batis.filter(b => b.camp && BATIS[b.genre]?.debit && !b.sert).pop(); if (s) this.viser((s.x + BASE.donjon[0]) / 2, (s.z + BASE.donjon[1]) / 2 + 6, 100); } $('pTourne').onclick = () => { this.trace_.L = []; this.apercuTrace(); }; $('pNon').onclick = () => this.finTrace(); $('pOui').onclick = () => this.validerTrace();
   },
   finTrace() { const t = this.trace_; if (!t) return; this.jeu.sc.remove(t.m); t.m.geometry.dispose(); this.trace_ = null; $('pose').hidden = true; document.body.classList.remove('pose'); },
   pointTrace(px, py, fin) { const t = this.trace_, [x, z] = this.sol(px, py), d = t.L.length ? Math.hypot(x - t.L.at(-1)[0], z - t.L.at(-1)[1]) : 9; if (d > (fin ? .3 : 1.1)) { if (t.L.length < 400) t.L.push([x, z]); this.apercuTrace(); } },

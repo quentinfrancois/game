@@ -1,5 +1,5 @@
 // Les bâtiments de la cité : agora, académie, eau, fêtes, sanctuaires, jardins, murailles et tours. Et leurs parures d'or.
-import { PLANS, Bati, colonne, temple, tente, aspis, trepied, amphore, garnir, CALC, CALC2, PIERRE, PIERRE2, TAILLE, MARBRE, BRIQUE, OCRE, ROSE, BLANC, ROUGE, BLEU, NOIR, NOIR2, BOIS, BOISC, RONDIN, TUILE, CHAUME, CREPI, FEU, OR, BRONZE, TERRE, TOILE, TOILE2 } from './bati.js';
+import { BLEU0, ROUGE0, PLANS, Bati, colonne, temple, tente, aspis, trepied, amphore, garnir, CALC, CALC2, PIERRE, PIERRE2, TAILLE, MARBRE, BRIQUE, OCRE, ROSE, BLANC, ROUGE, BLEU, NOIR, NOIR2, BOIS, BOISC, RONDIN, TUILE, CHAUME, CREPI, FEU, OR, BRONZE, TERRE, TOILE, TOILE2 } from './bati.js';
 
 const mel = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, S = Math.sin, C = Math.cos;
 export const ONDE = [.030, .115, .135], VERT = [.13, .20, .065], VERT2 = [.20, .27, .10], FLEUR = [.62, .24, .34], LAVANDE = [.34, .26, .52], ESTRADE = [.70, .60, .44];
@@ -20,6 +20,18 @@ const stoa = (B, x, z, L, P = 3.0, h = 3.2, ry = 0, st = 'dorique') => { B.reper
 
 /* ---------- la cité ---------- */
 Object.assign(PLANS, {
+  // le mégaron d'Hector : colonnes pourpres, étage peint, terrasse
+  megaron(B = new Bati().echelle(1.06)) {
+    B.boite(0, -1.6, 0, 20.5, 2.4, 14.5, CALC2, 7).boite(0, .8, -1.6, 18, 5.0, 9.6, BLANC, 8).boite(0, .82, -1.6, 18.08, .9, 9.68, ROUGE0, 3).boite(0, 5.8, -1.6, 18.8, .3, 10.4, CALC2, 3); frise(B, 5.1, 18.3, 9.9, 17); for (const s of [-1, 1]) for (const z of [-4, .6]) B.boite(s * 9.03, 2.6, z, .08, 1.7, 1.1, NOIR, 3);
+    B.boite(0, 6.1, -2.4, 11, 3.9, 6.8, OCRE, 8).boite(0, 6.1, -2.4, 11.08, .7, 6.88, BLEU0, 3).boite(0, 10.0, -2.4, 11.8, .3, 7.6, CALC2, 3); frise(B, 9.4, 11.3, 7.1, 11); for (let k = -1; k <= 1; k++) B.boite(k * 3.2, 7.2, 1.03, 1.0, 1.6, .08, NOIR, 3); for (const [w, d, y, z] of [[18.8, 10.4, 6.1, -1.6], [11.8, 7.6, 10.3, -2.4]]) for (let k = 0; k < 9; k++) { const x = (k - 4) * w / 9; if (y > 7 || Math.abs(x) > 6.3) B.boite(x, y, z + d / 2 - .2, .62, .55, .34, BLANC, 3); }
+    B.boite(0, .8, 4.6, 13, .22, 3.8, CALC2, 7); for (let i = 0; i < 6; i++) colonne(B, -5.6 + i * 2.24, 1.0, 5.6, .33, 4.1, 'rouge'); B.boite(0, 5.1, 4.4, 13.4, .5, 3.6, BOIS, 1).boite(0, 5.6, 4.4, 13.8, .25, 4.0, CALC2, 3); B.boite(0, 1.0, 3.24, 2.2, 3.3, .10, [.05, .035, .03], 3).boite(0, 4.3, 3.28, 2.7, .3, .2, OR, 3); for (const s of [-1, 1]) { B.boite(s * 1.25, 1.0, 3.28, .28, 3.4, .2, OR, 3); trepied(B, s * 4.2, 1.0, 7.0, 1.0); aspis(B, s * 7.6, 3.2, 3.3, 0, .8, ROUGE0, 0); }
+    for (let i = 0; i < 5; i++) B.boite(0, -1.2 + i * .42, 9.1 - i * .46, 6.2, .45, .6, CALC2, 7); return B;
+  },
+  // un avant-poste achéen : tentes, râteliers et pieux
+  avantposte(B = new Bati().echelle(1.12)) {
+    B.repere(-2.4, 0, -.6, .22); tente(B, { w: 4.2, l: 6.2, h: 3.5, c2: BLEU0, n: 6 }); B.fin(); B.repere(2.8, 0, -1.0, -.26); tente(B, { w: 3.8, l: 5.4, h: 3.0, c2: BLEU0, n: 5 }); B.fin(); B.boite(0, 1.0, 4.4, 4.4, .10, .10, BOIS, 1); for (const s of [-1, 1]) B.boite(s * 2.1, 0, 4.4, .12, 1.3, .12, BOIS, 1); for (let i = 0; i < 4; i++) aspis(B, -1.65 + i * 1.1, .78, 4.55, 0, .46, i % 2 ? BRONZE : BLEU0, 0); for (let i = 0; i < 5; i++) B.repere(-1.6 + i * .8, 0, 4.25, 0, -.16).fut(0, 0, 0, .035, .03, 2.7, BOISC, 1, 5).fut(0, 2.7, 0, .06, .01, .34, BRONZE, 3, 5).fin();
+    for (let k = 0; k < 26; k++) { const t = k / 26 * 6.283; if (Math.abs(((t + Math.PI) % 6.283) - Math.PI) < .62) continue; const R0 = 7.0, h = 2.0 + .4 * Math.sin(k * 2.3); B.repere(Math.sin(t) * R0, -.5, Math.cos(t) * R0, t, .16 + .05 * Math.sin(k * 5)).fut(0, 0, 0, .19, .16, h, RONDIN, 1, 6, false).fut(0, h, 0, .16, .02, .4, BOISC, 1, 6, false).fin(); } return B;
+  },
   // une demeure : cour, étage, toit de tuiles ou terrasse, jamais deux fois la même
   demeure(B = new Bati().echelle(1.02), v = 0) {
     const k = v % 6; if (k < 3) return PLANS.maison(B, v); const c = [CREPI, BLANC, OCRE, ROSE][v % 4], e = [BLEU, ROUGE, BLEU, ROUGE][v % 4];

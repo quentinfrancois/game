@@ -7,8 +7,10 @@ import { HEROS } from './heros.js';
 import { BATIS } from './cite.js';
 export const DIEUX = {
   zeus: { nom: 'Zeus', pouvoir: 'La foudre', role: 'La foudre s’abat sur l’endroit que tu désignes', phrase: 'Zeus tonne !' },
-  poseidon: { nom: 'Poséidon', pouvoir: 'Le séisme', role: 'La terre tremble, renverse les hommes et fissure les murs', phrase: 'Poséidon ébranle la terre !' },
-  athena: { nom: 'Athéna', pouvoir: 'L’égide', role: 'Un bouclier divin rend tes troupes invulnérables et les soigne', phrase: 'Athéna étend son égide !' },
+  poseidon: { camp: 1, nom: 'Poséidon', pouvoir: 'Le séisme', role: 'La terre tremble, renverse les hommes et fissure les murs', phrase: 'Poséidon ébranle la terre !' },
+  apollon: { camp: 0, nom: 'Apollon', pouvoir: 'La pluie d’argent', role: 'Une averse de flèches s’abat sur l’endroit que tu désignes', phrase: 'Apollon descend, pareil à la nuit !' },
+  aphrodite: { camp: 0, nom: 'Aphrodite', pouvoir: 'Le charme', role: 'Les ennemis baissent les armes, et tes troupes guérissent', phrase: 'Aphrodite étend son charme !' },
+  athena: { camp: 1, nom: 'Athéna', pouvoir: 'L’égide', role: 'Un bouclier divin rend tes troupes invulnérables et les soigne', phrase: 'Athéna étend son égide !' },
 };
 const JOUR = 0, HECTOR = 1, RUSE = 2, EMBARQUER = 3, OFFRANDE = 4, NUIT = 5, ASSAUT = 6;
 
@@ -18,13 +20,14 @@ export const Histoire = {
     const P = this.M.rondeT, n = P.length, cum = [0]; for (let i = 0; i < n; i++) { const q = P[(i + 1) % n]; cum.push(cum[i] + Math.hypot(q[0] - P[i][0], q[1] - P[i][1])); } this.roT = { P, cum, total: cum[n], occ: new Array(n).fill(null), marches: [], bati: null };
     const L = P.map((p, i) => [i, p]).filter(([, p]) => p[5] && Math.abs(p[6]) < 1.5 && Math.abs(p[6]) > .22), G = [L.filter(q => q[1][6] < -.75), L.filter(q => q[1][6] < 0 && q[1][6] >= -.75), L.filter(q => q[1][6] > 0 && q[1][6] <= .75), L.filter(q => q[1][6] > .75)]; for (const g of G) this.posterMur(g);
   },
-  posterMur(g) { const n = Math.min(7, g.length); if (!n) return; const b = this.creer('archerTroyen', 0, TROIE.x, TROIE.z + 20, 0, n); b.membres.forEach((a, i) => { const [k, p] = g[Math.floor((i + .5) * g.length / n)]; a.x = p[0]; a.z = p[1]; a.y = p[2]; a.sur = true; a.post = k; a.rail = null; a.bas = false; a.ri = k; }); b.ro = this.roT; b.haut = true; b.ordre = 'rempart'; b.garnison = true; b.mur_ = g; b.esc = { pied: [0, -120], pts: [], k: 0 }; b.postes = []; return b; },
+  posterMur(g) { const n = Math.min(7, g.length); if (!n) return; const b = this.creer('archerTroyen', this.grec ? 0 : 1, TROIE.x, TROIE.z + 20, 0, n); b.membres.forEach((a, i) => { const [k, p] = g[Math.floor((i + .5) * g.length / n)]; a.x = p[0]; a.z = p[1]; a.y = p[2]; a.sur = true; a.post = k; a.rail = null; a.bas = false; a.ri = k; }); b.ro = this.roT; b.haut = true; b.ordre = 'rempart'; b.garnison = true; b.decor = !this.grec; b.mur_ = g; b.esc = { pied: [0, -120], pts: [], k: 0 }; b.postes = []; return b; },
 
   /* ----- le fil du récit ----- */
-  debuter() { this.obj(['Tiens la plage', 'Fais grandir le camp et détruis les alliés de Troie'], 0, 3); },
+  debuter() { if (!this.grec) return this.obj(['Défends Troie', 'Fais grandir le faubourg et détruis les avant-postes achéens'], 0, 3); this.obj(['Tiens la plage', 'Fais grandir le camp et détruis les alliés de Troie'], 0, 3); },
   obj(t, n, max) { this.objectif = { titre: t[0], texte: t[1], n, max }; this.dire('objectif'); },
-  allieTombe(b) { this.gloire = Math.min(100, this.gloire + 30); const n = this.batis.filter(q => q.genre === 'hutte').length; this.dire('info', b.nom + ' : pris ! Les dieux applaudissent.'); if (this.acte === JOUR) this.obj(['Tiens la plage', 'Fais grandir le camp et détruis les alliés de Troie'], 3 - n, 3); },
+  allieTombe(b) { this.gloire = Math.min(100, this.gloire + 30); const n = this.batis.filter(q => q.genre === 'hutte').length; this.dire('info', b.nom + ' : pris ! Les dieux applaudissent.'); if (this.acte === JOUR) this.obj(this.grec ? ['Tiens la plage', 'Fais grandir le camp et détruis les alliés de Troie'] : ['Défends Troie', 'Fais grandir le faubourg et détruis les avant-postes achéens'], 3 - n, 3); },
   histoire(dt) {
+    if (!this.grec) return this.histoireT(dt);
     this.t0 += dt; this.sortie_ = Math.max(0, (this.sortie_ || 0) - dt); if (this.acte < OFFRANDE) this.fleches_d_Apollon(dt); this.traitsDivins(dt); this.foudroyer(dt);
     if (this.acte === JOUR) { const n = this.batis.filter(b => b.genre === 'hutte').length; if (this.hT === undefined && (n <= 1 || this.vague >= [12, 10, 8][this.niv])) { this.hT = 14; this.dire('alerte', 'Les cors de Troie résonnent… Hector s’arme.'); this.son.jouer('tambour'); } if (this.hT !== undefined && (this.hT -= dt) <= 0) this.sortirHector(); }
     if (this.acte === RUSE || this.acte === EMBARQUER) { this.surveillerCheval(dt); this.escarmouches(dt); }
@@ -38,6 +41,7 @@ export const Histoire = {
     this.dire('alerte', 'Hector sort de Troie sur son char !'); this.dire('camera', [0, z + 14, 40]); this.son.jouer('cor'); this.obj(['Hector', 'Le plus grand des Troyens marche sur tes nefs : arrête-le'], 0, 0);
   },
   apresMort(b) {
+    if (!this.grec) return this.apresMortT(b);
     if (b === this.hector && this.acte === HECTOR) { this.gloire = 100; this.acte = RUSE; this.t0 = 0; this.or += 300; this.dire('info', 'Hector est tombé. Troie pleure et s’enferme derrière ses murs.'); this.son.jouer('hourra', b.x, b.z); this.arriverUlysse(); }
     if (b === this.ulysse && this.ch.hero !== 'ulysse' && this.acte < OFFRANDE) { this.ulysse = null; this.ulT = 35; this.dire('alerte', 'Ulysse est blessé. Il reviendra au pavillon.'); }
     if (this.acte === NUIT && !this.bats.some(q => q.camp && q.commando)) this.finir(false);
@@ -113,10 +117,13 @@ export const Histoire = {
     if (this.gloire < 100 || this.fin) return false; this.gloire = 0; const d = this.dieu || 'zeus'; this.son.jouer(d === 'athena' ? 'egide' : 'tonnerre'); this.dire('info', DIEUX[d].phrase);
     if (d === 'zeus') { this.foudres = Array.from({ length: 9 }, (_, i) => { const a = R() * TAU, r = i ? 3 + R() * 9 : 0; return { t: .25 + i * .26, x: x + Math.cos(a) * r, z: z + Math.sin(a) * r }; }); }
     else if (d === 'poseidon') { this.seisme = { t: 0, k: 0, x, z }; this.fx.onde(x, z, 24, [.35, .75, 1], 2.2); }
+    else if (d === 'apollon') { this.pluie = Array.from({ length: 46 }, (_, i) => { const a = R() * TAU, r = Math.sqrt(R()) * 13; return { t: .2 + i * .075, x: x + Math.cos(a) * r, z: z + Math.sin(a) * r }; }); this.fx.onde(x, z, 14, [1, .86, .45], 3.2); }
+    else if (d === 'aphrodite') { for (const b of this.bats) { const [u, v] = b.centre(); if (Math.hypot(u - x, v - z) > 26 || b.haut) continue; if (!b.camp) { b.egare = 10; b.cible = null; b.route = []; b.but && (b.route = []); } else for (const a of b.membres) { a.pv = Math.min(a.T.pv, a.pv + a.T.pv * .6); this.fx.soin(a.x, a.y + 1.2, a.z); } } this.fx.onde(x, z, 26, [1, .55, .72], 2.4); }
     else { for (const b of this.bats) if (b.camp) { const [u, v] = b.centre(); if (Math.hypot(u - x, v - z) < 24) { b.egide = 16; for (const a of b.membres) { a.pv = Math.min(a.T.pv, a.pv + a.T.pv * .5); this.fx.soin(a.x, a.y + 1.2, a.z); } } } this.fx.dome(x, z, 22, 16); this.fx.onde(x, z, 24, [1, .84, .4], 1.6); }
     return true;
   },
   foudroyer(dt) {
+    if (this.pluie?.length) this.pluie = this.pluie.filter(f => { if ((f.t -= dt) > 0) return true; const y = hauteur(f.x, f.z); this.fx.fleche([f.x - 16, y + 46, f.z - 24], [f.x, y + .2, f.z], .55, 2, () => { this.fx.boum(f.x, y, f.z, 5, true); this.son.jouer('impact', f.x, f.z); this.autour(f.x, f.z, 2.3, (a, q) => { if (!a.camp) this.blesser(a, a.T.hero ? 34 : a.T.geant ? 60 : 62, null, 0, 0); }); this.ebranler(f.x, f.z, 1.5, 60); }); if (R() < .35) this.son.jouer('arc', f.x, f.z); return false; });
     if (this.foudres?.length) this.foudres = this.foudres.filter(f => { if ((f.t -= dt) > 0) return true; const y = hauteur(f.x, f.z); this.fx.eclair(f.x, y, f.z); this.fx.boum(f.x, y, f.z, 16, true); this.son.jouer('foudre', f.x, f.z); this.secousse = Math.max(this.secousse, .45); this.autour(f.x, f.z, 4.4, (a, q) => { if (a.camp) return; const l = Math.sqrt(q) + .2, u = (a.x - f.x) / l, v = (a.z - f.z) / l; if (!a.bat.cav && !a.T.geant) this.projeter(a, u, v, 5); this.blesser(a, a.T.hero ? 150 : a.T.geant ? 230 : 210, null, u * 3, v * 3); }); this.ebranler(f.x, f.z, 5, 420); return false; });
     const s = this.seisme; if (s) { s.t += dt; this.secousse = Math.max(this.secousse, .7 * (1 - s.t / 3)); if (R() < dt * 40) { const a = R() * TAU, r = Math.sqrt(R()) * 22, x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; this.fx.boum(x, hauteur(x, z), z, 3); } if (s.t > .3 + s.k * .8 && s.k < 3) { s.k++; this.son.jouer('chute', s.x, s.z); this.autour(s.x, s.z, 22, (a, q) => { if (a.camp) return; const l = Math.sqrt(q) + .2; if (!a.bat.cav && !a.T.geant) this.projeter(a, (a.x - s.x) / l * .6, (a.z - s.z) / l * .6, 3 + R() * 2); else if (a.bat.cav && a.al !== 'hit') this.allure(a, 'hit', .1); this.blesser(a, a.T.hero ? 90 : 48, null, 0, 0); }); this.ebranler(s.x, s.z, 24, 620); } if (s.t > 3) this.seisme = null; }
   },

@@ -17,6 +17,7 @@ let graine = 99; export const hasard = () => (graine = (graine * 16807) % 214748
 
 /* lieux */
 export const FORT = { x: 0, z: 150, r: 54, donjon: [0, 156], porte: [0, 96], cour: [0, 124], h: 3.2 }; // le camp des Achéens
+export const BASE = { x: 0, z: 150, r: 54, donjon: [0, 156], face: -1 }; const BASE0 = { ...BASE }; export const poserBase = o => Object.assign(BASE, BASE0, o || {}); // là où le joueur s'installe : la plage, ou le pied de Troie
 export const TROIE = { x: 0, z: -158, r: 50, porte: [0, -108], place: [0, -138], palais: [0, -187], h: 10 };
 export const ALLIES = [ // les alliés de Troie, hors des murs
   { nom: 'Camp des Amazones', x: -92, z: -60, genre: 'amazones' }, { nom: 'Antre du Cyclope', x: 104, z: -96, genre: 'cyclope' }, { nom: 'Camp des Lyciens', x: 56, z: -58, genre: 'lyciens' }];

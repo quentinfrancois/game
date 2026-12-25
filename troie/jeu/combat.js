@@ -13,7 +13,7 @@ export const POSTURES = {
 export const DUREE = 10, REPOS = 40;
 // la fureur propre à chaque arme
 export const FUREURS = {
-  hoplite: ['Poussée de la phalange', 'Chaque coup de lance repousse l’ennemi'], myrmidon: ['Rage des fourmis', 'Ils frappent deux fois plus vite'], archer: ['Flèches enflammées', 'Elles brûlent tout, même tes propres toits'], cavalier: ['Charge au galop', 'Même les piques ne les arrêtent plus'], char: ['Roues à faux', 'Tout ce qui les frôle est fauché'], hero: ['Aristie', 'Le jour de gloire du héros : rien ne lui résiste'],
+  hoplite: ['Poussée de la phalange', 'Chaque coup de lance repousse l’ennemi'], myrmidon: ['Rage des fourmis', 'Ils frappent deux fois plus vite'], dardanien: ['Fureur dardanienne', 'Ils frappent deux fois plus vite'], archer: ['Flèches enflammées', 'Elles brûlent tout, même tes propres toits'], cavalier: ['Charge au galop', 'Même les piques ne les arrêtent plus'], char: ['Roues à faux', 'Tout ce qui les frôle est fauché'], hero: ['Aristie', 'Le jour de gloire du héros : rien ne lui résiste'],
 };
 export const fureurDe = b => FUREURS[b.type] || (b.T.hero ? FUREURS.hero : b.T.famille === 'arc' ? FUREURS.archer : b.T.char ? FUREURS.char : b.cav ? FUREURS.cavalier : b.T.pique ? FUREURS.hoplite : FUREURS.myrmidon);
 export const FORMES = {
@@ -95,7 +95,7 @@ export const Combat = {
     if (s) { if (s.fougue > 0) d *= s.T.hero ? 1.8 : 1.55; if (s.forme === 'triangle') d *= 1.2; if (s.forme === 'ligne' && s.T.famille === 'arc') d *= 1.15; if (s.armee) d *= 1 + Math.min(.40, .04 * s.armee.xp); if (s.T.famille === 'arc' && s.perche) d *= 2; if (s.camp && a.camp) d *= .55; } return d;
   },
   // le feu ne choisit pas son camp
-  embraser(x, z) { for (const b of this.batis) { if (b.mort || Math.hypot(b.x - x, b.z - z) > b.r + 1.2) continue; if (b.camp) { if (this.brulable(b)) { this.allumer(b, .05); if (!this.propreFeu) { this.propreFeu = 1; this.dire('alerte', 'Attention : ces flèches brûlent aussi tes propres toits.'); } } } else if (b.genre === 'hutte') { b.pv -= 14; b.touche = this.t; this.fx.incendie(x, hauteur(x, z) + 2, z, .7); if (b.pv <= 0) this.detruire(b); } } if (R() < .5) this.fx.incendie(x, hauteur(x, z) + .3, z, .4); },
+  embraser(x, z) { for (const b of this.batis) { if (b.mort || Math.hypot(b.x - x, b.z - z) > b.r + 1.2) continue; if (b.camp) { if (this.brulable(b)) { this.allumer(b, .05); if (!this.propreFeu) { this.propreFeu = 1; this.dire('alerte', 'Attention : ces flèches brûlent aussi tes propres toits.'); } } } else if (b.genre === 'hutte' || b.genre === 'nef') { b.pv -= b.genre === 'nef' ? 34 : 14; b.touche = this.t; this.fx.incendie(x, hauteur(x, z) + 2, z, .7); if (b.pv <= 0) this.detruire(b); } } if (R() < .5) this.fx.incendie(x, hauteur(x, z) + .3, z, .4); },
   ami(a) { if (a.camp && !this.amiDit) { this.amiDit = 1; this.dire('alerte', 'Tes propres hommes sont touchés ! Écarte-les avant de tirer.'); } },
 
   /* ----- formations ----- */

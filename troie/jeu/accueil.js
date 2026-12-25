@@ -9,7 +9,7 @@ export const portrait = tete;
 const fine = t => t.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 export class Accueil {
   constructor(r, o) {
-    this.r = r; this.o = o; this.etape = 'chant'; this.pret = false; this.nb = 0; this.ch = { camp: 1, hero: 'achille', dieu: 'zeus', niv: 1 }; try { Object.assign(this.ch, JSON.parse(localStorage.getItem('kleos-choix') || '{}')); } catch { } if (!HEROS[this.ch.hero]?.jouable) this.ch.hero = 'achille'; if (!HEROS[this.ch.hero].camp) { this.ch.hero = 'achille'; this.ch.camp = 1; }
+    this.r = r; this.o = o; this.etape = 'chant'; this.pret = false; this.nb = 0; this.ch = { camp: 1, hero: 'achille', dieu: 'zeus', niv: 1 }; try { Object.assign(this.ch, JSON.parse(localStorage.getItem('kleos-choix') || '{}')); } catch { } if (!HEROS[this.ch.hero]?.jouable) this.ch.hero = 'achille'; this.ch.camp = HEROS[this.ch.hero].camp;
     this.promesse = new Promise(ok => this.ok = ok); this.actif = true; this.der = performance.now(); this.et = {};
   }
   async ouvrir() {
@@ -28,11 +28,11 @@ export class Accueil {
   panneau(h, cl = '') { const e = $('etape'); e.className = 'parch ' + cl; e.innerHTML = h; e.hidden = false; $('retourM').hidden = this.etape === 'menu'; $('monde').dataset.e = this.etape; }
   menu() {
     this.etape = 'menu'; this.fiche(null); this.vue(); const s = this.o.sauvegarde?.();
-    this.panneau(`${s ? `<button class="grand" data-a="reprendre">Reprendre la partie</button><small class="sous">${tete(s.hero)}<span>${s.titre}<br>${s.quand}</span></small>` : ''}<button class="${s ? 'moyen' : 'grand'}" data-a="camp">${s ? 'Nouvelle partie' : 'Commencer'}</button><div class="rang"><button class="autre" data-a="reglages">Réglages</button><a class="autre" href="credits.html">Crédits</a></div>`, 'petit');
+    this.panneau(`${s ? `<button class="grand" data-a="reprendre">Reprendre la partie</button><small class="sous">${tete(s.hero)}<span>${s.titre}<br>${s.quand}</span></small>` : ''}<button class="${s ? 'moyen' : 'grand'}" data-a="camp">${s ? 'Nouvelle partie' : 'Commencer'}</button><div class="rang"><button class="autre" data-a="livre">Le livre</button><button class="autre" data-a="reglages">Réglages</button><a class="autre" href="credits.html">Crédits</a></div>`, 'petit');
   }
   camp() {
-    this.etape = 'camp'; this.vue({ d: 80 }); const g = (c, t, d, L) => `<button class="camp" ${c ? `data-a="camp${c}"` : 'aria-disabled="true"'} aria-pressed="${this.ch.camp === c}"><span class="tetes">${L.map(k => tete(k)).join('')}</span><b>${t}</b><small>${d}</small></button>`;
-    this.panneau(`<h2>Choisis ton camp</h2><div class="camps">${g(1, 'Les Achéens', 'Prendre la ville que nul n’a prise', ['agamemnon', 'achille', 'ulysse'])}${g(0, 'Les Troyens', 'Bientôt : sauver la ville et brûler les nefs', ['priam', 'hector', 'penthesilee'])}</div>`);
+    this.etape = 'camp'; this.vue({ d: 80 }); const g = (c, t, d, L) => `<button class="camp" data-a="camp${c}" aria-pressed="${this.ch.camp === c}"><span class="tetes">${L.map(k => tete(k)).join('')}</span><b>${t}</b><small>${d}</small></button>`;
+    this.panneau(`<h2>Choisis ton camp</h2><div class="camps">${g(1, 'Les Achéens', 'Prendre la ville que nul n’a prise', ['agamemnon', 'achille', 'ulysse'])}${g(0, 'Les Troyens', 'Sauver la ville et brûler les nefs', ['priam', 'hector', 'penthesilee'])}</div>`);
   }
   heros() {
     this.etape = 'heros'; const L = Object.keys(HEROS).filter(k => HEROS[k].jouable && HEROS[k].camp === this.ch.camp); if (!L.includes(this.ch.hero)) this.ch.hero = L[0]; this.montrerHeros(); const h = HEROS[this.ch.hero];
@@ -50,7 +50,7 @@ export class Accueil {
   fermer() { this.actif = false; this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1; $('monde').hidden = true; $('etiquettes').innerHTML = ''; this.C.fermer(); }
   clic(e) {
     const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; this.o.son?.jouer?.('touche'); if (b.dataset.h) { this.ch.hero = b.dataset.h; return this.heros(); } if (b.dataset.d) { this.ch.dieu = b.dataset.d; return this.dieu(); } if (b.dataset.n) { this.ch.niv = +b.dataset.n; for (const x of $('niveaux').children) x.setAttribute('aria-pressed', x === b); return; }
-    if (a === 'camp') this.camp(); else if (a === 'camp1' || a === 'camp0') { this.ch.camp = +a.slice(4); this.heros(); } else if (a === 'dieu') this.dieu(); else if (a === 'partir') this.partir(); else if (a === 'reprendre') this.partir({ reprise: true }); else if (a === 'reglages') this.o.reglages?.();
+    if (a === 'camp') this.camp(); else if (a === 'camp1' || a === 'camp0') { this.ch.camp = +a.slice(4); this.heros(); } else if (a === 'dieu') this.dieu(); else if (a === 'partir') this.partir(); else if (a === 'reprendre') this.partir({ reprise: true }); else if (a === 'reglages') this.o.reglages?.(); else if (a === 'livre') this.o.livre?.();
   }
   retour() { if (this.etape === 'dieu') this.heros(); else if (this.etape === 'heros') this.camp(); else this.menu(); }
   fiche(f) { const e = $('fiche'); if (!f) { e.hidden = true; return; } const h = f.h; e.innerHTML = `${tete(f.k, h.dieu ? 'dieu' : '')}<div><b>${h.nom}</b><i>${h.titre}</i><p>${fine(h.bio)}</p></div>`; e.hidden = false; this.C.elu = f.k; this.C.cri = this.C.t + 2; if (this.etape === 'menu') this.C.montrer(h.dieu ? 0 : f.x, f.z, h.dieu ? 0 : 1.1); }

@@ -79,6 +79,7 @@ export const maille = (B, x = 0, y = 0, z = 0, ry = 0) => { const m = new THREE.
 
 /* ---------- les matières de la Grèce des héros ---------- */
 export const CALC = [.84, .72, .52], CALC2 = [.82, .74, .58], PIERRE = [.52, .47, .37], PIERRE2 = [.62, .57, .45], TAILLE = [.60, .56, .46], MARBRE = [.88, .85, .77], BRIQUE = [.70, .53, .35], OCRE = [.72, .47, .22], ROSE = [.74, .46, .33], BLANC = [.86, .82, .72], ROUGE = [.40, .060, .028], BLEU = [.040, .125, .30], NOIR = [.045, .038, .035], NOIR2 = [.10, .085, .075], BOIS = [.33, .21, .115], BOISC = [.52, .38, .22], RONDIN = [.35, .24, .14], TUILE = [.56, .25, .135], CHAUME = [.60, .45, .20], CREPI = [.80, .72, .56], FEU = [1, .30, .04], OR = [.88, .60, .19], BRONZE = [.62, .37, .13], TERRE = [.52, .27, .15], TOILE = [.72, .64, .47], TOILE2 = [.80, .74, .60];
+export const BLEU0 = [...BLEU], ROUGE0 = [...ROUGE]; export const couleursTroyennes = v => { for (let i = 0; i < 3; i++) { BLEU[i] = v ? ROUGE0[i] * (i ? 1 : 1.1) : BLEU0[i]; ROUGE[i] = v ? [.70, .45, .12][i] : ROUGE0[i]; } }; // Troie porte le pourpre et l'or
 const T_ = 10, BR = 9, BL_ = 7, CR = 8; // toile, briques crues, blocs, crépi
 
 /* colonnes, temples, tentes, navires */
