@@ -58,6 +58,7 @@ export class Son {
       case 'ordreCheval': if (t - (this.dO ?? -9) < .12) return; this.dO = t; this.echantillon('mors' + (1 + (R() * 3 | 0)), .16, 1 + R() * .1); for (let i = 0; i < 3; i++) this.echantillon('sabotH' + (1 + (R() * 5 | 0)), .26, .95 + R() * .15, 0, .05 + i * .105); this.harpe('note' + (1 + (R() * 4 | 0)), .15); break;
       case 'ordreCiv': this.echantillon('bottes', .26, 1.05 + R() * .1); this.harpe('note' + (1 + (R() * 4 | 0)), .15); break;
       case 'ordre': if (t - (this.dO ?? -9) < .08) return; this.dO = t; this.echantillon('bottes', .22, .95 + R() * .1); this.harpe('note' + (1 + (R() * 4 | 0)), .15); break;
+      case 'harpe': this.harpe('fini', .34); break;
       case 'cor': this.echantillon('cor', .95, 1); this.echantillon('cor', .8, 1.335, 0, 1.0); this.echantillon('charge', .7, 1, 0, 1.5); break;
       case 'criAchille': this.echantillon('criAchille', .95 * Math.max(.6, v), 1, p); this.echantillon('charge', .6, .95, 0, .7); break;
       case 'tambour': this.echantillon('tambour', .85, 1); this.cuivre(t + .2, 1.6, 73, .10); break;

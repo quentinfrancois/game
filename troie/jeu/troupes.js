@@ -263,26 +263,28 @@ vec3 crin(out vec3 nn){
 // style : éclat du métal, clarté des étoffes et de la peau, reflet froid, usure, puis teinte du métal
 const BZ = [1.02, .98, .92], DO = [1.12, 1.06, .78], SB = [.42, .36, .34], RG = [1.05, .84, .66];
 const STYLES = {
-  hoplite: [1.9, 1.12, 0, 0, BZ], myrmidon: [1.5, 1.12, 0, 0, SB], archer: [1.8, 1.15, 0, 0, BZ], cavalier: [1.8, 1.15, 0, 0, BZ], achille: [2.3, 1.22, 0, 0, DO], ulysse: [1.7, 1.12, 0, 0, BZ],
+  hoplite: [1.9, 1.12, 0, 0, BZ], myrmidon: [1.5, 1.12, 0, 0, SB], archer: [1.8, 1.15, 0, 0, BZ], cavalier: [1.8, 1.15, 0, 0, BZ], 
   villageois: [1.6, 1.2, 0, 0, BZ], villageoise: [1.6, 1.25, 0, 0, BZ], cocher: [1.6, 1.15, 0, 0, BZ],
-  garde: [1.5, .98, 0, 0, RG], dardanien: [1.5, 1.0, 0, 0, RG], archerTroyen: [1.5, 1.0, 0, 0, RG], hector: [1.9, 1.05, 0, 0, RG], amazone: [1.7, 1.18, 0, 0, BZ], cyclope: [1.0, .82, 0, 0, SB],
+  garde: [1.5, .98, 0, 0, RG], dardanien: [1.5, 1.0, 0, 0, RG], archerTroyen: [1.5, 1.0, 0, 0, RG], amazone: [1.7, 1.18, 0, 0, BZ], cyclope: [1.0, .82, 0, 0, SB],
 };
+const STH = { achille: [2.3, 1.22, 0, 0, DO], agamemnon: [2.1, 1.15, 0, 0, DO], hector: [1.9, 1.10, 0, 0, RG], ares: [1.5, 1.05, 0, 0, SB], hades: [1.2, 1.0, 0, 0, SB], zeus: [2.4, 1.30, 0, 0, DO], hera: [2.2, 1.22, 0, 0, DO], athena: [2.3, 1.22, 0, 0, DO], apollon: [2.3, 1.28, 0, 0, DO] }, STD = [1.9, 1.18, 0, 0, BZ];
 export async function chargerSoldats(suivi) {
   const base = new URL('../donnees/', import.meta.url); const tl = new THREE.TextureLoader();
   const tex = (f, srgb) => new Promise((ok, ko) => tl.load(new URL(f, base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, ko));
-  const [meta, bin, map, mat, rel, emb] = await Promise.all([
+  const flux = f => fetch(new URL(f, base)).then(async r => { const lec = r.body.getReader(), bouts = []; let n = 0; for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; tot += value.length; suivi?.(Math.min(1, tot / 11.6e6)); } const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer; }); let tot = 0;
+  const [meta, bin, metaH, binH, map, mat, rel, emb] = await Promise.all([
     fetch(new URL('soldats.json', base)).then(r => r.json()),
-    fetch(new URL('soldats.bin', base)).then(async r => { const lec = r.body.getReader(), bouts = []; let n = 0; for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; suivi?.(Math.min(1, n / 5.0e6)); } const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer; }),
+    flux('soldats.bin'), fetch(new URL('heros.json', base)).then(r => r.json()), flux('heros.bin'),
     tex('soldats-couleur.webp', true), tex('soldats-matiere.webp'), tex('soldats-relief.webp'), tex('soleil.png'),
   ]);
-  const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [o, n, c] = meta.table[k]; return new Ty[c](bin, o, n); };
+  const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const h = !(k in meta.table), [o, n, c] = (h ? metaH : meta).table[k]; return new Ty[c](h ? binH : bin, o, n); }; Object.assign(meta.types, metaH.types);
   const os = {}; for (const r of ['h', 'f']) { const h = lire('os_' + r), F = new Float32Array(h.length); for (let i = 0; i < h.length; i++) F[i] = THREE.DataUtils.fromHalfFloat(h[i]); os[r] = textureOs(F, meta.os, meta.rigs[r].images); }
   const geos = {}, mats = {}, clips = {};
   for (const n in meta.types) {
     const T = meta.types[n], P = lire(n + '_p'), p = new Float32Array(T.sommets * 3); for (let i = 0; i < T.sommets; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * 3.2;
     const at = { position: new THREE.BufferAttribute(p, 3), normal: new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(lire(n + '_n'), 4), 3, 0, true), uv: new THREE.BufferAttribute(lire(n + '_u'), 2, true), aOs: new THREE.BufferAttribute(lire(n + '_j'), 4), aPoids: new THREE.BufferAttribute(lire(n + '_w'), 4, true) };
-    geos[n] = [0, 1, 2].map(l => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(lire(n + '_i' + l), 1)); return g; });
-    const sty = { value: new THREE.Vector4(...STYLES[n].slice(0, 4)) }, tm = { value: new THREE.Vector3(...STYLES[n][4]) }; const m = new THREE.MeshStandardMaterial({ map, normalMap: rel, roughnessMap: mat, metalnessMap: mat, roughness: 1, metalness: 1, envMapIntensity: STYLES[n][3] ? 1.5 : 2.6 });
+    geos[n] = [0, 1, 2].map(l => { if (T.lods && l >= T.lods) return null; const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(lire(n + '_i' + l), 1)); return g; });
+    const ST = STYLES[n] || STH[n] || STD, sty = { value: new THREE.Vector4(...ST.slice(0, 4)) }, tm = { value: new THREE.Vector3(...ST[4]) }; const m = new THREE.MeshStandardMaterial({ map, normalMap: rel, roughnessMap: mat, metalnessMap: mat, roughness: 1, metalness: 1, envMapIntensity: ST[3] ? 1.5 : 2.6 });
     const paire = habiller(m, os[T.rig], {
       fragDecl: 'uniform vec4 uSty; uniform vec3 uMt; float gM = 0.; float hs(float n){ return fract(sin(n*91.345)*47453.5453); }',
       frag: `{ vec4 ma = texture2D(roughnessMap, vRoughnessMapUv); vec3 eq = vec3(vInst.z, floor(vInst.y)/255., fract(vInst.y)); float has = floor(vInst.w); vec3 c = diffuseColor.rgb; float L = dot(c, vec3(.3,.5,.2)); float me = smoothstep(.35,.75,ma.b); gM = me;
