@@ -46,7 +46,7 @@ export const Vie = {
     if (this.rue_) { this.sc.remove(this.rue_); this.rue_.geometry.dispose(); this.rue_ = null; } const B = new Bati(), S_ = [['laurier', 'banc', 'laurier', 'torche'], ['cypres', 'fleurs', 'torche', 'cypres', 'banc'], ['colonne', 'cypres', 'dieu', 'fleurs'], ['colonne', 'dieu', 'cypres', 'colonne', 'fleurs']][p - 1], libre = (x, z) => !this.batis.some(q => !q.trace && !q.tourDe && q !== D && Math.hypot(q.x - x, q.z - z) < q.r + 1.1) && !this.batis.some(q => q.trace && Math.hypot(q.x - x, q.z - z) < 3.4) && !surRoute(x, z);
     let n = 0; for (let d = 17; d < b - 3; d += 6.6, n++) for (const s of [-1, 1]) { const x = D.x + s * 4.75, z = D.z + f * d; if (libre(x, z)) { motifRue(B, S_[n % S_.length], x, hauteur(x, z), z, s > 0 ? Math.PI : 0, n + (s > 0 ? 2 : 0)); } }
     for (let i = 0; i < 10; i++) { const t = (i + .5) / 10 * TAU, x = D.x + S(t) * 18.6, z = D.z + C(t) * 18.6; if (libre(x, z) && z < cote(x) - 14) motifRue(B, p > 2 ? (i % 2 ? 'colonne' : 'cypres') : p > 1 ? (i % 2 ? 'cypres' : 'fleurs') : i % 2 ? 'laurier' : 'torche', x, hauteur(x, z), z, t + Math.PI / 2, i); }
-    if (B.p.length) { const g = B.geo(); g.userData.bords = []; const m = this.rue_ = new THREE.Mesh(g, matBati); m.castShadow = m.receiveShadow = true; this.sc.add(m); M.fixer(m); }
+    this.eauSale = true; if (B.p.length) { const g = B.geo(); g.userData.bords = []; const m = this.rue_ = new THREE.Mesh(g, matBati); m.castShadow = m.receiveShadow = true; this.sc.add(m); M.fixer(m); }
   },
 
   /* ----- les habitants ----- */
