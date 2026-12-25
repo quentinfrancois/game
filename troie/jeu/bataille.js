@@ -7,6 +7,7 @@ import { Faune } from './faune.js';
 import { HEROS } from './heros.js';
 import { Histoire } from './histoire.js';
 import { Reseau, PAVE, surRoute, TRACES } from './reseau.js';
+import { Places } from './places.js';
 import { Polis, METIERS } from './polis.js';
 import { creerChars } from './chars.js';
 import { Memoire } from './memoire.js';
@@ -467,4 +468,4 @@ export class Rendu {
     const e = a.T.hero ? .30 : .28; homme('cocher', -e, .12, 'cocher', 'cocher', a.chB * .5, 0, 1, false); homme(a.T.geo, e + .02, -.10, SURCHAR[a.clB] || 'charRepos', SURCHAR[a.clA] || 'charRepos', a.phB, a.phA, a.mx, CAPE[a.T.geo] !== undefined);
   }
 }
-Object.assign(Jeu.prototype, Cite, Remparts, Faune); for (const M of [Histoire, Reseau, Polis, Memoire, Combat, Troyens, Vie]) Object.defineProperties(Jeu.prototype, Object.getOwnPropertyDescriptors(M));
+Object.assign(Jeu.prototype, Cite, Remparts, Faune); for (const M of [Histoire, Reseau, Places, Polis, Memoire, Combat, Troyens, Vie]) Object.defineProperties(Jeu.prototype, Object.getOwnPropertyDescriptors(M));

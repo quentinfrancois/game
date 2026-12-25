@@ -6,6 +6,7 @@ import { statue, ONDE } from './modeles.js';
 import { majPassages, pointLibre, poserPortes, routes, graines, chemin } from './bataille.js';
 import { BOIT } from './polis.js';
 import { BATIS } from './cite.js';
+import { PAN, contour, dedans } from './places.js';
 
 const mel = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => v < a ? a : v > b ? b : v, S = Math.sin, C = Math.cos, TAU = Math.PI * 2, R = Math.random;
 
@@ -14,6 +15,7 @@ export const TRACES = {
   palissade: { nom: 'Palissade', pas: 5.4, cout: { bois: 14 }, pv: 620, temps: 2.4, r: 2.7, role: 'Rapide à dresser autour d’un camp', mur: 1, h: 3.2, ch: 2.2, L: 1.35 },
   rempart: { nom: 'Rempart de pierre', pas: 6.4, cout: { pierre: 18 }, pv: 2100, temps: 5, r: 3.2, role: 'Solide, digne d’une grande cité', mur: 1, h: 4.6, ch: 4.6, L: 1.9 },
   route: { nom: 'Rue pavée', pas: 6, cout: { pierre: 5 }, pv: 1, temps: 1.2, r: 3, role: 'Relie les bâtiments. L’eau de la citerne court dans sa rigole, et l’on y marche plus vite' },
+  place: { nom: 'Place pavée', pas: 8, cout: { pierre: 6 }, pv: 1, temps: 2.2, r: 3.4, role: 'Entoure une zone du doigt : elle se pave tout entière, et l’eau y court vers chaque bâtiment', zone: 1 },
   aqueduc: { nom: 'Grand aqueduc', pas: 8, cout: { pierre: 9 }, pv: 480, temps: 2.4, r: 2.2, role: 'De la prise d’eau à la citerne centrale : l’eau n’y coule que s’il touche les deux', eau: 1 },
 };
 export const TOURS = {
@@ -121,7 +123,7 @@ export const Reseau = {
   tracerEntre(type, a, b) {
     const T = TRACES[type], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; if (l < 1) return [a, b];
     if (T.eau) for (const e of [0, 6, -6, 12, -12, 20, -20, 30, -30, 42, -42]) { if (Math.abs(e) > l * .8) break; for (const k of [.5, .3, .7]) { const c = [a[0] + (b[0] - a[0]) * k - uz * e, a[1] + (b[1] - a[1]) * k + ux * e], P = [], n = Math.max(6, Math.round(l / 2)); for (let i = 0; i <= n; i++) { const u = i / n, v = 1 - u; P.push([v * v * a[0] + 2 * u * v * c[0] + u * u * b[0], v * v * a[1] + 2 * u * v * c[1] + u * u * b[1]]); } if (this.passe(type, P)) return P; if (!e) break; } }
-    const W = chemin(a[0], a[1], b[0], b[1], 1); if (!W.length) return [a, b]; const P = [a, ...W]; if (Math.hypot(P.at(-1)[0] - b[0], P.at(-1)[1] - b[1]) > 1) P.push(b); return this.adoucir(P);
+    const W = chemin(a[0], a[1], b[0], b[1], 1); if (!W.length) return [a, b]; const P = [a, ...W]; if (Math.hypot(P.at(-1)[0] - b[0], P.at(-1)[1] - b[1]) > 1) P.push(b); return T.eau || T.mur ? this.adoucir(P) : this.adoucir(this.adoucir(this.adoucir(P, 60, 3.4), 26, 1.6), 14, .5);
   },
   // une voie neuve s'arrête où commence une voie ancienne
   rogner(P) { let i = 0, j = P.length - 1; while (i < j && surRoute(...P[i])) i++; while (j > i && surRoute(...P[j])) j--; return P.slice(Math.max(0, i - 1), j + 2); },
@@ -150,14 +152,19 @@ export const Reseau = {
     const T = TRACES[type], n = 5; for (let i = 0; i <= n; i++) { const x = mel(a[0], b[0], i / n), z = mel(a[1], b[1], i / n), h = sol(x, z); if (Math.abs(x) > BX || z < -BZ + 4) return 'Hors du territoire'; if (Math.hypot(x - TROIE.x, z - TROIE.z) < TROIE.r + (this.grec ? 16 : 3)) return this.grec ? 'Trop près de Troie' : 'Trop près des murs'; if (!T.eau && h < .35 && !(type === 'route' && Math.hypot(x - PONT.x, z - PONT.z) < 24 && hauteur(x, z) > h + .2)) return 'Pas dans l’eau'; for (const c of this.batis) { if (c.trace || !c.camp && c.genre !== 'hutte' && c.genre !== 'tour') continue; if (Math.hypot(c.x - x, c.z - z) < c.r * (T.eau ? .55 : type === 'route' ? .62 : .86) + (T.mur ? 1.2 : 0)) { if (T.eau || type === 'route') { if (i > 0 && i < n) return 'Un bâtiment gêne'; } else if (!c.tourDe) return 'Un bâtiment gêne'; } } for (const m of [...this.M.mines, ...this.M.carrieres]) if (Math.hypot(m.x - x, m.z - z) < 6) return 'Un gisement gêne'; for (const m of this.moulins) if (Math.hypot(m.x - x, m.z - z) < 7) return 'Le sanctuaire gêne'; }
     if (T.mur && Math.abs(sol(...a) - sol(...b)) > 4.2) return 'Trop en pente'; return '';
   },
-  prixTrace(type, Q) { const n = Math.max(0, Q.length - 1), c = {}; for (const k in TRACES[type].cout) c[k] = TRACES[type].cout[k] * n; return c; },
+  prixTrace(type, Q) { const n = TRACES[type].zone ? this.prixPlace(Q) : Math.max(0, Q.length - 1), c = {}; for (const k in TRACES[type].cout) c[k] = TRACES[type].cout[k] * n; return c; },
   poserTrace(type, Q, gratuit) {
-    const T = TRACES[type], n = Q.length - 1; if (n < 1) return null; if (!gratuit) { if (this.manque(this.prixTrace(type, Q))) return null; this.payer(this.prixTrace(type, Q)); }
+    const T = TRACES[type]; let n = Q.length - 1; if (n < 1) return null; if (!gratuit) { if (this.manque(this.prixTrace(type, Q))) return null; this.payer(this.prixTrace(type, Q)); }
     const c = { type, P: Q, id: numero++, pas: [], m: null }; (this.traces ??= []).push(c); if (T.eau) c.H = this.niveaux(Q, 1); c.ferme = Math.hypot(Q[0][0] - Q[n][0], Q[0][1] - Q[n][1]) < .1; c.F = []; c.D = [0]; for (let i = 0; i < n; i++) { c.F.push(courbe(Q, i, c.ferme)); c.D.push(c.D[i] + c.F[i].l); } const cx = Q.reduce((s, p) => s + p[0], 0) / Q.length, cz = Q.reduce((s, p) => s + p[1], 0) / Q.length, ferme = Math.hypot(Q[0][0] - Q[n][0], Q[0][1] - Q[n][1]) < .1; let g = [this.donjon.x, this.donjon.z], md = 1e9; if (ferme) g = [cx, cz]; else for (const k of this.cites || []) { const d = Math.hypot(k.x - cx, k.z - cz); if (d < md) { md = d; g = [k.x, k.z]; } } c.centre = g; c.ferme = ferme;
-    const fait = !!gratuit && gratuit !== 'chantier'; for (let i = 0; i < n; i++) this.dresserPas(c, i, fait);
-    if (fait) { for (const s of c.pas) this.finirPas(s, true); this.refaire(c); } return c;
+    if (T.zone) { c.pans = this.pansDe(Q); n = c.pans.length; }
+    const fait = !!gratuit && gratuit !== 'chantier', L_ = T.zone && c.pans.map(q => this.panLibre(Q, q)); for (let i = 0; i < n; i++) { if (L_ && !L_[i]) c.pas[i] = { genre: type, trace: c, k: i, x: c.pans[i].x, z: c.pans[i].z, pv: 0, max: 1, mort: true, occ: [] }; else this.dresserPas(c, i, fait); }
+    if (fait) { for (const s of c.pas) if (!s.mort) this.finirPas(s, true); this.refaire(c); } return c;
   },
   dresserPas(c, i, gratuit) {
+    if (TRACES[c.type].zone) { // un pan de place : une pile de dalles attend les bâtisseurs
+      const T = TRACES[c.type], [x, z] = this.placeDePan(c.pans[i]), s = { genre: c.type, trace: c, k: i, nom: T.nom, camp: 1, x, z, r: T.r, pv: gratuit ? T.pv : T.pv * .1, max: T.pv, h: .8, avance: gratuit ? 1 : 0, pret: !!gratuit, file: [], ry: 0, e: 1, l: PAN, occ: [], y: sol(x, z), a: [x - 2, z], b: [x + 2, z] }; c.pas[i] = s; this.batis.push(s);
+      if (!gratuit) { const B = new Bati(); for (let q = 0; q < 4; q++) B.repere(x + .12 * S(q * 3), sol(x, z) - .05 + q * .17, z + .12 * C(q * 5), q * .7 + i).boite(0, 0, 0, 1.25 - q * .08, .15, .95, CALC2, 7).fin(); for (const [u, v] of [[-1.7, .6], [1.5, -1.1]]) B.repere(x + u, sol(x + u, z + v) - .05, z + v, u + i).boite(0, 0, 0, .9, .15, .7, CALC, 7).fin(); s.piquet = maille(B); this.sc.add(s.piquet); } return s;
+    }
     const T = TRACES[c.type], type = c.type, g = c.centre, a = c.P[i], b = c.P[i + 1], [x, z] = c.F[i].P(.5), D = droite(a, b), e = (x - g[0]) * D.nx + (z - g[1]) * D.nz > 0 ? 1 : -1; for (const q of this.arbresSous(x, z, D.l * .6 + 1)) if (!T.eau || Math.hypot(q.x - x, q.z - z) < 3) this.abattre(q, true);
       const s = { genre: type, trace: c, k: i, nom: T.nom, camp: 1, x, z, r: T.r, pv: gratuit ? T.pv : T.pv * .1, max: T.pv, h: T.h || 3, avance: gratuit ? 1 : 0, pret: !!gratuit, file: [], ry: D.ry, e, l: D.l, occ: [], y: sol(x, z), a, b }; c.pas[i] = s; this.batis.push(s); if (!gratuit) { const B = new Bati(); if (type === 'route') { for (let q = 0; q < 3; q++) { const u = (q + .5) / 3; B.repere(mel(a[0], b[0], u), sol(mel(a[0], b[0], u), mel(a[1], b[1], u)), mel(a[1], b[1], u), q).boite(1.2, -.1, 0, .5, .3, .4, CALC2, 7).fin(); } } else for (const p of i ? [b] : [a, b]) B.fut(p[0], sol(...p) - .3, p[1], .10, .08, 1.7, BOISC, 1, 6).boite(p[0], sol(...p) + 1.1, p[1], .5, .3, .06, ROUGE, 3); B.libre(q => q); s.piquet = maille(B); s.piquet.castShadow = false; this.sc.add(s.piquet); } return s;
   },
@@ -169,17 +176,18 @@ export const Reseau = {
   niveaux(Q, e = 1) { let H = Q.map(p => Math.max(sol(...p), -.4) + 3.4 * e); for (let k = 0; k < 6; k++) H = H.map((h, i) => Math.max(sol(...Q[i]) + 2.5 * e, i && i < H.length - 1 ? (H[i - 1] + h * 2 + H[i + 1]) / 4 : h)); return H; },
   finirPas(s, muet) {
     s.pret = true; s.avance = 1; if (s.piquet) { this.sc.remove(s.piquet); s.piquet.geometry.dispose(); s.piquet = null; } const T = TRACES[s.genre], D = droite(s.a, s.b);
-    if (s.genre === 'route') { const n = Math.ceil(D.l), Fc = s.trace.F[s.k]; for (let i = 0; i <= n; i++) { const [cx, cz] = Fc.P(i / n), x = Math.round(cx), z = Math.round(cz); for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) if (u * u + v * v < 8) { PAVE[(z + v + LZ) * (LX * 2 + 1) + x + u + LX] = 1; routes.noter(x + u, z + v); } } for (let i = 0; i < 4; i++) this.M.paver(Fc.P(i / 4), Fc.P((i + 1) / 4), 2.7); this.eauSale = true; this.batis = this.batis.filter(q => q !== s); }
+    if (T.zone) { const P = s.trace.P, q = s.trace.pans[s.k]; this.M.placer((x, z) => contour(P, x, z), q.x0, q.z0, PAN); for (let z = q.z0; z < q.z0 + PAN; z++) for (let x = q.x0; x < q.x0 + PAN; x++) if (dedans(P, x, z) && sol(x, z) > .4) { PAVE[(z + LZ) * (LX * 2 + 1) + x + LX] = 1; routes.noter(x, z); } this.eauSale = true; this.batis = this.batis.filter(q => q !== s); }
+    else if (s.genre === 'route') { const n = Math.ceil(D.l), Fc = s.trace.F[s.k]; for (let i = 0; i <= n; i++) { const [cx, cz] = Fc.P(i / n), x = Math.round(cx), z = Math.round(cz); for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) if (u * u + v * v < 6) { PAVE[(z + v + LZ) * (LX * 2 + 1) + x + u + LX] = 1; routes.noter(x + u, z + v); } } for (let i = 0; i < 4; i++) this.M.paver(Fc.P(i / 4), Fc.P((i + 1) / 4), 2.05); this.eauSale = true; this.batis = this.batis.filter(q => q !== s); }
     else if (s.genre === 'aqueduc') { for (const p of [s.a, s.b]) { s.occ.push([p[0], p[1], .7]); obstacle(p[0], p[1], .7, 1); } this.eauSale = true; majPassages(s.x, s.z, 7); }
     else { const n = Math.ceil(D.l / .9); for (let i = 0; i <= n; i++) { const o = [...s.trace.F[s.k].P(i / n), T.L]; s.occ.push(o); obstacle(...o, 1); } s.couv = [[s.x, s.z]]; couvrir(s.x, s.z, D.l * .42, s.y + T.h + .4); majPassages(s.x, s.z, 8); this.pousser(s); }
-    if (!muet) { s.trace.sale = true; if (s.trace.pas.every(q => q.pret || q.mort)) { this.son.jouer('pret', s.x, s.z); this.dire('info', T.nom + (s.genre === 'route' ? ' : achevée.' : ' : terminé' + (s.genre === 'palissade' ? 'e' : '') + '.')); } }
+    if (!muet) { s.trace.sale = true; if (s.trace.pas.every(q => q.pret || q.mort)) { this.son.jouer('pret', s.x, s.z); this.dire('info', T.nom + (s.genre === 'route' || T.zone ? ' : achevée.' : ' : terminé' + (s.genre === 'palissade' ? 'e' : '') + '.')); } }
   },
   // personne ne reste coincé dans un mur neuf
   pousser(s) { for (const u of this.bats) for (const a of u.membres) if (!a.sur && Math.hypot(a.x - s.x, a.z - s.z) < 7 && bloque(a.x, a.z)) { const [p, q] = pointLibre(a.x, a.z); a.x = p; a.z = q; if (u.membres.length === 1) { u.x = p; u.z = q; } } },
   // redessine toute une enceinte d'un seul tenant
   refaire(c) {
     c.sale = false; for (const k of ['m', 'mE']) if (c[k]) { if (k === 'm') this.M.detacher(c.m); this.sc.remove(c[k]); c[k].geometry.dispose(); c[k] = null; } const L = c.pas.filter(s => s.pret && !s.mort && !s.porte_), T = TRACES[c.type], pt = false; const B = new Bati(), bords = []; if (!L.length) { this.rondesDe(c); return; }
-    if (c.type === 'route') return;
+    if (c.type === 'route' || T.zone) return;
     for (const s of L) { const Fc = c.F[s.k], gr = c.id * 31 + s.k * 7 + 5; if (T.eau) pans.aqueduc(B, Fc, c.H[s.k], c.H[s.k + 1], c.D[s.k], pt); else { pans[c.type](B, Fc, s.e, gr, sol(...s.a), sol(...s.b), c.D[s.k]); const w = c.type === 'rempart' ? 1.72 : .3; for (let i = 0; i < 3; i++) for (const q of [-1, 1]) { const p = [i / 3, (i + 1) / 3].map(t => { const [x, z] = Fc.P(t), N = Fc.N(t); return [x + N[0] * q * w, z + N[1] * q * w]; }), o = q > 0 ? [p[1], p[0]] : p, N = Fc.N((i + .5) / 3); bords.push([...o[0], ...o[1], N[0] * q, N[1] * q, c.type === 'rempart' ? 7 : 1, s.y]); } } }
     const vu = new Set(), nT = c.P.length - 1; for (const s of L) for (const [i, p] of [[s.k, s.a], [s.k + 1, s.b]]) { const cle = Math.round(p[0] * 4) + ',' + Math.round(p[1] * 4); if (vu.has(cle)) continue; vu.add(cle); if (T.eau) pilier(B, p[0], p[1], c.H[i], s.ry, pt); else if (!this.batis.some(b => b.tourDe && Math.hypot(b.x - p[0], b.z - p[1]) < 1.2)) { if (c.type === 'rempart') { const a = c.pas[(i - 1 + nT) % nT], z = c.pas[i % nT], bout = !c.ferme && (i === 0 || i === nT) || !a || !z || a.mort || z.mort || a.porte_ || z.porte_ || !a.pret || !z.pret, ang = bout ? 9 : Math.abs(Math.atan2(S(a.ry - z.ry), C(a.ry - z.ry))); if (!bout && ang < .42 && i % 4) continue; } joint[c.type](B, p[0], p[1], c.id + i, s.ry); } }
     const bouts = []; if (T.eau) for (const k of [0, 1]) { const s = k ? c.pas[nT - 1] : c.pas[0]; if (!s?.pret || s.mort) continue; const p = k ? s.b : s.a; if (this.traces.some(q => q !== c && TRACES[q.type].eau && q.pas.some(u => u.pret && !u.mort) && q.P.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < 1.2))) continue; const b = this.batis.find(q => q.camp && q.pret && !q.mort && !q.trace && !q.tourDe && Math.hypot(q.x - p[0], q.z - p[1]) < (q.genre === 'donjon' ? 15 : q.r + 3.4)); if (!b || BATIS[b.genre]?.debit) continue; bouts.push([s, k, b.genre === 'citerne' ? b : null]); }

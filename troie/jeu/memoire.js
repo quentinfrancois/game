@@ -32,7 +32,9 @@ export const Memoire = {
     for (const q of o.batis) { if (q.g === 'maison') this.nMais = q.va - 1; if (q.g === 'statue') this.nStat = q.va - 1; if (!BATIS[q.g]) continue; const b = this.construire(q.g, q.x, q.z, q.ry, q.av >= 1 ? true : 'chantier'); if (!b) continue; if (q.av < 1) b.avance = q.av; b.pv = b.max * q.pv; if (q.ja !== undefined) b.jarre = q.ja; if (q.file) b.file = q.file; if (q.ral) b.ral = q.ral; if (q.or) pendant.push(b); if (q.feu) b.feu = q.feu; }
     if (o.donjonOr) pendant.push(this.donjon);
     for (const q of o.traces) {
-      const c = this.poserTrace(q.type === 'canal' ? 'route' : q.type, q.P, true); if (!c) continue; q.pas.forEach((e, k) => { const s = c.pas[k]; if (!s) return; if (!e || e[2] < 1) { this.perdrePas(s); this.batis = this.batis.filter(b => b !== s); if (e) { const n = this.dresserPas(c, k); n.avance = e[2]; n.pv = n.max * e[1]; } } else { if (e[0] === 2) this.ouvrirPorte_(s, true); s.pv = s.max * e[1]; } });
+      const ty = q.type === 'canal' ? 'route' : q.type; if (ty === 'route' || ty === 'place') { // ce qui n'était pas encore pavé reste à paver
+        const c = this.poserTrace(ty, q.P, 'chantier'); if (c) q.pas.forEach((e, k) => { const s = c.pas[k]; if (!s || s.mort) return; if (!e) { this.perdrePas(s); this.batis = this.batis.filter(b => b !== s); } else if (e[2] >= 1) { s.pv = s.max; this.finirPas(s, true); } else s.avance = e[2]; }); continue; }
+      const c = this.poserTrace(ty, q.P, true); if (!c) continue; q.pas.forEach((e, k) => { const s = c.pas[k]; if (!s) return; if (!e || e[2] < 1) { this.perdrePas(s); this.batis = this.batis.filter(b => b !== s); if (e) { const n = this.dresserPas(c, k); n.avance = e[2]; n.pv = n.max * e[1]; } } else { if (e[0] === 2) this.ouvrirPorte_(s, true); s.pv = s.max * e[1]; } });
       for (const [arme, x, z, pv, or] of q.tours) { const s = c.pas.filter(s => !s.mort).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0], b = s && this.dresserTour(s, arme, x, z, true); if (b) { b.pv = b.max * pv; if (or) pendant.push(b); } } this.refaire(c);
     }
     for (const b of pendant) this.orner(b, true);
