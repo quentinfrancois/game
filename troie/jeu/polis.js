@@ -22,6 +22,7 @@ export const METIERS = {
 Object.assign(BATIS, {
   maison: { nom: 'Demeure', cout: { bois: 50, pierre: 20 }, pv: 900, temps: 12, r: 4.7, h: 6, forme: [], role: 'Loge 6 habitants de plus', loge: 6, cat: 'cite' },
   agora: { nom: 'Agora', cout: { pierre: 170, bois: 120, or: 60 }, pv: 3400, temps: 40, r: 11, h: 7, forme: [], role: 'Fonde une nouvelle cité : 12 habitants, dépôt, marché', loge: 12, depot: 1, cat: 'cite' },
+  avantposte: { nom: 'Avant-poste', cout: { bois: 90, pierre: 40 }, pv: 1700, temps: 18, r: 7.4, h: 6, forme: [], role: 'Un camp au loin : dépôt, archers de garde, et le don de la terre où il se dresse', loge: 4, depot: 1, tir: 4.2, cat: 'cite' },
   ecole: { nom: 'Académie', cout: { bois: 120, pierre: 70 }, pv: 1700, temps: 26, r: 8.2, h: 7, forme: [], role: 'Forme les villageois au métier de ton choix', cat: 'cite' },
   citerne: { nom: 'Citerne', cout: { pierre: 80, bois: 20 }, pv: 1800, temps: 16, r: 5.2, h: 6, forme: [], role: 'Le cœur de l’eau : 250 de réserve, d’où partent petits aqueducs et porteurs', cuve: 250, point: 1, cat: 'eau', pierre: 1 },
   captage: { nom: 'Prise d’eau', cout: { bois: 60, pierre: 30 }, pv: 1100, temps: 14, r: 4.4, h: 5, forme: [], role: 'À poser au bord de la rivière ou sur une source', debit: 1.5, cat: 'eau', point: 1 },

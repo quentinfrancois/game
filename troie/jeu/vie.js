@@ -1,0 +1,93 @@
+// La vie de tous les jours : promeneurs, enfants, fumées des foyers, oiseaux ; les terres à tenir et les étapes d'une cité qui grandit.
+import * as THREE from '../lib/three.module.min.js';
+import { TYPES, chemin, pointLibre } from './bataille.js';
+import { BATIS } from './cite.js';
+import { hauteur, sol, cote, TROIE, LIEUX, etendard, matBati } from './monde.js';
+import { Bati } from './bati.js';
+import { motifRue } from './modeles.js';
+import { surRoute } from './reseau.js';
+import { temps } from './troupes.js';
+
+const R = Math.random, S = Math.sin, C = Math.cos, TAU = Math.PI * 2, borne = (v, a, b) => v < a ? a : v > b ? b : v;
+const HABITS = [[.62, .18, .08], [.66, .42, .14], [.20, .26, .46], [.72, .66, .50], [.36, .14, .28], [.80, .76, .66], [.24, .34, .20], [.58, .30, .22]];
+
+/* les étapes d'une cité : construire se récompense autant que combattre */
+const nb = (j, g) => j.batis.filter(b => b.camp && b.pret && !b.mort && (Array.isArray(g) ? g.includes(b.genre) : b.genre === g)).length, note = j => Math.max(0, ...j.cites.map(c => Math.round(c.note * 100)));
+export const PALIERS = [
+  { nom: 'Bourg', titre: 'Fais-en un bourg', buts: [['Demeures', j => nb(j, 'maison'), 4], ['Servis par l’eau', j => j.nRel || 0, 4], ['Culte ou fête', j => Math.round((j.culte || 0) + (j.fete || 0)), 1]], gain: 'Récompense : 150 de bois, de pierre et de vivres', don: j => { j.bois += 150; j.pierre += 150; j.nour += 150; }, dit: 'Les tentes laissent place aux toits de tuiles. On vient de loin pour s’installer ici.' },
+  { nom: 'Cité', titre: 'Fais-en une cité', buts: [['Demeures', j => nb(j, 'maison'), 7], ['Servis par l’eau', j => j.nRel || 0, 9], ['Note de la cité', note, 45]], gain: 'Récompense : tes bâtisseurs vont une fois et demie plus vite', don: j => { j.dons = { ...j.dons, batir: (j.dons.batir || 1) * 1.5 }; }, dit: 'Des rues, des fontaines, un peuple : ce n’est plus un camp, c’est une cité.' },
+  { nom: 'Polis', titre: 'Fais-en une polis', buts: [['Habitants', j => j.habitants, 60], ['Note de la cité', note, 62], ['Temple et théâtre', j => Math.min(1, nb(j, 'temple')) + Math.min(1, nb(j, 'theatre')), 2]], gain: 'Récompense : 300 d’or et la faveur des dieux', don: j => { j.or += 300; j.gloire = 100; }, dit: 'On y débat, on y chante, on y honore les dieux. Les poètes en parlent déjà.' },
+  { nom: 'Merveille', titre: 'Fais-en une merveille', buts: [['Note de la cité', note, 78], ['Bâtiments parés d’or', j => j.batis.filter(b => b.camp && b.orne).length, 6], ['Terres tenues', j => j.terres?.filter(t => t.tenu).length || 0, 2]], gain: 'Récompense : 500 d’or et des dieux bien plus proches', don: j => { j.or += 500; j.merveille = true; j.gloire = 100; }, dit: 'Nul voyageur ne l’oublie. Même les dieux tournent les yeux vers elle.' },
+];
+
+// ce que la cité doit être devenue pour que l'histoire avance : la sortie du champion, puis la ruse ou le feu
+export const SEUILS = { chef: [1, 1, 2], ruse: [2, 3, 3] }, RANGS = ['un camp', 'un bourg', 'une cité', 'une polis', 'une merveille'];
+
+
+export const Vie = {
+  manqueRang(q) { const n = SEUILS[q][this.niv ?? 1]; return (this.palier || 0) >= n ? '' : RANGS[n]; },
+  vivre(dt) { if (this.acte < 4 && !this.cine) { this.promener(dt); this.tenirTerres(dt); this.grandir(dt); } this.foyers(dt); },
+
+  /* ----- les terres : un camp planté là rapporte ----- */
+  tenirTerres(dt) {
+    this.terres ??= LIEUX.map(l => ({ ...l, tenu: false })); this.terT = (this.terT || 0) - dt; if (this.terT <= 0) { this.terT = 1; for (const l of this.terres) { const v = this.batis.some(b => b.camp && b.pret && !b.mort && (b.genre === 'avantposte' || b.genre === 'agora') && Math.hypot(b.x - l.x, b.z - l.z) < 30); if (v !== l.tenu) { l.tenu = v; if (v) { if (!this.muet_) { this.dire('recit', [l.nom, l.dit]); this.dire('info', l.nom + ' : ' + l.gain + '.'); this.son.jouer('pret'); } l.fan ??= etendard(this.sc, l.x + 2.4, hauteur(l.x + 2.4, l.z + 1), l.z + 1, 6.5, this.grec ? 1 : 0, 2.2); l.fan.visible = true; } else { if (l.fan) l.fan.visible = false; this.dire('alerte', l.nom + ' : la terre est perdue.'); } } } }
+    for (const l of this.terres) if (l.tenu) { if (l.don === 'gloire') this.gloire = Math.min(100, this.gloire + l.n * dt); else this[l.don] += l.n * dt; }
+  },
+
+  /* ----- les étapes ----- */
+  grandir(dt) {
+    this.palT = (this.palT || 0) - dt; if (this.palT > 0) return; this.palT = 1.1; const p = PALIERS[this.palier || 0]; if (!p || this.t < 6) return; if (p.buts.every(([, f, n]) => f(this) >= n)) { this.palier = (this.palier || 0) + 1; p.don(this); this.rangPasse?.(); const c = this.cites[0]; this.dire('recit', [c.nom + ', ' + p.nom.toLowerCase(), p.dit]); this.dire('info', p.gain + '.'); this.son.jouer('hourra'); this.son.jouer('pret'); this.fx.onde(c.x, c.z, 22, [1, .82, .4], 1.5); this.embellir(this.palier); if (p.nom === 'Merveille') for (const b of this.batis) if (b.camp && b.orne) this.fx.onde(b.x, b.z, b.r + 3, [1, .80, .32], 1.8); }
+  },
+  prochainPalier() { const p = PALIERS[this.palier || 0]; if (!p) return null; const V = p.buts.map(([n, f, m]) => [n, Math.min(m, f(this)), m]); return { titre: p.titre, texte: V.map(([n, v, m]) => `${n} ${v}/${m}`).join(' · '), p: V.reduce((s, [, v, m]) => s + v / m, 0) / V.length, gain: p.gain }; },
+
+  // la grand-rue se pave au bourg, se plante à la cité, se couvre de colonnes et de dieux ensuite
+  embellir(p, muet) {
+    if (!p) return; const D = this.donjon, [, z1] = this.devant(20), f = Math.sign(z1 - D.z), a = 12.5, b = this.grec ? 53 : 58, M = this.M; M.placette(D.x, D.z, 17.5); M.paver([D.x, D.z + f * a], [D.x, D.z + f * b], 3.5); if (!this.grec) M.paver([D.x, D.z - 14], [D.x, D.z - 24], 3.5);
+    if (this.rue_) { this.sc.remove(this.rue_); this.rue_.geometry.dispose(); this.rue_ = null; } const B = new Bati(), S_ = [['laurier', 'banc', 'laurier', 'torche'], ['cypres', 'fleurs', 'torche', 'cypres', 'banc'], ['colonne', 'cypres', 'dieu', 'fleurs'], ['colonne', 'dieu', 'cypres', 'colonne', 'fleurs']][p - 1], libre = (x, z) => !this.batis.some(q => !q.trace && !q.tourDe && q !== D && Math.hypot(q.x - x, q.z - z) < q.r + 1.1) && !this.batis.some(q => q.trace && Math.hypot(q.x - x, q.z - z) < 3.4) && !surRoute(x, z);
+    let n = 0; for (let d = 17; d < b - 3; d += 6.6, n++) for (const s of [-1, 1]) { const x = D.x + s * 4.75, z = D.z + f * d; if (libre(x, z)) { motifRue(B, S_[n % S_.length], x, hauteur(x, z), z, s > 0 ? Math.PI : 0, n + (s > 0 ? 2 : 0)); } }
+    for (let i = 0; i < 10; i++) { const t = (i + .5) / 10 * TAU, x = D.x + S(t) * 18.6, z = D.z + C(t) * 18.6; if (libre(x, z) && z < cote(x) - 14) motifRue(B, p > 2 ? (i % 2 ? 'colonne' : 'cypres') : p > 1 ? (i % 2 ? 'cypres' : 'fleurs') : i % 2 ? 'laurier' : 'torche', x, hauteur(x, z), z, t + Math.PI / 2, i); }
+    if (B.p.length) { const g = B.geo(); g.userData.bords = []; const m = this.rue_ = new THREE.Mesh(g, matBati); m.castShadow = m.receiveShadow = true; this.sc.add(m); M.fixer(m); }
+  },
+
+  /* ----- les habitants ----- */
+  figurer(geo, x, z, k, enfant) { return { T: TYPES[geo] || TYPES.villageois, geo, camp: this.grec ? 1 : 0, x, z, y: hauteur(x, z), cap: R() * TAU, etat: 'vif', pv: 1, ty: 0, tang: 0, roul: 0, ech: 1.2 * (enfant ? .66 : .94 + R() * .1), eclat: 0, v: 0, id: 5000 + k * 7, clA: 'vRepos', clB: 'vRepos', phA: 0, phB: R(), mx: 1, seul: false, teinte: HABITS[(k * 5 + 2) % HABITS.length], sou: [R() * 6, 0, 0, 0], al: 'idle', alA: 'idle', chA: 0, chB: 0, chM: 1, route: [], att: R() * 5, enfant, pas: (enfant ? 2.5 : 1.25) * (.88 + R() * .24) }; },
+  geste_(p, c) { if (p.clB === c) return; p.clA = p.clB; p.phA = p.phB; p.clB = c; p.phB = R(); p.mx = 0; },
+  promener(dt) {
+    const o = this.son.oreille || [0, 0, 40], P = this.passants ??= []; this.figurants = P; this.pasT = (this.pasT || 0) - dt;
+    if (this.pasT <= 0) { // peupler les rues que l'on regarde
+      this.pasT = .7; const T = Math.hypot(o[0] - TROIE.x, o[1] - TROIE.z) < 135, M = this.batis.filter(b => b.camp && b.pret && !b.mort && !b.trace && !b.tourDe && b.genre !== 'captage' && b.genre !== 'avantposte'), peur = this.auFeu || this.bats.some(b => !b.camp && !b.haut && !b.cache && this.cites.some(c => Math.hypot(b.x - c.x, b.z - c.z) < c.r + 8)), vise = T ? 24 : peur ? 0 : Math.min(26, 2 + M.filter(b => b.genre === 'maison').length * 2 + (M.length >> 1)); this.peurV = !T && peur;
+      const lieu = P.lieu !== (T ? 't' : 'c'); if (lieu) { P.length = 0; P.lieu = T ? 't' : 'c'; } this.rues = T ? this.M.maisons.filter(m => m[2] > TROIE.z - 14).map(([x, , z]) => [x, z, 5.4]).concat([[0, TROIE.place[1], 12], [8, TROIE.place[1] + 9, 5], [-8, TROIE.place[1] - 9, 5]]) : M.map(b => [b.x, b.z, b.genre === 'donjon' ? 13 : b.r + 2.2]);
+      if (this.rues.length) for (let i = lieu ? vise : 2; i > 0 && P.length < vise; i--) { const [x, z, r] = this.rues[R() * this.rues.length | 0], a = R() * TAU, [u, v] = pointLibre(x + S(a) * r, z + C(a) * r), k = this.kP = (this.kP || 0) + 1; P.push(this.figurer(k % 2 ? 'villageoise' : 'villageois', u, v, k, k % 5 === 4)); }
+      if (P.length > vise && !peur) P.length = Math.max(vise, P.length - 2);
+    }
+    for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.mx = Math.min(1, p.mx + dt * 4); this.souffler(p, dt);
+      if (this.peurV && !p.fuit) { p.fuit = true; let m = 1e9, q = null; for (const l of this.rues || []) { const d = Math.hypot(l[0] - p.x, l[1] - p.z); if (d < m) { m = d; q = l; } } if (q) { p.route = chemin(p.x, p.z, q[0] + (p.x - q[0]) / (m || 1) * q[2], q[1] + (p.z - q[1]) / (m || 1) * q[2], 1); p.att = 0; } } if (p.fuit && !p.route.length) { P.splice(i, 1); continue; }
+      if (p.route.length) { const [x, z] = p.route[0], dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), v = p.pas * (p.fuit ? 2.6 : 1); if (d < .35) { p.route.shift(); if (!p.route.length) { p.att = 2.5 + R() * 7; this.geste_(p, R() < .28 ? 'vCri' : 'vRepos'); p.v = 0; } continue; } let e = (Math.atan2(dx, dz) - p.cap + Math.PI) % TAU; if (e < 0) e += TAU; p.cap += (e - Math.PI) * Math.min(1, dt * 6); p.x += dx / d * v * dt; p.z += dz / d * v * dt; p.y = hauteur(p.x, p.z); p.v = v; this.geste_(p, 'vMarche'); p.phB += dt * v * (p.enfant ? .62 : .46); continue; }
+      p.phB += dt * (p.clB === 'vCri' ? .5 : .3); if ((p.att -= dt) > 0 || !this.rues?.length) continue; this.cheT = this.t; const q = this.rues[R() * this.rues.length | 0], a = R() * TAU, but = [q[0] + S(a) * q[2], q[1] + C(a) * q[2]]; if (Math.hypot(but[0] - p.x, but[1] - p.z) > 62) { p.att = .4; continue; } p.route = chemin(p.x, p.z, ...pointLibre(...but), 1); if (!p.route.length) p.att = 3; }
+  },
+
+  /* ----- ce qui fume, crépite et ruisselle ----- */
+  foyers(dt) {
+    this.foyT = (this.foyT || 0) - dt; if (this.foyT > 0) return; this.foyT = .07; const o = this.son.oreille || [0, 0, 40]; if (o[2] > 100) return; const L = this.vifs_ ??= []; this.vifT = (this.vifT || 0) - 1; if (this.vifT <= 0) { this.vifT = 14; L.length = 0; for (const b of this.batis) if (b.camp && b.pret && !b.mort && !b.trace && !(b.feu > 0) && Math.hypot(b.x - o[0], b.z - o[1]) < 70) L.push(b); if (Math.hypot(o[0] - TROIE.x, o[1] - TROIE.z) < 130) for (const m of this.M.maisons) if (Math.hypot(m[0] - o[0], m[2] - o[1]) < 60) L.push({ genre: 'maison', x: m[0], y: m[1], z: m[2], h: 5, r: 4, id_: m[0] * 7 + m[2] }); }
+    if (!L.length) return; const b = L[R() * L.length | 0], y = (b.mesh?.position.y ?? b.y ?? sol(b.x, b.z)), g = b.genre, k = b.id_ ?? (b.id_ = b.x * 7 + b.z), un = (...a) => this.fx.un?.(...a), fumee = (x, h, z, a = .17, n = .74) => un(x + (R() - .5) * .3, y + h, z + (R() - .5) * .3, .35 + R() * .25, .85 + R() * .4, .12, 3.4 + R(), .04, .42, 2.1, n, n * .97, n * .93, a);
+    if (g === 'maison' || g === 'ecole' || g === 'taverne' || g === 'donjon' || g === 'hospice') { if (Math.abs(S(k)) > .25 || g !== 'maison') for (let i = 0; i < 2; i++) fumee(b.x + S(k) * 1.1, (b.h || 5) * .92, b.z + C(k * 1.3) * 1.1); }
+    else if (g === 'forge') { const c = C(b.ry || 0), s = S(b.ry || 0), u = 3.1, v = -3.1; for (let i = 0; i < 2; i++) fumee(b.x + u * c + v * s, 7.4, b.z - u * s + v * c, .26, .42); if (R() < .6) this.fx.braise(b.x + u * c + v * s, y + 7, b.z - u * s + v * c, .4); if (R() < .35) for (let i = 0; i < 4; i++) un(b.x - 1.9 * c + 1.2 * s, y + 1.5, b.z + 1.9 * s + 1.2 * c, (R() - .5) * 3, 1 + R() * 2.4, (R() - .5) * 3, .45, -7, .07, .03, 1, .72, .28, .95); }
+    else if (g === 'temple' || g === 'tholos' || g === 'autel') { fumee(b.x + S(b.ry || 0) * b.r * .8, 1.9, b.z + C(b.ry || 0) * b.r * .8, .16, .88); if (R() < .3) this.fx.braise(b.x + S(b.ry || 0) * b.r * .8, y + 1.8, b.z + C(b.ry || 0) * b.r * .8, .3); }
+    else if (g === 'fontaine' || g === 'citerne' && this.eau > 0) { const a = R() * TAU, q = g === 'fontaine' ? 1.1 : 2.4; for (let i = 0; i < 3; i++) un(b.x + S(a) * q, y + 1.4, b.z + C(a) * q, S(a) * .6, .6 + R() * .6, C(a) * .6, .5, -6, .07, .20, .80, .90, .95, .7); }
+    else if (g === 'jardin' || g === 'ferme') { if (R() < .5) un(b.x + (R() - .5) * b.r * 1.5, y + .8 + R(), b.z + (R() - .5) * b.r * 1.5, (R() - .5) * .8, .2, (R() - .5) * .8, 2.6, 0, .05, .06, .98, .90, .55, .8); }
+    else if (g === 'caserne' || g === 'haras' || g === 'archerie') { if (R() < .4) this.fx.poussiere(b.x + (R() - .5) * b.r, y, b.z + (R() - .5) * b.r, .3, .1, .6); }
+  },
+};
+
+/* ----- colombes au-dessus des toits, mouettes sur le rivage ----- */
+export class Oiseaux {
+  constructor(sc) {
+    const N = this.N = 34, g = new THREE.InstancedBufferGeometry(), p = [], w = [], id = [], tri = (a, b, c, ...q) => { const i = p.length / 3; p.push(...a, ...b, ...c); w.push(...q); id.push(i, i + 1, i + 2); }; tri([0, .03, .34], [-.09, 0, -.22], [.09, 0, -.22], 0, 0, 0); tri([-.03, .02, .16], [-.03, .02, -.14], [-.42, .03, -.02], 0, 0, 1); tri([.03, .02, .16], [.42, .03, -.02], [.03, .02, -.14], 0, 1, 0); tri([-.42, .03, .05], [-.38, .03, -.12], [-.86, .02, -.16], 1, 1, 2); tri([.42, .03, .05], [.86, .02, -.16], [.38, .03, -.12], 1, 2, 1); tri([0, .01, -.18], [-.10, .01, -.42], [.10, .01, -.42], 0, 0, 0);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(w, 1)); g.setIndex(id); this.iP = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.iD = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); for (const a of [this.iP, this.iD]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.iP); g.setAttribute('iD', this.iD); g.instanceCount = N;
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: temps }, vertexShader: 'attribute float aW; attribute vec4 iP, iD; uniform float uT; varying float vL;\n#include <fog_pars_vertex>\nvoid main(){ float b = sin(uT*iD.z+iP.w)*iD.w; vec3 p = position*iD.y*.78*smoothstep(16.,34.,distance(cameraPosition, iP.xyz)); p.y += aW*(.20*b+.03)*iD.y*(aW > 1.5 ? 1.25 : 1.); float c = cos(iD.x), s = sin(iD.x); vec3 w = vec3(p.x*c+p.z*s, p.y, p.z*c-p.x*s)+iP.xyz; vL = .80+.20*b*aW; vec4 mvPosition = viewMatrix*vec4(w,1.); gl_Position = projectionMatrix*mvPosition;\n#include <fog_vertex>\n}', fragmentShader: 'varying float vL;\n#include <fog_pars_fragment>\nvoid main(){ gl_FragColor = vec4(vec3(.92,.91,.87)*vL, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}' });
+    this.m = new THREE.Mesh(g, m); this.m.frustumCulled = false; sc.add(this.m); this.B = Array.from({ length: N }, (_, i) => ({ v: i % 3, a: R() * TAU, r: 9 + R() * 17, h: 12 + R() * 9, w: (.22 + R() * .16) * (i % 7 ? 1 : -1), d: R() * TAU, x: 0, z: 0 })); this.C = [[0, 230], [0, TROIE.z], [30, 290]];
+  }
+  maj(dt, jeu) {
+    if (jeu.cites) { const c = jeu.cites[jeu.cites.length - 1]; this.C[0][0] += (c.x - this.C[0][0]) * dt * .05; this.C[0][1] += (c.z - this.C[0][1]) * dt * .05; } const t = temps.value; this.B.forEach((b, i) => { b.a += b.w * dt; const [cx, cz] = this.C[b.v], r = b.r * (b.v === 1 ? 2.1 : 1) * (1 + .22 * S(t * .13 + b.d)), x = cx + S(b.a) * r * (b.v === 2 ? 2.4 : 1) + 9 * S(t * .07 + b.v * 2), z = cz + C(b.a) * r + 7 * C(t * .09 + b.v), y = Math.max(0, sol(x, z)) + b.h + (b.v === 1 ? 12 : 0) + 2.2 * S(t * .31 + b.d), cap = Math.atan2(x - b.x, z - b.z); b.x = x; b.z = z; this.iP.setXYZW(i, x, y, z, b.d); this.iD.setXYZW(i, cap, b.v === 2 ? 1.5 : 1.05, 8 + 3 * S(b.d), .35 + .65 * borne(S(t * .6 + b.d) + .5, 0, 1)); }); this.iP.needsUpdate = this.iD.needsUpdate = true;
+  }
+}

@@ -29,7 +29,7 @@ export const Histoire = {
   histoire(dt) {
     if (!this.grec) return this.histoireT(dt);
     this.t0 += dt; this.sortie_ = Math.max(0, (this.sortie_ || 0) - dt); if (this.acte < OFFRANDE) this.fleches_d_Apollon(dt); this.traitsDivins(dt); this.foudroyer(dt);
-    if (this.acte === JOUR) { const n = this.batis.filter(b => b.genre === 'hutte').length; if (this.hT === undefined && (n <= 1 || this.vague >= [12, 10, 8][this.niv])) { this.hT = 14; this.dire('alerte', 'Les cors de Troie résonnent… Hector s’arme.'); this.son.jouer('tambour'); } if (this.hT !== undefined && (this.hT -= dt) <= 0) this.sortirHector(); }
+    if (this.acte === JOUR) { const n = this.batis.filter(b => b.genre === 'hutte').length; const mq = this.manqueRang('chef'); if (n <= 1 && mq && this.hT === undefined && !this.guette_) { this.guette_ = true; this.dire('alerte', 'Hector t’observe du haut des murs.'); this.obj(['Hector attend', 'Il sortira t’affronter quand ton camp sera devenu ' + mq + '. Bâtis !'], 0, 0); } if (this.hT === undefined && (n <= 1 && !mq || this.vague >= [10, 9, 8][this.niv])) { this.hT = 14; this.dire('alerte', 'Les cors de Troie résonnent… Hector s’arme.'); this.son.jouer('tambour'); } if (this.hT !== undefined && (this.hT -= dt) <= 0) this.sortirHector(); }
     if (this.acte === RUSE || this.acte === EMBARQUER) { this.surveillerCheval(dt); this.escarmouches(dt); }
     if (this.acte === OFFRANDE) this.jouerCine(dt);
     if (this.acte === NUIT) this.infiltration(dt);
@@ -47,7 +47,9 @@ export const Histoire = {
     if (this.acte === NUIT && !this.bats.some(q => q.camp && q.commando)) this.finir(false);
     if (this.acte === ASSAUT && !this.bats.some(q => q.camp && !q.civ)) this.finir(false);
   },
-  arriverUlysse() { this.ulysse = this.heros?.type === 'ulysse' ? this.heros : this.bats.find(b => b.camp && b.type === 'ulysse') || this.creer('ulysse', 1, this.donjon.x + 5, this.donjon.z - this.donjon.r - 9, Math.PI); this.dire('recit', ['Ulysse', 'Neuf ans que ces murs nous résistent : un dieu les a bâtis. Offrons aux Troyens un cheval de bois… et cachons-nous dedans.']); this.obj(['La ruse d’Ulysse', `Bâtis le cheval de Troie avec le marteau (${BATIS.cheval.cout.bois} bois, ${BATIS.cheval.cout.or} or)`], 0, 0); },
+  arriverUlysse() { this.ulysse = this.heros?.type === 'ulysse' ? this.heros : this.bats.find(b => b.camp && b.type === 'ulysse') || this.creer('ulysse', 1, this.donjon.x + 5, this.donjon.z - this.donjon.r - 9, Math.PI); this.dire('recit', ['Ulysse', 'Neuf ans que ces murs nous résistent : un dieu les a bâtis. Offrons aux Troyens un cheval de bois… et cachons-nous dedans.']); this.objRuse(); },
+  objRuse() { const m = this.manqueRang('ruse'); this.obj(['La ruse d’Ulysse', m ? 'Un tel cheval demande des maîtres charpentiers. Fais d’abord de ton camp ' + m + '.' : `Bâtis le cheval de Troie avec le marteau (${BATIS.cheval.cout.bois} bois, ${BATIS.cheval.cout.or} or)`], 0, 0); },
+  rangPasse() { if (this.acte === 2 && !this.manqueRang('ruse')) { if (this.grec) { if (this.cheval_) return; this.objRuse(); this.dire('recit', ['Ulysse', 'Voilà la cité qu’il me fallait. Au travail : le cheval nous attend !']); } else if (!this.nefs) { this.poserNefs([]); this.dire('recit', ['Hector', 'Nos forges ont donné les torches. Aux nefs, maintenant : apportez le feu !']); } } },
   get cheval_() { return this.batis.find(b => b.genre === 'cheval'); },
   chevalPret(b) { this.acte = EMBARQUER; this.dedans ??= []; this.obj(['Dans le ventre du cheval', 'Touche le cheval et fais-y monter jusqu’à trois troupes à pied'], this.dedans.length, 3); this.dire('recit', ['Ulysse', 'Il est magnifique. Choisis tes meilleurs hommes à pied : ils se cacheront dans son ventre.']); this.dire('camera', [b.x, b.z, 38]); },
   chevalPerdu() { if (this.acte === EMBARQUER) { this.acte = RUSE; this.obj(['La ruse d’Ulysse', 'Rebâtis le cheval de Troie avec le marteau'], 0, 0); } },

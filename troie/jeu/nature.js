@@ -78,11 +78,11 @@ const float PR[13] = float[13](.0156,.0938,.1582,.2305,.3008,.3672,.4551,.5469,.
 void paves(float w, vec2 p, vec2 dx, vec2 dy, inout vec3 C, inout vec2 N, inout float S){ vec2 q = p/3.6; float v = fract(q.y); int l = int(floor(q.y))*13-1; for(int k = 0; k < 13; k++) l += int(v > PR[k]); vec4 r = hx(ivec2(l, 3), 7); vec3 u = vec3(q.x+r.x, q.y, 7.); vec4 n = textureGrad(uSN, u, dx/3.6, dy/3.6); vec3 c = textureGrad(uSC, u, dx/3.6, dy/3.6).rgb; float f = w*w*(.10+n.b*n.b); C += c*f; N += (n.rg*2.-1.)*f; S += f; }
 vec3 loin(int i, vec2 p, float e){ vec2 dx = dFdx(p)/e, dy = dFdy(p)/e; hexa(p/e*1.7); vec3 C = vec3(0.); float S = 0.; for(int k = 0; k < 3; k++){ if(hW[k] < .05) continue; vec4 r = hx(hV[k], i+20); C += textureGrad(uSC, vec3(p/e+r.xy, float(i)), dx, dy).rgb*hW[k]; S += hW[k]; } return C/S; }
 `;
-export function matiereSol(W0, W1, LX, LZ) {
+export function matiereSol(W0, W1, LX, LZ, uRo) {
   const m = new THREE.MeshLambertMaterial(); m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uSC: { value: MAT.sol.c }, uSN: { value: MAT.sol.n }, uW0: W0, uW1: W1, uBr: uni.bruit, uT: temps }, PIED);
+    Object.assign(s.uniforms, { uSC: { value: MAT.sol.c }, uSN: { value: MAT.sol.n }, uW0: W0, uW1: W1, uRo, uBr: uni.bruit, uT: temps }, PIED);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aS; varying vec2 vS; varying vec3 vW, vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position; vS = aS; vNw = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define UVM vec2(${(.5 / LX).toFixed(7)},${(.5 / LZ).toFixed(7)})`+'\nvarying vec2 vS; varying vec3 vW, vNw; uniform sampler2D uW0, uW1, uPi, uFo; vec3 gN; float braise = 0.;\n' + SOL_GLSL)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define UVM vec2(${(.5 / LX).toFixed(7)},${(.5 / LZ).toFixed(7)})`+'\nvarying vec2 vS; varying vec3 vW, vNw; uniform sampler2D uW0, uW1, uPi, uFo, uRo; vec3 gN; float braise = 0.;\n' + SOL_GLSL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(2.2,.42,.05)*braise*(.75+.35*sin(uT*1.3+vW.x*.7+vW.z*.5));')
       .replace('#include <map_fragment>', `{ vec3 Nw = normalize(vNw); vec2 p = vW.xz, dx = dFdx(p), dy = dFdy(p), sv = vS+ecart(p)*UVM; vec4 a = texture2D(uW0, sv), b = texture2D(uW1, sv); vec3 C = vec3(0.); vec2 N = vec2(0.); float S = 1e-5;
  vec3 gr = texture2D(uBr, p*.0105).rgb, gm = texture2D(uBr, p.yx*.043+.4).rgb, te = teinte(p); float pe = 1.-smoothstep(.66,.84, Nw.y+.10*(gm.b-.5)); a.w = max(a.w, pe); a.xyz *= 1.-pe; b *= 1.-pe;
@@ -90,10 +90,15 @@ export function matiereSol(W0, W1, LX, LZ) {
  float pi = texture2D(uPi, vS).r; vec2 fo = texture2D(uFo, vS).rg; { float t = smoothstep(.10,.55, pi+(gm.g-.5)*.7+(gm.b-.5)*.5), u = smoothstep(.20,.75, fo.g+(gm.b-.5)*.5); float n = 1.-(1.-t*.88)*(1.-u*.62); float v = a.x+a.y+b.z; a.xy *= 1.-n; b.z *= 1.-n; a.z += v*n; float g = smoothstep(.45,.95, pi+(gm.r-.5)*.6)*.45; b.x += g; a.z += b.w*t*.5; b.w *= 1.-t*.55; }
  // la terre remonte par endroits entre les pavés, les cailloux affleurent sur les chemins
  float us = smoothstep(.50,.66, gm.g*.6+gm.b*.4)*b.w*.75; a.z += us; b.w -= us*.75; float ga = smoothstep(.55,.70, gm.r*.5+gm.b*.5)*a.z*.55; b.x += ga; a.z -= ga*.4;
+ float rd = texture2D(uRo, vS).r*6.375, on = (gm.g-.5)*.12+(gm.b-.5)*.10, pv = 1.-smoothstep(2.36,2.43,rd+on), kb = smoothstep(1.84,1.90,rd+on*.3)*pv; { a *= 1.-pv; b *= 1.-pv; b.w += pv; a.z += pv*(1.-kb)*smoothstep(.58,.74, gm.g*.6+gm.b*.4)*.30; }
  hexa(p*.47); if(a.x > .02) couche(0, a.x, p, dx, dy, C, N, S); if(a.y > .02) couche(1, a.y, p, dx, dy, C, N, S); if(a.z > .02) couche(2, a.z, p, dx, dy, C, N, S);
  if(b.x > .02) couche(4, b.x, p, dx, dy, C, N, S); if(b.y > .02) couche(5, b.y, p, dx, dy, C, N, S); if(b.z > .02) couche(6, b.z, p, dx, dy, C, N, S); if(b.w > .02) paves(b.w, p, dx, dy, C, N, S);
  if(a.w > .02){ bool cx = abs(Nw.x) > abs(Nw.z); vec2 q = cx ? vW.zy : vW.xy; if(Nw.y > .86) q = p; hexa(q*.19); vec3 C0 = C; float S0 = S; couche(3, a.w, q, dFdx(q), dFdy(q), C, N, S); vec3 cr = C-C0; float lu = dot(cr, vec3(.33)); float stra = texture2D(uBr, vec2(p.x*.02+p.y*.017, vW.y*.55)).g; C = C0+mix(cr, vec3(lu), .55)*mix(vec3(1.34,.98,.62), vec3(1.10,.74,.46), smoothstep(.35,.62,stra))*(.72+.55*stra); }
  C /= S; N /= S; { float he = clamp(a.x+a.y+b.z*.6, 0., 1.); C *= mix(vec3(1.+.7*(dot(te,vec3(.3333))-1.)), te*vec3(1.16,1.05,.80), he); C *= 1.-.10*he*fo.r; } C *= 1.-.62*smoothstep(.20,1.,pi); float mo = smoothstep(.55,.05,vW.y)*(1.-a.x*.5); C *= 1.-.42*mo;
+ if(rd < 4.){ vec2 h = UVM*1.1, gt = vec2(texture2D(uRo, vS+vec2(h.x,0.)).r-texture2D(uRo, vS-vec2(h.x,0.)).r, texture2D(uRo, vS+vec2(0.,h.y)).r-texture2D(uRo, vS-vec2(0.,h.y)).r); gt /= max(length(gt),1e-4);
+  vec2 q0 = floor(p/11.)*11.+5.5; float s1 = dot(p-q0, vec2(-gt.y,gt.x))/.86, fj = fwidth(s1), jo = smoothstep(.42,.485, abs(fract(s1)-.5))*smoothstep(.45,.12,fj), te1 = fract(sin(dot(floor(vec2(s1, s1*.37))+q0, vec2(12.9,78.2)))*437.5);
+  C = mix(C, vec3(.50,.445,.355)*(.80+.34*te1*smoothstep(.45,.12,fj)+.22*(gm.r-.5))*(1.-.62*jo), kb*.92); C *= 1.-.50*smoothstep(.09,.0,abs(rd+on*.3-1.86)); C *= 1.-.42*smoothstep(3.0,2.42,rd+on)*step(2.40,rd+on); C = mix(C, C*vec3(1.10,1.05,.96), pv*(1.-kb)*.6);
+  float bi = kb*(1.5*smoothstep(2.14,2.38,rd+on)-1.0*smoothstep(2.02,1.86,rd)); N += vec2(gt.x,-gt.y)*bi; }
  { float cr = abs(texture2D(uBr, p*.021+.13).g-.5)+.35*abs(texture2D(uBr, p*.09).b-.5); C *= 1.+b.y*(.10*(gr.g-.5)-.05*smoothstep(.13,.05,cr)); } diffuseColor.rgb = C*nuage(p); gN = normalize(Nw+vec3(N.x,0.,-N.y)*(1.05-.35*(a.x+a.y))); }`)
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);'); ombrer(s);
   }; return m;

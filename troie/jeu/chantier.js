@@ -9,7 +9,7 @@ import { hauteur, sol as terrain, HAUTEURS, table, SOURCES, BASE } from './monde
 
 const $ = i => document.getElementById(i), mel = (a, b, t) => a + (b - a) * t;
 export const RAYONS = [
-  ['cite', 'Cité', 'maison', ['maison', 'ecole', 'agora']], ['eau', 'Eau', 'goutte', ['captage', '~aqueduc', 'citerne', '~canal', 'dessalement']], ['vivres', 'Vivres', 'ble', ['ferme', 'bergerie', 'entrepot', '~route']], ['murs', 'Murs', 'rempart', ['~palissade', '~rempart', 'tourGuet']],
+  ['cite', 'Cité', 'maison', ['maison', 'ecole', 'agora', 'avantposte']], ['eau', 'Eau', 'goutte', ['captage', '~aqueduc', 'citerne', '~canal', 'dessalement']], ['vivres', 'Vivres', 'ble', ['ferme', 'bergerie', 'entrepot', '~route']], ['murs', 'Murs', 'rempart', ['~palissade', '~rempart', 'tourGuet']],
   ['armee', 'Armée', 'casque', ['caserne', 'archerie', 'haras', 'forge', 'hospice']], ['culte', 'Cultes', 'temple', ['autel', 'tholos', 'temple']], ['fete', 'Fêtes', 'masque', ['taverne', 'theatre', 'stade']], ['beau', 'Beauté', 'laurier', ['jardin', 'fontaine', 'statue']],
 ];
 const DIT = { cite: 'Loger, instruire et étendre ton peuple.', eau: 'Prise d’eau, grand aqueduc, citerne, petits aqueducs : un bâtiment à sec travaille dix fois moins vite.', vivres: 'Nourrir et relier. Une voie pavée raccourcit chaque trajet.', murs: 'Trace du doigt, ou ceinture la cité d’un geste. Touche ensuite le mur pour y dresser tours et portes.', armee: 'Former, armer et soigner tes guerriers.', culte: 'Le peuple devient solidaire : tous accourent aux incendies, mais on travaille un peu moins.', fete: 'Le peuple travaille plus vite, mais la moitié s’enfuit au premier incendie.', beau: 'Une belle cité donne du cœur à l’ouvrage.' };
@@ -22,7 +22,7 @@ export const Chantier = {
   },
   livre(j, ligne) {
     const r = this.rayon ??= 'cite', R = RAYONS.find(q => q[0] === r), L = R[3]; let h = `<div class="rayons">${RAYONS.map(([k, n, i]) => `<button data-a="rayon" data-k="${k}" aria-pressed="${k === r}">${this.ico(i)}<span>${n}</span></button>`).join('')}</div><p class="dit">${DIT[r]}</p>`;
-    if (j.grec && j.acte === 2 && r === 'armee') h += ligne('cheval', BATIS.cheval.nom, BATIS.cheval.role, BATIS.cheval.cout, 'poser', j.manque(BATIS.cheval.cout), this.faits('cheval'));
+    if (j.grec && j.acte === 2 && r === 'armee') h += ligne('cheval', BATIS.cheval.nom, BATIS.cheval.role, BATIS.cheval.cout, 'poser', j.manqueRang('ruse') ? 'Il te faut d’abord ' + j.manqueRang('ruse') : j.manque(BATIS.cheval.cout), this.faits('cheval'));
     for (const q of L) { const tr = q[0] === '~', k = tr ? q.slice(1) : q, D = BATIS[k]; h += ligne(k, D.nom, D.role, D.cout, tr ? 'tracer' : 'poser', j.manque(D.cout), this.faits(k)); } return h;
   },
   cleLivre(j) { return 'c' + this.rayon + j.acte + RAYONS.find(q => q[0] === (this.rayon || 'cite'))[3].map(k => { const D = BATIS[k.replace('~', '')]; return Object.keys(D.cout).map(c => j[c] < D.cout[c] ? 1 : 0).join(''); }).join(); },

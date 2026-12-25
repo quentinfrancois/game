@@ -5,6 +5,18 @@ const mel = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, S = Math.sin, C = M
 export const ONDE = [.030, .115, .135], VERT = [.13, .20, .065], VERT2 = [.20, .27, .10], FLEUR = [.62, .24, .34], LAVANDE = [.34, .26, .52], ESTRADE = [.70, .60, .44];
 const NOIRC = [.05, .035, .03];
 
+/* ---------- la grand-rue ---------- */
+// côté : -1 ou 1, le motif regarde la rue
+export function motifRue(B, k, x, y, z, ry, i) {
+  B.repere(x, y, z, ry); const vase = (u, v, s = 1) => { B.fut(u, -.2, v, .34 * s, .30 * s, .30, CALC2, 7, 12).fut(u, .10, v, .22 * s, .52 * s, .46, MARBRE, 3, 14).fut(u, .56, v, .56 * s, .56 * s, .10, MARBRE, 3, 14).fut(u, .60, v, .46 * s, .60 * s, .42, VERT2, 6, 10, false).fut(u, 1.02, v, .60 * s, .10 * s, .52, VERT2, 6, 10, false); };
+  if (k === 'laurier') vase(0, 0, 1.15); else if (k === 'fleurs') { B.boite(0, -.3, 0, 1.0, .62, 2.6, CALC2, 7); for (let q = 0; q < 26; q++) { const u = (q * .618) % 1 - .5, v = (q * .381 + .2) % 1 - .5; B.fut(u * .74, .30, v * 2.3, .10, .19, .24 + .10 * S(q * 5), q % 3 ? VERT2 : VERT, 6, 6, false).fut(u * .74, .52 + .10 * S(q * 5), v * 2.3, .16, .03, .16, [FLEUR, LAVANDE, [.80, .70, .34]][(q + i) % 3], 6, 6); } }
+  else if (k === 'torche') { B.boite(0, -.3, 0, .9, .55, .9, CALC2, 7); trepied(B, 0, .22, 0, 1.05); }
+  else if (k === 'cypres') { B.boite(0, -.3, 0, 1.15, .85, 1.15, CALC2, 7).boite(0, .5, 0, .95, .10, .95, [.16, .11, .06], 3); cypres(B, 0, 0, 5.2, .5); }
+  else if (k === 'banc') { B.boite(0, -.2, 0, .66, .62, 2.2, MARBRE, 3).boite(0, .42, 0, .80, .12, 2.5, MARBRE, 3); amphore(B, .1, -.05, 1.7, .9); }
+  else if (k === 'dieu') { B.boite(0, -.4, 0, 1.9, .62, 1.9, CALC2, 7); socle(B, 0, 0, 1.0, 1.5); statue(B, 0, 1.92, 0, 1.0, [{ arme: 'lance' }, { robe: 1, arme: 'coupe' }, { arme: 'foudre' }, { arme: 'trident' }][i % 4]); }
+  else if (k === 'colonne') { B.boite(0, -.4, 0, 1.3, .75, 1.3, CALC2, 7); colonne(B, 0, .35, 0, .36, 4.4, 'dorique'); B.boite(0, 4.7, 0, .9, .16, .9, MARBRE, 3).fut(0, 4.86, 0, .16, .42, .30, OR, 3, 12).fut(0, 5.16, 0, .36, .06, .46, FEU, 4, 9); aspis(B, .40, 3.0, 0, Math.PI / 2, .5, [BLEU, ROUGE, OR][i % 3], 0); }
+  B.fin();
+}
 /* ---------- petits motifs ---------- */
 // un cyprès en pot, une haie, une statue d'or debout
 const cypres = (B, x, z, h = 3.4, y = 0) => { B.fut(x, y, z, .10, .08, .5, BOIS, 1, 6).fut(x, y + .3, z, .30, .52, h * .22, VERT, 6, 9, false).fut(x, y + .3 + h * .22, z, .52, .40, h * .34, VERT, 6, 9, false).fut(x, y + .3 + h * .56, z, .40, .04, h * .48, VERT, 6, 9, false); return B; };

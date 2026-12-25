@@ -9,6 +9,7 @@ import { Effets } from './effets.js';
 import { OmbresFixes, calerSoleil } from './ombres.js';
 import { Ancrage } from './ancrage.js';
 import { Jeu, Rendu } from './bataille.js';
+import { Oiseaux } from './vie.js';
 import { Son } from './son.js';
 import { DIEUX } from './histoire.js';
 import { Lueurs } from './lueurs.js';
@@ -60,6 +61,7 @@ async function lancer() {
 
   // qualité ajustée à l'appareil
   let der = performance.now(), cum = 0, nb = 0, manuel = false; const regler = dt => { if (document.hidden || pause) return; cum += dt; nb++; if (cum < 2.5) return; const m = cum / nb; cum = nb = 0; if (m > .030 && q.dpr > .9) { q.dpr = Math.max(.9, q.dpr - .25); taille(); if (M.miroir.rythme > 2) M.miroir.actif = false; else { M.miroir.rythme = 3; M.miroir.taille = .34; } } else if (m > .033 && M.herbe.uD.value > .45) M.herbe.uD.value *= .75; else if (m > .034 && M.foret.q.detail > .3) M.foret.q.detail *= .7; else if (m > .036 && sol.shadow.mapSize.x > 1024) { sol.shadow.mapSize.set(1024, 1024); sol.shadow.map?.dispose(); sol.shadow.map = null; } };
+  const oiseaux = new Oiseaux(sc);
   const horsEau = [M.fleuve, M.mer, ...M.herbe.tous.map(l => l.e), fx.pts, fx.anneaux], refleter = () => { M.miroir.maj(cam, fr, horsEau.concat(Object.values(M.foret.esp).map(E => E.lots[2]))); };
   const pas = dt => {
     temps.value += dt; if (!pause && !jeu.demo) veiller(dt); if (!pause) { let n = Math.ceil(dt / .034); for (let i = 0; i < n; i++) jeu.pas(dt / n); jeu.secousse = Math.max(0, jeu.secousse - dt * 1.6); { const P = M.porte, v = P.fermee ? Math.max(P.vers, jeu.sortie_ > 0 ? 1 : 0) : 1; if (v !== P.ouvre) { P.ouvre += Math.sign(v - P.ouvre) * Math.min(Math.abs(v - P.ouvre), dt * .42); const a = P.ouvre * P.ouvre * (3 - 2 * P.ouvre); for (const [m, s] of P.battants) m.rotation.y = -s * a * 1.52; } } const c = ui.cam; if (Math.random() < dt * 26) { const L = Math.random() < .35 ? M.feux : M.braseros; fx.braise(...L[Math.random() * L.length | 0], .7); } { const n = (jeu.incendies || []).length * 100 + (jeu.brasiers || []).length; if (n !== nIn) { nIn = n; lueurs.poser([...feuxFixes, ...(jeu.incendies || []).flatMap(m => [[m[0], m[1] + 1.2, m[2], 3.4, 2.2], [m[0] + 2.1, m[1] + .4, m[2] + 1.6, 2.2, 0], [m[0] - 1.9, m[1] + .6, m[2] - 1.3, 2.5, 0]]), ...(jeu.brasiers || []).map(b => [b.x, hauteur(b.x, b.z) + 2, b.z, 1.6, 1.8])]); } if (jeu.brasiers?.length || jeu.sols?.length || lueurs.nb) lueurs.bruler(jeu.brasiers, jeu.sols); } for (const m of jeu.incendies || []) if (Math.random() < dt * 11) fx.incendie(m[0], m[1] + 1.5, m[2], 1); if (jeu.acte === 6 && jeu.tourN.pv < jeu.tourN.max * .7 && Math.random() < dt * 16) fx.incendie(TROIE.palais[0] + (Math.random() - .5) * 18, M.yPalais + 6, TROIE.palais[1] + (Math.random() - .5) * 8, 1.4);
@@ -72,7 +74,7 @@ async function lancer() {
     } else { ui.majCamera(dt, jeu.secousse); if (!pause) ui.maj(dt); if (jeu.fin && !pas.f) { pas.f = 1; ui.lacher(); jeu.fin.victoire ? ui.viser(jeu.tourN.x, jeu.tourN.z + 18, 62) : jeu.acte < 5 && ui.viser(jeu.donjon.x, jeu.donjon.z - 10, 58); document.body.classList.remove('joue'); } }
     if (!pause) fx.maj(dt); fx.finAnneaux(jeu.demo ? 0 : ui.cercles(), dt);
     { const n = uni.nuit.value, e = fx.eclat_ || 0, I = jeu.incendies?.length ? .10 * Math.min(1, jeu.incendies.length / 5) * (1 + .15 * Math.sin(temps.value * 7)) : 0; sol.color.setRGB(1 - .52 * n + I, .85 - .21 * n + I * .3, .60 + .40 * n); sol.intensity = 5.3 - 3.95 * n + e * (1 + 5 * n); voute.color.setRGB(.62 - .24 * n + I * 3, .76 - .20 * n + I, 1); voute.groundColor.setRGB(.46 - .22 * n + I * 2, .40 - .12 * n + I * .6, .26 + .16 * n); voute.intensity = 1.22 + .01 * n + e * 1.5; contre.intensity = .55 - .10 * n; sc.fog.color.setRGB(.74 - .685 * n + I * .5, .68 - .595 * n + I * .2, .60 - .44 * n); sc.environmentIntensity = .32 - .20 * n; }
-    const c = ui.cam; calerSoleil(sol, S, c.x, c.z - (jeu.demo ? 0 : c.d * .10), Math.min(92, 15 + c.d * .98), sol.shadow.mapSize.x, pas); M.ancrage.maj(dt); M.ombres.maj(dt);
+    const c = ui.cam; calerSoleil(sol, S, c.x, c.z - (jeu.demo ? 0 : c.d * .10), Math.min(92, 15 + c.d * .98), sol.shadow.mapSize.x, pas); M.ancrage.maj(dt); M.ombres.maj(dt); oiseaux.maj(dt, jeu);
     cam.updateMatrixWorld(); fr.setFromProjectionMatrix(mt.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); rendu.dessiner(jeu, cam, fr); M.foret.dessiner(cam, fr); M.herbe.dessiner(cam, fr, fx.uE.value); refleter(); r.render(sc, cam); ui.surcouche(ui.dprSur);
   };
   avance(1); acc.manuel = true; await attendre(); { const t = r.toneMapping, e = r.toneMappingExposure; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; pas(.016); if (!relance) { r.toneMapping = t; r.toneMappingExposure = e; acc.taille(); acc.pas(0); } } acc.manuel = false;
