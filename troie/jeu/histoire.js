@@ -8,7 +8,7 @@ import { BATIS } from './cite.js';
 export const DIEUX = {
   zeus: { nom: 'Zeus', pouvoir: 'La foudre', role: 'La foudre s’abat sur l’endroit que tu désignes', phrase: 'Zeus tonne !' },
   poseidon: { nom: 'Poséidon', pouvoir: 'Le séisme', role: 'La terre tremble, renverse les hommes et fissure les murs', phrase: 'Poséidon ébranle la terre !' },
-  athena: { nom: 'Athéna', pouvoir: 'L’égide', role: 'Un bouclier divin rend tes armées invulnérables et les soigne', phrase: 'Athéna étend son égide !' },
+  athena: { nom: 'Athéna', pouvoir: 'L’égide', role: 'Un bouclier divin rend tes troupes invulnérables et les soigne', phrase: 'Athéna étend son égide !' },
 };
 const JOUR = 0, HECTOR = 1, RUSE = 2, EMBARQUER = 3, OFFRANDE = 4, NUIT = 5, ASSAUT = 6;
 
@@ -43,9 +43,9 @@ export const Histoire = {
     if (this.acte === NUIT && !this.bats.some(q => q.camp && q.commando)) this.finir(false);
     if (this.acte === ASSAUT && !this.bats.some(q => q.camp && !q.civ)) this.finir(false);
   },
-  arriverUlysse() { this.ulysse = this.heros?.type === 'ulysse' ? this.heros : this.creer('ulysse', 1, this.donjon.x + 5, this.donjon.z - this.donjon.r - 9, Math.PI); this.dire('recit', ['Ulysse', 'Neuf ans que ces murs nous résistent : un dieu les a bâtis. Offrons aux Troyens un cheval de bois… et cachons-nous dedans.']); this.obj(['La ruse d’Ulysse', `Bâtis le cheval de Troie avec le marteau (${BATIS.cheval.cout.bois} bois, ${BATIS.cheval.cout.or} or)`], 0, 0); },
+  arriverUlysse() { this.ulysse = this.heros?.type === 'ulysse' ? this.heros : this.bats.find(b => b.camp && b.type === 'ulysse') || this.creer('ulysse', 1, this.donjon.x + 5, this.donjon.z - this.donjon.r - 9, Math.PI); this.dire('recit', ['Ulysse', 'Neuf ans que ces murs nous résistent : un dieu les a bâtis. Offrons aux Troyens un cheval de bois… et cachons-nous dedans.']); this.obj(['La ruse d’Ulysse', `Bâtis le cheval de Troie avec le marteau (${BATIS.cheval.cout.bois} bois, ${BATIS.cheval.cout.or} or)`], 0, 0); },
   get cheval_() { return this.batis.find(b => b.genre === 'cheval'); },
-  chevalPret(b) { this.acte = EMBARQUER; this.dedans ??= []; this.obj(['Dans le ventre du cheval', 'Touche le cheval et fais-y monter jusqu’à trois armées à pied'], this.dedans.length, 3); this.dire('recit', ['Ulysse', 'Il est magnifique. Choisis tes meilleurs hommes à pied : ils se cacheront dans son ventre.']); this.dire('camera', [b.x, b.z, 38]); },
+  chevalPret(b) { this.acte = EMBARQUER; this.dedans ??= []; this.obj(['Dans le ventre du cheval', 'Touche le cheval et fais-y monter jusqu’à trois troupes à pied'], this.dedans.length, 3); this.dire('recit', ['Ulysse', 'Il est magnifique. Choisis tes meilleurs hommes à pied : ils se cacheront dans son ventre.']); this.dire('camera', [b.x, b.z, 38]); },
   chevalPerdu() { if (this.acte === EMBARQUER) { this.acte = RUSE; this.obj(['La ruse d’Ulysse', 'Rebâtis le cheval de Troie avec le marteau'], 0, 0); } },
   peutMonter(b) { return b.camp && !b.civ && !b.cav && !b.T.hero && !b.haut && !b.mort; },
   embarquerDans(b) { const c = this.cheval_; if (!c || !this.peutMonter(b) || this.dedans.length + this.bats.filter(q => q.versCheval).length >= 3) return false; const [x, z] = b.centre(), l = Math.hypot(x - c.x, z - c.z) || 1; b.aller(c.x + (x - c.x) / l * (c.r + 2), c.z + (z - c.z) / l * (c.r + 2)); b.versCheval = 1; return true; },
@@ -63,7 +63,7 @@ export const Histoire = {
   /* ----- l'offrande : le cheval entre dans Troie ----- */
   offrir() {
     if (this.acte !== EMBARQUER || !this.dedans.length) return false; this.acte = OFFRANDE; const c = this.cheval_; for (const b of this.bats) b.versCheval = 0;
-    this.reserve = []; for (const b of [...this.bats]) if (b.camp && !b.civ) { if (b.type !== 'ulysse') this.reserve.push({ type: b.type, n: b.membres.length, pv: Math.max(.6, b.pv * b.N / b.membres.length) }); this.retirer(b); } this.chef = this.ch.hero === 'ulysse' ? 'achille' : this.ch.hero; if (!this.reserve.some(q => q.type === this.chef)) this.reserve.unshift({ type: this.chef, n: 1, pv: 1 }); this.heros = this.ulysse = null; this.herosT = 0;
+    this.reserve = []; for (const b of [...this.bats]) if (b.camp && !b.civ) { if (b.type !== 'ulysse') this.reserve.push({ type: b.type, ar: b.armee?.id, n: b.membres.length, pv: Math.max(.6, b.pv * b.N / b.membres.length) }); this.retirer(b); } this.chef = this.ch.hero === 'ulysse' ? 'achille' : this.ch.hero; if (!this.reserve.some(q => q.type === this.chef)) this.reserve.unshift({ type: this.chef, n: 1, pv: 1 }); this.heros = this.ulysse = null; this.herosT = 0;
     for (const b of [...this.bats]) if (!b.camp) this.retirer(b); for (const [x, z, r] of c.occ) obstacle(x, z, r, -1); c.occ = []; majPassages(c.x, c.z, c.r + 6); this.M.detacher(c.mesh); this.batis = this.batis.filter(b => b !== c); this.colosse = c.mesh; this.colosse.traverse(e => { if (e.isMesh) e.material = this.matCheval ??= e.material; }); this.cine = { t: 0, k: 0, fig: [] }; this.M.nefs.forEach(n => { n.visible = false; this.M.detacher(n); }); this.placerCheval(-74); this.foule(); this.dire('cine', true); this.son.jouer('depose'); return true;
   },
   placerCheval(z) { const h = this.colosse; h.position.set(0, Math.max(hauteur(0, z), hauteur(0, z - 4) * .5 + hauteur(0, z + 4) * .5), z); h.rotation.set(Math.atan2(hauteur(0, z - 4) - hauteur(0, z + 4), 8) * -1, Math.PI, 0, 'YXZ'); this.zC = z; },
@@ -98,7 +98,7 @@ export const Histoire = {
   },
   ouvrirPorte() {
     this.acte = ASSAUT; this.t0 = 0; this.M.porte.basculer(true); ville.fermee = false; majPassages(0, TROIE.porte[1], 9); this.tourN.pv = this.tourN.max; if (!this.batis.includes(this.tourN)) this.batis.push(this.tourN); this.son.jouer('cor'); this.son.jouer('chute', 0, TROIE.porte[1]); this.secousse = .4;
-    let i = 0; for (const q of this.reserve.slice(0, 14)) { const b = this.creer(q.type, 1, ((i % 5) - 2) * 8.5, TROIE.porte[1] + 26 + (i / 5 | 0) * 9, Math.PI, q.n); for (const a of b.membres) a.pv = a.T.pv * Math.min(1, q.pv); if (q.type === this.ch.hero) this.heros = b; b.bonus = 14; b.ordre = 'aller'; b.route = [[((i % 3) - 1) * 2, TROIE.porte[1] + 6], [((i % 3) - 1) * 3, TROIE.porte[1] - 12 - (i / 3 | 0) * 4]]; b.poste = b.route[1]; if (!b.cav) { b.marche = false; } i++; }
+    let i = 0; for (const q of this.reserve.slice(0, 14)) { const b = this.creer(q.type, 1, ((i % 5) - 2) * 8.5, TROIE.porte[1] + 26 + (i / 5 | 0) * 9, Math.PI, q.n); for (const a of b.membres) a.pv = a.T.pv * Math.min(1, q.pv); if (q.type === this.ch.hero) this.heros = b; if (q.ar) { const a = this.armees?.find(a => a.id === q.ar); if (a) { b.armee = a; b.forme = a.forme; a.retour = 0; } } b.bonus = 14; b.ordre = 'aller'; b.route = [[((i % 3) - 1) * 2, TROIE.porte[1] + 6], [((i % 3) - 1) * 3, TROIE.porte[1] - 12 - (i / 3 | 0) * 4]]; b.poste = b.route[1]; if (!b.cav) { b.marche = false; } i++; }
     for (const b of this.bats) if (b.dort) this.reveiller(b); // la garde de Priam tient l'acropole
     [['garde', -9, 15], ['garde', 9, 15], ['archerTroyen', 0, 11], ['dardanien', -16, 14], ['charT', 16, 14], ['garde', 0, 20]].slice(0, [3, 5, 6][this.niv]).forEach(([t, x, d]) => { const b = this.creer(t, 0, x, TROIE.palais[1] + d, 0); b.ordre = 'garder'; b.poste = [x, TROIE.palais[1] + d]; }); this.renfT = 8; this.incendies = []; this.feuT = 4; this.dire('camera', [0, TROIE.porte[1] - 1, 44, Math.PI]); this.vue_ = 7; this.dire('recit', [HEROS[this.chef].nom, 'Les portes sont ouvertes ! À moi, Achéens : au palais de Priam !']); this.obj(['Prends Troie', 'Détruis le palais de Priam, sur l’acropole'], 0, 0);
   },

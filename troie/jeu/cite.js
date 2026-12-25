@@ -11,7 +11,7 @@ export const BATIS = {
   archerie: { nom: 'Camp des archers', cout: { bois: 150 }, pv: 1600, temps: 22, r: 6.4, forme: ['archer'], role: 'Forme les archers crétois' },
   haras: { nom: 'Écuries', cout: { bois: 180, nour: 60 }, pv: 1800, temps: 25, r: 7.4, forme: ['cavalier', 'char'], role: 'Forme les cavaliers et les chars de guerre' },
   forge: { nom: 'Forge d’Héphaïstos', cout: { bois: 120, pierre: 100 }, pv: 1900, temps: 24, r: 6.4, forme: [], role: 'Améliore les armes et les armures de toute l’armée' },
-  hospice: { nom: 'Autel d’Asclépios', cout: { bois: 100, pierre: 120 }, pv: 1700, temps: 24, r: 7.2, forme: [], role: 'Soigne les blessés alentour et complète les armées' },
+  hospice: { nom: 'Autel d’Asclépios', cout: { bois: 100, pierre: 120 }, pv: 1700, temps: 24, r: 7.2, forme: [], role: 'Soigne les blessés alentour et complète les rangs' },
   temple: { nom: 'Grand temple', cout: { pierre: 260, bois: 120, or: 80 }, pv: 3200, temps: 42, r: 11, h: 11, forme: [], role: 'La faveur des dieux monte bien plus vite, +4 places', places: 4 },
   tourGuet: { nom: 'Tour de guet', cout: { pierre: 90, bois: 80 }, pv: 1900, temps: 22, r: 4, h: 15, forme: [], role: 'Tire sur les ennemis qui approchent', tir: 12 },
   cheval: { nom: 'Cheval de Troie', cout: { bois: 400, or: 150 }, pv: 4200, temps: 80, r: 7.2, h: 12, forme: [], role: 'La ruse d’Ulysse : le présent qui prendra la ville', unique: 1 },

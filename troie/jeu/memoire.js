@@ -41,7 +41,7 @@ export const Memoire = {
       if (!q.c) { if (q.g) b.garnison = true; else { b.but = this.donjon; b.ordre = 'assaut'; b.dec = [0, 0]; b.route = []; } } else if (q.m) { const ro = this.rondeProche(q.x, q.z); if (ro) this.monter(b, ro, q.x, q.z); } b.arId = q.ar;
     }
     if (this.heros === undefined || this.heros?.mort) this.heros = null; if (!this.heros && !(this.herosT > 0)) this.herosT = 5; if (this.ch.hero === 'ulysse' && o.acte >= 2) this.ulysse = this.heros; for (const a of o.armees || []) this.reformer?.(a); this.irriguer(); this.recenser(); this.evts.length = 0;
-    this.acte = o.acte; if (o.acte === 0) { const n = this.batis.filter(q => q.genre === 'hutte').length; this.obj(['Tiens la plage', 'Fais grandir le camp et détruis les alliés de Troie'], 3 - n, 3); } if (o.acte === 2) this.obj(['La ruse d’Ulysse', 'Bâtis le cheval de Troie avec le marteau'], 0, 0); if (o.acte === 3) this.obj(['Dans le ventre du cheval', 'Touche le cheval et fais-y monter jusqu’à trois armées à pied'], this.dedans.length, 3);
+    this.acte = o.acte; if (o.acte === 0) { const n = this.batis.filter(q => q.genre === 'hutte').length; this.obj(['Tiens la plage', 'Fais grandir le camp et détruis les alliés de Troie'], 3 - n, 3); } if (o.acte === 2) this.obj(['La ruse d’Ulysse', 'Bâtis le cheval de Troie avec le marteau'], 0, 0); if (o.acte === 3) this.obj(['Dans le ventre du cheval', 'Touche le cheval et fais-y monter jusqu’à trois troupes à pied'], this.dedans.length, 3);
     this.moulins.forEach(m => m.camp && this.dire('moulin', m)); this.dire('info', 'Te revoilà. Rien n’a bougé.');
   },
 };
