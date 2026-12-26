@@ -1,11 +1,11 @@
 // Le tissu de la ville : entre les bâtiments du joueur, les maisons, les étals et les jardins poussent tout seuls.
 import * as THREE from '../lib/three.module.min.js';
-import { sol, hauteur, bloque, poser, couvrir, decouvrir, cote, BASE, FORT, TROIE, dansEnceinte, BX, BZ, MOULINS, SOURCES, PONT, GUES, LX, LZ, PJ } from './monde.js';
+import { plan } from './monde.js'; import { sol, hauteur, bloque, poser, couvrir, decouvrir, cote, BASE, FORT, TROIE, dansEnceinte, BX, BZ, MOULINS, SOURCES, PONT, GUES, LX, LZ, PJ } from './monde.js';
 import { majPassages } from './bataille.js';
 import { matBati, BLEU, ROUGE } from './bati.js';
 import { ilot, echoppe, placette } from './ville.js';
 
-const TAILLES = [[15.5, 12.5], [14, 11.5], [13, 11], [12, 10], [10.5, 9], [9, 8], [7.6, 6.8]], MENUES = [[9.6, 8], [8, 7], [7.2, 6], [6.2, 5.6], [5.4, 5], [4.6, 4.4]], R = Math.random, RUE = 1.5, QT = Math.PI / 2;
+const TAILLES = [[15.5, 12.5], [14, 11.5], [13, 11], [12, 10], [10.5, 9], [9, 8], [7.6, 6.8]], MENUES = [[9.6, 8], [8, 7], [7.2, 6], [6.2, 5.6], [5.4, 5], [4.6, 4.4]], R = Math.random, RUE = 2.3, QT = Math.PI / 2;
 // les coins où l'on vit et les cheminées, dans le repère du monde
 export const habiter = (x, y, z, ry, V = [], F = []) => { const c = Math.cos(ry), s = Math.sin(ry); return { vies: V.map(([u, h, w, a, g]) => [x + u * c + w * s, y + h, z - u * s + w * c, a + ry, g]), fumees: F.map(([u, h, w]) => [x + u * c + w * s, y + h, z - u * s + w * c]) }; };
 const ouvrage = (k, w, d, g, o) => k === 'e' ? echoppe(g, o) : k === 'p' ? placette(g) : ilot(w, d, g, o);
@@ -30,7 +30,7 @@ export const Tissu = {
   },
   asseoir(q) { q.age = 1; q.m.scale.y = 1; q.pieds = this.semerArbres(q.arb, q.x, q.y, q.z, q.ry); this.M.fixer(q.m); },
   oterTissu(q, doux) {
-    const i = this.tissu.indexOf(q); if (i < 0) return; this.tissu.splice(i, 1); this.tisV++; this.oterArbres(q.pieds); if (q.age >= 1) this.M.detacher(q.m); this.sc.remove(q.m); q.m.geometry.dispose(); this.occuper(q, -1); if (q.k === 'i') decouvrir(q.x, q.z); majPassages(q.x, q.z, Math.max(q.w, q.d)); this.carteT = null;
+    const i = this.tissu.indexOf(q); if (i < 0) return; this.tissu.splice(i, 1); this.tisV++; this.oterArbres(q.pieds); if (q.age >= 1) this.M.detacher(q.m); this.sc.remove(q.m); q.mort = true; if (q.parure) { this.M.detacher(q.parure); this.sc.remove(q.parure); q.parure.geometry.dispose(); } q.m.geometry.dispose(); this.occuper(q, -1); if (q.k === 'i') decouvrir(q.x, q.z); majPassages(q.x, q.z, Math.max(q.w, q.d)); this.carteT = null;
     if (!doux) for (let k = 0; k < 10; k++) this.fx.poussiere(q.x + (R() - .5) * q.w, q.y + R() * 2, q.z + (R() - .5) * q.d, 0, 0, 1.2);
   },
   // un chantier du joueur passe toujours avant : les maisons voisines lui cèdent la place
@@ -38,16 +38,16 @@ export const Tissu = {
 
   // dans la cité, chaque bâtiment se relie tout seul : un parvis, puis une venelle vers ses plus proches voisins
   relierVille(b) {
-    if (b.trace || b.tourDe || !b.camp || ['captage', 'dessalement', 'avantposte', 'cheval', 'tourGuet'].includes(b.genre)) return; const M = this.M, r = b.w ? Math.max(b.w, b.d) / 2 : b.r; if (['caserne', 'archerie', 'haras', 'entrepot'].includes(b.genre)) M.ruelle(b.x, b.z, b.r * .86 + 1, b.r * .86 + 1.4, b.ry); else if (b.genre === 'ferme' || b.genre === 'bergerie') { const [u, v] = [b.x - Math.sin(b.ry) * 6.2, b.z - Math.cos(b.ry) * 6.2]; M.ruelle(u, v, 4.6, 3.8, b.ry); }
-    const p = b.genre === 'ferme' || b.genre === 'bergerie' ? [b.x - Math.sin(b.ry) * 6.2, b.z - Math.cos(b.ry) * 6.2] : [b.x, b.z], V = this.batis.filter(q => q !== b && q.camp && q.pret && !q.mort && !q.trace && !q.tourDe && !['captage', 'dessalement', 'avantposte', 'cheval', 'tourGuet'].includes(q.genre)).map(q => { const f = q.genre === 'ferme' || q.genre === 'bergerie', x = f ? q.x - Math.sin(q.ry) * 6.2 : q.x, z = f ? q.z - Math.cos(q.ry) * 6.2 : q.z, s = q.genre === 'donjon' ? 13 : q.w ? Math.max(q.w, q.d) / 2 : f ? 4 : q.r; return [Math.hypot(x - p[0], z - p[1]) - r - s, x, z, s]; }).filter(q => q[0] < 24).sort((a, c) => a[0] - c[0]);
+    if (b.trace || b.tourDe || !b.camp || ['captage', 'dessalement', 'avantposte', 'cheval', 'tourGuet', 'champ'].includes(b.genre)) return; const M = this.M, r = b.w ? Math.max(b.w, b.d) / 2 : b.r; if (['caserne', 'archerie', 'haras', 'entrepot'].includes(b.genre)) M.ruelle(b.x, b.z, b.r * .86 + 1, b.r * .86 + 1.4, b.ry); else if (b.genre === 'ferme' || b.genre === 'bergerie') { const [u, v] = [b.x - Math.sin(b.ry) * 6.2, b.z - Math.cos(b.ry) * 6.2]; M.ruelle(u, v, 4.6, 3.8, b.ry); }
+    const p = b.genre === 'ferme' || b.genre === 'bergerie' ? [b.x - Math.sin(b.ry) * 6.2, b.z - Math.cos(b.ry) * 6.2] : [b.x, b.z], V = this.batis.filter(q => q !== b && q.camp && q.pret && !q.mort && !q.trace && !q.tourDe && !['captage', 'dessalement', 'avantposte', 'cheval', 'tourGuet', 'champ'].includes(q.genre)).map(q => { const f = q.genre === 'ferme' || q.genre === 'bergerie', x = f ? q.x - Math.sin(q.ry) * 6.2 : q.x, z = f ? q.z - Math.cos(q.ry) * 6.2 : q.z, s = q.genre === 'donjon' ? 13 : q.w ? Math.max(q.w, q.d) / 2 : f ? 4 : q.r; return [Math.hypot(x - p[0], z - p[1]) - r - s, x, z, s]; }).filter(q => q[0] < 24).sort((a, c) => a[0] - c[0]);
     let n = 0; for (const [, x, z] of V) { if (n >= 2) break; const l = Math.hypot(x - p[0], z - p[1]) || 1, a = Math.min(r * .7, l / 3); M.venelle([p[0] + (x - p[0]) / l * a, p[1] + (z - p[1]) / l * a], [x, z], n ? 2.9 : 3.2); n++; } this.eauSale = true;
   },
   // les maisons du peuple logent des bras et des boucliers
-  get logeTissu() { let n = 0; for (const q of this.tissu || []) if (q.k === 'i' && q.age >= 1) n += q.w * q.d; return Math.round(n / 150); },
+  get logeTissu() { let n = 0; for (const q of this.tissu || []) if (q.age >= 1) n += this.foyer(q); return n; },
 
   /* ----- où pousser ----- */
   carteVille(c) {
-    const D = this.donjon, L = c.id === 0 ? 86 : 46, x0 = Math.round(c.x) - L, z0 = Math.round(c.id === 0 ? D.z : c.z) - L, n = L * 2, O = new Uint8Array(n * n), P = new Float32Array(n * n).fill(1e3), B = this.batis.filter(b => b.camp && !b.mort && !b.trace && !b.tourDe && Math.hypot(b.x - c.x, b.z - c.z) < L + 20), rond = (x, z, r) => { for (let j = Math.max(0, Math.floor(z - r - z0)); j <= Math.min(n - 1, z + r - z0); j++) for (let i = Math.max(0, Math.floor(x - r - x0)); i <= Math.min(n - 1, x + r - x0); i++) if (Math.hypot(x0 + i - x, z0 + j - z) <= r) O[j * n + i] = 1; };
+    const D = this.donjon, L = c.id === 0 ? 108 : 46, x0 = Math.round(c.x) - L, z0 = Math.round(c.id === 0 ? D.z : c.z) - L, n = L * 2, O = new Uint8Array(n * n), P = new Float32Array(n * n).fill(1e3), B = this.batis.filter(b => b.camp && !b.mort && !b.trace && !b.tourDe && Math.hypot(b.x - c.x, b.z - c.z) < L + 20), rond = (x, z, r) => { for (let j = Math.max(0, Math.floor(z - r - z0)); j <= Math.min(n - 1, z + r - z0); j++) for (let i = Math.max(0, Math.floor(x - r - x0)); i <= Math.min(n - 1, x + r - x0); i++) if (Math.hypot(x0 + i - x, z0 + j - z) <= r) O[j * n + i] = 1; };
     const civ = B.filter(b => b.pret && !['tourGuet', 'captage', 'dessalement', 'avantposte', 'cheval'].includes(b.genre)), base0 = c.id === 0, dehors = civ.filter(b => !dansEnceinte(b.x, b.z, this.grec));
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i, z = z0 + j, o = j * n + i, h = sol(x, z); let m = 99, m2 = 99; for (const b of civ) { const d = Math.max(0, Math.hypot(x - b.x, z - b.z) - (b.genre === 'donjon' ? 12 : b.r)); if (d < m) { m2 = m; m = d; } else if (d < m2) m2 = d; } const m1 = m; m = m * .55 + m2 * .45; P[o] = m; if (PJ[(z + LZ) * (LX * 2 + 1) + x + LX] || m1 > 22 || m2 > 44 || h < 1.1 || z > cote(x) - 15 || Math.abs(x) > BX - 6 || z < -BZ + 8 || bloque(x, z)) { O[o] = 1; continue; } if (base0 && !dansEnceinte(x, z, this.grec, 5.2)) { if (dansEnceinte(x, z, this.grec) || Math.min(...dehors.map(b => Math.hypot(b.x - x, b.z - z)), 99) > 20) { O[o] = 1; continue; } } if (Math.hypot(x - TROIE.x, z - TROIE.z) < TROIE.r + (this.grec ? 40 : 7)) O[o] = 1; }
     for (const q of this.tissu || []) for (let j = -Math.ceil(q.d); j <= q.d; j++) for (let i = -Math.ceil(q.w); i <= q.w; i++) { const x = Math.round(q.x) + i, z = Math.round(q.z) + j, a = x - x0, b = z - z0; if (a >= 0 && b >= 0 && a < n && b < n) { const t = dansRect(q, x, z); if (t) O[b * n + a] = 1; } }
@@ -55,7 +55,7 @@ export const Tissu = {
     for (const t of this.traces || []) for (const s of t.pas) { if (!s || s.mort || t.type === 'place') continue; const r = t.type === 'route' ? 3.0 : t.type === 'aqueduc' ? 2.4 : 4.4; for (let k = 0; k <= 4; k++) rond(s.a[0] + (s.b[0] - s.a[0]) * k / 4, s.a[1] + (s.b[1] - s.a[1]) * k / 4, r); }
     // la grand-place que le joueur a pavée garde son coeur dégagé
     for (const t of this.traces || []) if (t.type === 'place' && t.pans?.length > 5) { const V = t.pans; rond(V.reduce((s, q) => s + q.x, 0) / V.length, V.reduce((s, q) => s + q.z, 0) / V.length, Math.min(15, 5 + Math.sqrt(V.length) * 1.6)); }
-    if (base0) { const [, z1] = this.devant(20), f = Math.sign(z1 - D.z); for (let d = 10; d < 80; d += 2) rond(D.x, D.z + f * d, d < 18 ? 9.5 : d < 24 ? 8 : 5.0); if (!this.grec) for (let d = 10; d < 40; d += 2) rond(D.x, D.z - f * d, 6.5); } else rond(c.x, c.z, 15);
+    if (base0) { const [, z1] = this.devant(20), f = Math.sign(z1 - D.z); for (let d = 10; d < 92; d += 2) rond(D.x, D.z + f * d, d < 18 ? 9.5 : d < 24 ? 8 : this.plan ? 6.4 : 5.0); for (const f of this.friches || []) if (f.t > this.t) rond(f.x, f.z, f.r); if (this.plan) { const P = plan(this); for (let x = P.x[0]; x <= P.x[1]; x += 2) rond(x, P.vz, 6.3); rond(0, P.vz, 12); this.horsPlan((a, b, e, g) => { for (let j = Math.max(0, e - z0); j <= Math.min(n - 1, g - z0); j++) for (let i = Math.max(0, a - x0); i <= Math.min(n - 1, b - x0); i++) O[j * n + i] = 1; }); } if (!this.grec) for (let d = 10; d < 40; d += 2) rond(D.x, D.z - f * d, 6.5); } else rond(c.x, c.z, 15);
     for (const m of this.M.mines) rond(m.x, m.z, 9); for (const m of this.M.carrieres) rond(m.x, m.z, 8); for (const [a, b] of MOULINS) rond(a, b, 15); for (const q of SOURCES) rond(q[0], q[1], 8); rond(PONT.x, PONT.z, 24); for (const g of GUES) rond(g.x, g.z, 18);
     const S = new Int32Array((n + 1) * (n + 1)); for (let j = 0; j < n; j++) { let l = 0; for (let i = 0; i < n; i++) { l += O[j * n + i]; S[(j + 1) * (n + 1) + i + 1] = S[j * (n + 1) + i + 1] + l; } } return { x0, z0, n, S, P, c };
   },
@@ -83,7 +83,7 @@ export const Tissu = {
     for (const q of this.tissu || []) if (q.age < 1) { q.age = Math.min(1, q.age + dt / 2.6); const t = 1 - (1 - q.age) ** 3; q.m.scale.y = .02 + .98 * t; if (R() < dt * 7) this.fx.poussiere(q.x + (R() - .5) * q.w, q.y, q.z + (R() - .5) * q.d, 0, 0, 1); if (q.age >= 1) this.asseoir(q); }
     if (this.tisFige) return; this.batV = this.batis.length + (this.palier || 0) * 1000 + (this.traces?.length || 0) * 37; if (!this.tisDebut) { this.tisDebut = true; for (let i = 0; i < 120 && this.pousser(true); i++); this.eauSale = true; return; } this.tisT = (this.tisT ?? 3) - dt; if (this.tisT > 0) return; this.tisT = 1.7 + R() * 1.6; this.pousser(false);
   },
-  photoTissu() { return (this.tissu || []).map(q => [q.k, q.x, q.z, q.w, q.d, Math.round(q.ry / QT), q.g, q.c || 0]); },
-  recevoirTissu(L, muet) { const V = new Set(L.map(q => q.join())); for (const q of [...this.tissu || []]) { const k = [q.k, q.x, q.z, q.w, q.d, Math.round(q.ry / QT), q.g, q.c || 0].join(); if (!V.delete(k)) this.oterTissu(q, muet); } for (const l of L) if (V.has(l.join())) { const q = this.planter(l[0], l[1], l[2], l[3], l[4], l[5] * QT, l[6], muet); q.c = l[7]; } },
+  photoTissu() { return (this.tissu || []).map(q => [q.k, q.x, q.z, q.w, q.d, Math.round(q.ry / QT), q.g, q.c || 0, q.or ? 1 : 0]); },
+  recevoirTissu(L, muet) { const cle = l => l.slice(0, 8).join(), V = new Set(L.map(cle)); for (const q of [...this.tissu || []]) { const k = [q.k, q.x, q.z, q.w, q.d, Math.round(q.ry / QT), q.g, q.c || 0].join(); if (!V.delete(k)) this.oterTissu(q, muet); } for (const l of L) if (V.has(cle(l))) { const q = this.planter(l[0], l[1], l[2], l[3], l[4], l[5] * QT, l[6], muet); q.c = l[7]; } for (const l of L) if (l[8]) { const q = this.tissu.find(q => !q.or && q.x === l[1] && q.z === l[2]); if (q && q.age >= 1) this.ornerTissu(q, true); } },
 };
 void FORT; void hauteur;

@@ -92,7 +92,7 @@ export const Combat = {
   // ce que vaut un coup, selon qui le porte et qui le reçoit
   poids(a, src) {
     let d = 1; const c = a.bat, s = src?.bat; if (c) { if (c.mode === 'defense' && !(c.fougue > 0)) d *= c.cav ? .55 : .36; if (c.forme === 'carre') d *= .8; if (c.armee) d *= 1 - Math.min(.30, .03 * c.armee.xp); }
-    if (s) { if (s.fougue > 0) d *= s.T.hero ? 1.8 : 1.55; if (s.forme === 'triangle') d *= 1.2; if (s.forme === 'ligne' && s.T.famille === 'arc') d *= 1.15; if (s.armee) d *= 1 + Math.min(.40, .04 * s.armee.xp); if (s.T.famille === 'arc' && s.perche) d *= 2; if (s.camp && a.camp) d *= .55; } return d;
+    if (s) { if (s.fougue > 0) d *= s.T.hero ? 1.8 : 1.55; if (s.forme === 'triangle') d *= 1.2; if (s.forme === 'ligne' && s.T.famille === 'arc') d *= 1.15; if (s.armee) d *= 1 + Math.min(.40, .04 * s.armee.xp); if (s.T.famille === 'arc' && s.perche) d *= 2; if (s.camp && a.camp) d *= .55; d *= this.embuscade(s, c); } return d;
   },
   // le feu ne choisit pas son camp
   embraser(x, z) { for (const b of this.batis) { if (b.mort || Math.hypot(b.x - x, b.z - z) > b.r + 1.2) continue; if (b.camp) { if (this.brulable(b)) { this.allumer(b, .05); if (!this.propreFeu) { this.propreFeu = 1; this.dire('alerte', 'Attention : ces flèches brûlent aussi tes propres toits.'); } } } else if (b.genre === 'hutte' || b.genre === 'nef') { b.pv -= b.genre === 'nef' ? 34 : 14; b.touche = this.t; this.fx.incendie(x, hauteur(x, z) + 2, z, .7); if (b.pv <= 0) this.detruire(b); } } if (R() < .5) this.fx.incendie(x, hauteur(x, z) + .3, z, .4); },

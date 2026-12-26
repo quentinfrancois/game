@@ -10,24 +10,25 @@ import { hauteur, sol as terrain, HAUTEURS, table, SOURCES, BASE } from './monde
 
 const $ = i => document.getElementById(i), mel = (a, b, t) => a + (b - a) * t;
 export const RAYONS = [
-  ['cite', 'Cité', 'maison', ['maison', '~pave', 'ecole', 'agora', 'avantposte']], ['eau', 'Eau', 'goutte', ['captage', 'citerne', '~aqueduc', '~pave', 'dessalement']], ['vivres', 'Vivres', 'ble', ['ferme', 'bergerie', 'entrepot']], ['murs', 'Murs', 'rempart', ['~palissade', '~rempart', 'tourGuet']],
-  ['armee', 'Armée', 'casque', ['caserne', 'archerie', 'haras', 'forge', 'hospice']], ['culte', 'Cultes', 'temple', ['autel', 'tholos', 'temple']], ['fete', 'Fêtes', 'masque', ['taverne', 'theatre', 'stade']], ['beau', 'Beauté', 'laurier', ['~pave', 'jardin', 'fontaine', 'statue']],
+  ['cite', 'Cité', 'maison', ['maison', '~pave', '~demolir', 'ecole', 'agora', 'avantposte']], ['eau', 'Eau', 'goutte', ['captage', 'citerne', '~aqueduc', '~pave', 'dessalement']], ['vivres', 'Vivres', 'ble', ['meule', 'ferme', 'bergerie', 'entrepot']], ['murs', 'Murs', 'rempart', ['~palissade', '~rempart', 'tourGuet']],
+  ['armee', 'Armée', 'casque', ['caserne', 'archerie', 'haras', 'forge', 'hospice']], ['culte', 'Cultes', 'temple', ['autel', 'tholos', 'temple']], ['fete', 'Fêtes', 'masque', ['taverne', 'theatre', 'stade']], ['beau', 'Beauté', 'laurier', ['~embellir', '~pave', 'jardin', 'fontaine', 'statue']],
 ];
 const DIT = { cite: 'Bâtis serré : les vides entre tes bâtiments se remplissent de maisons, qui logent ton peuple et tes soldats.', eau: 'La source, le grand aqueduc, la citerne : ensuite l’eau court sous les rues et sert seule toute la cité.', vivres: 'Nourrir ton peuple et tes armées.', murs: 'Trace du doigt, ou ceinture la cité d’un geste. Touche ensuite le mur pour y dresser tours et portes.', armee: 'Former, armer et soigner tes guerriers.', culte: 'Le peuple devient solidaire : tous accourent aux incendies, mais on travaille un peu moins.', fete: 'Le peuple travaille plus vite, mais la moitié s’enfuit au premier incendie.', beau: 'Une belle cité donne du cœur à l’ouvrage.' };
+const OUTILS_ = { embellir: { nom: 'Embellir du doigt', role: 'Passe sur les toits : marbre, or et fleurs. Les maisons du peuple aussi', cout: {} }, demolir: { nom: 'Démolir du doigt', role: 'Passe sur un quartier à refaire, puis valide', cout: {} } };
 const PAVE_ = { nom: 'Paver du doigt', role: 'Glisse le doigt : la rue naît dessous. Referme une boucle : c’est une place', cout: { pierre: 1 } };
 const VOIX = { nour: 'Vivres', eau: 'Eau', bois: 'Bois', pierre: 'Pierre', or: 'Or' };
 
 export const Chantier = {
   /* ----- le grand livre des constructions ----- */
   faits(k) { // ce qu'il faut savoir avant de bâtir
-    if (k === 'pave') return 'prix pour 11 mètres carrés, posé aussitôt'; const D = BATIS[k], F = []; if (D.debit) F.push(`${Math.round(D.debit * 60)} d’eau par minute`); if (D.revenu) F.push(`${D.revenu * 60} vivres par minute`); if (D.beau) F.push('beauté ' + '★'.repeat(Math.max(1, Math.min(3, Math.round(D.beau)))).replace(/★/g, '•')); if (D.zone) F.push('prix pour un carré de 8 mètres'); else if (D.trace) F.push(`prix pour ${Math.round(D.pas)} mètres`); else F.push(`${D.temps} s à un bâtisseur`); return F.join(' · ');
+    if (k === 'pave') return 'prix pour 11 mètres carrés, posé aussitôt'; if (OUTILS_[k]) return k === 'embellir' ? 'prix selon la taille de chaque toit' : 'la moitié du prix est rendue'; const D = BATIS[k], F = []; if (D.debit) F.push(`${Math.round(D.debit * 60)} d’eau par minute`); if (D.revenu) F.push(`${D.revenu * 60} vivres par minute`); if (D.beau) F.push('beauté ' + '★'.repeat(Math.max(1, Math.min(3, Math.round(D.beau)))).replace(/★/g, '•')); if (D.zone) F.push('prix pour un carré de 8 mètres'); else if (D.trace) F.push(`prix pour ${Math.round(D.pas)} mètres`); else F.push(`${D.temps} s à un bâtisseur`); return F.join(' · ');
   },
   livre(j, ligne) {
     const r = this.rayon ??= 'cite', R = RAYONS.find(q => q[0] === r), L = R[3]; let h = `<div class="rayons">${RAYONS.map(([k, n, i]) => `<button data-a="rayon" data-k="${k}" aria-pressed="${k === r}">${this.ico(i)}<span>${n}</span></button>`).join('')}</div><p class="dit">${DIT[r]}</p>`;
     if (j.grec && j.acte === 2 && r === 'armee') h += ligne('cheval', BATIS.cheval.nom, BATIS.cheval.role, BATIS.cheval.cout, 'poser', j.manqueRang('ruse') ? 'Il te faut d’abord ' + j.manqueRang('ruse') : j.manque(BATIS.cheval.cout), this.faits('cheval'));
-    for (const q of L) { const tr = q[0] === '~', k = tr ? q.slice(1) : q, D = BATIS[k] || PAVE_; h += ligne(k, D.nom, D.role, D.cout, tr ? 'tracer' : 'poser', j.manque(D.cout), this.faits(k)); } return h;
+    for (const q of L) { const tr = q[0] === '~', k = tr ? q.slice(1) : q, D = BATIS[k] || OUTILS_[k] || PAVE_; h += ligne({ embellir: 'perle', demolir: 'croix' }[k] || k, D.nom, D.role, D.cout, tr ? 'tracer' : 'poser', j.manque(D.cout), this.faits(k)); } return h;
   },
-  cleLivre(j) { return 'c' + this.rayon + j.acte + RAYONS.find(q => q[0] === (this.rayon || 'cite'))[3].map(k => { const D = BATIS[k.replace('~', '')] || PAVE_; return Object.keys(D.cout).map(c => j[c] < D.cout[c] ? 1 : 0).join(''); }).join(); },
+  cleLivre(j) { return 'c' + this.rayon + j.acte + RAYONS.find(q => q[0] === (this.rayon || 'cite'))[3].map(k => { const D = BATIS[k.replace('~', '')] || OUTILS_[k.replace('~', '')] || PAVE_; return Object.keys(D.cout).map(c => j[c] < D.cout[c] ? 1 : 0).join(''); }).join(); },
 
   /* ----- le carnet du fondateur : quatre gestes pour une cité qui vit ----- */
   carnet() {

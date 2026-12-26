@@ -41,7 +41,7 @@ export const Troyens = {
     p('maison', -14, -88); p('maison', 44, -88); p('maison', 52, -118); this.eclaircir(); this.ceindre();
   },
   // la cité est née dans une clairière : quelques arbres restent, pour l'ombre
-  eclaircir() { let k = 0; for (const a of [...this.M.arbres]) if (dansEnceinte(a.x, a.z, this.grec, 0) && (this.M.foret.esp[a.esp].h > 5 || k % 2) && k++ % 7) this.effacer(a); this.defricher(); majPassages(); },
+  eclaircir() { let k = 0; const W = ENCEINTES[this.grec ? 1 : 0].murs, pres = a => W.some((p, i) => { const q = W[i + 1]; if (!q) return false; const u = q[0] - p[0], v = q[1] - p[1], t = Math.min(1, Math.max(0, ((a.x - p[0]) * u + (a.z - p[1]) * v) / (u * u + v * v))); return Math.hypot(p[0] + u * t - a.x, p[1] + v * t - a.z) < 5.5; }); for (const a of [...this.M.arbres]) if (pres(a)) this.effacer(a); for (const a of [...this.M.arbres]) if (dansEnceinte(a.x, a.z, this.grec, 0) && (this.M.foret.esp[a.esp].h > 5 || k % 2) && k++ % 7) this.effacer(a); this.defricher(); majPassages(); },
   // les arbres qu'on ne coupe pas s'effacent aussi des rues
   defricher() { const F = this.M.foret.liste; let k = 0; for (let i = F.length - 1; i >= 0; i--) { const a = F[i]; if (a.decor || a.bois && this.M.arbres.includes(a) || !dansEnceinte(a.x, a.z, this.grec, 0)) continue; if (this.M.foret.esp[a.esp].h > 3 && k++ % 9 === 4) continue; F.splice(i, 1); if (a.bois) obstacle(a.x, a.z, .9, -1); } },
   effacer(a) { const L = this.M.arbres, i = L.indexOf(a); if (i < 0) return; (this.coupes ??= []).push(Math.round(a.x * 10) + ',' + Math.round(a.z * 10)); L.splice(i, 1); const j = this.M.foret.liste.indexOf(a); if (j >= 0) this.M.foret.liste.splice(j, 1); a.mort = true; obstacle(a.x, a.z, .9, -1); },

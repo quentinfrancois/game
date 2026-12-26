@@ -17,23 +17,28 @@ export const fbm = (x, y, n = 4) => { let s = 0, a = .5; for (let i = 0; i < n; 
 let graine = 99; export const hasard = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
 
 /* lieux */
-export const FORT = { x: 0, z: 240, r: 78, donjon: [0, 246], porte: [0, 174], cour: [0, 214], h: 3.2 }; // le camp des Achéens
+export const FORT = { x: 0, z: 240, r: 78, donjon: [0, 246], porte: [0, 156], cour: [0, 214], h: 3.2 }; // le camp des Achéens
 export const BASE = { x: 0, z: 240, r: 78, donjon: [0, 246], face: -1 }; const BASE0 = { ...BASE }; export const poserBase = o => Object.assign(BASE, BASE0, o || {}); // là où le joueur s'installe : la plage, ou le pied de Troie
 // les remparts de pierre des deux cités au premier jour : le tracé, puis les endroits où l'on ouvre une porte (la première est la grande porte)
 export const ENCEINTES = [
-  { murs: [[-69, -136], [-75, -121], [-77, -105], [-75, -90], [-67, -77.5], [-52, -70.5], [-35, -67.5], [-18, -66.5], [-3.2, -66.5], [3.2, -66.5], [18, -66.5], [35, -67.5], [51, -70.5], [65, -78], [74, -90], [77, -105], [75, -121], [69, -136]], portes: [[0, -66.5], [-77, -104], [77, -104]] },
-  { murs: [[-79, 263], [-83, 249], [-83, 234], [-78, 218], [-75, 204], [-67, 191], [-52, 182.5], [-36, 178], [-19, 175], [-3.2, 174.5], [3.2, 174.5], [19, 175], [36, 178], [52, 182.5], [68, 191], [76, 204], [79, 218], [83, 234], [83, 249], [79, 263]], portes: [[0, 174.5], [-82, 232], [82, 232]] }];
+  { murs: [[-80, -140], [-92, -122], [-96, -105], [-95, -92], [-86, -74], [-70, -62.5], [-52, -57.5], [-35, -54.5], [-18, -53], [-3.2, -52.5], [3.2, -52.5], [18, -53], [38, -56.5], [54, -66], [68, -75], [77, -88], [80, -100], [80, -112], [78, -124], [72, -138]], portes: [[0, -52.5], [-96, -100], [80, -100]] },
+  { murs: [[-98, 264], [-104, 250], [-105, 232], [-104, 216], [-103, 207], [-99, 197], [-91, 186], [-76, 175.5], [-56, 166.5], [-36, 160.5], [-18, 157.5], [-3.2, 156.5], [3.2, 156.5], [18, 157.5], [36, 160.5], [56, 166.5], [76, 175.5], [91, 186], [99, 197], [103, 207], [104, 216], [105, 232], [104, 250], [98, 264]], portes: [[0, 156.5], [-103.6, 212], [103.6, 212]] }];
 export const dansEnceinte = (x, z, k, m = 0) => { const L = ENCEINTES[k ? 1 : 0].murs; let d = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const a = L[j], b = L[i]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) d = !d; if (m) { const u = b[0] - a[0], v = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))); if (j !== L.length - 1 && Math.hypot(a[0] + u * t - x, a[1] + v * t - z) < m) return false; } } return d; };
+// vz : l'axe est-ouest ; vivres et armes : [x0, x1, z0, z1], là où le peuple ne bâtit pas ses maisons
+export const PLAN = [
+  { vz: -100, x: [-93, 78], vivres: [-74, -9, -97, -52], armes: [9, 70, -97, -52], moulin: [-42, -76.5], place: [40, -70] },
+  { vz: 212, x: [-101, 101], vivres: [-88, -9, 156, 209], armes: [9, 88, 156, 209], moulin: [-41, 185], place: [44, 177] }];
+export const plan = j => PLAN[j.grec ? 1 : 0];
 export const TROIE = { x: 0, z: -250, r: 84, porte: [0, -166], place: [0, -208], palais: [0, -300], h: 10 };
 export const BX = 226, BZ = 328; // les bords du pays où l'on marche
 export const ALLIES = [ // les alliés de Troie, hors des murs
   { nom: 'Camp des Amazones', x: -178, z: -70, genre: 'amazones' }, { nom: 'Antre du Cyclope', x: 176, z: -116, genre: 'cyclope' }, { nom: 'Camp des Lyciens', x: 100, z: -84, genre: 'lyciens' }];
 export const HUTTES = ALLIES.map(a => [a.x, a.z]);
 export const MOULINS = [[-172, 86], [150, 12], [60, 30], [-154, -150]]; // les sanctuaires
-export const CARRIERES = [[-62, 200], [66, 200], [-28, 116], [44, 86], [172, 168], [190, 62], [-206, 62], [-196, -140], [62, -104], [-62, -84], [116, -140]];
-export const MINES = [[-88, 216], [90, 214], [-56, 88], [78, 104], [200, 122], [208, -28], [-198, 146], [-206, -26], [52, -56], [-56, -48], [128, -182]];
-export const ENTREPOT = [-74, 236];
-export const SOURCES = [[36, 152, 'Source chaude du Scamandre'], [-74, 170, 'Source glacée du Scamandre'], [-22, -112, 'Source des Nymphes'], [132, 72, 'Source d’Œnone'], [-158, -14, 'Source du Simoïs'], [142, -58, 'Source de l’Olivier']]; // là où l'eau sort de terre
+export const CARRIERES = [[-92, 243], [92, 243], [-28, 116], [44, 86], [172, 168], [190, 62], [-206, 62], [-196, -140], [66, -122], [-84, -124], [116, -140]];
+export const MINES = [[-91, 227], [91, 227], [-56, 88], [78, 104], [200, 122], [208, -28], [-198, 146], [-206, -26], [52, -56], [-56, -48], [128, -182]];
+export const ENTREPOT = [-75, 234];
+export const SOURCES = [[40, 144, 'Source chaude du Scamandre'], [-86, 160, 'Source glacée du Scamandre'], [-22, -112, 'Source des Nymphes'], [132, 72, 'Source d’Œnone'], [-158, -14, 'Source du Simoïs'], [142, -58, 'Source de l’Olivier']]; // là où l'eau sort de terre
 // les terres qui rapportent à qui y plante un camp
 export const LIEUX = [
   { nom: 'Vergers d’Œnone', x: 118, z: 100, don: 'nour', n: .9, gain: '54 de vivres par minute', dit: 'Ici vivait la nymphe Œnone, premier amour de Pâris. Ses vergers donnent encore des fruits.' },
@@ -67,7 +72,7 @@ export function relief(x, z) {
   const bx = lisse(Math.abs(x) + 12 * (bruit(z * .04, 3) - .5), 212, 260) * (1 - lisse(z, cote(x) - 70, cote(x) - 18)), bz = lisse(-z + 9 * (bruit(x * .05, 9) - .5), 330, 356);
   h += bx * (16 + 20 * fbm(x * .045, z * .045, 4)) + bz * 24;
   { const [t, , , k] = table(x, z); if (t > 0) h += t * (HAUTEURS[k].h + .9 * (bruit(x * .16, z * .16) - .5) + .5 * bruit(x * .6, z * .6) - .3); }
-  h = mel(FORT.h, h, lisse(Math.hypot(x - FORT.x, (z - FORT.z) * 1.12), 86, 126)); h = mel(TROIE.h, h, lisse(Math.hypot(x - TROIE.x, z - TROIE.z), 89, 122));
+  h = mel(FORT.h, h, lisse(Math.hypot(x - FORT.x, (z - FORT.z) * 1.16), 104, 142)); h = mel(TROIE.h, h, lisse(Math.hypot(x - TROIE.x, z - TROIE.z), 89, 122));
   const dr = Math.abs(x - cheminX(z)); if (z > 118 && z < 194) h = mel(h, mel(2.6, FORT.h, lisse(z, 134, 186)), (1 - lisse(dr, 11, 24)) * lisse(z, 118, 132)); if (z < -86 && z > -178) h = mel(h, mel(2.6, TROIE.h, lisse(-z, 102, 162)), (1 - lisse(dr, 11, 24)) * lisse(-z, 86, 100));
   { const d = Math.hypot(x - TROIE.x, z - TROIE.z); h += 6.5 * mel(lisse(-z, 268.6, 270), lisse(-z, 252, 271), 1 - lisse(Math.abs(x), 4.6, 5.4)) * (1 - lisse(d, 78, 81)); } // l'acropole
   { const c = cote(x), d = z - c, pl = Math.max(-6.5, Math.min(3.2, -.082 * d)) + .22 * (bruit(x * .09, z * .09) - .5); h = mel(h, pl, lisse(d, -36, -12)); }
@@ -142,16 +147,16 @@ const PW = 640, PH = 870, W0 = new Uint8Array(PW * PH * 4), W1 = new Uint8Array(
 const tw = (d, n) => { const t = new THREE.DataTexture(d, PW, PH); t.magFilter = t.minFilter = n ? THREE.NearestFilter : THREE.LinearFilter; t.needsUpdate = true; return t; };
 const segment = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
 const G0 = GUES[0], G1 = GUES[1], SENTIERS = [[[cheminX(62), 62], [-52, 34]], [[-52, 34], [PONT.x + 24, 12]], [[PONT.x - 24, 16], [-152, 14]], [[-152, 14], [-172, -52]], [[-152, 14], [-164, 72]], // vers le pont et la rive gauche
-  [[-60, 206], [-78, 150]], [[-78, 150], [G0.x + 14, G0.z]], [[G0.x - 14, G0.z], [-164, 98]], [[cheminX(-92), -92], [-66, -104]], [[-66, -104], [G1.x + 14, G1.z]], [[G1.x - 14, G1.z], [-172, -84]], [[-164, -110], [-156, -138]], // les gués
+  [[cheminX(146), 146], [-70, 142]], [[-70, 142], [G0.x + 14, G0.z]], [[G0.x - 14, G0.z], [-164, 98]], [[cheminX(-92), -92], [-66, -104]], [[-66, -104], [G1.x + 14, G1.z]], [[G1.x - 14, G1.z], [-172, -84]], [[-164, -110], [-156, -138]], // les gués
   [[cheminX(74), 74], [70, 62]], [[70, 62], [142, 20]], [[142, 20], [164, -52]], [[164, -52], [172, -98]], [[70, 62], [64, 40]], [[cheminX(-44), -44], [90, -72]], [[108, -92], [158, -110]], [[108, -92], [126, -166]], // le levant
   [[-52, 232], [-74, 234]], [[-74, 234], [-86, 220]], [[-74, 234], [-62, 206]], [[52, 232], [84, 218]], [[84, 218], [70, 204]], [[84, 218], [160, 180]], [[160, 180], [194, 128]]];
 const route = (x, z) => { let d = z < 190 && z > -168 ? Math.abs(x - cheminX(z)) : 99; for (const [a, b] of SENTIERS) { if (x < Math.min(a[0], b[0]) - 24 || x > Math.max(a[0], b[0]) + 24 || z < Math.min(a[1], b[1]) - 24 || z > Math.max(a[1], b[1]) + 24) continue; d = Math.min(d, segment(x, z, a, b) + 1.1); } return d; };
-const BOSQUETS = [[-100, 192, 14], [-84, 172, 11], [104, 240, 15], [118, 200, 14], [-24, 146, 12], [70, 160, 11], [96, -136, 13], [-96, -124, 13], [-34, -48, 11], [30, -46, 11], [-190, 116, 17], [-196, -104, 15], [196, 14, 16]]; // le bois à portée des camps
+const BOSQUETS = [[-122, 200, 14], [-104, 172, 11], [124, 236, 15], [120, 196, 14], [-28, 138, 12], [84, 158, 11], [96, -136, 13], [-96, -124, 13], [-34, -48, 11], [30, -46, 11], [-190, 116, 17], [-196, -104, 15], [196, 14, 16]]; // le bois à portée des camps
 export function bois(x, z) { // densité des forêts, de 0 à 1
   let f = lisse(fbm(x * .017 + 60, z * .017 + 20, 3) + .10 * lisse(Math.abs(x), 60, 130), .49, .62), pr = f > 0; if (!pr) for (const [a, b, R] of BOSQUETS) if (Math.abs(x - a) < R && Math.abs(z - b) < R) { pr = true; break; } if (!pr) return 0; const r = route(x, z); if (r < 9) return 0;
   { const [t, f0, e] = table(x, z); if (e < 4 || t > .02) f *= t > .5 ? .55 * lisse(e, 3, 6) : lisse(e, 2, 6); }
   for (const [a, b, R] of BOSQUETS) f = Math.max(f, 1 - lisse(Math.hypot(x - a, z - b), R * .7, R));
-  f *= lisse(r, 9, 15) * lisse(fleuve(x, z), 15, 21) * lisse(Math.hypot(x - FORT.x, (z - FORT.z) * 1.22), 86, 95) * lisse(Math.hypot(x - TROIE.x, z - TROIE.z), 98, 114) * (1 - lisse(z, cote(x) - 34, cote(x) - 24)); for (const [a, b] of HUTTES) f *= lisse(Math.hypot(x - a, z - b), 18, 26); for (const [a, b] of MOULINS) f *= lisse(Math.hypot(x - a, z - b), 19, 27); for (const [a, b] of SOURCES) f *= lisse(Math.hypot(x - a, z - b), 9, 15); for (const l of LIEUX) f *= lisse(Math.hypot(x - l.x, z - l.z), 15, 24); for (const [a, b] of [...MINES, ...CARRIERES]) f *= lisse(Math.hypot(x - a, z - b), 9, 14); return f * lisse(Math.hypot(x - ENTREPOT[0], z - ENTREPOT[1]), 13, 17);
+  f *= lisse(r, 9, 15) * lisse(fleuve(x, z), 15, 21) * lisse(Math.hypot(x - FORT.x, (z - FORT.z) * 1.22), 106, 116) * lisse(Math.hypot(x - TROIE.x, z - TROIE.z), 98, 114) * (1 - lisse(z, cote(x) - 34, cote(x) - 24)); for (const [a, b] of HUTTES) f *= lisse(Math.hypot(x - a, z - b), 18, 26); for (const [a, b] of MOULINS) f *= lisse(Math.hypot(x - a, z - b), 19, 27); for (const [a, b] of SOURCES) f *= lisse(Math.hypot(x - a, z - b), 9, 15); for (const l of LIEUX) f *= lisse(Math.hypot(x - l.x, z - l.z), 15, 24); for (const [a, b] of [...MINES, ...CARRIERES]) f *= lisse(Math.hypot(x - a, z - b), 9, 14); return f * lisse(Math.hypot(x - ENTREPOT[0], z - ENTREPOT[1]), 13, 17);
 }
 function peindre(i, j, M) {
   const x = px2(i), z = pz2(j), h = sol(x, z), pen = Math.hypot(sol(x + 1.2, z) - sol(x - 1.2, z), sol(x, z + 1.2) - sol(x, z - 1.2)) / 2.4, a = fbm(x * .028 + 40, z * .028, 3), b = bruit(x * .22, z * .22), c = bruit(x * .9, z * .9), P = [0, 0, 0, 0, 0, 0, 0, 0]; let her = 1, sorte = 0, ha = .5 + .5 * a;

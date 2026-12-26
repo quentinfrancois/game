@@ -4,7 +4,7 @@ import { uni } from './nature.js';
 import { temps } from './troupes.js';
 import { hauteur } from './monde.js';
 
-const X0 = -72, Z0 = -228, LX = 144, LZ = 432, NX = 144, NZ = 432, POR = 15;
+const X0 = -110, Z0 = -228, LX = 220, LZ = 504, NX = 220, NZ = 504, POR = 15;
 export class Lueurs {
   constructor(sc) {
     this.f = new Float32Array(NX * NZ * 3); this.d = new Uint8Array(NX * NZ * 4); this.t = new THREE.DataTexture(this.d, NX, NZ, THREE.RGBAFormat); this.t.magFilter = this.t.minFilter = THREE.LinearFilter; this.U = { uLu: { value: this.t }, uLn: uni.nuit, uLt: temps }; this.n = 0;
