@@ -7,5 +7,7 @@ for n,x in(('persos.js',p),('jeu.build.js',j),('son.build.js',s)):open(n,'w').wr
 try:
     h=open('page.html').read()
     for k,x in(('/*PERSOS*/',p),('/*SON*/',s),('/*NIVEAUX*/',open('niveaux.js').read()),('/*JEU*/',j),('/*VILLAGE*/',open('village3d.js').read().replace('__UV__',open('v3uv.json').read()).replace('__FOULE__',open('foule.json').read()).replace('__TROIS__','"./lib/three.module.min.js"'))):h=h.replace(k,x)
+    import time
+    v=str(int(time.time()));h=h.replace('__VERSION__',v);open('version.txt','w').write(v)
     open('../index.html','w').write(h);print(len(h))
 except FileNotFoundError:pass

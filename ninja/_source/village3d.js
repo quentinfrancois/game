@@ -539,7 +539,7 @@ return {prepare:prepare,taille:taille,tic:tic,dessine:dessine,pret:function(){re
  autres:function(){return J.filter(function(o){return o.i!==moi;}).map(function(o){return {x:o.x,z:o.z,col:o.col,nom:o.nom,lieu:o.lieu};});},
  autre:function(i,q){var o=J[i];if(!o||i===moi)return;if(o.lieu!==q[4]){o.x=q[0];o.z=q[1];}o.tx=q[0];o.tz=q[1];o.a=q[2];o.mv=q[3];o.lieu=q[4];},
  part:function(i){var o=J[i];if(!o)return;scene.remove(o.mesh);o.b.g.dispose();o.tex.dispose();J.splice(i,1);if(i<moi)moi--;J.forEach(function(q,k){q.i=k;});},
- equipe:function(i,q){var o=J[i];if(o&&ok)habille(o,Object.assign({},o.q,q));if(piece&&piece.e&&i===moi)etiquettes();},prix:function(){if(piece&&piece.e)etiquettes();},
+ equipe:function(i,q){var o=J[i];if(o&&ok)habille(o,Object.assign({},o.q,q));if(piece&&piece.e&&i===moi)etiquettes();},prix:function(){if(piece&&piece.e)etiquettes();},montre:function(){P.a=cy+Math.PI;},
  refait:function(){if(P.lieu){var id=P.lieu;entrePiece(id);gensPiece(piece.gens);}},secrets:secrets,
  jour:function(j,n){jour=j;if(n!=null)jourN=n;secrets();if(!P.lieu)ambiance(j?"jour":"soir");},temps:function(){return jour;},saison:function(s){saison=s;if(!P.lieu)ambiance(jour?"jour":"soir");},
  /* petits effets demandés par la page : fusée, cœurs, éclats, panorama, saut */
