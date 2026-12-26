@@ -1,6 +1,6 @@
 // Au doigt et au stylet : toucher choisit, entourer réunit, tracer met en marche.
 import * as THREE from '../lib/three.module.min.js';
-import { hauteur } from './monde.js';
+import { hauteur } from './monde.js'; import { brume } from './brume.js';
 import { temps } from './troupes.js';
 import { dansTroie, ville, repartir, chemin, droit } from './bataille.js';
 
@@ -44,7 +44,7 @@ export const Gestes = {
   /* ----- qui est sous le doigt ----- */
   // tm : portée du doigt pour une troupe, tc : pour un villageois
   mienSous(px, py, tm, tc) { let r = null, m = 1; for (const b of this.jeu.bats) { if (b.cache || b.decor || !b.camp) continue; const t = b.civ ? tc : tm; for (const a of b.membres) { const e = this.ecran(a.x, a.y + (b.cav ? 1.6 : 1) * a.ech, a.z); if (!e) continue; const d = Math.hypot(e[0] - px, (e[1] - py) * .9) / t; if (d < m) { m = d; r = b; } } } return r; },
-  cibleSous(px, py, x, z) { let c = this.batSous(px, py, 0, 34 * S); if (!c) for (const b of this.jeu.batis) if (!b.camp && Math.hypot(b.x - x, b.z - z) < b.r + 3) c = b; else if (!b.camp) { const e = this.ecran(b.x, hauteur(b.x, b.z) + b.h * .45, b.z); if (e && Math.hypot(e[0] - px, e[1] - py) < 40) c = b; } return c; },
+  cibleSous(px, py, x, z) { let c = this.batSous(px, py, 0, 34 * S); if (!c) for (const b of this.jeu.batis) if (!b.camp && !brume.vu(b.x, b.z)) continue; else if (!b.camp && Math.hypot(b.x - x, b.z - z) < b.r + 3) c = b; else if (!b.camp) { const e = this.ecran(b.x, hauteur(b.x, b.z) + b.h * .45, b.z); if (e && Math.hypot(e[0] - px, e[1] - py) < 40) c = b; } return c; },
   // la troupe que l'on saisit pour la mettre en marche : déjà choisie, ou n'importe laquelle au stylet
   prise(p) { if (this.pose || this.trace_ || this.vise || this.pave_ || this.brosse_ || p.b) return null; let r = null, m = 1; for (const b of this.sel) for (const a of b.membres) { const e = this.ecran(a.x, a.y + 1, a.z), t = (b.civ ? 30 : 50) * S, d = e ? Math.hypot(e[0] - p.x, e[1] - p.y) / t : 9; if (d < m) { m = d; r = b; } } return r || (p.stylet ? this.mienSous(p.x, p.y, 34 * S, 24 * S) : null); },
   // appui long : on prend la troupe en main, ou l'on commence à entourer

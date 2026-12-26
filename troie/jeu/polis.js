@@ -54,7 +54,7 @@ export const Polis = {
 
   /* ----- habitants et logements ----- */
   get habitants() { let s = 0; for (const b of this.bats) if (b.camp && !b.decor) s += b.civ ? 1 : b.T.pop || 0; for (const b of this.batis) for (const f of b.file || []) s += f.type === 'villageois' ? 1 : TYPES[f.type]?.pop || 0; return s; },
-  get logements() { let s = this.dons.armee || 0; for (const b of this.batis) if (b.camp && b.pret) s += BATIS[b.genre]?.loge || 0; return Math.min(200, s + this.logeTissu); },
+  get logements() { let s = this.dons.armee || 0; for (const b of this.batis) if (b.camp && b.pret) s += BATIS[b.genre]?.loge || 0; return Math.min(200, s + this.logeTissu + 6 * (this.fecond || 0)); },
 
   /* ----- l'eau ----- */
   // grand aqueduc : de la source à la citerne. Ensuite, des conduites enterrées nourrissent toute la cité : la citerne suffit.

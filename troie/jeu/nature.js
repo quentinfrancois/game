@@ -1,5 +1,6 @@
 // La nature : matières du sol, ciel, montagnes, rivière, herbes hautes, arbres et rochers.
 import * as THREE from '../lib/three.module.min.js';
+import { brume } from './brume.js';
 import { temps } from './troupes.js';
 import { ombrer } from './ombres.js';
 import { PIED } from './ancrage.js';
@@ -38,7 +39,7 @@ export async function chargerNature(suivi) {
 // ombre des nuages qui passent ; s'applique à tout le paysage
 export const NUAGE = 'uniform sampler2D uBr; uniform float uT; float nuage(vec2 p){ return mix(.66, 1.06, smoothstep(.36,.60, texture2D(uBr, p*.0030+vec2(uT*.0016,uT*.0007)).r)); }\n';
 // ce qui frôle la caméra s'efface, tout le reste demeure plein
-export const VOILE = 'float voile(vec3 w){ return smoothstep(6.5,3.5,length(w-cameraPosition)); }\nfloat trame(){ vec2 px = mod(floor(gl_FragCoord.xy), 4.); return fract(px.x*.25+px.y*.5+floor(px.y*.5)*.125+.0625+px.x*px.y*.31); }\n';
+export const VOILE = 'float voile(vec3 w){ return smoothstep(6.5,3.5,length(w-cameraPosition))*smoothstep(-2.5,-1.5,w.y-cameraPosition.y); }\nfloat trame(){ vec2 px = mod(floor(gl_FragCoord.xy), 4.); return fract(px.x*.25+px.y*.5+floor(px.y*.5)*.125+.0625+px.x*px.y*.31); }\n';
 
 // Matières sans répétition : le sol est pavé d'hexagones, chacun pioche ailleurs dans l'image (décalée, tournée),
 // et les morceaux se rejoignent par les creux et les bosses. Aucun motif ne revient à intervalle régulier.
@@ -220,7 +221,7 @@ export function creerHerbes(sc, M, q, LX, LZ, tH, GL_HT, W0, W1, uVe) {
   M.herbe = { uD, lots, tous, replanter(x, z, r) { const i0 = Math.max(0, Math.floor((x - r + LX) / CASE)), i1 = Math.min(NX - 1, Math.floor((x + r + LX) / CASE)), j0 = Math.max(0, Math.floor((z - r + LZ) / CASE)), j1 = Math.min(NZ - 1, Math.floor((z + r + LZ) / CASE)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) relever(i, j); },
     dessiner(cam, fr, px) {
       const k = uZ.value = Math.tan(cam.fov * Math.PI / 360) / .364, C = cam.position, R = 216 / k; uE.value = px; for (const l of tous) l.n = 0; const i0 = Math.max(0, Math.floor((C.x - R + LX) / CASE)), i1 = Math.min(NX - 1, Math.floor((C.x + R + LX) / CASE)), j0 = Math.max(0, Math.floor((C.z - R + LZ) / CASE)), j1 = Math.min(NZ - 1, Math.floor((C.z + R + LZ) / CASE));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const n = j * NX + i, v = vie[n]; if (!v) continue; const x = i * CASE - LX, z = j * CASE - LZ, y = haut[n]; sph.center.set(x + 2, y + .4, z + 2); const d = (Math.hypot(sph.center.x - C.x, y - C.y, sph.center.z - C.z) - 3) * k; if (d > 214 || !fr.intersectsSphere(sph)) continue;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const n = j * NX + i, v = vie[n]; if (!v) continue; const x = i * CASE - LX, z = j * CASE - LZ, y = haut[n]; sph.center.set(x + 2, y + .4, z + 2); const d = (Math.hypot(sph.center.x - C.x, y - C.y, sph.center.z - C.z) - 3) * k; if (d > 214 || !brume.vu(x + 2, z + 2) || !fr.intersectsSphere(sph)) continue;
         if (v & 3) { const e = d / uD.value; let q = 0; while (q < 5 && e > PALIERS[q][0]) q++; while (q < 5 && lots[q].n >= lots[q].max) q++; if (lots[q].n < lots[q].max) mettre(lots[q], x, z, 1); if (d < 68 && fleurs.n < fleurs.max && v & 1) mettre(fleurs, x, z, 1); }
         if (v & 6) { const l = cartes[d < 60 * (v & 4 ? 1.8 : 1) ? 0 : 1]; if (l.n < l.max) mettre(l, x, z, v & 4 ? 2.6 : 1); } }
       for (const l of tous) { l.g.instanceCount = l.n; l.e.visible = l.n > 0; l.ic.clearUpdateRanges(); l.ic.addUpdateRange(0, l.n * 3); l.ic.needsUpdate = true; }
@@ -262,7 +263,7 @@ mat3 pose(){ float c = cos(iA.w), s = sin(iA.w); mat3 Y = mat3(c,0.,-s, 0.,1.,0.
   dessiner(cam, fr) {
     const px = cam.position.x, py = cam.position.y, pz = cam.position.z, zoom = Math.tan(cam.fov * Math.PI / 360) / .364, D0 = (this.q.detail < 1 ? 30 : 46) / zoom, D1 = 430; const S = this.sph; for (const n in this.esp) for (const l of this.esp[n].lots) l.geometry.instanceCount = 0;
     for (const a of this.liste) {
-      const d = Math.hypot(a.x - px, a.y - py, a.z - pz), E = this.esp[a.esp]; if (d > D1 || a.h && d > 110 * (E.h < 3 ? 1 : 9)) continue; S.center.set(a.x, a.y + E.h * a.ech * .5, a.z); S.radius = E.h * a.ech * .62 + (E.h > 3 ? 7 : 1); if (d > 14 && !fr.intersectsSphere(S)) continue;
+      const d = Math.hypot(a.x - px, a.y - py, a.z - pz), E = this.esp[a.esp]; if (d > D1 || a.h && d > 110 * (E.h < 3 ? 1 : 9)) continue; S.center.set(a.x, a.y + E.h * a.ech * .5, a.z); S.radius = E.h * a.ech * .62 + (E.h > 3 ? 7 : 1); if (!brume.vu(a.x, a.z) || d > 14 && !fr.intersectsSphere(S)) continue;
       const pr = d < D0 * (E.h < 3 ? .8 : 1), L = E.lots; this.poser(L[pr ? 0 : 1], a, pr ? 90 : 420); if (a.mort) this.poser(L[2], a, 90);
     }
     for (const n in this.esp) for (const l of this.esp[n].lots) { const g = l.geometry, k = g.instanceCount; l.visible = k > 0; for (const c of ['iA', 'iB']) { const t = g.attributes[c]; t.clearUpdateRanges(); t.addUpdateRange(0, k * 4); t.needsUpdate = true; } }

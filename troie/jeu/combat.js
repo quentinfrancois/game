@@ -88,7 +88,8 @@ export const Combat = {
     for (const a of [...this.armees || []]) a.maj(dt); if (this.armees) for (const a of this.armees) if (a.tentes && a.tentes.t < 1) { a.tentes.t = Math.min(1, a.tentes.t + dt * 1.4); const k = a.tentes.t; a.tentes.g.scale.set(k, k * k * (3 - 2 * k), k); }
   },
   // vitesse selon la posture, la formation et le pas des compagnons
-  elan(b) { if (b.civ) return 1; let k = b.fougue > 0 ? (b.cav ? 1.22 : 1.3) : b.mode === 'defense' ? .24 : b.mode === 'explore' && !b.melee ? 1.32 : 1; if (b.forme === 'colonne') k *= 1.15; if (b.pasMax && b.ordre === 'aller') k = Math.min(k, b.pasMax / b.T.vit); return k; },
+  elan(b) { if (b.civ) return 1; if (b.camp && this.chantT > 0) return 1.15 * this.elan_(b); return this.elan_(b); },
+  elan_(b) { let k = b.fougue > 0 ? (b.cav ? 1.22 : 1.3) : b.mode === 'defense' ? .24 : b.mode === 'explore' && !b.melee ? 1.32 : 1; if (b.forme === 'colonne') k *= 1.15; if (b.pasMax && b.ordre === 'aller') k = Math.min(k, b.pasMax / b.T.vit); return k; },
   // ce que vaut un coup, selon qui le porte et qui le reçoit
   poids(a, src) {
     let d = 1; const c = a.bat, s = src?.bat; if (c) { if (c.mode === 'defense' && !(c.fougue > 0)) d *= c.cav ? .55 : .36; if (c.forme === 'carre') d *= .8; if (c.armee) d *= 1 - Math.min(.30, .03 * c.armee.xp); }

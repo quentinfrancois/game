@@ -21,7 +21,7 @@ gl_FragColor.a = k*.62*j;
   poser(L) {
     const { f, d } = this; f.fill(0); L.forEach(([x, y, z, , q]) => { const i0 = Math.floor((x - X0) / LX * NX), j0 = Math.floor((z - Z0) / LZ * NZ), r = Math.ceil(POR); for (let j = Math.max(0, j0 - r); j <= Math.min(NZ - 1, j0 + r); j++) for (let i = Math.max(0, i0 - r); i <= Math.min(NX - 1, i0 + r); i++) { const c = Math.hypot((i + .5) / NX * LX + X0 - x, (j + .5) / NZ * LZ + Z0 - z), v = q * Math.max(0, 1 / (1 + (c / 4) ** 2) - 1 / (1 + (POR / 4) ** 2)), k = (j * NX + i) * 3; f[k] += v; f[k + 1] += v * y; f[k + 2] += v * ((x * 7.31 + z * 3.77) % 1 + 1) % 1; } });
     for (let k = 0; k < NX * NZ; k++) { const v = f[k * 3], o = k * 4; d[o] = 255 * (1 - Math.exp(-v * 1.1)); d[o + 1] = v ? Math.max(0, Math.min(255, (f[k * 3 + 1] / v + 4) * 5.3)) : 0; d[o + 2] = v ? 255 * f[k * 3 + 2] / v : 0; d[o + 3] = 255; }
-    this.t.needsUpdate = true; L.slice(0, 64).forEach(([x, y, z, t], i) => this.a.setXYZW(i, x, y, z, t)); this.a.needsUpdate = true; this.n0 = this.g.instanceCount = Math.min(64, L.length);
+    this.t.needsUpdate = true; L.slice(0, 84).forEach(([x, y, z, t], i) => this.a.setXYZW(i, x, y, z, t)); this.a.needsUpdate = true; this.n0 = this.g.instanceCount = Math.min(84, L.length);
   }
   // les bâtiments en feu : des flammes sur les murs et le toit, qui grandissent avec l'incendie
   bruler(L, sols) {
