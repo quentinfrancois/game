@@ -59,7 +59,7 @@ function ici(id){for(var i=0;i<MAIS.length;i++)if(MAIS[i].id===id)return MAIS[i]
 function lisse(t){t=clamp(t,0,1);return t*t*(3-2*t);}
 function pontY(x,z){for(var i=0;i<BR.length;i++)if(Math.abs(x-BR[i])<2.6&&z<RIV[1]+3&&z>RIV[0]-3)return 1.35*Math.sin(Math.PI*(z-(RIV[0]-3))/(RIV[1]-RIV[0]+6));return 0;}
 function mont(x,z){var d=Math.hypot(x-MO[0],z-MO[1]);return d<MO[2]?MO[3]*lisse((MO[2]-d)/(MO[2]-14)):0;}
-function solY(x,z){return z<-60&&z>-86?pontY(x,z):x>40&&z<-90?mont(x,z):0;}
+function solY(x,z){if(IL)return IL.sol(x,z);return z<-60&&z>-86?pontY(x,z):x>40&&z<-90?mont(x,z):0;}
 function rue(x,z){var a=Math.abs(x),b=Math.abs(z),i;if(z>-93.4&&z<RIV[0]+1)return x>-110&&x<106;if(z<-93.4){if(z<-157)return false;return a<4.4||a>28&&a<40.8&&z>-154||a<20&&z<-136||z<-142&&z>-154&&x>-41&&x<37||x>-28&&x<0&&z>-141;}
  if(z<=RIV[1]-.6)return false;if(z>70)return false;if(z>55.8)return x>-80&&x<118;if(z<-55.8)return x>-110&&x<118;if(b<6.4&&x>-76&&x<110||a<17&&b<17||Math.hypot(x-FE[0],z-FE[1])<FE[2])return true;for(i=1;i<7;i++)if(Math.abs(x-AV[i])<6.4)return true;return Math.abs(x-AV[0])<6.4&&z<-17;}
 function mer(x,z){return z>69.8&&x>15;}
@@ -67,7 +67,7 @@ function surChemin(x,z,e){for(var i=0;i<CHEMINS.length;i++){var c=CHEMINS[i],p=c
 function dansRiz(x,z,e){return RIZ.some(function(q){return x>q[0]-e&&x<q[2]+e&&z>q[1]-e&&z<q[3]+e;});}
 function pris(x,z,e){return rue(x,z)||rue(x+e,z)||rue(x-e,z)||rue(x,z+e)||rue(x,z-e)||z>RIV[0]-2-e*.5&&z<RIV[1]+2+e*.5||surChemin(x,z,e)||dansRiz(x,z,.4)||mer(x,z-e)||Math.hypot((x-BAIN[0])/(BAIN[2]+2+e),(z-BAIN[1])/(BAIN[3]+2+e))<1||Math.hypot((x-ETANG[0])/(ETANG[2]+1+e*.6),(z-ETANG[1])/(ETANG[3]+1+e*.6))<1||MAIS.some(function(m){if(m.sans)return m.id==="chateau"?a2(x)<22&&z<CZ+13&&z>CZ-22:m.id==="grotte"&&Math.hypot(x-m.x,z-m.z)<10;return Math.abs(x-m.x+m.n[0]*m.d/2)<(m.n[0]?m.d:m.w)/2+1+e&&Math.abs(z-m.z+m.n[1]*m.d/2)<(m.n[1]?m.d:m.w)/2+1+e;});}
 function a2(x){return Math.abs(x);}
-function dansMonde(x,z){if(z>69.2){for(var i=0;i<3;i++){var q=QUAIS[i];if(x>q[0]+.4&&x<q[2]-.4&&z<q[3]-.4)return true;}return false;}if(z>56)return x>-124&&x<117.4;return x>-124&&x<(z<-92?145:118)&&z>-195;}
+function dansMonde(x,z){if(IL)return IL.dans(x,z);if(z>69.2){for(var i=0;i<3;i++){var q=QUAIS[i];if(x>q[0]+.4&&x<q[2]-.4&&z<q[3]-.4)return true;}return false;}if(z>56)return x>-124&&x<117.4;return x>-124&&x<(z<-92?145:118)&&z>-195;}
 var DECOR=[],LAMPES=[],MURS=[],RONDS=[],PORCHES=[],PTS=[],LUE=[];
 /* objets posés : [case, x, z, hauteur en m, y] ; r : rayon d'obstacle */
 function pose(k,x,z,h,r,y){DECOR.push([k,x,z,h,y==null?solY(x,z):y]);if(r)RONDS.push([x,z,r]);}
@@ -105,6 +105,8 @@ function point(a,nom,quoi,b,x,z,r,y){PTS.push({a:a,nom:nom,quoi:quoi,b:b,x:x,z:z
  for(i=0;i<14;i++){var a=i/14*T+.22;if(Math.abs(Math.sin(a))<.36)continue;toro([[86+Math.cos(a)*18.6,Math.sin(a)*18.6]]);}
  for(i=0;i<40;i++){var u=i/40*T,rr=[8.6,14.2][i%2];LUE.push([86+Math.cos(u)*rr,5.2+Math.sin(u*5)*.25,Math.sin(u)*rr,.62,i%3===0?[1,.4,.2]:i%3===1?[1,.76,.34]:[1,.55,.7],.75]);}
  point("taiko","Grand tambour","Frappe en rythme, tout le village t’entend","Frapper",79.6,6.9,2.3);point("taiko","Grand tambour","Frappe en rythme, tout le village t’entend","Frapper",92.4,6.9,2.3);point("fusee","Pas de tir","Allume un feu d’artifice","Allumer",86,17.4,2.4);
+ // les portes vers la nature sauvage, et le bateau
+ [[-107.6,-61],[115.4,-61]].forEach(function(q){PTS.push({a:"sortirV",nom:"Terres sauvages",quoi:"Au-delà de cette porte commence la nature sauvage",b:"Sortir",x:q[0],z:q[1],r:3.2,y:0,lab:1,h:5.6});});QUAIS.forEach(function(q){PTS.push({a:"partirB",nom:"Mon bateau",quoi:"Prends la mer vers d’autres îles",b:"Partir",x:(q[0]+q[2])/2,z:75.4,r:3.2,y:0,lab:1,h:3.4});});
  // port
  pose("jonque",24,83,13,0,-1);pose("jonque",79,92,14,0,-1);pose("jonque",116,86,12,0,-1);pose("jonque",50,96,12,0,-1);[[39.4,78],[63.6,84],[73.6,79],[98,76],[108,80],[29,76]].forEach(function(q){pose("barque",q[0],q[1],1.9,0,-.95);});
  pose("sechoir",45,66.6,3,.9);pose("sechoir",56.6,66.8,3,.9);pose("sechoir",87,66.6,3,.9);[["caisses",28,66.6],["tonneaux",40.4,67.4],["caisses",63,66.6],["tonneaux",75.4,67.2],["caisses",96,66.8],["tonneaux",111,66.6]].forEach(function(q){pose(q[0],q[1],q[2],1.65,.75);});toro([[20.4,68.4],[51,68.6],[81,68.6],[92,68.6],[114.6,68.6]]);
@@ -140,4 +142,4 @@ var BETS=[["shiba",-6,5,5,2.4],["shiba",40,2,7,2.4],["shiba",84,60,6,2.4],["shib
 var NB={shiba:"Shiba",renard:"Renard",kitsune:"Renard aux neuf queues",tanuki:"Tanuki",singe:"Singe",cerf:"Cerf",grue:"Grue",lapin:"Lapin",hibou:"Hibou",dragonnet:"Petit dragon"};
 /* quartiers : [clé, nom, test] */
 var ZONES=[["grotte","Grotte du dragon",function(){return P.lieu==="grotte";}],["port","Port des lanternes",function(x,z){return x>16&&z>56;}],["fete","Place de la fête",function(x,z){return Math.hypot(x-86,z)<21;}],["jardin","Jardin de ma maison",function(x,z){return x<-76&&Math.abs(z)<14.6;}],["champs","Rizières dorées",function(x,z){return x<-80&&z>14;}],["onsen","Sources chaudes",function(x,z){return Math.hypot(x-36,z+174)<15;}],["chateau","Château du Shogun",function(x,z){return Math.abs(x)<30&&z<-139;}],["mont","Montagne aux mille torii",function(x,z){return Math.hypot(x-MO[0],z-MO[1])<50;}],["autel","Autel oublié",function(x,z){return Math.hypot(x+102,z+164)<9;}],["bambous","Forêt de bambous",function(x,z){return x<-50&&z<-103;}],["allee","Allée des mille cerisiers",function(x,z){return Math.abs(x)<11&&z<-97;}],["sanct","Sanctuaire",function(x,z){return x<-9&&x>-29&&z<-94&&z>-142;}],["armes","Rue des armuriers",function(x,z){return Math.abs(x)<8&&z<-17&&z>-56;}],["gout","Rue des saveurs",function(x,z){return Math.abs(z)<8&&x>17&&x<64;}],["place","Place du grand cerisier",function(x,z){return Math.abs(x)<17&&Math.abs(z)<17;}]];
-function zoneDe(x,z){for(var i=0;i<ZONES.length;i++)if(ZONES[i][2](x,z))return ZONES[i][0];return "";}
+function zoneDe(x,z){if(IL)return "";for(var i=0;i<ZONES.length;i++)if(ZONES[i][2](x,z))return ZONES[i][0];return "";}

@@ -27,11 +27,11 @@ with sync_playwright() as p:
     J[0].wait_for_timeout(2500);print('à six',J[0].evaluate("__jeu.RES.joueurs.map(j=>j.perso)"));[print('  ',l) for l in pos()]
     # montures, compagnons, saison, fusée : tout le monde les voit
     J[1].evaluate("()=>{const s=__jeu.sauve;s.mons=['cheval'];s.mon='cheval';s.betes=['shiba'];s.bete='shiba';__jeu.change();}");J[2].evaluate("__jeu.prend({c:'sai',i:3,p:0})");J[3].evaluate("()=>{window.__f=0;const f=Vil3.fusee;Vil3.fusee=(a,b,c)=>{window.__f++;f(a,b,c);}}");J[0].evaluate("()=>{const f=Vil3.fusee;Vil3.fusee=(a,b,c)=>{window.__f=(window.__f||0)+1;f(a,b,c);}}")
-    J[4].evaluate("()=>{Vil3.place(86,17.4,0)}");J[4].wait_for_timeout(500);J[4].locator('#achat button').tap();J[4].wait_for_timeout(1500)
+    J[4].evaluate("()=>{Vil3.place(86,17.4,0)}");J[4].wait_for_timeout(500);J[4].locator('#achat button:not(.essai)').tap();J[4].wait_for_timeout(1500)
     print('monture',[q.evaluate("Vil3._().J.map(o=>(o.q.mon||'-')+(o.q.bete||'-')).join(' ')") for q in J][::2],'neige',[q.evaluate("Vil3._().U.neige.value") for q in J],'fusées',[J[i].evaluate("window.__f") for i in (0,3)])
     # l'invité 1 entre aux casques, achète ; l'invité 2 le rejoint
     for i in(1,2):J[i].evaluate("()=>{const p=Vil3._().P;Vil3.va('casques');}");J[i].wait_for_timeout(400);J[i].evaluate("Vil3.ouvre('casques')")
-    J[1].evaluate("()=>{const q=Vil3._().piece.obj[5],p=Vil3._().P;p.x=q.x;p.z=q.z+1.2;}");J[1].wait_for_timeout(700);print(J[1].locator('#achat').inner_text().replace('\n',' / '));J[1].locator('#achat button').tap();J[1].wait_for_timeout(2500)
+    J[1].evaluate("()=>{const q=Vil3._().piece.obj[5],p=Vil3._().P;p.x=q.x;p.z=q.z+1.2;}");J[1].wait_for_timeout(700);print(J[1].locator('#achat').inner_text().replace('\n',' / '));J[1].locator('#achat button:not(.essai)').tap();J[1].wait_for_timeout(2500)
     print('casque vu par tous',[q.evaluate("Vil3._().J.map(o=>o.q.cas||0).join('')") for q in J]);[print('  ',l) for l in pos()];J[2].screenshot(path='/tmp/m1.jpg',type='jpeg')
     # l'hôte lance les énigmes, l'invité 3 répond
     G="__jeu.ecran()==='jeu'&&document.getElementById('attente').hidden&&Jeu._().phase==='jeu'"

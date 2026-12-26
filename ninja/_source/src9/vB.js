@@ -21,11 +21,11 @@ var GENS=[];
 function Lot(){this.p=[];this.u=[];this.c=[];this.l=[];this.i=[];this.n=0;}
 Lot.prototype={
  /* quatre coins dans l'ordre bas gauche, bas droite, haut droite, haut gauche ; r : case ; k : clair-obscur ; l : lumière des lanternes */
- q:function(a,b,c,d,r,k,l){var v=[a,b,c,d],t=[[r[0],r[3]],[r[2],r[3]],[r[2],r[1]],[r[0],r[1]]],i;for(i=0;i<4;i++){this.p.push(v[i][0],v[i][1],v[i][2]);this.u.push(t[i][0],t[i][1]);var kk=k==null?1:k.length===4?k[i]:k,co=kk.length?kk:[kk,kk,kk];this.c.push(co[0],co[1],co[2]);this.l.push(l==null?0:l.length?l[i]:l);}var n=this.n;this.i.push(n,n+1,n+2,n,n+2,n+3);this.n+=4;},
+ q:function(a,b,c,d,r,k,l){var v=[a,b,c,d],t=[[r[0],r[3]],[r[2],r[3]],[r[2],r[1]],[r[0],r[1]]],i;for(i=0;i<4;i++){if(OFF)this.p.push(v[i][0]+OFF[0],v[i][1]+OFF[1],v[i][2]+OFF[2]);else this.p.push(v[i][0],v[i][1],v[i][2]);this.u.push(t[i][0],t[i][1]);var kk=k==null?1:k.length===4?k[i]:k,co=kk.length?kk:[kk,kk,kk];this.c.push(co[0],co[1],co[2]);this.l.push(l==null?0:l.length?l[i]:l);}var n=this.n;this.i.push(n,n+1,n+2,n,n+2,n+3);this.n+=4;},
  mesh:function(mat,trie){var g=new X.BufferGeometry();g.setAttribute("position",new X.Float32BufferAttribute(this.p,3));g.setAttribute("uv",new X.Float32BufferAttribute(this.u,2));g.setAttribute("teint",new X.Float32BufferAttribute(this.c,3));g.setAttribute("lum",new X.Float32BufferAttribute(this.l,1));g.setIndex(this.i);var m=new X.Mesh(g,mat);m.matrixAutoUpdate=false;m.frustumCulled=!!trie;if(trie)g.computeBoundingSphere();return m;}};
 /* le monde est découpé en carrés de 56 m : on ne dessine que ceux que l'on voit */
 var SZ=56,SEC={},FIX=0;
-function lot(mat,x,z){var k=mat+"|"+Math.floor(x/SZ)+"|"+Math.floor(z/SZ);return SEC[k]||(SEC[k]=new Lot());}
+function lot(mat,x,z){var k=mat+"|"+Math.floor(x/SZ)+"|"+Math.floor(z/SZ)+SECP;return SEC[k]||(SEC[k]=new Lot());}
 /* repère local d'une maison : a le long de la façade, b vers la rue */
 function repere(m){var n=m.n,x=m.x,z=m.z,y0=m.y||0;return function(a,y,b){return [x+n[1]*a+n[0]*b,y+y0,z-n[0]*a+n[1]*b];};}
 function bloc(G,f,a0,a1,y0,y1,b0,b1,r,k,l){k=k||[1,1,1];var s=function(v){return [k[0]*v,k[1]*v,k[2]*v];};G.q(f(a0,y0,b1),f(a1,y0,b1),f(a1,y1,b1),f(a0,y1,b1),r,s(1),l);G.q(f(a1,y0,b1),f(a1,y0,b0),f(a1,y1,b0),f(a1,y1,b1),r,s(.8),l);G.q(f(a0,y0,b0),f(a0,y0,b1),f(a0,y1,b1),f(a0,y1,b0),r,s(.8),l);G.q(f(a0,y1,b1),f(a1,y1,b1),f(a1,y1,b0),f(a0,y1,b0),r,s(1.08),l);G.q(f(a1,y0,b0),f(a0,y0,b0),f(a0,y1,b0),f(a1,y1,b0),r,s(.72),l);}
@@ -70,11 +70,13 @@ function chateau(){var M=new Lot(),F=new Lot(),cx=0,cz=CZ,tu=UV.toit0,pi=UV.pier
  MURS.push([-18.8,CZ-13,18.8,CZ+12.6],[-3.9,CZ+12,3.9,CZ+13.5]);PORCHES.push([-20,CZ-14,20,CZ+13.6]);LAMPES.push([0,CZ+16,9,1]);[-2.8,2.8].forEach(function(q){DECOR.push(["lanterne0",q,CZ+14.4,1.2,3.4]);});
  var m=ici("chateau");m.porte=[0,CZ+15.1];m.sort=[0,0,CZ+16.2];FIX=[F.mesh(mats.hauts2,1),M.mesh(mats.hauts,1)];FIX.forEach(function(q){q.geometry.boundingSphere.radius+=2;dehors.add(q);});}
 /* un torii en volume, posé sur le relief */
-function torii(x,z,a,h,w){var M=lot("murs",x,z),c=Math.cos(a),s=Math.sin(a),y0=solY(x,z)-.4,f=function(u,y,v){return [x+c*u-s*v,y0+y,z+s*u+c*v];},R=UV.rouge,H=h+.4;[-1,1].forEach(function(q){bloc(M,f,q*w-.16,q*w+.16,0,H,-.16,.16,R,[1.05,1,1],.35);bloc(M,f,q*w-.22,q*w+.22,0,.7,-.22,.22,UV.blanc,[.14,.12,.14],.1);RONDS.push([x+c*q*w,z+s*q*w,.24]);});bloc(M,f,-w-.7,w+.7,H,H+.3,-.2,.2,R,[1.08,1,1],.35);bloc(M,f,-w-.85,w+.85,H+.3,H+.46,-.27,.27,UV.blanc,[.16,.14,.17],.1);bloc(M,f,-w-.25,w+.25,H-.75,H-.52,-.12,.12,R,[1,1,1],.35);}
+function torii(x,z,a,h,w){var M=lot("murs",x,z),c=Math.cos(a),s=Math.sin(a),y0=solY(x,z)-.4,f=function(u,y,v){return [x+c*u-s*v,y0+y,z+s*u+c*v];},R=UV.rouge,H=h+.4;[-1,1].forEach(function(q){bloc(M,f,q*w-.16,q*w+.16,0,H,-.16,.16,R,[1.05,1,1],.35);bloc(M,f,q*w-.22,q*w+.22,0,.7,-.22,.22,UV.blanc,[.14,.12,.14],.1);RONDS.push([x+c*q*w,z+s*q*w,.24]);});BARRES.push(barre(x,z,c,s,w+.4));bloc(M,f,-w-.7,w+.7,H,H+.3,-.2,.2,R,[1.08,1,1],.35);bloc(M,f,-w-.85,w+.85,H+.3,H+.46,-.27,.27,UV.blanc,[.16,.14,.17],.1);bloc(M,f,-w-.25,w+.25,H-.75,H-.52,-.12,.12,R,[1,1,1],.35);}
 
 /* ---------- matières : images peintes, teinte du soir ou du jour, brume, lumière des lanternes ---------- */
 var NUA={soir:{t:[.76,.63,.79],w:[.52,.37,.16],b:[.29,.2,.32],n:26,f:134,h:1},jour:{t:[1.1,1.07,1.03],w:[.0,.0,.0],b:[.84,.88,.9],n:46,f:180,h:.0},dedans:{t:[.86,.8,.78],w:[.3,.22,.1],b:[.1,.07,.07],n:60,f:120,h:1},grotte:{t:[.44,.62,.78],w:[.5,.46,.3],b:[.03,.06,.1],n:60,f:120,h:1}},U={};
 /* printemps, été, automne, hiver : couleur des feuillages, de l'herbe, neige */
+/* place d'un portique vu de dessus, pour la caméra */
+var BARRES=[],COUPE={value:[0,1,0]};function barre(x,z,c,s,w){return [x-Math.abs(c)*w-.2,z-Math.abs(s)*w-.2,x+Math.abs(c)*w+.2,z+Math.abs(s)*w+.2];}
 var SAI=[{f:[1,1,1],m:0,h:[1,1,1],n:0},{f:[.4,.74,.34],m:.94,h:[1.02,1.12,.86],n:0},{f:[1.02,.52,.2],m:.94,h:[1.34,1.02,.58],n:0},{f:[.97,.99,1.06],m:.92,h:[1,1,1],n:1}];
 function matieres(){U={teinte:{value:new X.Vector3()},chaud:{value:new X.Vector3()},brume:{value:new X.Vector3()},bn:{value:20},bf:{value:120},neige:{value:0},teinteH:{value:new X.Vector3(1,1,1)},fleurC:{value:new X.Vector3(1,1,1)},fleurM:{value:0}};
  var vs="attribute vec3 teint;attribute float lum;varying vec2 vU;varying vec3 vC;varying float vB;uniform vec3 teinte,chaud;uniform float bn,bf;void main(){vU=uv;vC=teint*(teinte+chaud*lum);vec4 m=modelViewMatrix*vec4(position,1.);vB=smoothstep(bn,bf,-m.z);gl_Position=projectionMatrix*m;}",
@@ -92,6 +94,8 @@ function matieres(){U={teinte:{value:new X.Vector3()},chaud:{value:new X.Vector3
  mats.eau=mat(vs.replace("vU=uv;","vU=uv+vec2(tps*.02,tps*.008);").replace("uniform float bn","uniform float tps;uniform float bn"),fs,u(tex.eau,{tps:{value:0}}),{side:X.DoubleSide});
  var loin={bn:{value:70},bf:{value:330}};mats.hauts=mat(vs,fs,u(tex.murs,loin),{side:X.DoubleSide,defines:{TOITS:1}});mats.hauts2=mat(vs,fs,u(tex.maisons2,loin));mats.loin=loin;
  mats.dedans=mat(vs,fs,u(tex.murs));
+ // les mêmes murs, mais effacés devant la caméra quand ils cachent le héros
+ mats.tranche=function(un,o){return mat(vs,"uniform vec3 coupe;"+fs.replace("void main(){","void main(){if(coupe.y+coupe.z*gl_FragCoord.y<coupe.x*gl_FragCoord.w)discard;"),Object.assign({},un,{coupe:COUPE}),o);};mats.cut={};["maisons","maisons2","maisons3","murs","hauts","hauts2"].forEach(function(k){var a=mats[k],o={side:a.side};if(k==="murs"||k==="hauts")o.defines={TOITS:1};mats.cut[k]=mats.tranche(a.uniforms,o);});
  mats.objets=mat(vb,fb,u(tex.objets,{coupe:{value:3}}),{side:X.DoubleSide});mats.objets2=mat(vb,fb,u(tex.objets2,{coupe:{value:3}}),{side:X.DoubleSide});mats.obj1d=mat(vb,fb,u(tex.objets,{coupe:{value:3.3}}),{side:X.DoubleSide});mats.obj2d=mat(vb,fb,u(tex.objets2,{coupe:{value:.6}}),{side:X.DoubleSide});
  mats.fixes=mat(vs,fx,u(tex.objets,{coupe:{value:6.8}}),{side:X.DoubleSide});mats.fixes2=mat(vs,fx,u(tex.objets2,{coupe:{value:0}}),{side:X.DoubleSide});mats.gens=mat(vb,fb,u(tex.foule,{coupe:{value:1.3}}),{side:X.DoubleSide});mats.betes=mat(vb,fb,u(tex.betes,{coupe:{value:.9}}),{side:X.DoubleSide});mats.montures=mat(vb,fb,u(tex.montures,{coupe:{value:.9}}),{side:X.DoubleSide});
  mats.lueurs=mat(vg,fg,u(tex.objets,{force:{value:1}}),{transparent:true,depthWrite:false,blending:X.AdditiveBlending});
