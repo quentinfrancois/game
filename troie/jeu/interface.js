@@ -111,7 +111,7 @@ export class Interface {
   mesure() { const [a, b] = [...this.touches.values()]; if (!b) return { x: a.x, y: a.y, d: 1, a: 0 }; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) + 1, a: Math.atan2(b.y - a.y, b.x - a.x) }; }
   miens(f) { return this.jeu.bats.filter(b => b.camp && !b.cache && !b.decor && (f === 'civ' ? b.civ : !b.civ && (!f || b.T.famille === f))); }
   voix(b) { this.son.jouer(b.cav ? 'choixCheval' : b.civ ? 'choixCiv' : 'choix', ...b.centre()); }
-  choisir(l) { const S = new Set(l); for (const b of l) if (b.armee) for (const q of b.armee.bats) S.add(q); const n = performance.now(); for (const b of S) if (!this.sel.has(b)) b.choisi_ = n; this.donne = false; this.sel = S; this.dessinerSel(); }
+  choisir(l) { const S = new Set(l); for (const b of l) if (b.armee) for (const q of b.armee.bats) S.add(q); const n = performance.now(), N = [...S].filter(b => !this.sel.has(b)); for (const b of N.length ? N : S) b.choisi_ = n; this.donne = false; this.sel = S; this.dessinerSel(); }
   encadrer(a, b, c, d, plus) { const dans = q => q.membres.some(m => { const e = this.ecran(m.x, m.y + 1, m.z); return e && e[0] > a && e[0] < c && e[1] > b && e[1] < d; }); let l = this.miens().filter(dans); if (!l.length) l = this.miens('civ').filter(dans); if (l.length) { this.choisir(plus || this.multi ? [...this.sel, ...l] : l); this.voix(l[0]); this.apprendre(4); } }
   producteur(b) { return b.camp && b.pret && !b.trace && (BATIS[b.genre]?.forme?.length > 0 || b.genre === 'ecole'); }
   appuiLong(px, py) { const [x, z] = this.sol(px, py); this.ouvrirAppel(x, z); }
