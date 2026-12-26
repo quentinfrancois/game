@@ -20,10 +20,10 @@ export class Ruban {
     const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(MAX * 6); this.u = new Float32Array(MAX * 8); this.i = new Uint16Array(MAX * 6); for (const [k, a, n] of [['position', this.p, 3], ['aU', this.u, 4]]) { const b = new THREE.BufferAttribute(a, n); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); } g.setIndex(new THREE.BufferAttribute(this.i, 1)); g.setDrawRange(0, 0);
     const U = this.U = { uT: { value: 0 }, uF: { value: 0 }, uC: { value: .1 }, uR: { value: 0 }, uK: { value: 1 } }, mat = (fort, f) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, depthFunc: f, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uA: { value: fort } }, vertexShader: 'attribute vec4 aU; varying vec4 vU; void main(){ vU = aU; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec4 vU; uniform float uA, uT, uF, uC, uR, uK;
 float hc(float x){ return fract(sin(x*127.1)*43758.5453); }
-void main(){ // vU : distance, travers (-1 à 1), longueur, genre (moins de 2 : tracé ; ensuite, contour et blessures)
+void main(){ // vU : distance, travers (-1 à 1), longueur
  float d = vU.x/uC, L = vU.z/uC, e = abs(vU.y)*${LARGE.toFixed(1)}, a; vec3 c, lu = vec3(0.);
  vec3 or1 = vec3(1.,.965,.80), or2 = vec3(1.,.80,.36), or3 = vec3(.80,.48,.10);
- if(vU.w < 2.){ float e0 = e; e /= uK;
+ { float e0 = e; e /= uK;
   float r = L-d, H = min(15., L*.4), k = r/H, pt = k < 1. ? mix(3.0*smoothstep(0.,.62,k), 1., smoothstep(.62,1.,k)) : 1.; // la pointe, en feuille de lance
   or1 = mix(or1, vec3(1.,.90,.70), uR); or2 = mix(or2, vec3(1.,.44,.20), uR); or3 = mix(or3, vec3(.74,.13,.05), uR);
   float ne = smoothstep(0., min(60., L*.55), d), fil = smoothstep(pt, pt*.45, e)*step(.001,pt), bord = smoothstep(pt+.95, pt*.8, e)*step(.001,k);
@@ -31,21 +31,18 @@ void main(){ // vU : distance, travers (-1 à 1), longueur, genre (moins de 2 : 
   for(int i=0;i<2;i++){ float l = 17.+float(i)*9., ce = floor(d/l), h = hc(ce+float(i)*57.), v = (h*2.-1.)*3.4, tw = pow(.5+.5*sin(uT*(3.+h*4.)+h*40.), 14.); vec2 q = vec2(d-(ce+.5+(hc(ce+9.)-.5)*.5)*l, vU.y*${LARGE.toFixed(1)}-v); ec += tw*(exp(-dot(q,q)*1.6)+.55*exp(-abs(q.x)*.9-abs(q.y)*7.)+.55*exp(-abs(q.y)*.9-abs(q.x)*7.)); }
   c = mix(or3, mix(or2, or1, clamp(smoothstep(.75,.0,e/max(pt,.01))*.75+on*.5,0.,1.)), fil); a = max(fil*.96, bord*.42); float ha = pow(max(0.,1.-e0/${LARGE.toFixed(1)}), 2.6);
   lu = or2*ha*(.20+.22*on)+or1*ec*.9; float s = d/L, fo = smoothstep(uF*1.35-.35, uF*1.35, s+.06*sin(d*.7))*(1.-uF*uF*uF); a *= ne*fo; lu *= (.25+.75*ne)*fo;
- } else {
-  float bl = smoothstep(.45,.85,fract(vU.w)), pa = pow(.5+.5*cos(6.2832*(d/L-uT*.16)), 24.); or2 = mix(or2, vec3(1.,.36,.18), bl); or3 = mix(or3, vec3(.62,.10,.04), bl);
-  float fil = smoothstep(1.,.35,e), bord = smoothstep(1.9,.8,e); c = mix(or3, mix(or2, or1, .25+.75*pa), fil); a = max(fil*(.58+.34*pa), bord*.24); lu = or2*pow(max(0.,1.-e/${LARGE.toFixed(1)}),3.)*(.07+.20*pa);
  }
  gl_FragColor = vec4(c*a+lu, a)*uA; }` });
     this.m = [new THREE.Mesh(g, mat(1, THREE.LessEqualDepth)), new THREE.Mesh(g, mat(.22, THREE.GreaterDepth))]; for (const m of this.m) { m.frustumCulled = false; m.renderOrder = 4; m.visible = false; sc.add(m); } this.sc = sc;
   }
-  // L : lignes { P, g (0 tracé, 2 contour d'une troupe choisie ; décimales : blessures) } ; w : épaisseur du fil
+  // L : lignes { P } ; w : épaisseur du fil
   tracer(L, w) {
     let n = 0, k = 0; const R = L.reduce((s, l) => s + long(l.P), 0), pas = Math.max(w * 3.2, .35, R / (MAX - L.length * 6)), W = w * LARGE; this.U.uC.value = w;
     for (const l of L) {
       const P = l.P, T = long(P); if (T < .4) continue; const s0 = n; let i = 1, base = 0; const m = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
       for (let D = 0, fin = false; !fin && n < MAX; D += pas) {
         if (D >= T) { D = T; fin = true; } while (i < P.length - 1 && base + m(P[i - 1], P[i]) < D) { base += m(P[i - 1], P[i]); i++; } const a = P[i - 1], b = P[i], q = m(a, b) || 1, t = Math.min(1, (D - base) / q), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, u0 = P[Math.max(0, i - 2)], u1 = P[Math.min(P.length - 1, i + 1)]; let nx = -((b[1] - a[1]) / q * 2 + (u1[1] - u0[1]) / (m(u0, u1) || 1)), nz = (b[0] - a[0]) / q * 2 + (u1[0] - u0[0]) / (m(u0, u1) || 1); const nn = Math.hypot(nx, nz) || 1; nx /= nn; nz /= nn; const h = hauteur(x, z);
-        for (const e of [-1, 1]) { const o = (n * 2 + (e > 0)) * 3, r = (n * 2 + (e > 0)) * 4, u = x + nx * W * e, v = z + nz * W * e; this.p[o] = u; this.p[o + 1] = Math.max(.02, hauteur(u, v), h - .3) + .12; this.p[o + 2] = v; this.u[r] = D; this.u[r + 1] = e; this.u[r + 2] = T; this.u[r + 3] = l.g; } n++;
+        for (const e of [-1, 1]) { const o = (n * 2 + (e > 0)) * 3, r = (n * 2 + (e > 0)) * 4, u = x + nx * W * e, v = z + nz * W * e; this.p[o] = u; this.p[o + 1] = Math.max(.02, hauteur(u, v), h - .3) + .12; this.p[o + 2] = v; this.u[r] = D; this.u[r + 1] = e; this.u[r + 2] = T; this.u[r + 3] = 0; } n++;
         if (n - s0 > 1) { const c = (n - 2) * 2; this.i[k++] = c; this.i[k++] = c + 1; this.i[k++] = c + 2; this.i[k++] = c + 1; this.i[k++] = c + 3; this.i[k++] = c + 2; }
       }
     }
@@ -53,11 +50,6 @@ void main(){ // vU : distance, travers (-1 à 1), longueur, genre (moins de 2 : 
   }
   cacher() { if (this.m[0].visible) for (const m of this.m) m.visible = false; }
 }
-// le contour d'une troupe, d'un seul geste : l'enveloppe de ses hommes, un peu plus large qu'eux
-function entourer(b) {
-  const M = b.membres.filter(a => a.etat === 'vif'); if (!M.length) return null; const m = b.T.titan ? 5 : b.T.char ? 2.5 : b.cav ? 1.7 : b.T.geant ? 2 : M.length > 1 ? 1.15 : .85, P = [], N = M.length > 1 ? 40 : 26, d = (b.id * 1.7) % 6.28; for (let i = 0; i <= N + 1; i++) { const a = d + i / N * Math.PI * 2, x = Math.sin(a), z = Math.cos(a); let q = null, v = -1e9; for (const w of M) { const s = w.x * x + w.z * z; if (s > v) { v = s; q = w; } } const r = m * (1 + .035 * (i / N - .5)); P.push([q.x + x * r, q.z + z * r]); } return P;
-}
-
 export const Gestes = {
   /* ----- qui est sous le doigt ----- */
   // tm : portée du doigt pour une troupe, tc : pour un habitant
@@ -119,13 +111,11 @@ export const Gestes = {
   },
   // le filet d'or sous le doigt ; une fois lâché, il se défait vers sa pointe et rien ne reste au sol
   majRuban(fin) {
-    const n = performance.now(), t = this.chemin_, d = this.cam.d; this.cerner(d); const R = this.ruban ??= new Ruban(this.jeu.sc); if (R.sc !== this.jeu.sc) return; const U = R.U; U.uT.value = n / 1000 % 1000; const or = (x, z, f) => { const r = Math.random; this.fx.un(x + (r() - .5) * f, hauteur(x, z) + .2 + r() * .3, z + (r() - .5) * f, (r() - .5) * .7, .5 + r() * 1.1, (r() - .5) * .7, .5 + r() * .6, -.25, .03 + d * .0009, .008, 3.0, 1.9, .62, .95); };
-    if (t) { this.viserChemin(t); this.fonte_ = null; U.uF.value = 0; U.uR.value += ((t.cible ? 1 : t.charge ? .82 : 0) - U.uR.value) * .2; const ep = this.epaisseur(t); this.ep_ = Math.abs((this.ep_ ?? ep) - ep) > 1 ? ep : (this.ep_ ?? ep) + (ep - (this.ep_ ?? ep)) * .25; U.uK.value = this.ep_; if (t.neuf) { t.neuf = false; const P = t.fin ? [...t.P, t.fin] : t.P; t.T = lisser(P, Math.max(.7, d * .02)); R.tracer([{ P: t.T, g: 0 }], Math.min(.26, Math.max(.045, d * .0030)) * S); if (t.fin && Math.random() < .55) or(...t.fin, d * .022); } if (t.charge && Math.random() < .5) { const q = t.fin || t.P[t.P.length - 1]; this.fx.braise(q[0], hauteur(...q) + .2, q[1], .7); } return; }
+    const n = performance.now(), t = this.chemin_, d = this.cam.d; const R = this.ruban ??= new Ruban(this.jeu.sc); if (R.sc !== this.jeu.sc) return; const U = R.U; U.uT.value = n / 1000 % 1000; const or = (x, z, f) => { const r = Math.random; this.fx.un(x + (r() - .5) * f, hauteur(x, z) + .2 + r() * .3, z + (r() - .5) * f, (r() - .5) * .7, .5 + r() * 1.1, (r() - .5) * .7, .5 + r() * .6, -.25, .03 + d * .0009, .008, 3.0, 1.9, .62, .95); };
+    if (t) { this.viserChemin(t); this.fonte_ = null; U.uF.value = 0; U.uR.value += ((t.cible ? 1 : t.charge ? .82 : 0) - U.uR.value) * .2; const ep = this.epaisseur(t); this.ep_ = Math.abs((this.ep_ ?? ep) - ep) > 1 ? ep : (this.ep_ ?? ep) + (ep - (this.ep_ ?? ep)) * .25; U.uK.value = this.ep_; if (t.neuf) { t.neuf = false; const P = t.fin ? [...t.P, t.fin] : t.P; t.T = lisser(P, Math.max(.7, d * .02)); R.tracer([{ P: t.T }], Math.min(.26, Math.max(.045, d * .0030)) * S); if (t.fin && Math.random() < .55) or(...t.fin, d * .022); } if (t.charge && Math.random() < .5) { const q = t.fin || t.P[t.P.length - 1]; this.fx.braise(q[0], hauteur(...q) + .2, q[1], .7); } return; }
     if (fin && R.m[0].visible && !this.fonte_) this.fonte_ = { t0: n, T: this.trait_, k: 0, vif: fin === 'or' }; const f = this.fonte_; if (!f) return R.cacher();
     const k = U.uF.value = Math.min(1, (n - f.t0) / (f.vif ? 620 : 220)); if (f.vif && f.T) { const N = Math.min(46, f.T.length); while (f.k < k * N) { const q = f.T[Math.floor(f.k++ / N * f.T.length)]; or(q[0], q[1], .5); } } if (k >= 1) { this.fonte_ = this.trait_ = null; R.cacher(); }
   },
-  // les troupes choisies : un fil d'or très fin autour d'elles, où glisse un reflet ; il rougit quand elles souffrent
-  cerner(d) { const R = this.cerne ??= new Ruban(this.jeu.sc); if (R.sc !== this.jeu.sc) return; R.U.uT.value = performance.now() / 1000 % 1000; const vise = this.sousPencil(); if (!this.sel.size && !vise) return R.cacher(); if (this.sel.size > 9 && (this.tCe = !this.tCe)) return; const L = []; for (const b of this.sel) { if (b.mort) continue; const P = entourer(b); if (P) L.push({ P, g: 2 + Math.min(.95, Math.max(0, 1 - b.pv)) }); } if (vise) { const P = entourer(vise); if (P) L.push({ P, g: vise.camp ? 2 : 2.95 }); } R.tracer(L, Math.min(.16, Math.max(.024, d * .0017)) * S); },
   dessinerLasso(x) {
     const P = this.lasso_; if (!P || P.length < 2) return; x.save(); x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fillStyle = 'rgba(255,214,120,.07)'; x.fill(); x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.lineJoin = x.lineCap = 'round'; x.lineWidth = 6; x.strokeStyle = 'rgba(255,196,84,.16)'; x.stroke(); x.lineWidth = 3; x.strokeStyle = 'rgba(214,140,36,.38)'; x.stroke(); x.lineWidth = 1.4; x.strokeStyle = 'rgba(255,238,184,.95)'; x.stroke(); x.restore();
   },

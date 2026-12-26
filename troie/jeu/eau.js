@@ -96,7 +96,7 @@ void main(){
 #ifndef MARE
   hy = .34+.66*hy; F *= mix(1., .60, smoothstep(.55, .08, cv)); // la houle relève le regard : au ras de l'eau, la mer reste bleue
 #endif
-  vec3 azur = mix(vec3(.46,.55,.60), vec3(.17,.31,.47), smoothstep(.10,.75,hy))*(1.-.92*uNu); re = mix(re, azur, smoothstep(.12,.55,hy)); if(uReA > .01){ vec4 u = uReM*vec4(vW.x, 0., vW.z, 1.); vec2 uv = u.xy/u.w+N.xz*vec2(.050,.075)*mix(1.,.45,smoothstep(30.,140.,loin_)); uv = 1.-abs(1.-abs(uv)); vec3 mi = linh(texture2D(uRe, clamp(uv, .002, .998)).rgb);
+  vec3 azur = mix(vec3(.46,.55,.60), vec3(.17,.31,.47), smoothstep(.10,.75,hy))*(1.-.92*uNu); azur = mix(azur, mix(vec3(1.02,.60,.34), vec3(.36,.35,.46), smoothstep(.12,.72,hy)), uDo*.72*(1.-uNu)); re = mix(re, azur, smoothstep(.12,.55,hy)); if(uReA > .01){ vec4 u = uReM*vec4(vW.x, 0., vW.z, 1.); vec2 uv = u.xy/u.w+N.xz*vec2(.050,.075)*mix(1.,.45,smoothstep(30.,140.,loin_)); uv = 1.-abs(1.-abs(uv)); vec3 mi = linh(texture2D(uRe, clamp(uv, .002, .998)).rgb);
 #ifndef MARE
     mi = mix(mi, azur, smoothstep(.16,.42,dot(mi, vec3(.33)))*smoothstep(.10,.45,hy)); re = mix(re, mi, uReA);
 #endif
@@ -123,7 +123,7 @@ void main(){
 #include <fog_fragment>
 }`;
   MAT.ecume ??= creerEcume();
-  const U = () => ({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: temps, uNu: uni.nuit, uHt: { value: M.tH }, uV: { value: MAT.vagues }, uEc: { value: MAT.ecume }, uCi: uni.ciel, uSo: uni.soleil, uBr: uni.bruit, uSC: { value: MAT.sol.c }, ...MI });
+  const U = () => ({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: temps, uNu: uni.nuit, uHt: { value: M.tH }, uV: { value: MAT.vagues }, uEc: { value: MAT.ecume }, uCi: uni.ciel, uSo: uni.soleil, uDo: uni.dore, uBr: uni.bruit, uSC: { value: MAT.sol.c }, ...MI });
   const mat = d => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, defines: d, uniforms: U(), vertexShader: 'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vec4 mvPosition = viewMatrix*w; gl_Position = projectionMatrix*mvPosition;\n#include <fog_vertex>\n}', fragmentShader: fragment });
   const pl = (w, h, x, z) => { const g = new THREE.PlaneGeometry(w, h, 1, 1); g.rotateX(-Math.PI / 2); g.translate(x, NIVEAU, z); return g; }, zc = mer - 38, m = mat({}); // le fleuve et la mer partagent la même matière, bord à bord
   const e = new THREE.Mesh(pl(300, zc + LZ + 60, -130, (zc - LZ - 60) / 2), m); e.renderOrder = 2; e.frustumCulled = false; sc.add(e); M.eau = m; const v = new THREE.Mesh(pl(2600, 1180, 0, zc + 590), m); v.renderOrder = 2; v.frustumCulled = false; sc.add(v); M.mer = v; M.fleuve = e;

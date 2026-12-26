@@ -56,7 +56,7 @@ function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragDecl = '
       .replace('#include <common>', '#include <common>\nvarying vec3 vRepos; flat varying vec4 vInst; varying float vEclat;\n' + fragDecl)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + frag)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rug)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.42,.32,.20)*max(vEclat,0.);'); ombrer(s);
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.42,.32,.20)*max(vEclat,0.); if(vEclat < 0.) totalEmissiveRadiance += vec3(1.25,.76,.22)*pow(1.-abs(dot(normalize(normal), normalize(vViewPosition))), 2.4)*-vEclat;'); ombrer(s);
   };
   mat.customProgramCacheKey = () => frag + sommet + (pos ? 'p' + pos.place.length : '') + rug;
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });

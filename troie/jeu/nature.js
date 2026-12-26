@@ -8,7 +8,7 @@ import { PIED } from './ancrage.js';
 const base = new URL('../donnees/', import.meta.url);
 const image = f => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = new URL(f, base).href; });
 export const MAT = {}; // tout ce qui est chargé une fois : textures et modèles d'arbres
-export const uni = { ciel: { value: null }, soleil: { value: new THREE.Vector3() }, regard: { value: new THREE.Vector4() }, bruit: { value: null }, nuit: { value: 0 }, saison: { value: new THREE.Vector4(1, 0, 0, 0) } }; // nuit : 0 plein jour, 1 nuit noire
+export const uni = { ciel: { value: null }, soleil: { value: new THREE.Vector3() }, regard: { value: new THREE.Vector4() }, bruit: { value: null }, nuit: { value: 0 }, saison: { value: new THREE.Vector4(1, 0, 0, 0) }, dore: { value: 0 } }; // nuit : 0 plein jour, 1 nuit noire
 
 // bandes d'images → textures en couches
 async function couches(nom, n) {
@@ -52,7 +52,7 @@ void hexa(vec2 p){ vec2 s = vec2(p.x-.57735027*p.y, 1.15470054*p.y); ivec2 b = i
 export const SAISON = `
 uniform vec4 uSa;
 vec3 saisonHerbe(vec3 c, float n){ float l = dot(c, vec3(.36,.52,.12)); c = mix(c, c*vec3(.80,1.14,.80), uSa.x*.8); c = mix(c, l*vec3(1.92,1.46,.62), uSa.y*clamp(.45+.9*n,0.,1.)*.85); c = mix(c, l*vec3(1.72,1.14,.56), uSa.z*clamp(.25+n,0.,1.)*.75); return mix(c, l*vec3(1.35,1.26,1.06), uSa.w*.6); }
-const vec3 NEIGE = vec3(.74,.79,.87);
+const vec3 NEIGE = vec3(.84,.885,.95);
 `;
 // teinte de l'herbe : touffes plus claires ou plus sombres, à toutes les échelles, fixes dans le décor
 export const TEINTE = `
@@ -61,12 +61,12 @@ vec2 ecart(vec2 p){ return (texture2D(uBr, p*.071+.2).rg-.5)*5.+(texture2D(uBr, 
 `;
 
 /* ---------- le ciel ---------- */
-export const CIEL = `uniform sampler2D uCi; uniform vec3 uSo; uniform float uNu; float hci(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
-vec3 ciel(vec3 d){ float u = (atan(d.z,d.x)-atan(uSo.z,uSo.x))/6.2831853+.594; float v = acos(clamp(d.y,-1.,1.))/3.14159265*1024./560.; vec3 e = texture2D(uCi, vec2(u, clamp(v,.002,.998))).rgb; e = pow(e, vec3(2.2)); e = e/max(vec3(.03), 1.-e)*vec3(1.75,1.68,1.60); if(uNu < .004) return e; float L = dot(e, vec3(.33)); vec3 n = mix(vec3(.050,.082,.150), vec3(.010,.020,.052), smoothstep(0.,.55,d.y))+vec3(.55,.68,1.)*min(L,1.6)*.022; return mix(e, n, uNu); }\n`;
+export const CIEL = `uniform sampler2D uCi; uniform vec3 uSo; uniform float uNu, uDo; float hci(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
+vec3 ciel(vec3 d){ float u = (atan(d.z,d.x)-atan(uSo.z,uSo.x))/6.2831853+.594; float v = acos(clamp(d.y,-1.,1.))/3.14159265*1024./560.; vec3 e = texture2D(uCi, vec2(u, clamp(v,.002,.998))).rgb; e = pow(e, vec3(2.2)); e = e/max(vec3(.03), 1.-e)*vec3(1.75,1.68,1.60); if(uDo > .004){ float L = dot(e, vec3(.33)), b = 1.-smoothstep(-.02,.52,d.y), so = .5+.5*dot(normalize(d.xz+1e-4), normalize(uSo.xz)); vec3 az = mix(vec3(.27,.36,.60), mix(vec3(1.05,.52,.40), vec3(1.95,1.02,.36), so*so), pow(b,1.6)), nu = mix(vec3(1.10,.62,.50), vec3(2.05,1.22,.56), so)*(.45+.55*min(L,1.5)); float nua = 1.-smoothstep(.02,.34,(e.b-e.r)/max(e.b,.02)); e = mix(e, mix(az, nu, nua*(1.-.55*b)), uDo*.90); } if(uNu < .004) return e; float L = dot(e, vec3(.33)); vec3 n = mix(vec3(.050,.082,.150), vec3(.010,.020,.052), smoothstep(0.,.55,d.y))+vec3(.55,.68,1.)*min(L,1.6)*.022; return mix(e, n, uNu); }\n`;
 export function creerCiel(sc, S) {
   uni.soleil.value.copy(S);
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uCi: uni.ciel, uSo: uni.soleil, uNu: uni.nuit, uT: temps }, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*viewMatrix*vec4(position+cameraPosition*vec3(1.,0.,1.),1.); }', fragmentShader: `varying vec3 vD; uniform float uT;\n${CIEL}
-void main(){ vec3 d = normalize(vD); vec3 c = ciel(normalize(vec3(d.x, max(d.y,.004), d.z))); float s = max(dot(d,uSo),0.); c = mix(c, vec3(.90,.84,.74), smoothstep(.16,-.02,d.y)*.55*(1.-uNu)); c += vec3(1.,.78,.46)*(pow(s,24.)*.22+pow(s,260.)*1.2)*(1.-uNu); c = mix(c, vec3(.32,.36,.40)*(1.-.94*uNu), smoothstep(-.02,-.14,d.y));
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uCi: uni.ciel, uSo: uni.soleil, uNu: uni.nuit, uDo: uni.dore, uT: temps }, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*viewMatrix*vec4(position+cameraPosition*vec3(1.,0.,1.),1.); }', fragmentShader: `varying vec3 vD; uniform float uT;\n${CIEL}
+void main(){ vec3 d = normalize(vD); vec3 c = ciel(normalize(vec3(d.x, max(d.y,.004), d.z))); float s = max(dot(d,uSo),0.); c = mix(c, mix(vec3(.90,.84,.74), vec3(1.55,.86,.42), uDo), smoothstep(.16,-.02,d.y)*(.55+.2*uDo)*(1.-uNu)); c += mix(vec3(1.,.78,.46), vec3(1.6,.80,.30), uDo)*(pow(s,24.)*.22+pow(s,260.)*1.2+uDo*pow(s,6.)*.28)*(1.-uNu); c = mix(c, vec3(.32,.36,.40)*(1.-.94*uNu), smoothstep(-.02,-.14,d.y));
  if(uNu > .02 && d.y > 0.){ vec3 g = d*190., i = floor(g), f = fract(g)-.5; float h = hci(i), e = smoothstep(.988,1.,h)*smoothstep(.34,.04,length(f+.5*(vec3(hci(i+3.),hci(i+5.),hci(i+9.))-.5))); c += vec3(.85,.92,1.)*e*(1.2+1.6*fract(h*917.))*(.75+.25*sin(uT*2.+h*4000.))*smoothstep(.02,.20,d.y)*uNu; vec3 lu = normalize(vec3(-.62,.42,-.66)); float m = dot(d,lu); c += vec3(.95,.97,1.)*(smoothstep(.99935,.99955,m)*2.2+pow(max(m,0.),900.)*.35+pow(max(m,0.),40.)*.05)*uNu; } gl_FragColor = vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -77,6 +77,7 @@ void main(){ vec3 d = normalize(vD); vec3 c = ciel(normalize(vec3(d.x, max(d.y,.
 // 0 herbe, 1 prairie sèche, 2 terre, 3 roche, 4 galets, 5 cendres, 6 sous-bois, 7 pavés
 export const SOL_GLSL = `
 precision highp sampler2DArray; uniform sampler2DArray uSC, uSN; ${NUAGE}${SANS}${TEINTE}${SAISON}
+float dune(vec2 p){ return texture2D(uBr, p*.0085+.31).r+texture2D(uBr, p.yx*.027+.12).b*.55; }
 const float EC[8] = float[8](5.0, 5.0, 4.6, 9., 3.2, 6.5, 4.6, 3.6);
 void couche(int i, float w, vec2 p, vec2 dx, vec2 dy, inout vec3 C, inout vec2 N, inout float S){ float e = EC[i]; for(int k = 0; k < 3; k++){ float h = hW[k]; if(h < .05) continue; vec4 r = hx(hV[k], i); float a = i == 3 ? 0. : r.z*6.2832, co = cos(a), si = sin(a); mat2 R = mat2(co,-si,si,co)/e; vec3 q = vec3(R*p+r.xy, float(i)); vec2 qx = R*dx, qy = R*dy;
  vec4 n = textureGrad(uSN, q, qx, qy); vec3 c = textureGrad(uSC, q, qx, qy).rgb; float f = w*w*h*(.16+n.b*n.b); vec2 g = vec2(n.r*2.-1., 1.-n.g*2.)*R*e; C += c*(.93+.14*r.w)*f; N += vec2(g.x,-g.y)*f; S += f; } }
@@ -120,7 +121,11 @@ export function matiereSol(W0, W1, LX, LZ, uRo) {
  if(rd < 3.6){ vec3 te_ = mix(vec3(.310,.248,.168), C*.85, .40); C = mix(C, te_, dl.z*.85); C *= 1.-.16*dl.x*(1.-smoothstep(.0,.06,dl.w)); vec3 du = mix(dc, C*.9+.03, .10+.34*smoothstep(.45,.68, gm.g*.6+gm.b*.4)); C = mix(C, du, dl.y); N = mix(N, vec2(dn.x,-dn.y), max(dl.y, dl.z*.8)); }
  { float cr = abs(texture2D(uBr, p*.021+.13).g-.5)+.35*abs(texture2D(uBr, p*.09).b-.5); C *= 1.+b.y*(.10*(gr.g-.5)-.05*smoothstep(.13,.05,cr)); }
  { float he = clamp(a.x+a.y+b.z*.6, 0., 1.)*(1.-.92*max(dl.y, dl.z*.6)); C = mix(C, saisonHerbe(C, gm.b*.6+gr.g*.5-.1), he); if(uSa.z > .01) C = mix(C, C*vec3(1.25,.80,.52), uSa.z*.5*smoothstep(.52,.72,gm.r*.6+gm.g*.5)*(1.-dl.x));
-  if(uSa.w > .01){ float ne = uSa.w*smoothstep(.34,.60, .30+.30*he+.55*(gm.b-.5)+.42*(gr.r-.5)+.30*(gm.g-.5)-.30*dl.x-.16*b.w-.34*fo.g-.25*smoothstep(.3,.9,pi)+.10*(1.-uSa.w))*smoothstep(.60,.82,Nw.y)*smoothstep(.5,1.5,vW.y)*(1.-b.y); C = mix(C, NEIGE*(.90+.14*gm.g), ne*.94); N *= 1.-.75*ne; } }
+  if(uSa.w > .01){ // un manteau continu, plus mince dans les rues, tassé là où l'on passe
+   float H0 = dune(p), HX = dune(p+vec2(1.3,0.)), HZ = dune(p+vec2(0.,1.3)), fi = texture2D(uBr, p*.11+.7).g-.5, bor = dl.x*smoothstep(1.1,2.9,rd), pa = clamp(fo.g*.8+pi*.35, 0., 1.);
+   float ep = .80+.62*(H0-.775)+.16*fi+.10*he-.52*dl.x+.52*bor+.30*dl.x*(1.-dl.y)-.12*b.w-.20*pa+(uSa.w-1.)*.95, ne = smoothstep(.27,.55,ep)*smoothstep(.56,.80,Nw.y)*smoothstep(.5,1.5,vW.y)*(1.-b.y);
+   vec3 cn = mix(NEIGE*vec3(.93,.955,1.), NEIGE*1.05, smoothstep(.62,.95,H0)); cn = mix(cn, vec3(.66,.70,.77), clamp(pa*.55+dl.x*.30*(1.-bor), 0., .6)); C = mix(C*mix(1., .80, smoothstep(.10,.27,ep)*(1.-ne)), cn, ne*.97);
+   N = mix(N, vec2(H0-HX, HZ-H0)*3.4+(texture2D(uBr, p*.62).rg-.5)*vec2(.16)+(texture2D(uBr, p*2.3).gb-.5)*.10, ne); float gp = max(length(dx),length(dy)); if(gp < .07){ vec2 gq = floor(p*17.); float hg = fract(sin(dot(gq,vec2(12.9898,78.233)))*43758.5453); vec3 vd = normalize(cameraPosition-vW); C += vec3(1.5,1.6,1.9)*step(.975,hg)*pow(.5+.5*sin(hg*917.+dot(vd,vec3(83.,57.,71.))), 24.)*ne*(1.-gp/.07); } } }
  diffuseColor.rgb = C*nuage(p); gN = normalize(Nw+vec3(N.x,0.,-N.y)*(1.05-.35*(a.x+a.y))); }`)
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);'); ombrer(s);
   }; return m;
@@ -157,7 +162,7 @@ vec3 pente(vec2 w){ return normalize(vec3(ht(w-vec2(.7,0.))-ht(w+vec2(.7,0.)), 1
 #define UVL vec2(${(.5 / LX).toFixed(7)},${(.5 / LZ).toFixed(7)})
 vec2 place(vec2 a, vec4 hc){ if(hc.z > .5) a = a.yx; if(hc.w > .5) a.x = 1.-a.x; return iC.xy+fract(a+hc.xy)*${CASE.toFixed(1)}; }
 vec3 couleurSol(vec4 so, float veg, vec2 w){ return mix(vec3(.112,.092,.038), mix(vec3(.108,.112,.022), vec3(.300,.215,.058), so.y/max(.01,so.x+so.y))*teinte(w), veg); }
-float enneige(vec2 w){ return uSa.w*smoothstep(.30,.56, .60+.55*(texture2D(uBr, w.yx*.043+.4).b-.5)+.42*(texture2D(uBr, w*.0105).r-.5)); }
+float enneige(vec2 w){ return smoothstep(.27,.55, .90+.62*(texture2D(uBr, w*.0085+.31).r+texture2D(uBr, w.yx*.027+.12).b*.55-.775)+(uSa.w-1.)*.95)*step(.01,uSa.w); }
 `;
 export function creerHerbes(sc, M, q, LX, LZ, tH, GL_HT, W0, W1, uVe) {
   const NX = Math.ceil(LX * 2 / CASE), NZ = Math.ceil(LZ * 2 / CASE), uD = { value: 1 }, uZ = { value: 1 }, uE = { value: 1500 }, NB = Math.round(q.brins * CASE * CASE), U = s => Object.assign(s.uniforms, { uT: temps, uW0: W0, uW1: W1, uVe, uHt: { value: tH }, uBr: uni.bruit, uD, uZ, uE, uSa: uni.saison }, PIED), COM = COMMUN(LX, LZ, GL_HT);
