@@ -17,7 +17,7 @@ export class Son {
     this.platines = [0, 1].map(() => { const e = new Audio(); e.loop = true; e.preload = 'auto'; const g = c.createGain(); g.gain.value = 0; try { c.createMediaElementSource(e).connect(g).connect(this.mus); } catch { } return { e, g }; }); this.pl = 0;
     const veut = this.veut || 'titre'; this.veut = null; this.musique(veut, .8); const p2 = this.platines[1 - this.pl]; p2.e.src = new URL('marche.mp3', base).href; p2.e.play().then(() => { if (p2 !== this.platines[this.pl]) p2.e.pause(); }).catch(() => { });
     const son = async f => c.decodeAudioData(await (await fetch(new URL(f, base))).arrayBuffer());
-    this.banques = {}; for (const f of ['bruitages', 'gestes', 'dieux']) Promise.all([fetch(new URL(f + '.json', base)).then(r => r.json()), son(f + '.mp3')]).then(([t, b]) => { this.table = { ...(this.table || {}), ...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, [...v, f]])) }; this.banques[f] = b; }).catch(() => { });
+    this.banques = {}; for (const f of ['bruitages', 'gestes', 'dieux', 'unites']) Promise.all([fetch(new URL(f + '.json', base)).then(r => r.json()), son(f + '.mp3')]).then(([t, b]) => { this.table = { ...(this.table || {}), ...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, [...v, f]])) }; this.banques[f] = b; }).catch(() => { });
     for (const f of ['galop', 'melee', 'marche', 'oiseaux', 'riviere', 'vent', 'feu', 'mer', 'grillons']) son(f + '.mp3').then(b => { const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner?.(); s.buffer = b; s.loop = true; s.loopStart = .03; s.loopEnd = b.duration - .03; g.gain.value = 0; p ? s.connect(g).connect(p).connect(this.fx) : s.connect(g).connect(this.fx); s.start(0, Math.random() * b.duration); this.boucles[f] = { s, g, p }; }).catch(() => { });
   }
   regler(m, f) { if (m !== undefined) this.vMus = m; if (f !== undefined) this.vFx = f; if (this.c) { const t = this.c.currentTime; this.mus.gain.setTargetAtTime(this.vMus * .54, t, .05); this.fx.gain.setTargetAtTime(this.vFx, t, .05); } try { localStorage.setItem('troie-sons', JSON.stringify({ m: this.vMus, f: this.vFx })); } catch { } }
@@ -45,6 +45,16 @@ export class Son {
     this.echantillon((sol === 1 ? 'sabotP' : 'sabotH') + (1 + (R() * 5 | 0)), v * v * force * (sol === 1 ? .20 : .34) * (.75 + R() * .4), (.86 + R() * .26) * (force > .8 ? .92 : 1.04), p, R() * .012); if (sol === 2) this.souffle(t, .16, 700, 2600, .05 * v * force, .8); if (force > .5 && R() < .05) this.echantillon('mors' + (1 + (R() * 3 | 0)), .07 * v, 1 + (R() - .5) * .2, p);
   }
   harpe(nom, v, quand = 0) { this.echantillon(nom, v, 2 ** ((TON[this.fichier] || 0) / 12), 0, quand); }
+  // la voix de chaque unité : « c » quand on la choisit (deux variantes), « n » quand elle naît ; chaque héros a son motif, chaque habitant le son de son outil
+  unite(quoi, b, x, z, quand = 0, force = 1) {
+    if (!this.c || this.muet || !this.table) return false; const t = this.c.currentTime + quand, k = b.type, T = this.table, R = Math.random; let q;
+    if (quoi === 'n') q = b.civ ? 'n_civ' : b.T?.hero ? 'n_heros' : 'n_' + k;
+    else if (b.civ) q = T['c_civ' + (b.spec || '')] ? 'c_civ' + (b.spec || '') : 'c_civ'; else if (T['c_' + k]) { q = 'c_' + k; if (t - (this.dH?.[k] ?? -99) < 4) { force *= .45; } (this.dH ??= {})[k] = t; } else q = 'c_' + k + (1 + (this.iU = ((this.iU ?? 0) + 1) % 2));
+    if (!T[q]) return false; if (!quand) { const m = 'u' + quoi; if (t - (this.der[m] ?? -9) < (quoi === 'n' ? .35 : .14)) return true; this.der[m] = t; }
+    // un nouveau choix fait taire le précédent : jamais deux voix l'une sur l'autre
+    if (quoi === 'c' && !quand) for (const g of this.voixU || []) g.gain.setTargetAtTime(0, this.c.currentTime, .035); if (quoi === 'c' && !quand) this.voixU = [];
+    const c = this.c, s = c.createBufferSource(), g = c.createGain(), i = T[q], P = c.createStereoPanner?.(), v = quoi === 'n' ? .62 * Math.max(.5, this.vol(x, z)) : .60 * force; s.buffer = this.banques[i[2]]; s.playbackRate.value = (.985 + R() * .03) * 2 ** ((TON[this.fichier] || 0) / 12); g.gain.value = v; s.connect(g); if (P) { P.pan.value = this.pan(x, z) * .6; g.connect(P).connect(this.fx); } else g.connect(this.fx); s.start(t, Math.max(0, i[0] - .005), i[1] + .02); if (quoi === 'c') this.voixU.push(g); return true;
+  }
   jouer(k, x, z) {
     if (!this.c || this.muet) return; const t = this.c.currentTime, v = this.vol(x, z), p = this.pan(x, z), R = Math.random; if (v < .03) return;
     const min = LIENS[k]?.[3] ?? 0; if (min && t - (this.der[k] ?? -9) < min) return; this.der[k] = t; if (!this.table) return this.synthese(k, v);
