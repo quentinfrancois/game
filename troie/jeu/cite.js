@@ -4,6 +4,7 @@ import { SOURCES, GUES, BX, BZ, fleuve, sol, hauteur, bloque, mur, obstacle, cou
 import { ilot } from './ville.js';
 import { habiter } from './tissu.js';
 import { BLEU, ROUGE } from './bati.js';
+import { OUVRAGES } from './ouvrages.js';
 import { TYPES, chemin, pointLibre, majPassages } from './bataille.js';
 
 export const BATIS = {
@@ -27,6 +28,7 @@ export const FORGE = {
   cottes: { nom: 'Cuirasses de bronze', role: 'Soldats à pied : blessures -15 %', cout: [{ or: 90, pierre: 80 }, { or: 190, pierre: 160 }] },
   fleches: { nom: 'Pointes barbelées', role: 'Archers et tours : dégâts +22 %, plus longue portée', cout: [{ bois: 120, or: 50 }, { bois: 220, or: 120 }] },
   bardes: { nom: 'Harnais de bronze', role: 'Chevaux, chars et cavaliers : blessures -15 %', cout: [{ or: 120, nour: 90 }, { or: 240, nour: 180 }] },
+  ...OUVRAGES,
 };
 export const RES = { nour: 'nourriture', eau: 'eau', bois: 'bois', pierre: 'pierre', or: 'or' };
 const CHARGE = 15, R = Math.random, TAU = Math.PI * 2, borne = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -62,7 +64,7 @@ export const Cite = {
   former(b, type) { const T = TYPES[type]; if (!b.pret || this.bloqueFormer(b, type) || !this.payer(T.cout)) return false; b.file.push({ type, t: 0 }); return true; },
   bloqueFormer(b, type) { const T = TYPES[type]; return this.manque(T.cout) || (this.habitants + (type === 'villageois' ? 1 : T.pop || 0) > this.logements ? 'Il manque des logements : bâtis des maisons, serrées' : '') || (b.file.length > 8 ? 'File pleine' : ''); },
   /* ----- la forge ----- */
-  bloqueForge(b, k) { const n = this.am[k], D = FORGE[k]; if (this.batis.some(q => q.file?.some(f => f.am === k))) return 'En cours'; return n > 1 ? 'Au plus haut degré' : this.manque(D.cout[n]) || (b.file.length > 2 ? 'File pleine' : ''); },
+  bloqueForge(b, k) { const n = this.am[k] || 0, D = FORGE[k]; if (k === 'aque' && !n && !this.batis.some(q => q.camp && q.genre === 'aqueduc')) return 'Bâtis d’abord un aqueduc'; if (k === 'murs' && !n && !this.batis.some(q => q.camp && q.trace?.type === 'rempart')) return 'Bâtis d’abord un rempart de pierre'; if (this.batis.some(q => q.file?.some(f => f.am === k))) return 'En cours'; return n > 1 ? 'Au plus haut degré' : this.manque(D.cout[n]) || (b.file.length > 2 ? 'File pleine' : ''); },
   forger(b, k) { if (!b.pret || this.bloqueForge(b, k) || !this.payer(FORGE[k].cout[this.am[k]])) return false; b.file.push({ am: k, t: 0 }); return true; },
   nbVil() { let n = 0; for (const b of this.bats) if (b.civ) n++; for (const b of this.batis) for (const f of b.file || []) if (f.type === 'villageois') n++; return n; },
 
@@ -118,7 +120,7 @@ export const Cite = {
     for (const b of this.batis) {
       if (b.camp && b.ouvriers) { const n = b.ouvriers.size; if (n) { const k = Math.pow(n, .8) * dt * (this.dons.batir || 1); if (!b.pret) { b.avance = Math.min(1, b.avance + k / BATIS[b.genre].temps); b.pv = Math.min(b.max, b.pv + b.max * .88 * k / BATIS[b.genre].temps); if (b.trace) { } else if (b.genre === 'cheval') this.M.coupe.constant = b.y + .4 + 12.2 * b.avance; else b.mesh.scale.y = .02 + .98 * lisse(b.avance, 0, 1); if (R() < dt * 6) this.fx.poussiere(b.x + (R() - .5) * b.r * 1.6, b.y, b.z + (R() - .5) * b.r * 1.6, 0, 0, 1); if (b.avance >= 1) b.trace ? (b.pv = b.max, this.finirPas(b)) : b.tourDe ? this.finirTour(b) : this.finirBati(b); } else b.pv = Math.min(b.max, b.pv + 38 * k); b.ouvriers.clear(); } }
       if (b.genre === 'hospice' && b.pret) this.soigner(b, dt);
-      if (b.file?.[0]?.am) { const f = b.file[0]; f.t += dt * this.cadence(b) / (this.am[f.am] ? 38 : 24); if (R() < dt * 7) { const [u, w] = local(b, -3.1, 2.6); this.fx.braise(u, b.y + 1.5, w, .5); } if (R() < dt * 1.4) this.son.jouer('enclume', b.x, b.z); if (f.t >= 1) { b.file.shift(); this.am[f.am]++; this.son.jouer('pret', b.x, b.z); this.dire('info', FORGE[f.am].nom + (this.am[f.am] > 1 ? ', second degré' : '') + ' : toute l’armée en profite.'); } }
+      if (b.file?.[0]?.am) { const f = b.file[0]; f.t += dt * this.cadence(b) / (this.am[f.am] ? 38 : 24); if (R() < dt * 7) { const [u, w] = local(b, -3.1, 2.6); this.fx.braise(u, b.y + 1.5, w, .5); } if (R() < dt * 1.4) this.son.jouer('enclume', b.x, b.z); if (f.t >= 1) { b.file.shift(); this.am[f.am]++; this.son.jouer('pret', b.x, b.z); { const D = FORGE[f.am], n = this.am[f.am]; this.dire('info', D.ouvrage ? D.noms[n - 1] + ' : ' + D.fini : D.nom + (n > 1 ? ', second degré' : '') + ' : toute l’armée en profite.'); } } }
       else if (b.file?.length) { const f = b.file[0]; f.t += dt * this.cadence(b) / TYPES[f.type].temps; if (f.t >= 1) { b.file.shift(); const ry = b.genre === 'donjon' ? Math.PI : b.ry, ux = Math.sin(ry), uz = Math.cos(ry), dd = (b.genre === 'donjon' ? 14 : b.r) + 3, n = this.creer(f.type, 1, b.x + ux * dd, b.z + uz * dd, ry); this.son.unite('n', n, b.x, b.z) || this.son.jouer(n.civ ? 'villageois' : n.cav ? 'hennir' : 'pret', b.x, b.z); if (n.civ) { n.spec = f.spec; if (b.ral) { n.aller(...b.ral); n.neuf = true; } else this.auto(n); if (f.spec) this.teindre(n); } else if (b.ral) { const k = this.sortie = ((this.sortie || 0) + 1) % 5; n.aller(b.ral[0] + (k - 2) * 5, b.ral[1], ry); this.dire('info', n.T.nom + ' : en route vers le ralliement.'); } else { const k = this.sortie = ((this.sortie || 0) + 1) % 5; n.aller(b.x + ux * (dd + 9) + uz * (k - 2) * 6, b.z + uz * (dd + 9) - ux * (k - 2) * 6, ry); this.dire('info', n.T.nom + ' : prêts au combat.'); } } }
       const D = BATIS[b.genre]; if (b.camp && b.pret && D?.tir && !b.tourDe) { b.tir -= dt; if (b.tir <= 0) { let c = null, m = 40 * 40; for (const u of this.bats) if (!u.camp) for (const a of u.membres) { const d = (a.x - b.x) ** 2 + (a.z - b.z) ** 2; if (d < m && a.etat === 'vif') { m = d; c = a; } } b.tir = c ? .8 : .5; if (c) this.tirer(b.x, b.y + D.tir, b.z, c, 20, null); } }
     }

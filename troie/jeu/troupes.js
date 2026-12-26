@@ -302,14 +302,14 @@ const STH = { achille: [2.3, 1.22, 0, 0, DO], agamemnon: [2.1, 1.15, 0, 0, DO], 
 export async function chargerSoldats(suivi) {
   const base = new URL('../donnees/', import.meta.url); const tl = new THREE.TextureLoader();
   const tex = (f, srgb) => new Promise((ok, ko) => tl.load(new URL(f, base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, ko));
-  const flux = f => fetch(new URL(f, base)).then(async r => { const lec = r.body.getReader(), bouts = []; let n = 0; for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; tot += value.length; suivi?.(Math.min(1, tot / 21e6)); } const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer; }); let tot = 0;
-  const [meta, bin, metaH, binH, metaM, binM, map, mat, rel, emb] = await Promise.all([
+  const flux = f => fetch(new URL(f, base)).then(async r => { const lec = r.body.getReader(), bouts = []; let n = 0; for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; tot += value.length; suivi?.(Math.min(1, tot / 24e6)); } const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer; }); let tot = 0;
+  const [meta, bin, metaH, binH, metaM, binM, metaN, binN, map, mat, rel, emb] = await Promise.all([
     fetch(new URL('soldats.json', base)).then(r => r.json()),
-    flux('soldats.bin'), fetch(new URL('heros.json', base)).then(r => r.json()), flux('heros.bin'), fetch(new URL('mythes.json', base)).then(r => r.json()), flux('mythes.bin'),
+    flux('soldats.bin'), fetch(new URL('heros.json', base)).then(r => r.json()), flux('heros.bin'), fetch(new URL('mythes.json', base)).then(r => r.json()), flux('mythes.bin'), fetch(new URL('nymphes.json', base)).then(r => r.json()), flux('nymphes.bin'),
     tex('soldats-couleur.webp', true), tex('soldats-matiere.webp'), tex('soldats-relief.webp'), tex('soleil.png'),
   ]);
-  const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [q, b] = k in meta.table ? [meta, bin] : k in metaH.table ? [metaH, binH] : [metaM, binM], [o, n, c] = q.table[k]; return new Ty[c](b, o, n); }; Object.assign(meta.types, metaH.types, metaM.types);
-  const os = {}; for (const r of ['h', 'f']) { const h = lire('os_' + r), x = lire('ex_' + r), F = new Uint16Array(h.length + x.length), G = meta.rigs[r]; F.set(h); F.set(x, h.length); for (const [k, c] of Object.entries(metaM['clips_' + r])) G.clips[k] = { ...c, start: c.start + G.images }; const dl = derouler(F, meta.os, G.clips); os[r] = dl.os; G.clips = dl.clips; }
+  const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [q, b] = k in meta.table ? [meta, bin] : k in metaH.table ? [metaH, binH] : k in metaM.table ? [metaM, binM] : [metaN, binN], [o, n, c] = q.table[k]; return new Ty[c](b, o, n); }; Object.assign(meta.types, metaH.types, metaM.types, metaN.types);
+  const os = {}; for (const r of ['h', 'f']) { const h = lire('os_' + r), x = lire('ex_' + r), F = new Uint16Array(h.length + x.length), G = meta.rigs[r]; F.set(h); F.set(x, h.length); for (const [k, c] of Object.entries((r === 'f' ? metaN : metaM)['clips_' + r])) G.clips[k] = { ...c, start: c.start + G.images }; const dl = derouler(F, meta.os, G.clips); os[r] = dl.os; G.clips = dl.clips; }
   const geos = {}, mats = {}, clips = {};
   for (const n in meta.types) {
     const T = meta.types[n], P = lire(n + '_p'), p = new Float32Array(T.sommets * 3); for (let i = 0; i < T.sommets; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * 3.2;

@@ -1,6 +1,6 @@
 // Ce que l'on trouve en perçant la brume : des géants qui gardent un coffre, des nymphes qui dansent, des sages qui questionnent.
 import * as THREE from '../lib/three.module.min.js';
-import { MYSTERES, hauteur } from './monde.js';
+import { MYSTERES, SOURCES, hauteur } from './monde.js';
 import { monde_, PLACES } from './lieuxsaints.js';
 import { TYPES, HOMMES, FEMMES, chemin, pointLibre } from './bataille.js';
 import { brume } from './brume.js';
@@ -15,12 +15,13 @@ export const GEANTS = {
   antee: { nom: 'Antée', titre: 'Le fils de la Terre', dit: 'Tant que ses pieds touchent le sol, Gaïa sa mère lui rend ses forces. Héraclès le vainquit en le soulevant.', aide: 'Quand ses pieds s’illuminent, touche-les : il quittera la terre.', point: [0, .10, .06], relique: ['La terre de Gaïa', 'Loin des combats, tes troupes guérissent seules.'], or: 420 },
 };
 export const CHOEURS = {
-  oreade: { nom: 'Les Oréades', titre: 'Nymphes des montagnes', dit: 'Elles couraient les sommets avec Artémis. L’une d’elles, Écho, aima Narcisse et ne garda que sa voix.', C: [[.96, .62, .68], [.98, .78, .62], [.94, .90, .84], [.84, .64, .84], [.98, .70, .56]], retour: 'Écho les suit et répète déjà les rires des enfants.' },
-  naiade: { nom: 'Les Naïades', titre: 'Nymphes des eaux vives', dit: 'Filles du Scamandre, elles veillent sur les sources. Tant qu’une Naïade l’habite, une source ne tarit pas.', C: [[.42, .80, .90], [.56, .72, .94], [.88, .94, .96], [.44, .88, .78], [.66, .64, .92]], retour: 'Elles ont élevé plus d’un dieu : les enfants les adorent.' },
-  dryade: { nom: 'Les Dryades', titre: 'Nymphes des chênes', dit: 'Chacune naît avec un arbre. Les Hamadryades, dit-on, meurent le jour où il tombe.', C: [[.56, .76, .32], [.90, .80, .36], [.92, .92, .78], [.44, .68, .46], [.86, .58, .30]], retour: 'Elles suspendent des rubans aux branches, un pour chaque naissance.' },
+  oreade: { nom: 'Les Oréades', titre: 'Nymphes des montagnes', dit: 'Elles couraient les sommets avec Artémis. L’une d’elles, Écho, aima Narcisse et ne garda que sa voix.', C: [[.92, .46, .58], [.97, .66, .42], [.93, .84, .70], [.72, .46, .80], [.98, .56, .40]], retour: 'Écho les suit et répète déjà les rires des enfants.' },
+  naiade: { nom: 'Les Naïades', titre: 'Nymphes des eaux vives', dit: 'Filles du Scamandre, elles veillent sur les sources. Tant qu’une Naïade l’habite, une source ne tarit pas.', C: [[.26, .70, .86], [.36, .54, .92], [.80, .92, .95], [.24, .80, .66], [.54, .48, .90]], retour: 'Elles ont élevé plus d’un dieu : les enfants les adorent.' },
+  dryade: { nom: 'Les Dryades', titre: 'Nymphes des chênes', dit: 'Chacune naît avec un arbre. Les Hamadryades, dit-on, meurent le jour où il tombe.', C: [[.44, .70, .22], [.93, .76, .24], [.92, .90, .66], [.26, .60, .36], [.90, .48, .24]], retour: 'Elles suspendent des rubans aux branches, un pour chaque naissance.' },
 };
-const GENS = {}; for (const k of [...Object.keys(GEANTS), ...Object.keys(CHOEURS), ...Object.keys(THEMES)]) GENS[k] = { nom: k, geo: k, geant: k in GEANTS ? 1 : 0 };
-const CYCLE = { nRepos: 3.6, nDanse: 3.5, nNote: 1.35, nSalut: 2.3, sageAssis: 4.4, sageParle: 5.6, titanDort: 5.5, titanLeve: 2.9, titanBalaie: 1.75, titanPoings: 2.3, titanVacille: 2.8, geantRepos: 3.4 };
+const BELLES = ['naiade', 'dryade', 'oreade', 'charite'], BAIGNEUSES = ['baigneuse', 'ondine']; // les quatre visages des nymphes, mêlés partout
+const GENS = {}; for (const k of [...Object.keys(GEANTS), ...BELLES, ...BAIGNEUSES, ...Object.keys(THEMES)]) GENS[k] = { nom: k, geo: k, geant: k in GEANTS ? 1 : 0 };
+const CYCLE = { nRepos: 7.2, nDanse: 4.4, nRonde: 2.4, nAssise: 7, nCoiffe: 6.4, nEau: 5.2, nNote: 1.35, nSalut: 2.3, sageAssis: 4.4, sageParle: 5.6, titanDort: 5.5, titanLeve: 2.9, titanBalaie: 1.75, titanPoings: 2.3, titanVacille: 2.8, geantRepos: 3.4 };
 const TENUE = { homere: [.74, .66, .50], hesiode: [.40, .52, .28], tiresias: [.42, .27, .55] };
 const loin = (a, b, x, z) => Math.hypot(a - x, b - z);
 
@@ -29,15 +30,30 @@ export const Mysteres = {
   preparerMysteres() {
     this.mysteres = MYSTERES.map(m => ({ ...m, etat: 0, pv: 1, att: 0, sc: 0, pres: false })); this.legendes = []; this.reliques = new Set(); this.dons_ = {}; this.fecond = 0; this.berceaux = 0; this.bercT = 0; this.chantT = 0; this.ageT = 0; this.menaces = [];
     for (const [k, v] of [['talos', 25000], ['encelade', 29000], ['antee', 23000]]) TYPES[k].pv = v * [.62, 1, 1.4][this.niv]; (this.M.saints || []).forEach(s => { if (s.coffre) { const u = s.coffre.userData; u.ouvre = u.but = 0; u.couvercle.rotation.x = 0; u.or.visible = false; } });
-    for (const m of this.mysteres) this.peupler_(m);
+    for (const m of this.mysteres) this.peupler_(m); SOURCES.forEach(([x, z], i) => this.baigner_(x, z, i));
   },
   legende_(q, x, z, y, cap, cl, ech, teinte) { const a = { T: GENS[q], geo: q, camp: this.grec ? 1 : 0, x, z, y, cap, etat: 'vif', pv: 1, ty: 0, tang: 0, roul: 0, ech, eclat: 0, v: 0, id: 9000 + this.legendes.length * 13, clA: cl, clB: cl, phA: 0, phB: R(), mx: 1, teinte, sou: [R() * 6, 0, 0, 0], al: 'idle', alA: 'idle', chA: 0, chB: 0, chM: 1, route: [], att: 0 }; this.legendes.push(a); return a; },
   peupler_(m) {
     if (m.k === 'sage') { const [x, z] = monde_(m, 0, -1.12); m.G = [this.legende_(m.q, x, z, m.y + .10, m.ry, 'sageAssis', 1.62, TENUE[m.q])]; }
-    else if (m.k === 'nymphe') m.G = PLACES.map(([u, v, c], i) => { const [x, z] = monde_(m, u, v), a = this.legende_(m.q, x, z, m.y + .145, m.ry + c, 'nDanse', 1.46 + .05 * S(i * 3), CHOEURS[m.q].C[i]); a.phB = i * .2; a.place = i; return a; });
+    else if (m.k === 'nymphe') m.G = PLACES.map(([u, v, c], i) => { const [x, z] = monde_(m, u, v), a = this.legende_(BELLES[(i + m.n) % 4], x, z, m.y + .145, m.ry + c, 'nDanse', 1.46 + .05 * S(i * 3), CHOEURS[m.q].C[i]); a.phB = i * .2; a.place = i; return a; }), this.suite_(m);
     else { const [x, z] = monde_(m, 0, -.4); m.G = [this.legende_(m.q, x, z, m.y + .06, m.ry, 'titanDort', TYPES[m.q].echelle, [.4, .3, .2])]; }
   },
-  partir_(m) { for (const a of m.G || []) { const i = this.legendes.indexOf(a); if (i >= 0) this.legendes.splice(i, 1); } m.G = null; },
+  belle_(k, x, z, y, cap, cl, C, bain) { const a = this.legende_(bain ? BAIGNEUSES[k % 2] : BELLES[k % 4], x, z, y, cap, cl, 1.40 + .08 * S(k * 5), C[(k * 3 + 1) % 5]); a.phB = R(); return a; },
+  // autour du bassin : deux rondes main dans la main, des baigneuses, des rêveuses assises sur la margelle, deux gardiennes à l'entrée
+  suite_(m) {
+    const C_ = CHOEURS[m.q].C, L = m.H = []; let k = m.n; for (const s of [-1, 1]) { const [cx, cz] = monde_(m, s * 7.7, 7.6); for (let i = 0; i < 6; i++) { const a = this.belle_(k++, cx, cz, m.y, 0, 'nRonde', C_); a.ronde = [cx, cz, 1.95, i / 6 * TAU, s]; L.push(a); } }
+    for (const w of [1.25, 1.88, -1.18, -1.80]) { const [x, z] = monde_(m, S(w) * 4.62, C(w) * 4.62), a = this.belle_(k++, x, z, m.y - .36, m.ry + w + Math.PI, 'nAssise', C_, 1); a.fixe = 1; L.push(a); }
+    for (const [u, v, g] of [[-1.5, -.6, 'nCoiffe'], [1.7, -1.1, 'nEau'], [.2, 1.5, 'nEau'], [-2.3, 1.4, 'nRepos']]) { const [x, z] = monde_(m, u, v), a = this.belle_(k++, x, z, m.y - 1.13, m.ry + S(u * 3) * 1.2, g, C_, 1); a.jeux = ['nEau', 'nCoiffe', 'nEau', 'nRepos']; a.jT = 4 + R() * 8; a.fixe = 1; L.push(a); }
+    for (const s of [-1, 1]) { const [x, z] = monde_(m, s * 3.4, 10.4), a = this.belle_(k++, x, z, m.y, m.ry - s * .35, 'nRepos', C_); a.jeux = ['nRepos', 'nCoiffe', 'nDanse', 'nRepos', 'nSalut']; a.jT = 3 + R() * 6; L.push(a); }
+  },
+  // à chaque source du pays, quelques-unes se baignent
+  baigner_(x, z, i) { const C_ = CHOEURS[['naiade', 'dryade', 'oreade'][i % 3]].C, eau = 2.72 + .12; let k = i * 7 + 2; for (let j = 0; j < 3; j++) { const w = j / 3 * TAU + i, u = x + S(w) * 1.25, v = z + C(w) * 1.25, a = this.belle_(k++, u, v, Math.max(hauteur(u, v), eau - .95), w + Math.PI + .6, ['nEau', 'nCoiffe', 'nEau'][j], C_, 1); a.jeux = ['nEau', 'nCoiffe', 'nRepos', 'nEau']; a.jT = 4 + R() * 8; a.fixe = 1; } for (let j = 0; j < 2; j++) { const w = i * 1.7 + j * .55 + .5, u = x + S(w) * 4.9, v = z + C(w) * 4.9, a = this.belle_(k++, u, v, hauteur(u, v), w + Math.PI + (j ? -.7 : .7), j ? 'nRepos' : 'nDanse', C_); a.jeux = ['nRepos', 'nDanse', 'nCoiffe', 'nSalut']; a.jT = 4 + R() * 8; } },
+  // la fontaine des nymphes attire vraiment des nymphes
+  fontaines_(dt) {
+    if ((this.fnT = (this.fnT || 0) - dt) > 0) return; this.fnT = 1.5; this.fnL ??= []; const V = this.batis.filter(b => b.genre === 'fontaine' && b.pret && !b.trace && !(b.feu > 0)).slice(0, 8); for (const f of [...this.fnL]) if (!V.includes(f.b)) { for (const a of f.L) { const i = this.legendes.indexOf(a); if (i >= 0) this.legendes.splice(i, 1); } this.fnL.splice(this.fnL.indexOf(f), 1); }
+    for (const b of V) if (!this.fnL.some(f => f.b === b)) { const i = this.fnL.length, C_ = CHOEURS[['naiade', 'oreade', 'dryade'][i % 3]].C, L = []; for (let j = 0; j < 5; j++) { const w = (b.ry || 0) + j / 5 * TAU + .4, r = (b.r || 4) + .5, x = b.x + S(w) * r, z = b.z + C(w) * r, a = this.belle_(i * 5 + j, x, z, hauteur(x, z), w + (j % 2 ? .3 : Math.PI - .4), ['nDanse', 'nRepos', 'nDanse', 'nCoiffe', 'nRepos'][j], C_); a.jeux = ['nDanse', 'nRepos', 'nCoiffe', 'nDanse', 'nSalut']; a.jT = 4 + R() * 7; L.push(a); } this.fnL.push({ b, L }); }
+  },
+  partir_(m) { for (const a of [...(m.G || []), ...(m.H || [])]) { const i = this.legendes.indexOf(a); if (i >= 0) this.legendes.splice(i, 1); } m.G = m.H = null; },
   geste_L(a, c, ph) { if (a.clB === c && ph === undefined) return; a.clA = a.clB; a.phA = a.phB; a.clB = c; a.phB = ph ?? R(); a.mx = 0; },
 
   /* ----- qui approche ? ----- */
@@ -105,7 +121,7 @@ export const Mysteres = {
   gagnerNymphes(n) {
     const m = this.mysteres[n]; if (!m || m.k !== 'nymphe' || m.etat !== 1) return; m.etat = 3; this.fecond++; this.berceaux += 4; this.bercT = 9; this.gloire = Math.min(100, this.gloire + 20); this.cortege_(m); this.dire('noces', n);
   },
-  cortege_(m, net) { const D = this.donjon; for (const [i, a] of (m.G || []).entries()) { a.lieu = net ? 'cite' : 'cortege'; if (net) { const [x, z] = this.coinDoux_(i + m.n); a.x = x; a.z = z; a.y = hauteur(x, z); a.route = []; a.att = R() * 6; } else { a.route = chemin(a.x, a.z, ...pointLibre(...this.devant(14 + i * 1.6))); a.att = 2.6 + i * .7; } } void D; },
+  cortege_(m, net) { const D = this.donjon; for (const [i, a] of [...(m.G || []), ...(m.H || [])].entries()) { a.ronde = a.jeux = a.fixe = null; a.lieu = net ? 'cite' : 'cortege'; if (net) { const [x, z] = this.coinDoux_(i + m.n); a.x = x; a.z = z; a.y = hauteur(x, z); a.route = []; a.att = R() * 6; } else { a.y = Math.max(a.y, hauteur(a.x, a.z)); this.geste_L(a, i % 3 ? 'nDanse' : 'nSalut', i % 3 ? undefined : 0); a.route = []; a.but_ = 14 + (i % 9) * 2.2; a.att = 2.6 + i * .5; } } void D; },
   coinDoux_(k) { const B = this.batis.filter(b => b.camp && b.pret && !b.trace && ['fontaine', 'jardin', 'statue', 'temple', 'agora', 'theatre', 'tholos', 'donjon'].includes(b.genre)), b = B[(k * 7 + (R() * B.length | 0)) % B.length] || this.donjon, w = R() * TAU, r = b.r + 1.8 + R() * 4; return pointLibre(b.x + S(w) * r, b.z + C(w) * r); },
   // une naissance : l'enfant joue quelques instants près de sa maison, puis il est grand et se met au travail
   bercer() {
@@ -129,14 +145,18 @@ export const Mysteres = {
 
   /* ----- le mouvement des êtres de légende ----- */
   animerLegendes(dt) {
+    this.fontaines_(dt); this.suivreOuvrages(dt);
     for (const m of this.mysteres || []) if (m.ouvreT > 0 && (m.ouvreT -= dt) <= 0) this.ouvrirCoffre(m.n);
     for (const a of this.legendes || []) {
-      a.mx = Math.min(1, a.mx + dt * 4); this.souffler(a, dt); const c = a.clB, un = c === 'nNote' || c === 'nSalut', T = CYCLE[c]; if (c === 'nMarche') a.phB += a.v * dt / (1.31 * a.ech); else if (un) { a.phB = Math.min(.999, a.phB + dt / T); if (a.phB > .995) this.geste_L(a, a.lieu ? 'nRepos' : 'nDanse', a.place !== undefined ? (temps.value / CYCLE.nDanse + a.place * .2) % 1 : undefined); } else a.phB += dt / (T || 4);
+      a.mx = Math.min(1, a.mx + dt * 4); this.souffler(a, dt); const c = a.clB, un = c === 'nNote' || c === 'nSalut', T = CYCLE[c]; if (c === 'nMarche') a.phB += a.v * dt / (1.31 * a.ech); else if (un) { a.phB = Math.min(.999, a.phB + dt / T); if (a.phB > .995) this.geste_L(a, a.lieu || a.jeux ? 'nRepos' : 'nDanse', a.place !== undefined ? (temps.value / CYCLE.nDanse + a.place * .2) % 1 : undefined); } else a.phB += dt / (T || 4);
+      if (a.ronde) { const o = a.ronde; o[3] += dt * .34 * o[4]; a.x = o[0] + S(o[3]) * o[2]; a.z = o[1] + C(o[3]) * o[2]; a.y = hauteur(a.x, a.z); a.cap = o[3] + Math.PI; a.phB = temps.value / CYCLE.nRonde; }
+      else if (a.jeux && (a.jT -= dt) <= 0) { const g = a.jeux[R() * a.jeux.length | 0]; a.jT = 6 + R() * 9; this.geste_L(a, g, g === 'nSalut' ? 0 : undefined); }
       if (a.lieu) this.promenerNymphe(a, dt); if (a.eclat > 0 && !a.tenir) a.eclat = Math.max(0, a.eclat - dt * 1.4);
     }
     for (const s of this.M.saints || []) { const u = s.coffre?.userData; if (!u?.but) continue; if (u.ouvre < 1) { u.ouvre = Math.min(1, u.ouvre + dt / 1.5); const t = u.ouvre, k = 1 - (1 - t) ** 3; u.couvercle.rotation.x = -1.95 * (k + .06 * S(t * 12) * (1 - t)); } const p = s.coffre.position; if (R() < dt * (u.ouvre < 1 ? 60 : 1.6) && brume.vu(p.x, p.z)) this.fx.un(p.x + (R() - .5) * 2, p.y + .9, p.z + (R() - .5) * 1.2, (R() - .5) * 1.4, 1 + R() * 2.2, (R() - .5) * 1.4, 1.1 + R(), -1.2, .10, .02, 3, 2, .6, 1.2); }
   },
   promenerNymphe(a, dt) {
+    if (a.but_) { if ((a.att -= dt) > 0) return; a.route = chemin(a.x, a.z, ...pointLibre(...this.devant(a.but_))); a.but_ = 0; if (!a.route.length) { a.lieu = 'cite'; a.att = 2; } }
     if (a.route.length && (a.att -= a.lieu === 'cortege' ? dt : 0) <= 0) { const [x, z] = a.route[0], dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz), v = a.lieu === 'cortege' ? 4.2 : 1.7; if (d < .5) a.route.shift(); else { a.cap += borne(angle(Math.atan2(dx, dz) - a.cap), -4 * dt, 4 * dt); a.v += (v - a.v) * Math.min(1, dt * 3); a.x += dx / d * a.v * dt; a.z += dz / d * a.v * dt; } this.geste_L(a, 'nMarche'); if (R() < dt * 3 && brume.vu(a.x, a.z)) this.petales(a.x, a.y + 1.2, a.z, 1); if (!a.route.length) { a.lieu = 'cite'; a.att = 5 + R() * 9; this.geste_L(a, R() < .5 ? 'nRepos' : 'nDanse'); } }
     else if (!a.route.length) { a.v += (0 - a.v) * Math.min(1, dt * 5); if ((a.att -= dt) <= 0) { if (R() < .3 && a.clB !== 'nSalut') { this.geste_L(a, 'nSalut', 0); a.att = 3 + R() * 4; } else { a.route = chemin(a.x, a.z, ...this.coinDoux_(a.id | 0)); a.att = 0; } } }
     a.y += (hauteur(a.x, a.z) - a.y) * Math.min(1, dt * 12);
