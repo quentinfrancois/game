@@ -163,7 +163,7 @@ export function tente(B, { w = 4.6, l = 6.4, h = 3.3, m = .9, c1 = TOILE2, c2 = 
 }
 // bouclier rond posé debout ou accroché
 export function aspis(B, x, y, z, ry = 0, r = .46, c = BRONZE, pen = -.12) { B.repere(x, y, z, ry, Math.PI / 2 + pen).fut(0, 0, 0, r, r * .94, .05, BRONZE, 3, 18).fut(0, .05, 0, r * .86, r * .42, .09, c, 3, 18).fut(0, .14, 0, r * .30, r * .06, .05, OR, 3, 12).fin(); return B; }
-export function trepied(B, x, y, z, s = 1, feu = true) { for (let k = 0; k < 3; k++) { const a = k * 2.094; B.repere(x + Math.sin(a) * .34 * s, y, z + Math.cos(a) * .34 * s, a, -.10).boite(0, 0, 0, .07 * s, 1.25 * s, .07 * s, BRONZE, 3).fin(); } B.fut(x, y + 1.1 * s, z, .22 * s, .50 * s, .34 * s, BRONZE, 3, 12); if (feu) B.fut(x, y + 1.42 * s, z, .42 * s, .10 * s, .34 * s, FEU, 4, 8); return B; }
+export function trepied(B, x, y, z, s = 1, feu = true) { for (let k = 0; k < 3; k++) { const a = k * 2.094; B.repere(x + Math.sin(a) * .34 * s, y, z + Math.cos(a) * .34 * s, a, -.10).boite(0, 0, 0, .07 * s, 1.25 * s, .07 * s, BRONZE, 3).fin(); } const V = (h, a, b, l, c, m, n = 16) => B.fut(x, y + h * s, z, a * s, b * s, l * s, c, m, n); V(1.08, .14, .37, .13, BRONZE, 3); V(1.21, .37, .47, .15, BRONZE, 3); V(1.36, .47, .54, .05, BRONZE, 3); if (feu) { V(1.385, .47, .30, .08, FEU, 4, 12); V(1.465, .30, .07, .07, FEU, 4, 12); } return B; }
 export function amphore(B, x, y, z, s = 1, c = TERRE) { return B.fut(x, y, z, .10 * s, .27 * s, .36 * s, c, 3, 10).fut(x, y + .36 * s, z, .27 * s, .22 * s, .18 * s, NOIR, 3, 10).fut(x, y + .54 * s, z, .22 * s, .08 * s, .14 * s, c, 3, 10).fut(x, y + .68 * s, z, .075 * s, .11 * s, .18 * s, c, 3, 10); }
 // une nef noire, proue vers +z
 export function nef(B, { voile = 1, L = 10, l = 2.15 } = {}) {

@@ -6,7 +6,7 @@ export const THEMES = {
 };
 export const DONS_SAGE = {
   chant: { nom: 'Le chant de l’aède', court: 'Chant', dit: 'Pendant trente secondes, toutes tes troupes frappent plus fort et courent plus vite.', cd: 120, T: 30, ico: 'lyre' },
-  agedor: { nom: 'L’âge d’or', court: 'Âge d’or', dit: 'Pendant une minute, tes villageois rapportent le double.', cd: 230, T: 60, ico: 'epi' },
+  agedor: { nom: 'L’âge d’or', court: 'Âge d’or', dit: 'Pendant une minute, tes habitants rapportent le double.', cd: 230, T: 60, ico: 'epi' },
   oeil: { nom: 'L’œil du devin', court: 'Œil', dit: 'Touche un endroit du noir, ici ou sur la petite carte : la brume s’y lève.', cd: 70, T: 0, ico: 'oeil', vise: 1 },
 };
 export const QUESTIONS = {

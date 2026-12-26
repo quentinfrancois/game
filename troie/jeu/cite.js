@@ -82,7 +82,7 @@ export const Cite = {
   /* ----- ordres aux villageois ----- */
   recolter(b, type, src) { b.libre = false; src ||= this.source(type, b.x, b.z); if (type === 'nour' && src) type = src.bete ? 'gibier' : 'champ'; b.tache = { k: 'recolte', type, src }; b.phase = 'va'; b.route = []; b.but_ = null; b.essai = 0; const a = b.membres[0]; if (a) a.arme = 0; if (a && a.charge > 0 && a.quoi !== METIER[type]?.q) b.phase = 'rentre'; },
   batir(b, c) { if (this.veille) { b.eveil = 1; b.reprise = null; } b.avant = b.tache?.k === 'recolte' ? b.tache : b.avant; b.tache = { k: 'batir', bati: c }; b.phase = 'va'; b.route = []; },
-  // sans ordre, un villageois va là où l'on manque de bras
+  // sans ordre, un habitant va là où l'on manque de bras
   rallier(b, p) { b.ral = p; },
   auto(b, sauf) { for (const k of [b.part, b.spec]) if (k && k !== sauf) { const s = this.source(k, b.x, b.z); if (s) return this.recolter(b, k, s); } const { V, n, t } = this.voeux(b), D = this.batis.filter(q => q.camp && q.pret && BATIS[q.genre]?.depot); if (sauf) V[sauf] = 0; for (const k of Object.keys(V).sort((p, q) => V[q] * t - n[q] - V[p] * t + n[p])) { let m = 1e9, r = null; if (!V[k]) continue; for (const d of D) { const s = this.source(k, d.x, d.z); if (!s) continue; const l = Math.hypot(s.x - d.x, s.z - d.z) * 2.5 + Math.hypot(b.x - d.x, b.z - d.z) * .3; if (l < m) { m = l; r = s; } } if (r) { this.recolter(b, k, r); b.libre = true; return; } } },
   viser_(b, x, z, r) { // place de travail au bord d'un cercle, côté villageois

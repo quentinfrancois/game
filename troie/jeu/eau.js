@@ -92,9 +92,13 @@ void main(){
   eau *= 1.+me*hou*.40*smoothstep(3.,22.,dRi)+(1.-me)*rid*.78*bord; eau += vec3(.012,.060,.056)*cre*(1.-uNu); eau = mix(eau, vec3(.30,.44,.42), voile_*(1.-uNu*.9)*.70);
 #endif
   /* le miroir : ciel, arbres, murs */
-  float cv = max(dot(N,V),0.), F = .035+.965*pow(1.-cv, 4.2); vec3 R = reflect(-V,N); R.y = abs(R.y)+.03; vec3 re = min(ciel(normalize(R+vec3(nn.x,0.,nn.y)*.2)), vec3(1.7))*.62; float hy = R.y/length(R); vec3 azur = mix(vec3(.46,.55,.60), vec3(.17,.31,.47), smoothstep(.10,.75,hy))*(1.-.92*uNu); re = mix(re, azur, smoothstep(.12,.55,hy)); if(uReA > .01){ vec4 u = uReM*vec4(vW.x, 0., vW.z, 1.); vec2 uv = u.xy/u.w+N.xz*vec2(.050,.075)*mix(1.,.45,smoothstep(30.,140.,loin_)); vec2 bo = smoothstep(vec2(0.),vec2(.05),uv)*smoothstep(vec2(1.),vec2(.95),uv); vec3 mi = linh(texture2D(uRe, clamp(uv, .002, .998)).rgb);
+  float cv = max(dot(N,V),0.), F = .035+.965*pow(1.-cv, 4.2); vec3 R = reflect(-V,N); R.y = abs(R.y)+.03; vec3 re = min(ciel(normalize(R+vec3(nn.x,0.,nn.y)*.2)), vec3(1.7))*.62; float hy = R.y/length(R);
 #ifndef MARE
-    mi = mix(mi, azur, smoothstep(.16,.42,dot(mi, vec3(.33)))*smoothstep(.10,.45,hy)); re = mix(re, mi, uReA*bo.x*bo.y);
+  hy = .34+.66*hy; F *= mix(1., .60, smoothstep(.55, .08, cv)); // la houle relève le regard : au ras de l'eau, la mer reste bleue
+#endif
+  vec3 azur = mix(vec3(.46,.55,.60), vec3(.17,.31,.47), smoothstep(.10,.75,hy))*(1.-.92*uNu); re = mix(re, azur, smoothstep(.12,.55,hy)); if(uReA > .01){ vec4 u = uReM*vec4(vW.x, 0., vW.z, 1.); vec2 uv = u.xy/u.w+N.xz*vec2(.050,.075)*mix(1.,.45,smoothstep(30.,140.,loin_)); uv = 1.-abs(1.-abs(uv)); vec3 mi = linh(texture2D(uRe, clamp(uv, .002, .998)).rgb);
+#ifndef MARE
+    mi = mix(mi, azur, smoothstep(.16,.42,dot(mi, vec3(.33)))*smoothstep(.10,.45,hy)); re = mix(re, mi, uReA);
 #endif
   }
   float jo = 1.-.90*uNu; eau *= mix(vec3(1.), vec3(.55,.75,1.), uNu)*jo; vec3 c = mix(eau*mix(nu,1.,me*.4)*1.42, re, clamp(F*bord+.02,0.,1.));

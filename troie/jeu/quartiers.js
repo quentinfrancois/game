@@ -9,7 +9,7 @@ import { surRoute, PAVE } from './reseau.js'; import { plaque } from './panneaux
 const TAU = Math.PI * 2, S = Math.sin, C = Math.cos, R = Math.random;
 Object.assign(BATIS, {
   meule: { nom: 'Moulin', cout: { bois: 90, pierre: 50 }, pv: 1500, temps: 18, r: 4.8, h: 9, forme: [], garde: 'nour', role: 'Huit champs rayonnent autour de lui et rendent un quart de plus. On y dépose le grain', cat: 'vivres' },
-  champ: { nom: 'Champ du moulin', cout: { bois: 40 }, pv: 500, temps: 8, r: 5.4, h: 2, forme: [], role: 'Semé au pied du moulin, moissonné par deux villageois', cat: 'vivres' },
+  champ: { nom: 'Champ du moulin', cout: { bois: 40 }, pv: 500, temps: 8, r: 5.4, h: 2, forme: [], role: 'Semé au pied du moulin, moissonné par deux habitants', cat: 'vivres' },
 });
 export const RAYON = 14.3, NB = 8;
 
@@ -84,7 +84,7 @@ export const Quartiers = {
     if (this.tisFige || (b.tB = (b.tB || 0) + dt) < 2.2) return; b.tB = 0; const [x, z] = b.pA || [a.x + 9, a.z], d = Math.hypot(a.x - x, a.z - z), e = Math.hypot(b.x - a.x, b.z - a.z); b.pA = [a.x, a.z]; if (d > 1.1 || e < 2.2) { b.coi = 0; return; }
     b.coi = (b.coi || 0) + 1; if (b.coi > 2) { [a.x, a.z] = pointLibre(b.x, b.z); a.y = hauteur(a.x, a.z); a.det = a.suite = null; b.coi = 0; return; } const s = b.tache?.src; if (b.coi > 1 && s && b.phase === 'va' && s.esp) { s.hors = this.t + 150; b.tache.src = null; } const f = b.route.length ? b.route[b.route.length - 1] : null; [b.x, b.z] = pointLibre(a.x, a.z); a.det = a.suite = null; b.but_ = null; b.essai = 0; b.route = f && b.ordre === 'aller' ? chemin(b.x, b.z, ...f, 1) : [];
   },
-  /* ----- les villageois à cheval ----- */
+  /* ----- les habitants à cheval ----- */
   // sur un boulevard et pour un long trajet, l'ouvrier prend un cheval des écuries
   monture(b, dt) {
     const a = b.membres[0]; if (!a) return; if (a.monte) this.trotter_(a, dt); if ((b.tM = (b.tM ?? R()) - dt) > 0) return; b.tM = .4; if (this.nEc_ === undefined || this.t - this.tEc_ > 3) { this.tEc_ = this.t; this.nEc_ = this.batis.some(q => q.genre === 'haras' && q.camp && q.pret); }
@@ -101,7 +101,7 @@ export const Meunier = {
   ficheMoulin(j, b, ligne) {
     const L = j.places(b), n = L.filter(q => q.b).length, li = L.filter(q => !q.b && !q.no).length, m = j.manque(BATIS.champ.cout), pris = j.pris(), tr = L.reduce((s, q) => s + (q.b ? pris.get(q.b) || 0 : 0), 0);
     const part = (q, i) => { const a = q.a - Math.PI / 8 + .07, z = q.a + Math.PI / 8 - .07, p = (t, r) => `${(60 + S(t) * r).toFixed(1)} ${(60 + C(t) * r).toFixed(1)}`, w = q.b ? Math.min(2, pris.get(q.b) || 0) : 0; return `<path d="M${p(a, 20)}L${p(a, 54)}A54 54 0 0 0 ${p(z, 54)}L${p(z, 20)}Z" class="${q.b ? q.b.pret ? 'ble' : 'seme' : q.no ? 'non' : 'libre'}"/>` + (w ? Array.from({ length: w }, (_, k) => `<circle cx="${(60 + S(q.a + (k - (w - 1) / 2) * .26) * 39).toFixed(1)}" cy="${(60 + C(q.a + (k - (w - 1) / 2) * .26) * 39).toFixed(1)}" r="3.6"/>`).join('') : '') + (i < 0 ? '' : ''); };
-    return `<div class="meunier"><svg viewBox="0 0 120 120" aria-hidden="true">${L.map(part).join('')}<circle cx="60" cy="60" r="13" class="tour"/></svg><div><b>${n} champ${n > 1 ? 's' : ''} sur ${NB}</b><small>${tr} moissonneur${tr > 1 ? 's' : ''}, deux par champ. Le grain rend un quart de plus.</small></div></div>` + (li ? ligne('ble', 'Semer un champ', 'À la prochaine place libre autour du moulin', BATIS.champ.cout, 'semer', m) + (li > 1 ? ligne('ble', `Semer les ${li} places libres`, 'Les villageois libres s’en chargent un à un', { bois: BATIS.champ.cout.bois * li }, 'semerTout', j.manque({ bois: BATIS.champ.cout.bois * li })) : '') : '<p>Toutes les places sont prises.</p>');
+    return `<div class="meunier"><svg viewBox="0 0 120 120" aria-hidden="true">${L.map(part).join('')}<circle cx="60" cy="60" r="13" class="tour"/></svg><div><b>${n} champ${n > 1 ? 's' : ''} sur ${NB}</b><small>${tr} moissonneur${tr > 1 ? 's' : ''}, deux par champ. Le grain rend un quart de plus.</small></div></div>` + (li ? ligne('ble', 'Semer un champ', 'À la prochaine place libre autour du moulin', BATIS.champ.cout, 'semer', m) + (li > 1 ? ligne('ble', `Semer les ${li} places libres`, 'Les habitants libres s’en chargent un à un', { bois: BATIS.champ.cout.bois * li }, 'semerTout', j.manque({ bois: BATIS.champ.cout.bois * li })) : '') : '<p>Toutes les places sont prises.</p>');
   },
   semerAutour(b, tout) { const j = this.jeu, L = j.places(b).filter(q => !q.b && !q.no).sort((p, q) => Math.abs(p.k - 3.5) - Math.abs(q.k - 3.5)); let n = 0; for (const q of tout ? L : L.slice(0, 1)) { const c = j.semerChamp(b, q.k); if (!c) break; this.batisseurs(c.x, c.z, 1).forEach(v => { v.ordre = 'garder'; v.route = []; j.batir(v, c); }); n++; } this.son.jouer(n ? 'chantier' : 'non'); return n; },
 };

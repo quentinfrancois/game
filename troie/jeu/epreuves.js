@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { MYSTERES, hauteur } from './monde.js';
 import { monde_, PLACES } from './lieuxsaints.js';
-import { TYPES, chemin, pointLibre } from './bataille.js';
+import { TYPES, HOMMES, FEMMES, chemin, pointLibre } from './bataille.js';
 import { brume } from './brume.js';
 import { temps } from './troupes.js';
 import { tirer, THEMES, DONS_SAGE } from './questions.js';
@@ -110,9 +110,9 @@ export const Mysteres = {
   // une naissance : l'enfant joue quelques instants près de sa maison, puis il est grand et se met au travail
   bercer() {
     if (this.habitants + 1 > this.logements || this.acte > 3) return false; const H = (this.tissu || []).filter(q => q.k === 'i' && (q.age ?? 1) >= 1).concat(this.batis.filter(b => b.camp && b.pret && b.genre === 'maison')), q = H[R() * H.length | 0] || this.donjon, w = R() * TAU, r = (q.r || Math.max(q.w || 4, q.d || 4) / 2) + 2, [x, z] = pointLibre(q.x + S(w) * r, q.z + C(w) * r), b = this.creer('villageois', 1, x, z, R() * TAU), a = b.membres[0]; if (!a) return false;
-    b.enfance = 40; b.nidE = [x, z]; a.ech0 = a.ech; a.ech *= .55; this.petales(x, hauteur(x, z) + 1.4, z, 16); this.fx.onde(x, z, 3.2, [1, .72, .78], 1); this.naissances = (this.naissances || 0) + 1; if (this.naissances === 1 || this.naissances % 4 === 0) this.dire('info', this.naissances === 1 ? 'Un enfant vient de naître. Il aidera bientôt la cité.' : 'La cité grandit : ' + this.naissances + ' naissances depuis l’arrivée des nymphes.'); return true;
+    b.enfance = 40; a.geo = a.geo === 'villageoise' || FEMMES.includes(a.geo) ? 'fille' : 'garcon'; b.nidE = [x, z]; a.ech0 = a.ech; a.ech *= .55; this.petales(x, hauteur(x, z) + 1.4, z, 16); this.fx.onde(x, z, 3.2, [1, .72, .78], 1); this.naissances = (this.naissances || 0) + 1; if (this.naissances === 1 || this.naissances % 4 === 0) this.dire('info', this.naissances === 1 ? 'Un enfant vient de naître. Il aidera bientôt la cité.' : 'La cité grandit : ' + this.naissances + ' naissances depuis l’arrivée des nymphes.'); return true;
   },
-  grandirEnfant(b, a, dt) { b.enfance -= dt; a.ech = (a.ech0 || 1.3) * (.55 + .45 * doux(1 - b.enfance / 40)); b.oisif = false; a.geste = null; if (b.enfance <= 0) { a.ech = a.ech0 || a.ech; b.enfance = 0; this.auto(b); return; } if (!b.route.length && (b.jT = (b.jT || 0) - dt) <= 0) { b.jT = 1 + R() * 3; const w = R() * TAU, r = 2 + R() * 6; b.route = chemin(b.x, b.z, ...pointLibre(b.nidE[0] + S(w) * r, b.nidE[1] + C(w) * r)); } },
+  grandirEnfant(b, a, dt) { b.enfance -= dt; a.ech = (a.ech0 || 1.3) * (.55 + .45 * doux(1 - b.enfance / 40)); b.oisif = false; a.geste = null; if (b.enfance <= 0) { a.geo = (a.geo === 'fille' ? FEMMES : HOMMES)[(a.id | 0) % 5]; a.ech = a.ech0 || a.ech; b.enfance = 0; this.auto(b); return; } if (!b.route.length && (b.jT = (b.jT || 0) - dt) <= 0) { b.jT = 1 + R() * 3; const w = R() * TAU, r = 2 + R() * 6; b.route = chemin(b.x, b.z, ...pointLibre(b.nidE[0] + S(w) * r, b.nidE[1] + C(w) * r)); } },
   petales(x, y, z, n = 8, c) { for (let i = 0; i < n; i++) { const w = R() * TAU, v = .4 + R() * 1.5, [r, g, b] = c || (i % 3 ? [.98, .62, .72] : [1, .95, .90]); this.fx.un(x + (R() - .5) * .8, y + R() * .8, z + (R() - .5) * .8, S(w) * v, .7 + R() * 1.4, C(w) * v, 1.8 + R() * 1.4, -.55, .10, .07, r, g, b, 1.1); } },
 
   /* ----- les sages ----- */
@@ -123,7 +123,7 @@ export const Mysteres = {
   raterSage(n) { const m = this.mysteres[n]; if (m) m.att = 25; },
   donSage(k, x, z) {
     const d = this.dons_[k], D = DONS_SAGE[k]; if (!d || d.cd > 0) return false; d.cd = D.cd * d.v; if (k === 'chant') { this.chantT = D.T; for (const b of this.bats) if (b.camp && !b.civ && b.membres.length) { const [u, v] = b.centre(); this.fx.onde(u, v, 4.5, [1, .80, .35], 1.2); } this.dire('info', 'L’aède chante tes héros : tes troupes frappent plus fort pendant 30 secondes.'); }
-    else if (k === 'agedor') { this.ageT = D.T; this.dire('info', 'L’âge d’or : tes villageois rapportent le double pendant une minute.'); for (const b of this.bats) if (b.civ && b.membres[0]) this.fx.onde(b.x, b.z, 1.8, [1, .82, .35], 1); } else this.dire('oeil', [x, z]);
+    else if (k === 'agedor') { this.ageT = D.T; this.dire('info', 'L’âge d’or : tes habitants rapportent le double pendant une minute.'); for (const b of this.bats) if (b.civ && b.membres[0]) this.fx.onde(b.x, b.z, 1.8, [1, .82, .35], 1); } else this.dire('oeil', [x, z]);
     this.dire('chanson', k); return true;
   },
 

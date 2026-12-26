@@ -15,15 +15,16 @@ attribute vec4 iAnim;  // image A, image B, mélange, hasard
 attribute vec4 iVar;   // robe, élan, r, g/b
 attribute vec4 iSou;   // étoffes et crins : phase de l'onde, élan lissé, balancement, rebond
 varying vec3 vRepos; flat varying vec4 vInst; varying float vEclat;
-void lireOs(int f, int j, float w, inout vec4 a, inout vec4 b, inout vec4 c){
-  a += w*texelFetch(uOs, ivec2(j*3, f), 0); b += w*texelFetch(uOs, ivec2(j*3+1, f), 0); c += w*texelFetch(uOs, ivec2(j*3+2, f), 0);
+void lireOs(float f, int j, float w, inout vec4 a, inout vec4 b, inout vec4 c){
+  vec2 t = 1./vec2(textureSize(uOs, 0)); vec2 q = vec2(float(j*3)+.5, f+.5)*t; // entre deux lignes, le filtrage donne la pose intermédiaire
+  a += w*textureLod(uOs, q, 0.); b += w*textureLod(uOs, q+vec2(t.x,0.), 0.); c += w*textureLod(uOs, q+vec2(2.*t.x,0.), 0.);
 }
 void osser(inout vec4 a, inout vec4 b, inout vec4 c){
   a = b = c = vec4(0.);
   float m = iAnim.z;
   for(int k=0;k<4;k++){ float w = aPoids[k]; if(w < .003) continue; int j = int(aOs[k]+.5);
-    if(m < .995) lireOs(int(iAnim.x+.5), j, w*(1.-m), a, b, c);
-    if(m > .005) lireOs(int(iAnim.y+.5), j, w*m, a, b, c); }
+    if(m < .995) lireOs(iAnim.x, j, w*(1.-m), a, b, c);
+    if(m > .005) lireOs(iAnim.y, j, w*m, a, b, c); }
 }
 mat3 poseMonde(){
   float cy=cos(iPos.w), sy=sin(iPos.w), cx=cos(iRot.x), sx=sin(iRot.x), cz=cos(iRot.y), sz=sin(iRot.y);
@@ -113,9 +114,11 @@ export class Silhouette extends Troupe {
   envoyer() { super.envoyer(); this.trait.visible = this.mesh.visible; }
 }
 
-function textureOs(data, os, images) {
-  const t = new THREE.DataTexture(data, os * 3, images, THREE.RGBAFormat, THREE.FloatType);
-  t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
+// chaque mouvement reçoit une ligne de plus : la première s'il tourne en boucle, la dernière sinon
+export function derouler(H, os, clips, assise) {
+  const L = os * 12, noms = Object.keys(clips), total = noms.reduce((s, k) => s + clips[k].n + 1, 0), D = new Uint16Array(total * L), A = assise ? new Float32Array(total * 4) : null, C = {}; let o = 0;
+  for (const k of noms) { const c = clips[k], fin = c.start + (c.loop ? 0 : c.n - 1); D.set(H.subarray(c.start * L, (c.start + c.n) * L), o * L); D.set(H.subarray(fin * L, (fin + 1) * L), (o + c.n) * L); if (A) for (let i = 0; i <= c.n; i++) for (let q = 0; q < 4; q++) A[(o + i) * 4 + q] = assise[(i < c.n ? c.start + i : fin) * 4 + q]; C[k] = { ...c, start: o }; o += c.n + 1; }
+  const t = new THREE.DataTexture(D, os * 3, total, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return { os: t, clips: C, assise: A };
 }
 
 /* ================= LES CHEVAUX ================= */
@@ -189,14 +192,13 @@ export async function chargerCheval(suivi) {
   const at = { position: new THREE.BufferAttribute(P, 3), uv: new THREE.BufferAttribute(U, 2), aOs: new THREE.BufferAttribute(Float32Array.from(lire('jo')), 4), aPoids: new THREE.BufferAttribute(Float32Array.from(lire('we'), v => v / 255), 4) };
   const nb = lire('nor'), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) N[i * 3 + k] = nb[i * 4 + k] / 127; at.normal = new THREE.BufferAttribute(N, 3);
   const geos = [0, 1, 2].map(l => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(lire('idx' + l).slice(), 1)); return g; });
-  const H = lire('os'), F = new Float32Array(H.length); for (let i = 0; i < H.length; i++) F[i] = THREE.DataUtils.fromHalfFloat(H[i]);
-  const os = textureOs(F, meta.os, meta.images);
+  const dl = derouler(lire('os'), meta.os, meta.clips, meta.assise), os = dl.os;
   // de près, la selle est un vrai objet : on ne la peint sur la robe que de loin
   const nue = ROBE_FRAG.replace(/  \/\/ tapis de selle brodé[\s\S]*?(?=  diffuseColor\.rgb = robe;)/, '');
   const fab = (nm) => habiller(new THREE.MeshStandardMaterial({ map: robe, normalMap: nm ? relief : null, normalScale: new THREE.Vector2(1.15, 1.15), roughness: .52, metalness: 0 }), os, {
     fragDecl: ROBE_DECL, frag: nm ? nue : ROBE_FRAG, rug: 'roughnessFactor = gOr>.5 ? .38 : gDrap>.5 ? .92 : gCuir>0. ? .5 : roughnessFactor;',
   });
-  return { os, meta, geos, mats: [fab(true), fab(true), fab(false)], crins: crins(P, at, os, meta), selle: await selle(meta, os, base), clips: meta.clips, assise: meta.assise };
+  return { os, meta, geos, mats: [fab(true), fab(true), fab(false)], crins: crins(P, at, os, meta), selle: await selle(meta, os, base), clips: dl.clips, assise: dl.assise };
 }
 
 /* Selle, étriers, bride et rênes : cuir, laiton et drap aux couleurs du cavalier */
@@ -262,23 +264,52 @@ vec3 crin(out vec3 nn){
 // Armures, visages et armes viennent d'un même atlas ; la zone « étoffe » prend la couleur de l'armée.
 // style : éclat du métal, clarté des étoffes et de la peau, reflet froid, usure, puis teinte du métal
 const BZ = [1.02, .98, .92], DO = [1.12, 1.06, .78], SB = [.42, .36, .34], RG = [1.05, .84, .66];
+// peau, cheveux et étoffes, vus de près : la zone de l'atlas dit de quoi il s'agit
+const MATIERES = rig => `
+float gEt = 0., gPe = 0., gPo = 0.; const float DY = ${rig === 'f' ? '-.041' : '0.'};
+float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
+float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float plisFins(vec3 p){ float a = atan(p.x, p.z+.02); return sin(a*31.+n3(p*vec3(7.,3.,7.)+vInst.w)*6.)*.00075+n3(p*vec3(26.,9.,26.))*.0030+n3(p*vec3(9.,5.,9.)+3.)*.0042; }
+float gauss(float x, float c, float w){ x = (x-c)/w; return exp(-x*x); }`;
+const PEINDRE = civ => `
+ vec2 zo = vMapUv*2048.; vec3 pr = vRepos;
+ bool zPeau = zo.x < 1024. && zo.y < 1024. || zo.x < 512. && zo.y >= 1024. && zo.y < 1536.;
+ bool zEt = zo.x >= 1024. && zo.x < 1536. && zo.y >= 512. && zo.y < 1024. || zo.x >= 512. && zo.x < 1024. && zo.y >= 1024. && zo.y < 1536., zEt2 = zo.x >= 1664. && zo.x < 1792. && zo.y >= 1920.;
+ bool zPoil = zo.x >= 1536. && zo.y >= 1024. && zo.y < 1536. && !(zo.x >= 1792. && zo.y >= 1280.) || zo.x >= 1024. && zo.x < 1536. && zo.y >= 1920.;
+ if(zPeau){ gPe = 1.; float te = smoothstep(1.53+DY,1.58+DY,pr.y), ton = hs(has+7.); vec3 pe = c*mix(vec3(1.10,1.10,1.12), vec3(.74,.66,.60), ton*ton)*uSty.y; pe = mix(pe, pe*vec3(.97,.90,.84), n3(pr*vec3(14.,9.,14.))*.35);
+  float ax = abs(pr.x); float jo = gauss(ax,.050,.022)*gauss(pr.y,1.658+DY,.020)*smoothstep(.03,.08,pr.z)*te; pe *= mix(vec3(1.), vec3(1.06,.88,.84), jo*.7); pe *= mix(vec3(1.), vec3(1.03,.90,.87), gauss(ax,0.,.014)*gauss(pr.y,1.668+DY,.012)*te*.5);
+  float le = smoothstep(.0085,.004,abs(pr.y-1.632-DY+.004*smoothstep(0.,.024,ax)))*smoothstep(.027,.017,ax)*smoothstep(.075,.088,pr.z)*te; pe *= mix(vec3(1.), ${'vec3(1.0,.72,.68)'}, le*.85); x = pe; }
+ else if(zPoil){ gPo = 1.; float n = n3(pr*vec3(70.,34.,70.)); ${civ ? 'vec3 po = c; float cho = hs(has+13.); if(L < .20) po = L*(cho < .42 ? vec3(1.15,.80,.58) : cho < .68 ? vec3(2.7,1.45,.75) : cho < .86 ? vec3(3.6,2.3,1.1) : vec3(.72,.62,.60)); x = po*(.62+.85*n);' : 'x = c*uSty.y*(.62+.85*n);'} }
+ else if(zEt || zEt2){ gEt = 1.; vec2 lo = zEt2 ? (zo-vec2(1664.,1920.))/128. : zo.x >= 1024. ? (zo-vec2(1024.,512.))/512. : (zo-vec2(512.,1024.))/512.;
+  vec3 b = eq; ${civ ? 'if(zEt2){ float ch = hs(floor(has)+29.); b = ch < .24 ? vec3(.62,.55,.42) : ch < .42 ? vec3(.44,.13,.075) : ch < .58 ? vec3(.10,.17,.30) : ch < .74 ? vec3(.55,.31,.08) : ch < .88 ? vec3(.20,.24,.11) : vec3(.27,.09,.17); }' : 'if(zEt2) b = vec3(.66,.61,.52);'}
+  float ta = n3(pr*vec3(8.,6.,8.)+has)*.5+n3(pr*31.)*.5; float px = max(fwidth(pr.y), fwidth(pr.x)+fwidth(pr.z)), tr = sin((pr.x+pr.z)*1500.)*sin(pr.y*1500.)*(1.-smoothstep(.0008,.0022,px));
+  b *= .86+.26*ta+.07*tr; float lum = dot(b, vec3(.3,.55,.15)); vec3 li_ = lum > .30 ? b*vec3(.42,.20,.13)+vec3(.06,.01,.0) : mix(vec3(.72,.64,.48), vec3(.70,.46,.14), step(.55,hs(has+41.)));
+  float v = lo.y, aa = max(fwidth(v), .002), ba = smoothstep(.930-aa,.930+aa,v)*(1.-smoothstep(.975-aa,.975+aa,v)); ba = max(ba, smoothstep(.900-aa,.900+aa,v)*(1.-smoothstep(.910-aa,.910+aa,v))); if(fract(lo.x*92.) < .5 && v > .945 && v < .960) ba *= .15; b = mix(b, li_, ba*.9*(1.-smoothstep(.02,.06,aa)));
+  float cr = plisFins(pr); b *= .80+.36*smoothstep(.0015,.0065,cr); x = b*uSty.y*.86; if(lo.x > .5 || !gl_FrontFacing) x *= .34; }
+ else if(zo.x >= 1920. && zo.y >= 1536. && zo.y < 1664.){ float an = atan(pr.z, pr.y-1.715), n = n3(vec3(an*46., pr.x*150., 3.))*.65+n3(vec3(an*110., pr.x*260., 9.))*.35; x = eq*(.52+.78*n)*uSty.y; gPo = 1.; }`;
+const RELIEF = `
+if(gEt > .5){ vec3 gx = dFdx(-vViewPosition), gy = dFdy(-vViewPosition); float he = plisFins(vRepos), hx = dFdx(he), hy = dFdy(he); normal = nonPerturbedNormal; vec3 r1 = cross(gy, normal), r2 = cross(normal, gx); float de = dot(gx, r1); normal = normalize(abs(de)*normal-sign(de)*(hx*r1+hy*r2)*1.15); }
+else if(gPo > .5) normal = normalize(mix(nonPerturbedNormal, normal, .5));`;
+const LUEUR = `
+{ float nv = 1.-clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += gPe*diffuseColor.rgb*(vec3(.045,.016,.008)+vec3(.12,.065,.040)*nv*nv) + gEt*diffuseColor.rgb*.22*nv*nv*nv; }`;
+const CIVILS = new Set(['villageois', 'ouvrier', 'ancien', 'villageoise', 'paysanne', 'matrone']);
 const STYLES = {
   hoplite: [1.9, 1.12, 0, 0, BZ], myrmidon: [1.5, 1.12, 0, 0, SB], archer: [1.8, 1.15, 0, 0, BZ], cavalier: [1.8, 1.15, 0, 0, BZ], 
-  villageois: [1.6, 1.2, 0, 0, BZ], villageoise: [1.6, 1.25, 0, 0, BZ], cocher: [1.6, 1.15, 0, 0, BZ],
+  villageois: [1.6, 1.2, 0, 0, BZ], villageoise: [1.6, 1.25, 0, 0, BZ], ouvrier: [1.6, 1.12, 0, 0, BZ], ancien: [1.6, 1.15, 0, 0, BZ], paysanne: [1.6, 1.2, 0, 0, BZ], matrone: [1.6, 1.25, 0, 0, BZ], cocher: [1.6, 1.15, 0, 0, BZ],
   garde: [1.5, .98, 0, 0, RG], dardanien: [1.5, 1.0, 0, 0, RG], archerTroyen: [1.5, 1.0, 0, 0, RG], amazone: [1.7, 1.18, 0, 0, BZ], cyclope: [1.0, .82, 0, 0, SB],
 };
 const STH = { achille: [2.3, 1.22, 0, 0, DO], agamemnon: [2.1, 1.15, 0, 0, DO], hector: [1.9, 1.10, 0, 0, RG], ares: [1.5, 1.05, 0, 0, SB], hades: [1.2, 1.0, 0, 0, SB], zeus: [2.4, 1.30, 0, 0, DO], hera: [2.2, 1.22, 0, 0, DO], athena: [2.3, 1.22, 0, 0, DO], apollon: [2.3, 1.28, 0, 0, DO] }, STD = [1.9, 1.18, 0, 0, BZ];
 export async function chargerSoldats(suivi) {
   const base = new URL('../donnees/', import.meta.url); const tl = new THREE.TextureLoader();
   const tex = (f, srgb) => new Promise((ok, ko) => tl.load(new URL(f, base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, ko));
-  const flux = f => fetch(new URL(f, base)).then(async r => { const lec = r.body.getReader(), bouts = []; let n = 0; for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; tot += value.length; suivi?.(Math.min(1, tot / 15.7e6)); } const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer; }); let tot = 0;
+  const flux = f => fetch(new URL(f, base)).then(async r => { const lec = r.body.getReader(), bouts = []; let n = 0; for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; tot += value.length; suivi?.(Math.min(1, tot / 21e6)); } const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer; }); let tot = 0;
   const [meta, bin, metaH, binH, metaM, binM, map, mat, rel, emb] = await Promise.all([
     fetch(new URL('soldats.json', base)).then(r => r.json()),
     flux('soldats.bin'), fetch(new URL('heros.json', base)).then(r => r.json()), flux('heros.bin'), fetch(new URL('mythes.json', base)).then(r => r.json()), flux('mythes.bin'),
     tex('soldats-couleur.webp', true), tex('soldats-matiere.webp'), tex('soldats-relief.webp'), tex('soleil.png'),
   ]);
   const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [q, b] = k in meta.table ? [meta, bin] : k in metaH.table ? [metaH, binH] : [metaM, binM], [o, n, c] = q.table[k]; return new Ty[c](b, o, n); }; Object.assign(meta.types, metaH.types, metaM.types);
-  const os = {}; for (const r of ['h', 'f']) { const h = lire('os_' + r), x = lire('ex_' + r), F = new Float32Array(h.length + x.length), G = meta.rigs[r]; for (let i = 0; i < h.length; i++) F[i] = THREE.DataUtils.fromHalfFloat(h[i]); for (let i = 0; i < x.length; i++) F[h.length + i] = THREE.DataUtils.fromHalfFloat(x[i]); for (const [k, c] of Object.entries(metaM['clips_' + r])) G.clips[k] = { ...c, start: c.start + G.images }; os[r] = textureOs(F, meta.os, G.images + metaM['images_' + r]); }
+  const os = {}; for (const r of ['h', 'f']) { const h = lire('os_' + r), x = lire('ex_' + r), F = new Uint16Array(h.length + x.length), G = meta.rigs[r]; F.set(h); F.set(x, h.length); for (const [k, c] of Object.entries(metaM['clips_' + r])) G.clips[k] = { ...c, start: c.start + G.images }; const dl = derouler(F, meta.os, G.clips); os[r] = dl.os; G.clips = dl.clips; }
   const geos = {}, mats = {}, clips = {};
   for (const n in meta.types) {
     const T = meta.types[n], P = lire(n + '_p'), p = new Float32Array(T.sommets * 3); for (let i = 0; i < T.sommets; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * 3.2;
@@ -287,23 +318,23 @@ export async function chargerSoldats(suivi) {
     const CH = CHAIR[n], NY = meta.types[n].rig === 'f' && CH, ST = STYLES[n] || STH[n] || STD, sty = { value: new THREE.Vector4(...ST.slice(0, 4)) }, tm = { value: new THREE.Vector3(...ST[4]) }; const m = new THREE.MeshStandardMaterial({ map, normalMap: rel, roughnessMap: mat, metalnessMap: mat, roughness: 1, metalness: 1, envMapIntensity: ST[3] ? 1.5 : 2.6 });
     const paire = habiller(m, os[T.rig], {
       pos: NY ? { normale: GLSL_NORMALE, place: GLSL_POS.replace('PRE_POS', VENT) } : null, ombre: NY ? GLSL_POS_OMBRE.replace('vRepos = position;', VENT + ' vRepos = position;') : null,
-      fragDecl: 'uniform vec4 uSty; uniform vec3 uMt; float gM = 0.; float hs(float n){ return fract(sin(n*91.345)*47453.5453); }' + (CH ? '\n' + DECL : ''),
+      fragDecl: 'uniform vec4 uSty; uniform vec3 uMt; float gM = 0.; float hs(float n){ return fract(sin(n*91.345)*47453.5453); }' + (CH ? '\n' + DECL : MATIERES(T.rig)),
       frag: `{ vec4 ma = texture2D(roughnessMap, vRoughnessMapUv); vec3 eq = vec3(vInst.z, floor(vInst.y)/255., fract(vInst.y)); float has = floor(vInst.w); vec3 c = diffuseColor.rgb; float L = dot(c, vec3(.3,.5,.2)); float me = smoothstep(.35,.75,ma.b); gM = me;
  vec3 acier = c*uMt*uSty.x; vec3 etoffe = c*uSty.y*(.86+.28*hs(has)); vec3 x = mix(etoffe, acier, me); x = mix(x, eq*(L*2.75)*(.85+.3*hs(has+3.)), smoothstep(.25,.7,ma.r));
  if(uSty.w > .5){ float ro = sin(vRepos.x*41.+has)*sin(vRepos.y*37.)*sin(vRepos.z*43.+has); x = mix(x, x*vec3(1.35,.72,.45), me*smoothstep(.05,.45,ro)*.8); }
- diffuseColor.rgb = x; ${CH || ''} }`,
-      rug: 'roughnessFactor = clamp(roughnessFactor*(uSty.w > .5 ? 1.15 : mix(1.,.82,gM)), .22, 1.);' + (CH ? ' if(gRu >= 0.) roughnessFactor = gRu;' : ''),
+ ${CH ? '' : PEINDRE(CIVILS.has(n))} diffuseColor.rgb = x; ${CH || ''} }`,
+      rug: 'roughnessFactor = clamp(roughnessFactor*(uSty.w > .5 ? 1.15 : mix(1.,.82,gM)), .22, 1.);' + (CH ? ' if(gRu >= 0.) roughnessFactor = gRu;' : ' if(gPe > .5) roughnessFactor = .60; if(gPo > .5) roughnessFactor = .52; if(gEt > .5) roughnessFactor = .93;'),
     });
-    const ob = paire[0].onBeforeCompile; paire[0].onBeforeCompile = (s, r) => { ob(s, r); s.uniforms.uSty = sty; s.uniforms.uMt = tm; if (CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gMe >= 0.) metalnessFactor = gMe;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gE;'); }; mats[n] = paire; clips[n] = meta.rigs[T.rig].clips;
+    const ob = paire[0].onBeforeCompile; paire[0].onBeforeCompile = (s, r) => { ob(s, r); s.uniforms.uSty = sty; s.uniforms.uMt = tm; if (!CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gPe+gPo+gEt > .5) metalnessFactor = 0.;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + LUEUR); if (CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gMe >= 0.) metalnessFactor = gMe;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gE;'); }; mats[n] = paire; clips[n] = meta.rigs[T.rig].clips;
   }
-  return { geos, mats, clips, os, pas: meta.pas, capes: { h: cape(os.h, emb), f: cape(os.f, emb) }, rig: n => meta.types[n].rig };
+  return { geos, mats, clips, os, pas: meta.pas, continu: true, capes: { h: cape(os.h, emb), f: cape(os.f, emb) }, rig: n => meta.types[n].rig };
 }
 
 /* ================= LE GIBIER ET LES MOUTONS ================= */
 export async function chargerBetes() {
   const base = new URL('../donnees/', import.meta.url), [meta, bin, map] = await Promise.all([fetch(new URL('betes.json', base)).then(r => r.json()), fetch(new URL('betes.bin', base)).then(r => r.arrayBuffer()), new Promise((ok, ko) => new THREE.TextureLoader().load(new URL('betes.webp', base).href, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); }, undefined, ko))]);
-  const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [o, n, c] = meta.table[k]; return new Ty[c](bin, o, n); }, h = lire('os'), F = new Float32Array(h.length); for (let i = 0; i < h.length; i++) F[i] = THREE.DataUtils.fromHalfFloat(h[i]); const os = textureOs(F, meta.os, meta.images), geos = {}, clips = {};
-  for (const n in meta.types) { const T = meta.types[n], P = lire(n + '_p'), p = new Float32Array(T.sommets * 3); for (let i = 0; i < T.sommets; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * 3.2; const at = { position: new THREE.BufferAttribute(p, 3), normal: new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(lire(n + '_n'), 4), 3, 0, true), uv: new THREE.BufferAttribute(lire(n + '_u'), 2, true), aOs: new THREE.BufferAttribute(lire(n + '_j'), 4), aPoids: new THREE.BufferAttribute(lire(n + '_w'), 4, true) }; geos[n] = [0, 1].map(l => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(lire(n + '_i' + l), 1)); return g; }); clips[n] = T.clips; }
+  const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [o, n, c] = meta.table[k]; return new Ty[c](bin, o, n); }, h = lire('os'), tous = {}; for (const n in meta.types) for (const k in meta.types[n].clips) tous[n + '/' + k] = meta.types[n].clips[k]; const dl = derouler(h, meta.os, tous), os = dl.os, geos = {}, clips = {};
+  for (const n in meta.types) { const T = meta.types[n], P = lire(n + '_p'), p = new Float32Array(T.sommets * 3); for (let i = 0; i < T.sommets; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * 3.2; const at = { position: new THREE.BufferAttribute(p, 3), normal: new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(lire(n + '_n'), 4), 3, 0, true), uv: new THREE.BufferAttribute(lire(n + '_u'), 2, true), aOs: new THREE.BufferAttribute(lire(n + '_j'), 4), aPoids: new THREE.BufferAttribute(lire(n + '_w'), 4, true) }; geos[n] = [0, 1].map(l => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(lire(n + '_i' + l), 1)); return g; }); clips[n] = Object.fromEntries(Object.keys(T.clips).map(k => [k, dl.clips[n + '/' + k]])); }
   const mats = habiller(new THREE.MeshStandardMaterial({ map, roughness: .92, envMapIntensity: 2.2 }), os, { frag: '{ float L = dot(diffuseColor.rgb, vec3(.34)); vec3 fauve = L*mix(vec3(1.82,1.02,.44), vec3(1.55,1.05,.56), vInst.y); float so = smoothstep(.12,.30, max(diffuseColor.r-diffuseColor.b,0.)/max(L*2.,.02)); diffuseColor.rgb = mix(diffuseColor.rgb, fauve, so)*vInst.x; }' }); return { geos, mats, clips };
 }
 

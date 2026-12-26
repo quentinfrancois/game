@@ -1,6 +1,6 @@
 // La vie de tous les jours : promeneurs, enfants, fumées des foyers, oiseaux ; les terres à tenir et les étapes d'une cité qui grandit.
 import { plan } from './monde.js'; import * as THREE from '../lib/three.module.min.js';
-import { TYPES, chemin, pointLibre } from './bataille.js';
+import { TYPES, TEINTES, HOMMES, FEMMES, chemin, pointLibre } from './bataille.js';
 import { BATIS } from './cite.js';
 import { hauteur, sol, cote, TROIE, LIEUX, etendard, matBati } from './monde.js';
 import { Bati } from './bati.js';
@@ -9,10 +9,9 @@ import { surRoute } from './reseau.js';
 import { temps } from './troupes.js';
 
 const R = Math.random, S = Math.sin, C = Math.cos, TAU = Math.PI * 2, borne = (v, a, b) => v < a ? a : v > b ? b : v;
-const HABITS = [[.62, .18, .08], [.66, .42, .14], [.20, .26, .46], [.72, .66, .50], [.36, .14, .28], [.80, .76, .66], [.24, .34, .20], [.58, .30, .22]];
 
 /* les étapes d'une cité : construire se récompense autant que combattre */
-const neuves = j => { if (j.mai1 === undefined || j.t < 4) j.mai1 = j.nbMaisons; return Math.max(0, j.nbMaisons - j.mai1); };
+const neuves = j => { if (j.mai1 === undefined || j.t < 4) j.mai1 = j.nbMaisons; return Math.max(0, j.nbMaisons - j.mai1, nb(j, 'maison') - (j.mai0 ?? (j.debarque ? 0 : 4))); };
 const nb = (j, g) => j.batis.filter(b => b.camp && b.pret && !b.mort && (Array.isArray(g) ? g.includes(b.genre) : b.genre === g)).length, note = j => Math.max(0, ...j.cites.map(c => Math.round(c.note * 100)));
 export const PALIERS = [
   { nom: 'Bourg', titre: 'Fais-en un bourg', buts: [['Nouvelles maisons', neuves, 5], ['Servis par l’eau', j => j.nRel || 0, 4], ['Culte ou fête', j => Math.round((j.culte || 0) + (j.fete || 0)), 1]], gain: 'Récompense : 150 de bois, de pierre et de vivres', don: j => { j.bois += 150; j.pierre += 150; j.nour += 150; }, dit: 'Les tentes laissent place aux toits de tuiles. On vient de loin pour s’installer ici.' },
@@ -43,6 +42,7 @@ export const Vie = {
 
   // la grand-rue se pave au bourg, se plante à la cité, se couvre de colonnes et de dieux ensuite
   embellir(p, muet) {
+    if (this.campe) return;
     const D = this.donjon, [, z1] = this.devant(20), f = Math.sign(z1 - D.z), a = 12.5, b = this.plan ? this.grec ? 88 : 84 : 72, M = this.M; M.placette(D.x, D.z, 18.5); M.paver([D.x, D.z + f * a], [D.x, D.z + f * b], this.plan ? 5.2 : 4.7); this.lampes = []; if (this.plan) this.tracerPlan(p || 0); if (!this.grec) M.paver([D.x, D.z - 14], [D.x, D.z - 24], 3.0);
     this.eauSale = true; if (!p) return; if (this.rue_) { this.sc.remove(this.rue_); this.rue_.geometry.dispose(); this.rue_ = null; } const B = new Bati(), S_ = [['laurier', 'banc', 'laurier', 'torche'], ['cypres', 'fleurs', 'torche', 'cypres', 'banc'], ['colonne', 'cypres', 'dieu', 'fleurs'], ['colonne', 'dieu', 'cypres', 'colonne', 'fleurs']][p - 1], libre = (x, z) => !this.batis.some(q => !q.trace && !q.tourDe && q !== D && Math.hypot(q.x - x, q.z - z) < q.r + 1.1) && !this.batis.some(q => q.trace && Math.hypot(q.x - x, q.z - z) < 3.4) && !surRoute(x, z);
     let n = 0; for (let d = 17; d < b - 3; d += 6.6, n++) for (const s of [-1, 1]) { const x = D.x + s * (this.plan ? 5.3 : 4.75), z = D.z + f * d; if (libre(x, z) && !(this.plan && Math.abs(z - plan(this).vz) < 11)) { if (S_[n % S_.length] === 'torche') this.lampes.push([x, hauteur(x, z) + 1.32, z, .62, 1.0]); motifRue(B, S_[n % S_.length], x, hauteur(x, z), z, s > 0 ? Math.PI : 0, n + (s > 0 ? 2 : 0)); } }
@@ -51,13 +51,13 @@ export const Vie = {
   },
 
   /* ----- les habitants ----- */
-  figurer(geo, x, z, k, enfant) { return { T: TYPES[geo] || TYPES.villageois, geo, camp: this.grec ? 1 : 0, x, z, y: hauteur(x, z), cap: R() * TAU, etat: 'vif', pv: 1, ty: 0, tang: 0, roul: 0, ech: 1.2 * (enfant ? .66 : .94 + R() * .1), eclat: 0, v: 0, id: 5000 + k * 7, clA: 'vRepos', clB: 'vRepos', phA: 0, phB: R(), mx: 1, seul: false, teinte: HABITS[(k * 5 + 2) % HABITS.length], sou: [R() * 6, 0, 0, 0], al: 'idle', alA: 'idle', chA: 0, chB: 0, chM: 1, route: [], att: R() * 5, enfant, pas: (enfant ? 2.5 : 1.25) * (.88 + R() * .24) }; },
+  figurer(geo, x, z, k, enfant) { geo = enfant ? k % 2 ? 'fille' : 'garcon' : (geo === 'villageoise' ? FEMMES : HOMMES)[(k >> 1) % 5]; return { T: TYPES[geo] || TYPES.villageois, geo, camp: this.grec ? 1 : 0, x, z, y: hauteur(x, z), cap: R() * TAU, etat: 'vif', pv: 1, ty: 0, tang: 0, roul: 0, ech: 1.2 * (enfant ? .60 + R() * .08 : .94 + R() * .1), eclat: 0, v: 0, id: 5000 + k * 7, clA: 'vRepos', clB: 'vRepos', phA: 0, phB: R(), mx: 1, seul: false, teinte: TEINTES[(k * 5 + 2) % TEINTES.length], sou: [R() * 6, 0, 0, 0], al: 'idle', alA: 'idle', chA: 0, chB: 0, chM: 1, route: [], att: R() * 5, enfant, pas: (enfant ? 2.5 : 1.25) * (.88 + R() * .24) }; },
   geste_(p, c) { if (p.clB === c) return; p.clA = p.clB; p.phA = p.phB; p.clB = c; p.phB = R(); p.mx = 0; },
   // ceux qui vivent chez eux : sur les terrasses, dans les cours, derrière les comptoirs
   recevoir(dt, o) {
     const H = this.hotes ??= []; this.hotT = (this.hotT || 0) - dt;
     if (this.hotT <= 0) { this.hotT = .8; if (this.peurV || o[2] > 105) H.length = 0; else { const V = [], voir = q => { if (!q.vies?.length || q.pret === false || q.mort || (q.age ?? 1) < 1) return; const d = Math.hypot(q.x - o[0], q.z - o[1]); if (d < 58) for (const v of q.vies) V.push([d, v]); }; for (const q of this.tissu || []) voir(q); for (const b of this.batis) voir(b); V.sort((a, b) => a[0] - b[0]); V.length = Math.min(V.length, 30); const S_ = new Set(V.map(v => v[1])); for (let i = H.length - 1; i >= 0; i--) if (!S_.has(H[i].lieu)) H.splice(i, 1); const la = new Set(H.map(h => h.lieu)); for (const [, v] of V) if (!la.has(v)) { const k = this.kP = (this.kP || 0) + 1, h = this.figurer(k % 2 ? 'villageoise' : 'villageois', v[0], v[2], k, false); h.y = v[1]; h.cap = v[3]; h.lieu = v; h.sur = true; h.att = R() * 5; H.push(h); } } }
-    for (const h of H) { h.mx = Math.min(1, h.mx + dt * 3); this.souffler(h, dt); const [x, y, z, a, g] = h.lieu; if (h.but_) { const dx = h.but_[0] - h.x, dz = h.but_[1] - h.z, d = Math.hypot(dx, dz); if (d < .06) { h.but_ = null; h.v = 0; h.att = 3 + R() * 6; const u = R(); this.geste_(h, g === 'p' ? (u < .4 ? 'vCri' : 'vRepos') : g === 'c' ? (u < .34 ? 'vFaucher' : u < .6 ? 'vJette' : 'vRepos') : u < .22 ? 'vSeau' : u < .42 ? 'vCri' : 'vRepos'); if (g === 'p') h.cap = a; } else { let e = (Math.atan2(dx, dz) - h.cap + Math.PI) % TAU; if (e < 0) e += TAU; h.cap += (e - Math.PI) * Math.min(1, dt * 7); h.x += dx / d * .7 * dt; h.z += dz / d * .7 * dt; h.y = y; h.v = .7; this.geste_(h, 'vMarche'); h.phB += dt * .34; } continue; } h.phB += dt * (h.clB === 'vRepos' ? .3 : .55); if ((h.att -= dt) <= 0) { const u = R() * TAU, q = .25 + R() * .5; h.but_ = [x + S(u) * q, z + C(u) * q]; } }
+    for (const h of H) { h.mx = Math.min(1, h.mx + dt * 3); this.souffler(h, dt); const [x, y, z, a, g] = h.lieu; if (h.but_) { const dx = h.but_[0] - h.x, dz = h.but_[1] - h.z, d = Math.hypot(dx, dz); if (d < .06) { h.but_ = null; h.v = 0; h.att = 3 + R() * 6; const u = R(); this.geste_(h, g === 'p' ? (u < .4 ? 'vCri' : 'vRepos') : g === 'c' ? (u < .34 ? 'vFaucher' : u < .6 ? 'vJette' : 'vRepos') : u < .22 ? 'vSeau' : u < .42 ? 'vCri' : 'vRepos'); if (g === 'p') h.cap = a; } else { let e = (Math.atan2(dx, dz) - h.cap + Math.PI) % TAU; if (e < 0) e += TAU; h.cap += (e - Math.PI) * Math.min(1, dt * 7); h.x += dx / d * .7 * dt; h.z += dz / d * .7 * dt; h.y = y; h.v = .7; this.geste_(h, 'vMarche'); h.phB += dt * .45; } continue; } h.phB += dt * (h.clB === 'vRepos' ? .15 : .55); if ((h.att -= dt) <= 0) { const u = R() * TAU, q = .25 + R() * .5; h.but_ = [x + S(u) * q, z + C(u) * q]; } }
   },
   promener(dt) {
     const o = this.son.oreille || [0, 0, 40], P = this.passants ??= []; this.figurants = this.hotes?.length ? P.concat(this.hotes) : P; this.recevoir(dt, o); this.pasT = (this.pasT || 0) - dt;
@@ -69,8 +69,8 @@ export const Vie = {
     }
     for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.mx = Math.min(1, p.mx + dt * 4); this.souffler(p, dt);
       if (this.peurV && !p.fuit) { p.fuit = true; let m = 1e9, q = null; for (const l of this.rues || []) { const d = Math.hypot(l[0] - p.x, l[1] - p.z); if (d < m) { m = d; q = l; } } if (q) { p.route = chemin(p.x, p.z, q[0] + (p.x - q[0]) / (m || 1) * q[2], q[1] + (p.z - q[1]) / (m || 1) * q[2], 1); p.att = 0; } } if (p.fuit && !p.route.length) { P.splice(i, 1); continue; }
-      if (p.route.length) { const [x, z] = p.route[0], dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), v = p.pas * (p.fuit ? 2.6 : 1); if (d < .35) { p.route.shift(); if (!p.route.length) { p.att = 2.5 + R() * 7; this.geste_(p, R() < .28 ? 'vCri' : 'vRepos'); p.v = 0; } continue; } let e = (Math.atan2(dx, dz) - p.cap + Math.PI) % TAU; if (e < 0) e += TAU; p.cap += (e - Math.PI) * Math.min(1, dt * 6); p.x += dx / d * v * dt; p.z += dz / d * v * dt; p.y = hauteur(p.x, p.z); p.v = v; this.geste_(p, 'vMarche'); p.phB += dt * v * (p.enfant ? .62 : .46); continue; }
-      p.phB += dt * (p.clB === 'vCri' ? .5 : .3); if ((p.att -= dt) > 0 || !this.rues?.length) continue; this.cheT = this.t; const q = this.rues[R() * this.rues.length | 0], a = R() * TAU, but = [q[0] + S(a) * q[2], q[1] + C(a) * q[2]]; if (Math.hypot(but[0] - p.x, but[1] - p.z) > 62) { p.att = .4; continue; } p.route = chemin(p.x, p.z, ...pointLibre(...but), 1); if (!p.route.length) p.att = 3; }
+      if (p.route.length) { const [x, z] = p.route[0], dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), v = p.pas * (p.fuit ? 2.6 : 1); if (d < .35) { p.route.shift(); if (!p.route.length) { p.att = 2.5 + R() * 7; this.geste_(p, R() < .28 ? 'vCri' : 'vRepos'); p.v = 0; } continue; } let e = (Math.atan2(dx, dz) - p.cap + Math.PI) % TAU; if (e < 0) e += TAU; p.cap += (e - Math.PI) * Math.min(1, dt * 6); p.x += dx / d * v * dt; p.z += dz / d * v * dt; p.y = hauteur(p.x, p.z); p.v = v; this.geste_(p, 'vMarche'); p.phB += dt * v / (1.31 * p.ech); continue; }
+      p.phB += dt * (p.clB === 'vCri' ? .5 : .15); if ((p.att -= dt) > 0 || !this.rues?.length) continue; this.cheT = this.t; const q = this.rues[R() * this.rues.length | 0], a = R() * TAU, but = [q[0] + S(a) * q[2], q[1] + C(a) * q[2]]; if (Math.hypot(but[0] - p.x, but[1] - p.z) > 62) { p.att = .4; continue; } p.route = chemin(p.x, p.z, ...pointLibre(...but), 1); if (!p.route.length) p.att = 3; }
   },
 
   /* ----- ce qui fume, crépite et ruisselle ----- */

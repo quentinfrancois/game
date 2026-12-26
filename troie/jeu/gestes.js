@@ -1,7 +1,7 @@
 // Au doigt et au stylet : toucher choisit, entourer réunit, tracer met en marche.
 import * as THREE from '../lib/three.module.min.js';
 import { hauteur } from './monde.js'; import { brume } from './brume.js';
-import { temps } from './troupes.js';
+import { uni } from './nature.js';
 import { dansTroie, ville, repartir, chemin, droit } from './bataille.js';
 
 const E = document.documentElement.classList.contains('tel') ? .6 : 1, S = 1 / Math.sqrt(E), MAX = 1400;
@@ -15,34 +15,51 @@ export function lisser(P, pas = 2) {
 // on ne garde que les points qui comptent
 function epurer(P, tol) { if (P.length < 3) return P; const [a, b] = [P[0], P[P.length - 1]], u = b[0] - a[0], v = b[1] - a[1], n = u * u + v * v || 1; let m = 0, k = 0; for (let i = 1; i < P.length - 1; i++) { const t = Math.min(1, Math.max(0, ((P[i][0] - a[0]) * u + (P[i][1] - a[1]) * v) / n)), d = Math.hypot(a[0] + u * t - P[i][0], a[1] + v * t - P[i][1]); if (d > m) { m = d; k = i; } } return m < tol ? [a, b] : [...epurer(P.slice(0, k + 1), tol).slice(0, -1), ...epurer(P.slice(k), tol)]; }
 
-/* ----- le ruban d'or posé sur le sol ----- */
+/* ----- le crayon : un trait de mine, posé sur le sol, avec sa flèche ----- */
+const alea = x => { x = Math.sin(x * 127.1) * 43758.5453; return x - Math.floor(x); }, bruit = x => { const i = Math.floor(x), t = x - i, u = t * t * (3 - 2 * t); return alea(i) * (1 - u) + alea(i + 1) * u; };
 export class Ruban {
   constructor(sc) {
     const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(MAX * 6); this.u = new Float32Array(MAX * 8); this.i = new Uint16Array(MAX * 6); for (const [k, a, n] of [['position', this.p, 3], ['aU', this.u, 4]]) { const b = new THREE.BufferAttribute(a, n); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); } g.setIndex(new THREE.BufferAttribute(this.i, 1)); g.setDrawRange(0, 0);
-    const mat = (fort, f) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, depthFunc: f, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12, uniforms: { uT: temps, uA: { value: fort } }, vertexShader: 'attribute vec4 aU; varying vec4 vU; void main(){ vU = aU; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec4 vU; uniform float uT, uA; void main(){ float g = mod(vU.w,4.), e = abs(vU.y), w = vU.z, a; float bord = smoothstep(1.,.80,e);
- if(g < .5){ float p = fract((vU.x+e*w)/(w*3.4)-uT*.62), ch = smoothstep(.0,.05,p)*smoothstep(.34,.28,p)*smoothstep(.92,.80,e); a = .20*bord+.80*ch+.62*smoothstep(.72,.80,e)*bord; a *= smoothstep(0., w*2.4, vU.x); }
- else if(g < 1.5){ float p = fract(vU.x/(w*7.)-uT*.35); a = .85*bord*smoothstep(.0,.08,p)*smoothstep(.58,.50,p); } else a = .95*smoothstep(1.,.9,e);
- vec3 c = vU.w > 3.5 ? vec3(1.1,.13,.04) : vec3(1.05,.60,.15); gl_FragColor = vec4(c, a*uA);
+    const mat = (fort, f) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, depthFunc: f, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12, uniforms: { uA: { value: fort }, uN: uni.nuit }, vertexShader: 'attribute vec4 aU; varying vec4 vU; void main(){ vU = aU; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec4 vU; uniform float uA, uN;
+float hc(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); } float nc(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hc(i),hc(i+vec2(1,0)),f.x),mix(hc(i+vec2(0,1)),hc(i+vec2(1,1)),f.x),f.y); }
+void main(){ float ty = floor(vU.w), s = fract(vU.w), e = abs(vU.y); bool ro = ty > 3.5; if(ro) ty -= 4.; vec2 q = vec2(vU.x/vU.z*.55, vU.y*1.7);
+ float grain = nc(q*vec2(1.,1.6))*.55+nc(q*vec2(2.7,4.)+7.)*.45, force = .72+.28*nc(vec2(vU.x*.35+3., 1.)); // la mine accroche le grain du sol, la main appuie plus ou moins
+ float a = smoothstep(1.,.45,e+(1.-grain)*.42)*force; vec3 c;
+ if(ty < 1.5){ c = ro ? vec3(.50,.050,.025) : mix(vec3(.045,.038,.034), vec3(.62,.58,.50), smoothstep(.25,.8,uN)); a *= ty < .5 ? .92 : .62; }
+ else { float co = smoothstep(.62,.40,e+(1.-grain)*.22); c = mix(vec3(.05,.035,.02), mix(vec3(1.,.95,.82), vec3(.95,.14,.06), smoothstep(.45,.85,s)), co); a = mix(smoothstep(1.,.5,e)*.22, .74*force, co); }
+ gl_FragColor = vec4(c, a*uA);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });
-    this.m = [new THREE.Mesh(g, mat(1, THREE.LessEqualDepth)), new THREE.Mesh(g, mat(.30, THREE.GreaterDepth))]; for (const m of this.m) { m.frustumCulled = false; m.renderOrder = 4; m.visible = false; sc.add(m); } this.sc = sc;
+    this.m = [new THREE.Mesh(g, mat(1, THREE.LessEqualDepth)), new THREE.Mesh(g, mat(.16, THREE.GreaterDepth))]; for (const m of this.m) { m.frustumCulled = false; m.renderOrder = 4; m.visible = false; sc.add(m); } this.sc = sc;
   }
-  // L : lignes { P, w (demi-largeur), g (0 tracé, 1 route suivie), rouge, fleche }
+  // L : lignes { P, w (demi-largeur), g (0 tracé, 1 route suivie, 2 contour d'une troupe choisie ; décimales : blessures), rouge, fleche }
   tracer(L) {
-    let n = 0, k = 0; const R = L.reduce((s, l) => s + long(l.P), 0), pas = Math.max(.9, R / (MAX - L.length * 8)); const coupe = (x, z, nx, nz, w, d, g) => { if (n >= MAX) return; for (const e of [-1, 1]) { const o = (n * 2 + (e > 0)) * 3, q = (n * 2 + (e > 0)) * 4, u = x + nx * w * e, v = z + nz * w * e; this.p[o] = u; this.p[o + 1] = Math.max(.02, hauteur(u, v), hauteur(x, z) - .4) + .26; this.p[o + 2] = v; this.u[q] = d; this.u[q + 1] = e; this.u[q + 2] = Math.max(.001, w); this.u[q + 3] = g; } n++; };
+    let n = 0, k = 0; const R = L.reduce((s, l) => s + long(l.P), 0), pas = Math.max(.8, R / (MAX - L.length * 26));
+    const coupe = (x, z, nx, nz, w, d, g, l) => { if (n >= MAX) return; for (const e of [-1, 1]) { const o = (n * 2 + (e > 0)) * 3, q = (n * 2 + (e > 0)) * 4, u = x + nx * w * e, v = z + nz * w * e; this.p[o] = u; this.p[o + 1] = Math.max(.02, hauteur(u, v), hauteur(x, z) - .4) + .12; this.p[o + 2] = v; this.u[q] = d; this.u[q + 1] = e; this.u[q + 2] = l; this.u[q + 3] = g; } n++; };
+    const trait = (P, w, g, d0, pas, tr) => { // un trait de crayon : il naît fin, s'épaissit, tremble à peine
+      const T = long(P); if (T < .05) return; let s0 = n, i = 1, base = 0; const at = D => { while (i < P.length - 1 && base + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) < D) { base += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); i++; } const a = P[i - 1], b = P[i], m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = Math.min(1, (D - base) / m); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, -(b[1] - a[1]) / m, (b[0] - a[0]) / m]; };
+      const poser = D => { const [x, z, nx, nz] = at(D), o = (bruit((D + d0) * .22) - .5) * w * tr * Math.min(1, D / (w * 12), (T - D) / (w * 12) + .15); coupe(x + nx * o, z + nz * o, nx, nz, w * Math.min(1, .35 + D / (w * 9)) * Math.min(1, .45 + (T - D) / (w * 7)), D + d0, g, w); if (n - s0 > 1 && k < this.i.length - 6) { const a = (n - 2) * 2; this.i[k++] = a; this.i[k++] = a + 1; this.i[k++] = a + 2; this.i[k++] = a + 1; this.i[k++] = a + 3; this.i[k++] = a + 2; } };
+      for (let d = 0; d < T; d += pas) poser(d); poser(T);
+    };
     for (const l of L) {
-      const T = long(l.P); if (T < .5) continue; const g = l.g + (l.rouge ? 4 : 0), tete = l.fleche ? Math.min(T * .5, l.w * 3.4) : 0, fin = T - tete; let d = 0, s0 = n, i = 1, base = 0; const at = D => { while (i < l.P.length - 1 && base + Math.hypot(l.P[i][0] - l.P[i - 1][0], l.P[i][1] - l.P[i - 1][1]) < D) { base += Math.hypot(l.P[i][0] - l.P[i - 1][0], l.P[i][1] - l.P[i - 1][1]); i++; } const a = l.P[i - 1], b = l.P[i], m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = Math.min(1, (D - base) / m); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, -(b[1] - a[1]) / m, (b[0] - a[0]) / m]; };
-      const lier = () => { if (n - s0 > 1 && k < this.i.length - 6) { const a = (n - 2) * 2; this.i[k++] = a; this.i[k++] = a + 1; this.i[k++] = a + 2; this.i[k++] = a + 1; this.i[k++] = a + 3; this.i[k++] = a + 2; } };
-      for (; d < fin; d += pas) { coupe(...at(d), l.w, d, g); lier(); } coupe(...at(fin), l.w, fin, g); lier(); if (tete) { s0 = n; const [x, z, nx, nz] = at(fin), [u, v] = l.P[l.P.length - 1], q = Math.hypot(u - x, v - z) || 1, ax = -(v - z) / q, az = (u - x) / q; coupe(x, z, ax || nx, az || nz, l.w * 2.5, fin, g - l.g + 2); coupe(u, v, ax || nx, az || nz, .02, T, g - l.g + 2); lier(); }
+      const T = long(l.P); if (T < .5) continue; const g = l.g + (l.rouge ? 4 : 0); trait(l.P, l.w, g, 0, pas, l.g >= 2 ? 1.5 : 2.6);
+      if (l.fleche) { // deux coups de crayon pour la pointe
+        const [u, v] = l.P[l.P.length - 1]; let q = l.P.length - 2, D = Math.min(T * .45, l.w * 11); while (q > 0 && Math.hypot(l.P[q][0] - u, l.P[q][1] - v) < D * .6) q--; const c = Math.atan2(l.P[q][0] - u, l.P[q][1] - v); for (const s of [1, -1]) { const A = c + s * .50, B = c + s * .60, X = [u + Math.sin(A) * D, v + Math.cos(A) * D], M = [u + Math.sin(B) * D * .5, v + Math.cos(B) * D * .5]; trait(s > 0 ? [X, M, [u, v]] : [[u, v], M, X], l.w * 1.05, g, s * 40 + 90, D / 5, .8); }
+      }
     }
     this.g.setDrawRange(0, k); for (const m of this.m) m.visible = k > 0; if (k) { this.g.attributes.position.needsUpdate = this.g.attributes.aU.needsUpdate = this.g.index.needsUpdate = true; }
   }
 }
+// le contour d'une troupe, d'un seul geste : l'enveloppe de ses hommes, un peu plus large qu'eux
+function entourer(b) {
+  const M = b.membres.filter(a => a.etat === 'vif'); if (!M.length) return null; const m = b.T.titan ? 5 : b.T.char ? 2.5 : b.cav ? 1.7 : b.T.geant ? 2 : M.length > 1 ? 1.15 : .85, P = [], N = M.length > 1 ? 40 : 26, d = (b.id * 1.7) % 6.28; for (let i = 0; i <= N + 1; i++) { const a = d + i / N * Math.PI * 2, x = Math.sin(a), z = Math.cos(a); let q = null, v = -1e9; for (const w of M) { const s = w.x * x + w.z * z; if (s > v) { v = s; q = w; } } const r = m * (1 + .035 * (i / N - .5)); P.push([q.x + x * r, q.z + z * r]); } return P;
+}
 
+const rond = (x, z, r, k) => Array.from({ length: 21 }, (_, i) => { const a = k + i / 19 * Math.PI * 2, q = r * (1 + .06 * (i / 20 - .5)); return [x + Math.sin(a) * q, z + Math.cos(a) * q]; });
 export const Gestes = {
   /* ----- qui est sous le doigt ----- */
-  // tm : portée du doigt pour une troupe, tc : pour un villageois
+  // tm : portée du doigt pour une troupe, tc : pour un habitant
   mienSous(px, py, tm, tc) { let r = null, m = 1; for (const b of this.jeu.bats) { if (b.cache || b.decor || !b.camp) continue; const t = b.civ ? tc : tm; for (const a of b.membres) { const e = this.ecran(a.x, a.y + (b.cav ? 1.6 : 1) * a.ech, a.z); if (!e) continue; const d = Math.hypot(e[0] - px, (e[1] - py) * .9) / t; if (d < m) { m = d; r = b; } } } return r; },
   cibleSous(px, py, x, z) { let c = this.batSous(px, py, 0, 34 * S); if (!c) for (const b of this.jeu.batis) if (!b.camp && !brume.vu(b.x, b.z)) continue; else if (!b.camp && Math.hypot(b.x - x, b.z - z) < b.r + 3) c = b; else if (!b.camp) { const e = this.ecran(b.x, hauteur(b.x, b.z) + b.h * .45, b.z); if (e && Math.hypot(e[0] - px, e[1] - py) < 40) c = b; } return c; },
   // la troupe que l'on saisit pour la mettre en marche : déjà choisie, ou n'importe laquelle au stylet
@@ -101,12 +118,15 @@ export const Gestes = {
   },
   // le trait en cours, sinon la route que suivent les troupes choisies
   majRuban(vite) {
-    const n = performance.now(), t = this.chemin_; if (t) this.viserChemin(t); if (!vite && !t?.neuf && n - (this.tRu || 0) < (t ? 60 : 160)) return; this.tRu = n; const R = this.ruban ??= new Ruban(this.jeu.sc); if (R.sc !== this.jeu.sc) return; const w = Math.min(1.5, Math.max(.42, this.cam.d * .0125)), L = [];
-    if (t) { t.neuf = false; L.push({ P: lisser(t.P, 1.6), w, g: 0, rouge: !!t.cible, fleche: true }); } else for (const b of this.sel) { if (b.civ || b.mort || !b.route.length || L.length > 14) continue; const c = b.ordre === 'attaquer' ? b.cible : b.puis; L.push({ P: [b.cav ? [b.x, b.z] : b.centre(), ...b.route], w: w * .34, g: 1, rouge: !!c, fleche: false }); }
+    const n = performance.now(), t = this.chemin_, d = this.cam.d; this.cerner(d); if (t) this.viserChemin(t); if (!vite && !t?.neuf && n - (this.tRu || 0) < (t ? 60 : 160)) return; this.tRu = n; const R = this.ruban ??= new Ruban(this.jeu.sc); if (R.sc !== this.jeu.sc) return; const w = Math.min(.42, Math.max(.075, d * .0046)) * S, L = [];
+    if (t) { t.neuf = false; L.push({ P: lisser(t.P, 1.6), w, g: 0, rouge: !!t.cible, fleche: true }); if (t.F && t.F.length > 1) for (const [b, x, z] of t.F) L.push({ P: rond(x, z, b.cav ? 2.4 : 1.7, b.id), w: w * .55, g: 1 }); }
+    else for (const b of this.sel) { if (b.civ || b.mort || !b.route.length || L.length > 14) continue; const c = b.ordre === 'attaquer' ? b.cible : b.puis; L.push({ P: [b.cav ? [b.x, b.z] : b.centre(), ...b.route], w: w * .72, g: 1, rouge: !!c, fleche: true }); }
     R.tracer(L);
   },
+  // les troupes choisies : un fin trait clair autour d'elles, qui rougit quand elles souffrent
+  cerner(d) { const R = this.cerne ??= new Ruban(this.jeu.sc); if (R.sc !== this.jeu.sc) return; if (this.sel.size > 9 && (this.tCe = !this.tCe)) return; const w = Math.min(.30, Math.max(.05, d * .0033)) * S, L = []; for (const b of this.sel) { if (b.mort) continue; const P = entourer(b); if (P) L.push({ P, w, g: 2 + Math.min(.95, Math.max(0, 1 - b.pv)) }); } R.tracer(L); },
   dessinerLasso(x) {
-    const P = this.lasso_; if (!P || P.length < 2) return; x.save(); x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fillStyle = 'rgba(255,214,130,.13)'; x.fill(); x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.lineJoin = x.lineCap = 'round'; x.lineWidth = 6; x.strokeStyle = 'rgba(40,22,6,.45)'; x.stroke(); x.lineWidth = 2.6; x.strokeStyle = '#ffe2a0'; x.stroke(); x.setLineDash([3, 8]); x.beginPath(); x.moveTo(...P[P.length - 1]); x.lineTo(...P[0]); x.lineWidth = 1.8; x.strokeStyle = 'rgba(255,226,160,.8)'; x.stroke(); x.restore();
+    const P = this.lasso_; if (!P || P.length < 2) return; x.save(); x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fillStyle = 'rgba(255,240,205,.07)'; x.fill(); x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.lineJoin = x.lineCap = 'round'; x.lineWidth = 3.4; x.strokeStyle = 'rgba(40,26,12,.22)'; x.stroke(); x.lineWidth = 1.7; x.strokeStyle = 'rgba(255,246,222,.86)'; x.stroke(); x.restore();
   },
   // une pointe d'or au-dessus de chaque troupe choisie
   pointe(x, px, py) { const y = py - 3 + Math.sin(performance.now() / 260) * 1.6; x.beginPath(); x.moveTo(px - 8, y - 8); x.quadraticCurveTo(px, y - 5, px + 8, y - 8); x.lineTo(px, y + 5); x.closePath(); x.lineWidth = 3.4; x.lineJoin = 'round'; x.strokeStyle = 'rgba(36,20,6,.78)'; x.stroke(); x.fillStyle = '#ffd98a'; x.fill(); },
