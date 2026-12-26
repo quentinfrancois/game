@@ -4,11 +4,11 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     c=b.new_context(viewport={'width':700,'height':480},has_touch=True);pg=c.new_page();er=[];pg.on('pageerror',lambda e:print('ERR',e,(e.stack or '')[:500]));pg.on('console',lambda m:print(m.type,m.text[:300]) if m.type in('error',) else 0);ev=pg.evaluate
-    pg.goto('http://127.0.0.1:8124/');pg.wait_for_timeout(1000);ev("()=>{const s=__jeu.sauve;s.pts=3e6;s.vitV=3;s.rangs={1:'Rang Maître',2:'Rang Expert'};s.max=3;__jeu.lance(3,'village')}");pg.wait_for_function("Vil3.pret()&&document.getElementById('attente').hidden",timeout=60000)
+    pg.goto('http://127.0.0.1:8124/');pg.wait_for_timeout(1000);ev("()=>{const s=__jeu.sauve;s.pts=1e7;s.vitV=3;s.rangs={1:'Rang Maître',2:'Rang Expert'};s.max=3;__jeu.lance(3,'village')}");pg.wait_for_function("Vil3.pret()&&document.getElementById('attente').hidden",timeout=60000)
     pan=lambda:pg.locator('#achat').inner_text().replace('\n',' / ') if pg.locator('#achat').is_visible() else '-'
     S=lambda:ev("JSON.stringify({pts:__jeu.sauve.pts,dec:Object.keys(__jeu.sauve.dec).length})")
     # tout acheter dans chaque nouveau magasin
-    for id in ['legendes','compagnons','ecurie','parchemins','artificier','saisons','peche','meubles','mystere']:
+    for id in ['skins','legendes','compagnons','ecurie','parchemins','artificier','saisons','peche','meubles','mystere']:
         ev("id=>{Vil3.va(id)}",id);pg.wait_for_timeout(900);t=pan()
         pg.locator('#achat button').tap();pg.wait_for_timeout(700);n=ev("Vil3._().piece.obj.length");ok=0
         for i in range(n):

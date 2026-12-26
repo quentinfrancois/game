@@ -2,11 +2,12 @@ import sys,json
 from playwright.sync_api import sync_playwright
 import cv2,numpy as np
 # python3 v3vues.py sortie.jpg "js" "js" … : une photo après chaque commande, assemblées par deux
+P=__import__("os").environ.get("PTS","60000")
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     c=b.new_context(viewport={'width':1180,'height':820},has_touch=True);pg=c.new_page();pg.on('pageerror',lambda e:print('ERR',e,(e.stack or '')[:600]));pg.on('console',lambda m:print(m.type,m.text[:400]) if m.type in('error','warning') and 'ReadPixels' not in m.text else 0)
     pg.goto('http://127.0.0.1:8124/');pg.wait_for_timeout(1200)
-    pg.evaluate("()=>{const s=__jeu.sauve;s.pts=60000;s.perso=5;s.n=6;Object.assign(s,window.__pre||{})}")
+    pg.evaluate("window.__P="+P);pg.evaluate("()=>{const s=__jeu.sauve;s.pts=+(__P);s.perso=5;s.n=6;Object.assign(s,window.__pre||{})}")
     pg.evaluate("__jeu.lance(6,'village')")
     pg.wait_for_function("document.getElementById('attente').hidden",timeout=60000);pg.wait_for_timeout(600)
     l=[]

@@ -1,0 +1,21 @@
+/* Troisième série de façades : le magasin des skins et sept maisons d'artisans, pour des rues bien remplies */
+const potFleur=(c)=>(x,y)=>{forme([[x-13,y-24],[x+13,y-24],[x+9,y],[x-9,y]],'#b8643a',2);for(let i=0;i<6;i++){const a=-PI*.9+i*PI*.16,r=26+(i%2)*10;trait([[x,y-24],[x+Math.cos(a)*r,y-26+Math.sin(a)*r]],2.4,'#4f8a3a');rond(x+Math.cos(a)*r,y-26+Math.sin(a)*r,8,7,c[i%c.length],1.3);rond(x+Math.cos(a)*r,y-26+Math.sin(a)*r,2.4,2.4,'#ffe27a',0);}};
+const vaseP=(c,h)=>(x,y)=>{courbeF(`M${x-8} ${y-h}q-3 10 -10 ${h*.36}q-8 ${h*.4} 6 ${h*.64}h24q14 ${-h*.24} 6 ${-h*.64}q-7 ${-h*.26} -10 ${-h*.36}z`,c,2.2);trait([[x-16,y-h*.5],[x+18,y-h*.5]],2.4,'rgba(255,255,255,.8)');box(x-10,y-h-5,22,6,c,ink(18));};
+const livres=(x,y)=>{let u=x-34;for(let i=0;i<7;i++){const w=ri(7,12),hh=ri(40,62);box(u,y-hh,w,hh,pick(['#8e1a28','#28508c','#2f6a48','#c89a3a','#6a3a94','#a8643a']),ink(18));trait([[u+2,y-hh+9],[u+w-2,y-hh+9]],1.6,'#ffe29a');u+=w;}};
+const lampionP=(c)=>(x,y)=>{trait([[x,y-122],[x,y-92]],2,'#3a2414');chochinN(x,y-88,.92,c);};
+const gateau=(c)=>(x,y)=>{box(x-22,y-8,44,7,'#c8904a',ink(18));for(let i=0;i<3;i++)rond(x-13+i*13,y-16,8,8,c[i%c.length],1.6);for(let i=0;i<2;i++)rond(x-6+i*13,y-29,8,8,c[(i+1)%c.length],1.6);};
+const bocal=(c)=>(x,y)=>{box(x-14,y-48,28,48,'rgba(230,246,250,.85)',ink(18));box(x-12,y-30,24,28,c);box(x-16,y-56,32,9,'#8a5a30',ink(18));};
+const jouet=(k)=>(x,y)=>{if(k===0){forme([[x,y-4],[x-20,y-30],[x+20,y-30]],'#d0293a',2);trait([[x,y-30],[x,y-46]],4,'#c89a4a');}else if(k===1){box(x-4,y-64,8,64,'#c89a4a',ink(18));for(let i=0;i<4;i++){g.save();g.translate(x,y-66);g.rotate(i*PI/2+.3);forme([[0,0],[22,-7],[20,8]],['#d0293a','#2f7fd6','#e2a90f','#2f9d4c'][i],1.6);g.restore();}}else{rond(x,y-18,18,18,'#f07fa6');trait([[x-16,y-18],[x+16,y-18]],3,'#fff');trait([[x,y-35],[x,y-1]],3,'#fff');}};
+const mannequinS=(i)=>(x,y)=>{g.save();g.translate(x,y+2);g.scale(.62,.62);Persos.vue(g,{perso:(i*2)%6,sk:i,ar:0},1,0,0);g.restore();};
+const FACES3=[
+ ['skins',{n:'化',c:['#8a1a5c','#ffc93a','#4a0e34'],bois:'rgba(60,24,64,.55)',vit:OBF([mannequinS(2),mannequinS(4),mannequinS(3),mannequinS(5)])}],
+ ['gen3',{n:'花',c:['#c8487a','#ff9ac0','#8a2850'],bois:'rgba(220,170,120,.4)',ouvert:1,compt:'rgba(110,150,80,.5)',vit:(a,w,y)=>{for(let i=0;i<8;i++)potFleur(pick([['#f07fa6','#fff'],['#ffd35a','#ff9a3a'],['#b48cf0','#fff'],['#e8404a','#ffb0b0']]))(a+w*(i+.5)/8,y);}}],
+ ['gen4',{n:'陶',c:['#2a5a6a','#5aa8b8','#183c48'],bois:'rgba(120,130,140,.42)',vit:OBF([vaseP('#3a7ab0',70),vaseP('#c8643a',52),vaseP('#4f8a5a',84),vaseP('#e8e0d0',60),vaseP('#8a3a4a',76),vaseP('#d8a83c',48)])}],
+ ['gen5',{n:'本',c:['#5a3a24','#b8884a','#3a2414'],bois:'rgba(100,60,34,.6)',vit:OBF([livres,livres,livres,livres])}],
+ ['gen6',{n:'灯',c:['#b8321c','#ff7a3a','#7a1c10'],bois:'rgba(150,70,40,.5)',ouvert:1,vit:(a,w,y)=>{for(let i=0;i<8;i++)lampionP([['#fff3cf','#ff8a5a','#c8283a'],['#fffbe8','#ffd27a','#e8902c'],['#eaf6ff','#8ac8f0','#2f6fb0'],['#f0ffe8','#9ad87a','#3f8a3a']][i%4])(a+w*(i+.5)/8,y+4);}}],
+ ['gen7',{n:'菓',c:['#d8608a','#ffc0d4','#9a3a60'],bois:'rgba(240,200,170,.4)',vit:OBF([gateau(['#f7a8c0','#fff','#a8d08a']),gateau(['#c8804a','#f0d0a0']),gateau(['#a8d08a','#e8f4d8']),gateau(['#ffd35a','#ff9a3a']),gateau(['#b48cf0','#fff']),gateau(['#8a4a26','#f7a8c0'])])}],
+ ['gen8',{n:'薬',c:['#3a6a34','#7ab06a','#22441e'],bois:'rgba(90,100,60,.5)',vit:OBF([bocal('#58a878'),bocal('#e8a040'),bocal('#b0508c'),bocal('#5a90d0'),bocal('#d8c84a'),bocal('#c84a3a')]),nx:6,ny:6}],
+ ['gen9',{n:'玩',c:['#2f6fc0','#7ab8f8','#1c4480'],bois:'rgba(210,150,90,.42)',ouvert:1,compt:'rgba(220,120,60,.5)',vit:(a,w,y)=>{for(let i=0;i<8;i++)jouet(i%3)(a+w*(i+.5)/8,y);}}]];
+function planche_maisons3(){const [c,x]=atlas(2048,2048);g=x;FACES3.forEach(([n,o],i)=>cel('f_'+n,(i%2)*1024,Math.floor(i/2)*448,1024,424,EF,-WF/2,0,()=>devanture(o)));
+ [['skins','変身'],['gen3','花屋'],['gen4','陶器'],['gen5','本屋'],['gen6','提灯'],['gen7','菓子'],['gen8','薬草'],['gen9','玩具']].forEach(([n,k],i)=>cel('e_'+n,i*256,1796,256,120,1,0,0,()=>{box(0,0,256,120,lg(0,0,0,120,'#6d4022','#3a2010'));for(let q=0;q<5;q++)trait([[0,q*26+8],[256,q*26+5]],1.2,'rgba(20,8,4,.5)');g.strokeStyle='#e0b04e';g.lineWidth=6;g.strokeRect(8,8,240,104);[...k].forEach((q,j)=>kanjiP(q,128+(j-(k.length-1)/2)*96,63,82,'#ffe29a'));}));
+ return c;}

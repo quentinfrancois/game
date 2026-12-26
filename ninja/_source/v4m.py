@@ -7,7 +7,7 @@ U='http://127.0.0.1:8124/';J=[]
 with sync_playwright() as p:
     b=p.chromium.launch(args=A)
     def neuf(i):
-        c=b.new_context(viewport={'width':560,'height':420},has_touch=True);c.add_init_script(B);pg=c.new_page();pg.on('pageerror',lambda e,i=i:print('ERR',i,str(e)[:300],(e.stack or '')[:300]));pg.on('console',lambda m,i=i:m.type=='error' and print('C',i,m.text[:200]));pg.goto(U);J.append(pg);pg.wait_for_timeout(500);pg.evaluate("i=>{__jeu.sauve.pts=90000;__jeu.sauve.xp=i*3000;__jeu.sauve.vitV=3}",i);return pg
+        c=b.new_context(viewport={'width':560,'height':420},has_touch=True);c.add_init_script(B);pg=c.new_page();pg.on('pageerror',lambda e,i=i:print('ERR',i,str(e)[:300],(e.stack or '')[:300]));pg.on('console',lambda m,i=i:m.type=='error' and print('C',i,m.text[:200]));pg.goto(U);J.append(pg);pg.wait_for_timeout(500);pg.evaluate("i=>{__jeu.sauve.pts=90000;__jeu.sauve.xp=i*3000;__jeu.sauve.vitV=3;__jeu.sauve.sk=[3,2,1,4,5,9][i];__jeu.sauve.sks=[__jeu.sauve.sk]}",i);return pg
     def rejoint(i):
         q=J[i];q.get_by_role('button',name='À plusieurs').tap();q.get_by_role('button',name='Rejoindre').tap()
         for ch in code:q.get_by_role('button',name=ch,exact=True).tap()
@@ -27,7 +27,7 @@ with sync_playwright() as p:
     J[0].wait_for_timeout(2500);print('à six',J[0].evaluate("__jeu.RES.joueurs.map(j=>j.perso)"));[print('  ',l) for l in pos()]
     # montures, compagnons, saison, fusée : tout le monde les voit
     J[1].evaluate("()=>{const s=__jeu.sauve;s.mons=['cheval'];s.mon='cheval';s.betes=['shiba'];s.bete='shiba';__jeu.change();}");J[2].evaluate("__jeu.prend({c:'sai',i:3,p:0})");J[3].evaluate("()=>{window.__f=0;const f=Vil3.fusee;Vil3.fusee=(a,b,c)=>{window.__f++;f(a,b,c);}}");J[0].evaluate("()=>{const f=Vil3.fusee;Vil3.fusee=(a,b,c)=>{window.__f=(window.__f||0)+1;f(a,b,c);}}")
-    J[4].evaluate("()=>{Vil3.place(98,17.4,0)}");J[4].wait_for_timeout(500);J[4].locator('#achat button').tap();J[4].wait_for_timeout(1500)
+    J[4].evaluate("()=>{Vil3.place(86,17.4,0)}");J[4].wait_for_timeout(500);J[4].locator('#achat button').tap();J[4].wait_for_timeout(1500)
     print('monture',[q.evaluate("Vil3._().J.map(o=>(o.q.mon||'-')+(o.q.bete||'-')).join(' ')") for q in J][::2],'neige',[q.evaluate("Vil3._().U.neige.value") for q in J],'fusées',[J[i].evaluate("window.__f") for i in (0,3)])
     # l'invité 1 entre aux casques, achète ; l'invité 2 le rejoint
     for i in(1,2):J[i].evaluate("()=>{const p=Vil3._().P;Vil3.va('casques');}");J[i].wait_for_timeout(400);J[i].evaluate("Vil3.ouvre('casques')")
@@ -52,4 +52,4 @@ with sync_playwright() as p:
     J[5].evaluate("__jeu.titre()");J[0].wait_for_timeout(1500);print('après un départ',[len(l) for l in pos()[:5]])
     J[0].evaluate("__jeu.lance(5)")
     for q in J[:5]:q.wait_for_function(G,timeout=30000)
-    print('mission',[q.evaluate("[Jeu.S.n,Jeu._().H.length,Jeu._().H.map(h=>h.cas).join('')]") for q in J[:5]]);print('ok');b.close()
+    print('mission',[q.evaluate("[Jeu.S.n,Jeu._().H.length,Jeu._().H.map(h=>h.cas+':'+h.sk).join(' ')]") for q in J[:5]]);J[0].wait_for_timeout(1500);J[0].screenshot(path='/tmp/m6.jpg',type='jpeg');print('ok');b.close()
