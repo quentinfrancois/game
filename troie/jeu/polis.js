@@ -21,7 +21,7 @@ export const METIERS = {
   pierre: { nom: 'Carrier', role: 'Taille le marbre et la pierre', c: [.50, .47, .42] }, eau: { nom: 'Porteur d’eau', role: 'Porte l’eau de la citerne aux bâtiments assoiffés', c: [.07, .26, .42] }, or: { nom: 'Mineur d’or', role: 'Extrait l’or de la montagne', c: [.74, .50, .08] },
 };
 Object.assign(BATIS, {
-  maison: { nom: 'Pâté de maisons', cout: { bois: 50, pierre: 20 }, pv: 900, temps: 12, r: 6.6, h: 6, forme: [], role: 'Loge 6 habitants. Bâtis serré : les vides se remplissent de maisons, qui logent encore du monde', loge: 6, cat: 'cite' },
+  maison: { nom: 'Pâté de maisons', cout: { bois: 50, pierre: 20 }, pv: 900, temps: 12, r: 6.6, h: 6, forme: [], role: 'Loge 6 habitants. Quand les lits manquent, d’autres maisons naissent au cœur de la cité, jamais dans les champs', loge: 6, cat: 'cite' },
   agora: { nom: 'Agora', cout: { pierre: 170, bois: 120, or: 60 }, pv: 3400, temps: 40, r: 11, h: 7, forme: [], role: 'Fonde une nouvelle cité : 12 habitants, dépôt, marché', loge: 12, depot: 1, cat: 'cite' },
   avantposte: { nom: 'Avant-poste', cout: { bois: 90, pierre: 40 }, pv: 1700, temps: 18, r: 7.4, h: 6, forme: [], role: 'Un camp au loin : dépôt, archers de garde, et le don de la terre où il se dresse', loge: 4, depot: 1, tir: 4.2, cat: 'cite' },
   ecole: { nom: 'Académie', cout: { bois: 120, pierre: 70 }, pv: 1700, temps: 26, r: 8.2, h: 7, forme: [], role: 'Forme les habitants au métier de ton choix', cat: 'cite' },

@@ -1,6 +1,6 @@
 // Au doigt et au stylet : toucher choisit, entourer réunit, tracer met en marche.
 import * as THREE from '../lib/three.module.min.js';
-import { hauteur } from './monde.js'; import { brume } from './brume.js';
+import { hauteur } from './monde.js'; import { brume } from './brume.js'; import { uni } from './nature.js';
 import { dansTroie, ville, repartir, chemin, droit } from './bataille.js';
 
 const E = document.documentElement.classList.contains('tel') ? .6 : 1, S = 1 / Math.sqrt(E), MAX = 1400;
@@ -18,7 +18,7 @@ const LARGE = 6; // la lueur déborde du fil : demi-largeur du ruban, en épaiss
 export class Ruban {
   constructor(sc) {
     const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(MAX * 6); this.u = new Float32Array(MAX * 8); this.i = new Uint16Array(MAX * 6); for (const [k, a, n] of [['position', this.p, 3], ['aU', this.u, 4]]) { const b = new THREE.BufferAttribute(a, n); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); } g.setIndex(new THREE.BufferAttribute(this.i, 1)); g.setDrawRange(0, 0);
-    const U = this.U = { uT: { value: 0 }, uF: { value: 0 }, uC: { value: .1 }, uR: { value: 0 }, uK: { value: 1 } }, mat = (fort, f) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, depthFunc: f, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uA: { value: fort } }, vertexShader: 'attribute vec4 aU; varying vec4 vU; void main(){ vU = aU; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec4 vU; uniform float uA, uT, uF, uC, uR, uK;
+    const U = this.U = { uT: { value: 0 }, uF: { value: 0 }, uC: { value: .1 }, uR: { value: 0 }, uK: { value: 1 }, uN: uni.nuit }, mat = (fort, f) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, depthFunc: f, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uA: { value: fort } }, vertexShader: 'attribute vec4 aU; varying vec4 vU; void main(){ vU = aU; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec4 vU; uniform float uA, uT, uF, uC, uR, uK, uN;
 float hc(float x){ return fract(sin(x*127.1)*43758.5453); }
 void main(){ // vU : distance, travers (-1 à 1), longueur
  float d = vU.x/uC, L = vU.z/uC, e = abs(vU.y)*${LARGE.toFixed(1)}, a; vec3 c, lu = vec3(0.);
@@ -32,7 +32,7 @@ void main(){ // vU : distance, travers (-1 à 1), longueur
   c = mix(or3, mix(or2, or1, clamp(smoothstep(.75,.0,e/max(pt,.01))*.75+on*.5,0.,1.)), fil); a = max(fil*.96, bord*.42); float ha = pow(max(0.,1.-e0/${LARGE.toFixed(1)}), 2.6);
   lu = or2*ha*(.20+.22*on)+or1*ec*.9; float s = d/L, fo = smoothstep(uF*1.35-.35, uF*1.35, s+.06*sin(d*.7))*(1.-uF*uF*uF); a *= ne*fo; lu *= (.25+.75*ne)*fo;
  }
- gl_FragColor = vec4(c*a+lu, a)*uA; }` });
+ c *= 1.-.45*uN; lu *= 1.-.80*uN; gl_FragColor = vec4(c*a+lu, a)*uA*(1.-.25*uN); }` });
     this.m = [new THREE.Mesh(g, mat(1, THREE.LessEqualDepth)), new THREE.Mesh(g, mat(.22, THREE.GreaterDepth))]; for (const m of this.m) { m.frustumCulled = false; m.renderOrder = 4; m.visible = false; sc.add(m); } this.sc = sc;
   }
   // L : lignes { P } ; w : épaisseur du fil
@@ -58,8 +58,19 @@ export const Gestes = {
   // la troupe que l'on saisit pour la mettre en marche : déjà choisie, ou n'importe laquelle au stylet
   prise(p) { if (this.pose || this.trace_ || this.vise || this.pave_ || this.brosse_ || p.b) return null; let r = null, m = 1; for (const b of this.sel) for (const a of b.membres) { const e = this.ecran(a.x, a.y + 1, a.z), t = (b.civ ? 30 : 50) * S, d = e ? Math.hypot(e[0] - p.x, e[1] - p.y) / t : 9; if (d < m) { m = d; r = b; } } return r || (p.stylet ? this.mienSous(p.x, p.y, 34 * S, 24 * S) : null); },
   // appui long : on prend la troupe en main, ou l'on commence à entourer
-  appuiPris(p) { if (this.mode !== 'attente') return; navigator.vibrate?.(18); if (this.pose || this.vise) return; const b = p.moi || this.mienSous(p.x, p.y, 34 * S, 24 * S); if (b) { p.moi = b; p.pris = 1; if (!this.sel.has(b)) { this.unir(b); this.voix(b); } return; } this.debutLasso(p); },
-  annulerGeste() { if (this.chemin_) { this.chemin_ = null; this.majRuban(true); } this.lasso_ = null; },
+  appuiPris(p) { if (this.mode !== 'attente') return; navigator.vibrate?.(18); if (this.pose || this.vise) return; const v = this.sel.size ? .62 : 1, b = p.moi || this.mienSous(p.x, p.y, 34 * S * v, 24 * S * v); if (b) { p.moi = b; p.pris = 1; if (!this.sel.has(b)) { this.unir(b); this.voix(b); } return; } if (this.ral_ || this.sel.size && !this.multi) return this.debutAppui(p); this.debutLasso(p); },
+  /* ----- appui long sur le sol : la place de chacun se dessine sous le doigt ; on lève, ils s'y rendent ----- */
+  debutAppui(p) { this.mode = 'sol'; this.lacher(); this.son.jouer('touche'); this.appui_ = { k: 0, F: [], r: 2.6, ral: this.ral_ }; this.ral_ = null; this.placerAppui(p); },
+  placerAppui(p) {
+    const A = this.appui_, [x, z] = this.sol(p.x, p.y); A.e = [p.x, p.y]; if (A.ral) { A.r = 2.2; A.F = [[null, x, z]]; return; } const V = [...this.sel].filter(b => !b.mort), M = V.filter(b => !b.civ), L = M.length ? M : V; if (!L.length) return A.F = [];
+    if (!M.length) { const q = this.batiSous(p.x, p.y) || this.sourceSous(p.x, p.y); A.r = q ? Math.min(7, q.r || 2.2) : 2; A.F = q ? [[null, q.x, q.z]] : L.map((b, i) => { const a = i * 2.4, d = i ? 1.2 * Math.sqrt(i) : 0; return [b, x + Math.cos(a) * d, z + Math.sin(a) * d]; }); return; }
+    const c = this.cibleSous(p.x, p.y, x, z), m = !c && L.some(b => b.T.famille === 'arc' || b.T.famille === 'inf' && !b.T.geant) && this.murSous(p.x, p.y); if (c) { const [u, v] = c.membres ? c.centre() : [c.x, c.z]; A.r = c.membres ? 3.2 : Math.min(9, c.r); A.F = [[null, u, v]]; return; } if (m) { A.r = 2; A.F = [[null, m.x, m.z]]; return; }
+    let sx = 0, sz = 0; for (const b of L) { const [u, v] = b.centre(); sx += u / L.length; sz += v / L.length; } A.F = this.places(L, x, z, Math.atan2(x - sx, z - sz));
+  },
+  suiteAppui(p) { const A = this.appui_; if (A && Math.hypot(A.e[0] - p.x, A.e[1] - p.y) > 3) this.placerAppui(p); },
+  finAppui(p) { const A = this.appui_; this.appui_ = null; if (!A) return; if (A.ral) return void this.fixerRalliement(A.ral, p.x, p.y); this.ordonner(p.x, p.y); },
+  fixerRalliement(b, px, py) { const [x, z] = this.sol(px, py); if (Math.hypot(b.x - x, b.z - z) >= 240) return false; this.jeu.rallier(b, [x, z]); this.fx.onde(x, z, 2.6, [.95, .80, .42], .8); this.son.jouer('ordre'); this.message(b.nom + ' : ralliement fixé ici.', 'or'); return true; },
+  annulerGeste() { this.appui_ = null; if (this.chemin_) { this.chemin_ = null; this.majRuban(true); } this.lasso_ = null; },
 
   /* ----- toucher : choisir ----- */
   // on réunit les troupes une à une, jusqu'à ce qu'un ordre soit donné
@@ -68,8 +79,11 @@ export const Gestes = {
     const t = performance.now(), deux = this.dernU === b && t - this.dernV < 380; this.dernU = b; this.dernV = t; const vu = q => { const e = this.ecran(q.x, hauteur(q.x, q.z) + 1, q.z); return e && e[0] > 0 && e[0] < this.W && e[1] > 0 && e[1] < this.H; };
     if (deux) { this.choisir(this.miens(b.civ ? 'civ' : b.T.famille).filter(q => q === b || vu(q))); if (this.sel.size > 1) navigator.vibrate?.(12); } else if (this.sel.has(b)) this.basculer(b); else this.unir(b, plus); this.voix(b);
   },
-  // un simple toucher du sol ne déplace rien quand on préfère tracer
-  retenu(px, py) { if (this.ordres !== 'tracer' || ![...this.sel].some(b => !b.civ)) return false; const [x, z] = this.sol(px, py), t = performance.now(); if (this.cibleSous(px, py, x, z) || [...this.sel].some(b => b.T.famille === 'arc') && this.murSous(px, py)) return false; if (this.solT && t - this.solT[0] < 380 && Math.hypot(this.solT[1] - px, this.solT[2] - py) < 40) return false; this.solT = [t, px, py]; clearTimeout(this.solD); this.solD = setTimeout(() => this.dirait('tracer', 'Glisse le doigt depuis la troupe pour tracer sa route, ou touche deux fois le sol.'), 420); return true; },
+  // toucher le sol ne déplace jamais personne : on appuie longuement, ou l'on trace. Deux touches rapides libèrent les troupes choisies
+  toucherSol(px, py, souris) {
+    const t = performance.now(), d = this.solT; clearTimeout(this.solD); if (souris || d && t - d[0] < 380 && Math.hypot(d[1] - px, d[2] - py) < 44) { this.solT = null; return this.choisir([]); } this.solT = [t, px, py];
+    this.solD = setTimeout(() => this.dirait('tracer', 'Laisse le doigt appuyé là où ils doivent aller, ou trace leur route depuis la troupe. Deux touches rapides les libèrent.'), 400);
+  },
   dirait(k, t) { this.dits ??= {}; if (this.dits[k]) return; this.dits[k] = 1; this.message(t, 'or'); },
 
   /* ----- entourer : réunir ----- */

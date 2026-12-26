@@ -38,7 +38,7 @@ export const Memoire = {
       for (const [arme, x, z, pv, or] of q.tours) { const s = c.pas.filter(s => !s.mort).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0], b = s && this.dresserTour(s, arme, x, z, true); if (b) { b.pv = b.max * pv; if (or) pendant.push(b); } } this.refaire(c);
     }
     for (const T of o.paves || []) { this.paves.push(T); this.rejouerTrait(T, 'net'); }
-    if (o.tissu) { this.recevoirTissu(o.tissu, true); this.tisDebut = o.t > 6; } for (const b of this.batis) this.relierVille(b);
+    if (o.tissu) { this.recevoirTissu(o.tissu, true); this.tisDebut = o.t > 6; this.eclaircir(); } for (const b of this.batis) this.relierVille(b);
     for (const b of pendant) this.orner(b, true);
     for (const q of o.bats) {
       const b = this.creer(q.t, q.c, q.x, q.z, q.cap, q.N || q.n); while (b.membres.length > q.n) b.membres.pop(); for (const a of b.membres) a.pv = b.T.pv * Math.min(1.5, q.pv); if (q.t === this.ch.hero && q.c) this.heros = b; else if (q.t === 'ulysse' && q.c) this.ulysse = b; if (q.mo) this.prendrePosture?.(b, q.mo, true); if (q.s) { b.spec = q.s; this.teindre(b); } if (b.civ) { this.auto(b); continue; }
