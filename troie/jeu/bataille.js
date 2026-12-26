@@ -1,6 +1,6 @@
 // La bataille : bataillons, chevaux, chars, combats et vagues troyennes.
 import * as THREE from '../lib/three.module.min.js';
-import { brume, Eclaireurs } from './brume.js'; import { Mysteres } from './epreuves.js'; import { Debarquement } from './debarquement.js'; import { aLEau, coursP, formeT, hauteur, bloque, obstacle, surface, matiere, couvrir, decouvrir, cache, sol, FORT, BASE, TROIE, ALLIES, HUTTES, MOULINS, MINES, ENTREPOT, LX, LZ, lisse, mel } from './monde.js';
+import { brume, Eclaireurs } from './brume.js'; import { Mysteres } from './epreuves.js'; import { Debarquement } from './debarquement.js'; import { FeuxForet } from './feuxforet.js'; import { aLEau, coursP, formeT, hauteur, bloque, obstacle, surface, matiere, couvrir, decouvrir, cache, sol, FORT, BASE, TROIE, ALLIES, HUTTES, MOULINS, MINES, ENTREPOT, LX, LZ, lisse, mel } from './monde.js';
 import { Cite, BATIS } from './cite.js';
 import { Remparts } from './remparts.js';
 import { Faune } from './faune.js';
@@ -159,7 +159,7 @@ export class Jeu {
   creer(type, camp, x, z, cap, n) { [x, z] = pointLibre(x, z); const b = new Bataillon(this, type, camp, x, z, cap, n); this.bats.push(b); return b; }
   get cmd_() { let s = 0; for (const b of this.bats) if (b.camp) s += b.T.cmd || 0; for (const b of this.batis) for (const f of b.file || []) s += TYPES[f.type]?.cmd || 0; return s; }
   get max_() { let s = this.base; for (const b of this.batis) if (b.camp && b.pret) s += BATIS[b.genre]?.places || 0; return Math.min(36, s); }
-  get revenu() { let n = 0; for (const b of this.batis) if (b.pret) n += BATIS[b.genre]?.revenu || 0; n *= this.veille ? 0 : this.saison?.troupeau ?? 1; for (const m of this.moulins) if (m.camp) n += .9; return { or: [1.4, 1.1, .9][this.niv], nour: n }; }
+  get revenu() { let n = 0; for (const b of this.batis) if (b.pret) n += BATIS[b.genre]?.revenu || 0; n *= this.veille ? 0 : this.saison?.troupeau ?? 1; for (const m of this.moulins) if (m.camp) n += .9; return { or: [.9, .65, .5][this.niv], nour: n }; }
   // la faveur des dieux : temples et sanctuaires la font monter sans combattre
   get piete() { let p = .12; p += .28 * Math.min(6, this.culte || 0); for (const m of this.moulins) if (m.camp) p += .22; return p; }
   get cmd() { return this.habitants; }
@@ -213,7 +213,7 @@ export class Jeu {
   /* ----- boucle ----- */
   pas(dt) {
     if (this.cine?.mer) return this.voguer(dt); this.majCampement(dt);
-    if (!this.demo) this.degager(dt); this.nCh = 0; this.t += dt; this.corT = Math.max(0, this.corT - dt); if (this.demo) this.tourDePiste(); else if (!this.fin) { const v = this.revenu; this.gloire = Math.min(100, this.gloire + this.piete * dt); this.passerTemps(dt); this.regarder(dt); this.chercherMysteres(dt); this.histoire(dt); this.or += v.or * dt; this.nour += v.nour * dt; this.economie(dt); this.majReseau(dt); this.majCite(dt); this.vivre(dt); this.majPostures(dt); this.faune(dt); this.ennemi(dt); } this.budget = Math.min(6, this.budget + dt * 70);
+    if (!this.demo) this.degager(dt); this.nCh = 0; this.t += dt; this.corT = Math.max(0, this.corT - dt); if (this.demo) this.tourDePiste(); else if (!this.fin) { const v = this.revenu; this.gloire = Math.min(100, this.gloire + this.piete * dt); this.passerTemps(dt); this.feuxDeForet(dt); this.regarder(dt); this.chercherMysteres(dt); this.histoire(dt); this.or += v.or * dt; this.nour += v.nour * dt; this.economie(dt); this.majReseau(dt); this.majCite(dt); this.vivre(dt); this.majPostures(dt); this.faune(dt); this.ennemi(dt); } this.budget = Math.min(6, this.budget + dt * 70);
     if (this.fin?.victoire) for (const b of [...this.bats]) if (!b.camp) for (const a of [...b.membres]) if (R() < dt * .7) { a.T.geant ? this.tuer(a, 0, 0) : this.projeter(a, (R() - .5), (R() - .5), 2), a.pv > 0 && this.tuer(a, 0, 0); }
     this.grille(); for (const b of [...this.bats]) { if (b.cache) continue; b.age += dt; b.egide = Math.max(0, (b.egide || 0) - dt); b.bonus = Math.max(0, b.bonus - dt); b.solide = Math.max(0, (b.solide || 0) - dt); if (b.egare > 0) { b.egare -= dt; b.pense = .3; b.cible = null; } b.peur = Math.max(0, (b.peur || 0) - dt); b.pense -= dt; if (b.pense <= 0) { b.pense = .25; if (!b.civ) this.penser(b); } if (b.civ && !this.fin) this.villageois(b, dt); b.T.titan ? this.menerTitan(b, dt) : b.cav ? this.menerCav(b, dt) : this.menerInf(b, dt); }
     for (const b of [...this.bats]) if (!b.cache) for (const a of [...b.membres]) { if (b.dort && a.etat === 'vif') { this.anim(a, 'dort'); a.phB += dt / 4; a.v = 0; } else if (a.etat === 'vif') { if (!b.T.titan) b.cav ? this.cheval(a, b, dt) : this.fantassin(a, b, dt); } else this.envol(a, dt); this.commun(a, dt); }
@@ -484,4 +484,4 @@ export class Rendu {
     const e = a.T.hero ? .30 : .28; homme('cocher', -e, .12, 'cocher', 'cocher', a.chB * .5, 0, 1, false); homme(a.T.geo, e + .02, -.10, SURCHAR[a.clB] || 'charRepos', SURCHAR[a.clA] || 'charRepos', a.phB, a.phA, a.mx, CAPE[a.T.geo] !== undefined);
   }
 }
-Object.assign(Jeu.prototype, Cite, Remparts, Faune); for (const M of [Histoire, Reseau, Places, Tissu, Polis, Memoire, Combat, Troyens, Vie, Panneaux, Paves, Marches, Quartiers, Peuple, Saisons, Eclaireurs, Mysteres, Debarquement]) Object.defineProperties(Jeu.prototype, Object.getOwnPropertyDescriptors(M));
+Object.assign(Jeu.prototype, Cite, Remparts, Faune); for (const M of [Histoire, Reseau, Places, Tissu, Polis, Memoire, Combat, Troyens, Vie, Panneaux, Paves, Marches, Quartiers, Peuple, Saisons, Eclaireurs, Mysteres, Debarquement, FeuxForet]) Object.defineProperties(Jeu.prototype, Object.getOwnPropertyDescriptors(M));

@@ -4,8 +4,8 @@ import { BATIS } from './cite.js';
 import { TYPES } from './bataille.js';
 import { hauteur } from './monde.js';
 
-const VER = 3, PREF = 'kleos-ensemble-v' + VER + '-', r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, LOT = 11000, NT = Object.keys(TYPES), ORD = ['garder', 'aller', 'attaquer', 'assaut', 'rempart', 'defile'];
-const DITS = ['recit', 'info', 'alerte', 'vague', 'camera', 'moulin', 'geste', 'oeil', 'geant', 'chanson', 'palais'], COULEURS = ['#ffd98a', '#8fd0ff', '#ffa07a', '#b7e08a'];
+const VER = 4, PREF = 'kleos-ensemble-v' + VER + '-', r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, LOT = 11000, NT = Object.keys(TYPES), ORD = ['garder', 'aller', 'attaquer', 'assaut', 'rempart', 'defile'];
+const DITS = ['recit', 'info', 'alerte', 'vague', 'camera', 'moulin', 'geste', 'oeil', 'geant', 'chanson', 'palais', 'brule', 'eteint'], COULEURS = ['#ffd98a', '#8fd0ff', '#ffa07a', '#b7e08a'];
 
 /* les ordres qu'un joueur peut donner ; tout le reste vient de l'hôte */
 const ORDRES = ['construire', 'poserTrace', 'relever', 'batir', 'recolter', 'former', 'formerMetier', 'forger', 'rapatrier', 'pouvoir', 'ouvrirPorte_', 'orner', 'leverSeaux', 'embarquerDans', 'offrir', 'dresserTour', 'demolir', 'monter', 'quitterMur', 'prendrePosture', 'paverTrait', 'former_', 'fonderArmee', 'dissoudre', 'sonnerCor', 'passerCine', 'rallier', 'tracerMarche', 'semerChamp', 'ornerIci', 'raserLot', 'affecter', 'repartirTout', 'tirerDuLit', 'percer', 'gagnerNymphes', 'gagnerSage', 'raterSage', 'donSage', 'eleverPalais'];
@@ -136,7 +136,7 @@ export class Ensemble {
     const P = Object.getPrototypeOf(j), vus = new Set([j.donjon]); for (const q of L) { const [g, x, z, ry, av, pv, orne, jarre, feu, file, camp, va, ral] = q; let m = 3, b = null; for (const c of j.batis) if (c.genre === g && !c.trace && !c.tourDe && !vus.has(c)) { const d = Math.hypot(c.x - x, c.z - z); if (d < m) { m = d; b = c; } }
       if (!b) { if (!camp || !BATIS[g]) continue; if (g === 'maison') j.nMais = va - 1; if (g === 'statue') j.nStat = va - 1; b = P.construire.call(j, g, x, z, ry, 'chantier'); if (!b) continue; } vus.add(b); if (!b.pret) { b.avance = Math.min(.99, av); if (av >= 1) P.finirBati.call(j, b, true); else if (g === 'cheval') j.M.coupe.constant = b.y + .4 + 12.2 * av; else if (b.mesh) b.mesh.scale.y = .02 + .98 * av * av * (3 - 2 * av); }
       b.pv = b.max * pv; b.jarre = jarre; b.feu = feu; b.file = file || []; if (ral) b.ral = ral; else if (b.ral) b.ral = null; if (orne && !b.orne) P.orner.call(j, b, true); }
-    for (const b of [...j.batis]) if (!b.trace && !b.tourDe && !vus.has(b) && b.genre !== 'donjon' && b.genre !== 'tour' && (b.orph = (b.orph || 0) + 1) > (b.camp ? 3 : 0)) P.detruire.call(j, b); j.brasiers = j.batis.filter(b => b.feu > 0); j.auFeu = j.brasiers.length > 0;
+    for (const b of [...j.batis]) if (!b.trace && !b.tourDe && !vus.has(b) && b.genre !== 'donjon' && b.genre !== 'tour' && (b.orph = (b.orph || 0) + 1) > (b.camp ? 3 : 0)) P.detruire.call(j, b); j.brasiers = j.batis.filter(b => b.feu > 0); j.auFeu = j.brasiers.length > 0 || j.enFeu.length > 0;
   }
   recevoirTraces(j, m) {
     const P = Object.getPrototypeOf(j), meme = (c, q) => c.type === q.type && Math.hypot(c.P[0][0] - q.P[0][0], c.P[0][1] - q.P[0][1]) < 1.2 && Math.hypot(c.P.at(-1)[0] - q.P.at(-1)[0], c.P.at(-1)[1] - q.P.at(-1)[1]) < 1.2 && c.pas.length === q.pas.length;

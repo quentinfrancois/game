@@ -9,7 +9,7 @@ export const JOUR = 540, SOMBRE = 180, TOUR = JOUR + SOMBRE, CREP = 26;
 const R = Math.random, li = (t, a, b) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const SAISONS = [
   { k: 'printemps', nom: 'Printemps', champ: 1, troupeau: 1.5, chasse: 1, verger: .8, dit: 'Perséphone remonte des Enfers : les arbres fleurissent et les agneaux naissent.', bref: 'Les troupeaux donnent moitié plus.' },
-  { k: 'ete', nom: 'Été', champ: 1.5, troupeau: 1, chasse: 1, verger: 1, dit: 'L’herbe jaunit sous Hélios et les épis sont mûrs. C’est le temps de la moisson.', bref: 'Les champs donnent moitié plus.' },
+  { k: 'ete', nom: 'Été', champ: 1.5, troupeau: 1, chasse: 1, verger: 1, dit: 'L’herbe jaunit sous Hélios et les épis sont mûrs. C’est le temps de la moisson.', bref: 'Les champs donnent moitié plus, mais la forêt sèche peut prendre feu.' },
   { k: 'automne', nom: 'Automne', champ: .8, troupeau: 1, chasse: 1.6, verger: 1.8, dit: 'Dionysos rougit les feuilles. On chasse, on cueille l’olive et le raisin.', bref: 'La chasse et les vergers donnent bien plus.' },
   { k: 'hiver', nom: 'Hiver', champ: .4, troupeau: .7, chasse: .8, verger: .3, dit: 'Déméter pleure sa fille : la neige couvre les champs. Vis sur tes réserves.', bref: 'Les champs dorment : veille à tes réserves.' }];
 const PATHS = {
