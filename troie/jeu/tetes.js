@@ -14,13 +14,15 @@ export const TETES = {
   // les soldats
   hoplite: ['p06', 'brun'], myrmidon: ['m20', 'brun'], archer: ['m02', 'brun'], cavalier: ['bm06', 'brun'], garde: ['p07', 'noir'], dardanien: ['sm01', 'noir'], archerTroyen: ['sm04', 'noir'], amazone: ['f01', 'chatain'],
   // les nymphes
-  baigneuse: ['f08', 'chatain'], ondine: ['f15', 'roux'], naiade: ['f03', 'noir'], dryade: ['fp2', 'noir'], oreade: ['f11', 'noir'], charite: ['fp1', 'blond'],
+  baigneuse: ['f08', 'chatain'], ondine: ['f15', 'roux'], naiade: ['f03', 'brun'], dryade: ['fp2', 'roux'], oreade: ['f11', 'chatain'], charite: ['fp1', 'blond'],
   // les poètes et le devin
   homere: ['boucle', 'blanc'], hesiode: ['m05', 'gris'], tiresias: ['m03', 'blanc'],
   // d'autres visages dans les mêmes rangs, visibles de près
   'archer~1': ['p06', 'brun'], 'archer~2': ['sm04', 'noir'], 'cavalier~1': ['p06', 'chatain'], 'cavalier~2': ['m02', 'brun'], 'garde~1': ['bm06', 'noir'], 'garde~2': ['m20', 'brun'], 'dardanien~1': ['p07', 'noir'], 'dardanien~2': ['bm06', 'noir'], 'archerTroyen~1': ['bm06', 'noir'], 'archerTroyen~2': ['m20', 'brun'],
   'villageois~1': ['m13', 'brun'], 'villageois~2': ['m08', 'chatain'], 'ouvrier~1': ['sm01', 'brun'], 'ouvrier~2': ['med1', 'noir'], 'ancien~1': ['m03', 'blanc'], 'villageoise~1': ['f17', 'chatain'], 'villageoise~2': ['f01', 'blond'], 'paysanne~1': ['f11', 'noir'], 'paysanne~2': ['f08', 'brun'], 'garcon~1': ['gar2', 'noir'], 'fille~1': ['fil2', 'blond'], 'amazone~1': ['sf02', 'noir'], 'amazone~2': ['f11', 'noir'],
 };
+// le teint des nymphes, le même du front aux chevilles : clair et rosé, ou doré
+const TEINT = { naiade: [.70, .450, .322], dryade: [.61, .372, .250], oreade: [.66, .415, .288], charite: [.735, .485, .355], baigneuse: [.68, .432, .304], ondine: [.72, .464, .340] };
 export const VISAGES = {}; for (const k in TETES) { const i = k.indexOf('~'); if (i > 0) (VISAGES[k.slice(0, i)] ??= []).push(k); }
 export const DECL_TETE = `
 varying vec4 vTete; uniform sampler2D uTPeau, uTRel, uTMec; uniform vec3 uTon, uHale, uChA, uChB; uniform vec4 uTete; float gTe = 0.;
@@ -31,6 +33,8 @@ export const VIVRE = `
  if(kV == 1){ float per = 3.1 + hV*2.4, c = mod(tV, per), n = floor(tV/per), b = smoothstep(0., .08, c)*(1. - smoothstep(.11, .28, c)); float c2 = c - .36; if(fract(n*.61803) > .88) b = max(b, smoothstep(0., .08, c2)*(1. - smoothstep(.11, .28, c2))); pR.xyz += dV*mix(.24 + .05*smoothstep(.1, .8, sin(tV*.43 + hV*9.)), .99, b); }
  else if(kV == 2){ float per = 1.7 + hV*1.3, k = floor(tV/per), f = smoothstep(0., .09, tV - k*per); vec2 a0 = fract(sin(vec2(k - 1., k + 40.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5, a1 = fract(sin(vec2(k, k + 41.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5; vec2 g = mix(a0, a1, f); g *= vec2(.62, .26)*step(.30, abs(g.x) + .12); vec3 cO = vec3(sign(pR.x)*uOeil.x, uOeil.yz), q = pR.xyz - cO; float ca = cos(g.x), sa = sin(g.x), cb = cos(g.y), sb = sin(g.y); q = vec3(ca*q.x + sa*q.z, q.y, -sa*q.x + ca*q.z); q = vec3(q.x, cb*q.y - sb*q.z, sb*q.y + cb*q.z); pR.xyz = cO + q; }
  else if(kV == 3) pR.xyz += dV*(.16*smoothstep(.55, .95, sin(tV*.23 + hV*12.))); else pR.xyz += dV*(.65*smoothstep(.45, .95, sin(tV*.61 + hV*21.)) - .10); } }`;
+// leur visage garde ses ombres et ses joues roses, mais prend exactement la teinte du corps
+export const POSER_NYMPHE = p => p.replace('mix(vec3(1.06), vec3(.78,.71,.66), pow(hs(has+7.), 2.))', 'vec3(1.)').replace(': t*va,', ': uTon*uHale*mix(vec3(pow(clamp(l/dot(uTon, vec3(.3,.5,.2)), .0, 1.7), .86)), clamp(t/uTon, 0., 1.5), vec3(.34,.30,.16)),');
 export const POSER = `
 if(vTete.z > .3){ vec3 va = mix(vec3(1.06), vec3(.78,.71,.66), pow(hs(has+7.), 2.))*uHale;
  if(vTete.z > .8){ vec4 h = texture2D(uTMec, vTete.xy); if(h.a < .42) discard; gTe = 2.; float tH = h.g; diffuseColor.rgb = (uTete.x > .5 ? mix(uChA, uChB, tH) : vec3(tH)*.4)*uTete.y; }
@@ -75,7 +79,7 @@ const charge_ = (nom, srgb) => cache[nom] ??= new Promise(ok => tl.load(new URL(
 function image(u, k, quoi, srgb) { charge_(k + '-' + quoi, srgb).then(t => { if (t) u.value = t; }); }
 export function teteDe(n) { return T && TETES[n] && T[TETES[n][0]] ? T[TETES[n][0]] : null; }
 export function matiereTete(n) {
-  const [k, ch, dore = [1, 1, 1], cl = 1.10] = TETES[n], t = T[k], hale = (t.rig === 'h' ? [.80, .68, .55] : [.92, .82, .71]).map((v, i) => v * dore[i]), c = CH[ch], ton = new THREE.Vector3(...t.ton), u = { uTPeau: { value: defaut[t.rig] || vide }, uTRel: { value: plat }, uTMec: { value: rien }, uTon: { value: ton }, uHale: { value: new THREE.Vector3(...hale) }, uChA: { value: new THREE.Vector3(...(c || [0, 0, 0])) }, uChB: { value: new THREE.Vector3(...(c ? c.slice(3) : [0, 0, 0])) }, uTete: { value: new THREE.Vector4(c ? 1 : 0, cl, c ? c[6] : 0, t.rig === 'h' ? 1.515 : 1.462) } };
+  const [k, ch, dore = [1, 1, 1], cl = 1.10] = TETES[n], t = T[k], hale = (t.rig === 'h' ? [.80, .68, .55] : [.92, .82, .71]).map((v, i) => v * dore[i]), c = CH[ch], ton = new THREE.Vector3(...t.ton), u = { uTPeau: { value: defaut[t.rig] || vide }, uTRel: { value: plat }, uTMec: { value: rien }, uTon: { value: ton }, uHale: { value: new THREE.Vector3(...hale) }, uChA: { value: new THREE.Vector3(...(c || [0, 0, 0])) }, uChB: { value: new THREE.Vector3(...(c ? c.slice(3) : [0, 0, 0])) }, uTete: { value: new THREE.Vector4(c ? 1 : 0, cl, c ? c[6] : 0, t.rig === 'h' ? 1.515 : 1.462) } }; if (TEINT[n]) u.uHale.value.set(...TEINT[n].map((v, i) => v / (t.ton[i] * cl)));
   u.uOeil = { value: new THREE.Vector3(...(t.o || [.03, 1.65, .045])) }; u.montrer = () => { u.montrer = null; image(u.uTPeau, k, 'peau', true); image(u.uTRel, k, 'relief'); if (t.meches) image(u.uTMec, k, 'meches', true); }; return u;
 }
 // l'encolure : une courbe lisse autour du cou, ajustée sur le haut de l'étoffe de chaque tunique
@@ -89,7 +93,7 @@ function encolure(n, p, uv, ote, N) { const n0c = n.split('~')[0];
 // la tête d'origine s'efface, la vraie prend sa place sur la même nuque
 export function poserTete(n, at, idx) {
   const n0 = n.split('~')[0], t = teteDe(n), h = t.rig === 'h', p = at.position.array, uv = at.uv.array, N = p.length / 3, ote = new Uint8Array(N), cou = h ? 1.528 : 1.480;
-  for (let i = 0; i < N; i++) { const x = uv[i * 2] / 65535 * 2048, y = uv[i * 2 + 1] / 65535 * 2048, ax = Math.abs(p[i * 3]), py = p[i * 3 + 1]; const oeil2 = x >= 1536 && x < 1664 && y >= 1920; const peau = x < 1024 && y < 1024 || x < 512 && y >= 1024 && y < 1536, yeux = x >= 1792 && y >= 1280 && y < 1536, poil = x >= 1536 && y >= 1024 && y < 1536 && !yeux || x >= 1024 && x < 1536 && y >= 1920; if (n0 === 'paysanne' && py > 1.585 && !peau) { ote[i] = 1; continue; } if (n === 'dionysos' && ax > .08 && py > 1.60 && py < 1.74 || peau && (ax < (n0 === 'garcon' || n0 === 'fille' ? .20 : .12) && py > cou + .034 || ax < .066 && py > cou + (p[i * 3 + 2] < -.06 ? .036 : 0)) || (yeux || oeil2) && py > 1.4 || poil && (py > (h ? 1.40 : 1.05) && ax < .3 || h && py > 1.18 && ax < .13 && p[i * 3 + 2] > .05)) ote[i] = 1; }
+  for (let i = 0; i < N; i++) { const x = uv[i * 2] / 65535 * 2048, y = uv[i * 2 + 1] / 65535 * 2048, ax = Math.abs(p[i * 3]), py = p[i * 3 + 1]; const oeil2 = x >= 1536 && x < 1664 && y >= 1920; const peau = x < 1024 && y < 1024 || x < 512 && y >= 1024 && y < 1536, yeux = x >= 1792 && y >= 1280 && y < 1536, poil = x >= 1536 && y >= 1024 && y < 1536 && !yeux || x >= 1024 && x < 1536 && y >= 1920; if (n0 === 'paysanne' && py > 1.585 && !peau) { ote[i] = 1; continue; } if (TEINT[n0] && poil) { ote[i] = py < 1.60 && p[i * 3 + 2] < -.045 && ax < .21 ? 0 : 1; continue; } if (n === 'dionysos' && ax > .08 && py > 1.60 && py < 1.74 || peau && (ax < (n0 === 'garcon' || n0 === 'fille' ? .20 : .12) && py > cou + .034 || ax < .066 && py > cou + (p[i * 3 + 2] < -.06 ? .036 : 0)) || (yeux || oeil2) && py > 1.4 || poil && (py > (h ? 1.40 : 1.05) && ax < .3 || h && py > 1.18 && ax < .13 && p[i * 3 + 2] > .05)) ote[i] = 1; }
   encolure(n, p, uv, ote, N);
   // les pointes de l'ancien cou rentrent dans le nouveau
   for (let i = 0; i < N; i++) { const x = uv[i * 2] / 65535 * 2048, v = uv[i * 2 + 1] / 65535 * 2048, y = p[i * 3 + 1]; if (!ote[i] || y < cou - .01 || y > cou + .20 || Math.abs(p[i * 3]) > .14 || !(x < 1024 && v < 1024 || x < 512 && v >= 1024 && v < 1536)) continue; const z = p[i * 3 + 2], q = Math.max(0, Math.min(1, (z + .075) / .035)), k = 1 - .45 * q; p[i * 3] *= k; p[i * 3 + 1] = y + (Math.min(y, cou + .012) - y) * q; p[i * 3 + 2] = -.035 + (z + .035) * k; }
