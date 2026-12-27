@@ -6,7 +6,7 @@ import { Memoire } from './memoire.js';
 const R = Math.random, S = Math.sin, C = Math.cos, borne = (v, a, b) => v < a ? a : v > b ? b : v;
 const FRERES = ['Les trois camps', 'Détruis l’antre de Brontès, celui de Stéropès et le camp des Cicones'], SEUIL = [TROIE.porte[0], TROIE.porte[1] - 2];
 // sur l'île, les pillards viennent de Thrace : Ulysse a brûlé leur ville, ils ont suivi ses voiles
-export const NOMS_ILE = { garde: 'Lanciers cicones', dardanien: 'Pillards cicones', archerTroyen: 'Archers cicones', charT: 'Chars cicones', amazone: 'Cavalières thraces', cyclope: 'Cyclope' };
+export const NOMS_ILE = { garde: 'Lanciers cicones', dardanien: 'Pillards cicones', archerTroyen: 'Archers cicones', charT: 'Cavaliers cicones', amazone: 'Cavalières thraces', cyclope: 'Cyclope' };
 
 export const Ile = {
   // la cité est déjà grande : la première grande armée arrive dès le deuxième assaut
@@ -26,16 +26,8 @@ export const Ile = {
     const poser = (k, x, z, ry, max = 30) => { const q = this.pres(k, x, z, max); return q && this.construire(k, ...q, ry ?? this.orienter(k, ...q), true); };
     for (const [x, z] of [[46, 246], [-34, 246], [66, 190], [84, 196], [28, 190], [-64, 190]]) poser('maison', x, z); poser('temple', 58, 178); poser('agora', -22, 192); poser('taverne', 26, 178); poser('citerne', 34, 176); this.amenerEau(); for (const [x, z] of [[-78, 238], [80, 236], [-62, 214]]) poser('champ', x, z);
     const f = this.forts[0]; if (f) { this.installer(f, 3, 'forge', true); this.installer(f, 4, 'hospice', true); }
-    for (const [t, x, z] of [['archer', -9, 226], ['myrmidon', 10, 226], ['hoplite', 0, 232]]) this.creer(t, 1, x, z, Math.PI);
+    for (const [t, x, z] of [['archer', -9, 226], ['myrmidon', 10, 226], ['hoplite', 0, 232], ['hoplite', 18, 218], ['cavalier', -20, 214], ['archer', 20, 228]]) this.creer(t, 1, x, z, Math.PI);
     this.bois = this.pierre = this.nour = [2600, 2200, 1800][this.niv]; this.or = [2200, 1800, 1400][this.niv]; this.eau = Math.max(this.eau || 0, 200); this.proch *= .75; this.gloire = 60;
-  },
-
-  // une source déjà captée : l'aqueduc passe les murs et remplit la citerne
-  amenerEau() {
-    const d = this.batis.find(b => b.genre === 'citerne'); if (!d) return; for (const [x, z] of [...SOURCES].sort((a, b) => Math.hypot(a[0] - d.x, a[1] - d.z) - Math.hypot(b[0] - d.x, b[1] - d.z)).slice(0, 3)) {
-      const q = this.pres('captage', x, z, 14); if (!q) continue; const l = Math.hypot(d.x - q[0], d.z - q[1]), ux = (d.x - q[0]) / l, uz = (d.z - q[1]) / l, P = this.tracerEntre('aqueduc', [q[0] + ux * 6.4, q[1] + uz * 6.4], [d.x - ux * (d.r + 3), d.z - uz * (d.r + 3)]); if (!this.passe('aqueduc', P)) continue;
-      this.construire('captage', ...q, this.orienter('captage', ...q), true); this.poserTrace('aqueduc', P, true); this.irriguer(); return;
-    }
   },
 
   /* ----- le fil du récit ----- */
@@ -91,9 +83,9 @@ export const Ile = {
     if (this.acte > 0 || this.eveil !== undefined) return; const hut = this.batis.filter(b => b.genre === 'hutte'), cic = hut.find(h => h.peuple === 'lyciens'), cyc = hut.filter(h => h.peuple !== 'lyciens');
     this.renfort -= dt; if (this.renfort <= 0) { this.renfort = [100, 70, 55][this.niv]; if (hut.length && this.bats.filter(b => b.garnison && !b.haut).length < [6, 9, 12][this.niv]) { const h = hut[R() * hut.length | 0], L = h === cic ? ['archerTroyen', 'garde', 'dardanien'] : ['dardanien', 'archerTroyen'], b = this.creer(L[R() * L.length | 0], 0, h.x + (R() - .5) * 8, h.z + 15, 0); b.garnison = true; } }
     if (this.proch > 42 && this.proch - dt <= 42) this.guet(); this.proch -= dt; if (this.proch > 0) return;
-    this.vague++; const k = this.vague, n = this.niv, comp = []; let bud = (1.6 + k * [.56, .78, .92][n]) * [.8, 1, 1.15][n] * (cic ? 1 : .55) * this.ampleur(k); if (cyc.length && this.grande(k)) { comp.push('cyclope'); bud -= 1.2; } const L = ['dardanien', 'archerTroyen', 'garde', 'dardanien', 'amazone', 'garde', 'charT']; let i = 0; while (bud > .6 && comp.length < this.plusGrand(k)) { const t = L[(i++ + (k > 2 ? k : 0)) % L.length]; if (t === 'charT' && k < 4 || t === 'amazone' && k < 2) continue; comp.push(t); bud -= t === 'charT' ? 1.6 : t === 'amazone' ? 1.2 : 1; }
+    this.vague++; const k = this.vague, n = this.niv, comp = []; let bud = (3.7 + k * [.80, 1.12, 1.32][n]) * [.8, 1, 1.15][n] * (cic ? 1 : .55) * this.ampleur(k); if (cyc.length && this.grande(k)) { comp.push('cyclope'); bud -= 1.2; } const L = ['dardanien', 'archerTroyen', 'garde', 'dardanien', 'amazone', 'garde', 'charT']; let i = 0; while (bud > .6 && comp.length < this.plusGrand(k)) { const t = L[(i++ + (k > 2 ? k : 0)) % L.length]; if (t === 'charT' && k < 4 || t === 'amazone' && k < 2) continue; comp.push(t); bud -= t === 'charT' ? 1.6 : t === 'amazone' ? 1.2 : 1; }
     const libres = this.moulins.filter(m => m.camp), dehors = this.batis.filter(b => b.camp && !b.trace && !b.fo && b.genre !== 'donjon' && Math.hypot(b.x - BASE.x, b.z - BASE.z) > BASE.r + 4), de = R(), but = libres.length && de < .28 ? libres[R() * libres.length | 0] : dehors.length && de < .6 && k > 1 ? dehors[R() * dehors.length | 0] : this.donjon, actifs = this.bats.filter(b => !b.camp).length;
-    const ost = comp.slice(0, Math.max(1, this.place_(k) - actifs)).map((t, i) => { const d = t === 'cyclope' ? cyc[k % cyc.length] : cic || hut[i % hut.length], b = this.creer(t, 0, d.x + (R() - .5) * 9, d.z + 15 + (i % 3) * 3, 0); b.but = but; b.ordre = 'assaut'; b.dec = [((i % 3) - 1) * 9, -(i / 3 | 0) * 8]; b.route = []; return b; }); if (this.grande(k)) this.rassembler(ost, but);
+    const ost = comp.slice(0, Math.max(1, this.place_(k) - actifs)).map((t, i) => { const d = t === 'cyclope' ? cyc[k % cyc.length] : cic || hut[i % hut.length], b = this.creer(t, 0, d.x + (R() - .5) * 9, d.z + 15 + (i % 3) * 3, 0); b.but = but; b.ordre = 'assaut'; b.dec = [((i % 3) - 1) * 9, -(i / 3 | 0) * 8]; b.route = []; return b; }); this.rassembler(ost, but);
     this.proch = this.repit(k); this.dire('vague', { k, cyclope: comp.includes('cyclope'), but: but.genre ? (but === this.donjon ? '' : but.nom) : 'sanctuaire' }); this.son.jouer('tambour');
   },
 

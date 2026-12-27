@@ -23,9 +23,9 @@ export const Histoire = {
   posterMur(g) { const n = Math.min(7, g.length); if (!n) return; const b = this.creer('archerTroyen', this.grec ? 0 : 1, TROIE.x, TROIE.z + 20, 0, n); b.membres.forEach((a, i) => { const [k, p] = g[Math.floor((i + .5) * g.length / n)]; a.x = p[0]; a.z = p[1]; a.y = p[2]; a.sur = true; a.post = k; a.rail = null; a.bas = false; a.ri = k; }); b.ro = this.roT; b.haut = true; b.ordre = 'rempart'; b.garnison = true; b.decor = !this.grec; b.mur_ = g; b.esc = { pied: [0, -120], pts: [], k: 0 }; b.postes = []; return b; },
 
   /* ----- le fil du récit ----- */
-  debuter() { if (!this.grec) return this.obj(['Défends Troie', 'Fais grandir le faubourg et détruis les avant-postes achéens'], 0, 3); this.obj(['Tiens la plage', 'Fais grandir le camp et détruis les alliés de Troie'], 0, 3); },
+  debuter() { if (!this.grec) return this.obj(['Défends Troie', 'Détruis les trois avant-postes achéens'], 0, 3); this.obj(['Tiens la plage', 'Détruis les trois camps alliés de Troie'], 0, 3); },
   obj(t, n, max) { this.objectif = { titre: t[0], texte: t[1], n, max }; this.dire('objectif'); },
-  allieTombe(b) { this.gloire = Math.min(100, this.gloire + 30); const n = this.batis.filter(q => q.genre === 'hutte').length; this.dire('info', b.nom + ' : pris ! Les dieux applaudissent.'); if (this.acte === JOUR) this.obj(this.grec ? ['Tiens la plage', 'Fais grandir le camp et détruis les alliés de Troie'] : ['Défends Troie', 'Fais grandir le faubourg et détruis les avant-postes achéens'], 3 - n, 3); },
+  allieTombe(b) { this.gloire = Math.min(100, this.gloire + 30); const n = this.batis.filter(q => q.genre === 'hutte').length; this.dire('info', b.nom + ' : pris ! Les dieux applaudissent.'); if (this.acte === JOUR) this.obj(this.grec ? ['Tiens la plage', 'Détruis les trois camps alliés de Troie'] : ['Défends Troie', 'Détruis les trois avant-postes achéens'], 3 - n, 3); },
   histoire(dt) {
     if (!this.grec) return this.histoireT(dt);
     this.t0 += dt; this.sortie_ = Math.max(0, (this.sortie_ || 0) - dt); if (this.acte < OFFRANDE) this.fleches_d_Apollon(dt); this.traitsDivins(dt); this.foudroyer(dt);
@@ -38,7 +38,7 @@ export const Histoire = {
   sortirHector() {
     this.acte = HECTOR; this.t0 = 0; this.proch = 9e9; this.sortie_ = 14; const z = TROIE.porte[1] + 9, S = (t, x, d) => { const b = this.creer(t, 0, x, z + d, 0); b.but = this.donjon; b.ordre = 'assaut'; b.dec = [borne(x, -9, 9), -d]; b.route = []; return b; }; this.hector = S('hector', 0, 12);
     const L = [[['garde', -5, 4], ['dardanien', 5, 4], ['archerTroyen', 0, 0]], [['charT', 0, 5], ['garde', -8, 2], ['dardanien', 8, 2], ['archerTroyen', 0, -1]], [['charT', -7, 6], ['charT', 7, 6], ['garde', -8, 0], ['garde', 8, 0], ['dardanien', 0, 1], ['archerTroyen', 0, -2]]][this.niv]; for (const q of L) S(...q);
-    this.dire('alerte', 'Hector sort de Troie sur son char !'); this.dire('camera', [0, z + 14, 40]); this.son.jouer('cor'); this.obj(['Hector', 'Le plus grand des Troyens marche sur tes nefs : arrête-le'], 0, 0);
+    this.dire('alerte', 'Hector sort de Troie à cheval !'); this.dire('camera', [0, z + 14, 40]); this.son.jouer('cor'); this.obj(['Hector', 'Le plus grand des Troyens marche sur tes nefs : arrête-le'], 0, 0);
   },
   apresMort(b) {
     if (!this.grec) return this.apresMortT(b);

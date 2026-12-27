@@ -48,14 +48,14 @@ export const Bride = {
   evtCreature([n, quoi]) {
     const j = this.jeu, c = j.creatures?.[n], K = c && CREATURES[c.k]; if (!K) return; const pres = !!j.aCalmer?.(), il = K.nom;
     const carte = (nom, titre, dit, act) => { this.carteLieu({ q: c.k, nom, titre, dit, act }); };
-    if (quoi === 'trace') { this.pings.push({ p: [c.x, c.z], t: 0 }); this.son.jouer('pret'); this.carteLieu({ q: c.k, petit: 'Créature découverte', nom: il, titre: K.titre, dit: K.dit + ' ' + K.indice, act: [['bete' + n, 'Voir', 1]] }); clearTimeout(this.lieuT); this.lieuT = setTimeout(() => this.fermerLieu(), 16000); }
-    else if (quoi === 'faible') this.message(pres ? `${il} chancelle : passe-lui la bride !` : `${il} chancelle ! Vite, amène ton héros auprès de lui.`, 'or');
+    if (quoi === 'trace') { this.pings.push({ p: [c.x, c.z], t: 0 }); this.son.jouer('pret'); this.message(`${il} rôde dans la plaine. Bats-le, et il combattra pour toi.`, 'or'); }
+    else if (quoi === 'faible') this.message(`${il} plie le genou…`, 'or');
     else if (quoi === 'seul') this.message('Pégase te regarde venir. Reste seul, et tends la bride.', 'or');
     else if (quoi === 'fuit') this.message('Pégase s’envole ! Il craint les armées : envoie ton héros seul.', 'or');
     else if (quoi === 'reprise') this.message(`${il} a repris son souffle.`, 'rouge');
-    else if (quoi === 'amie') { this.cleBetes = ''; carte(il + ' te suit', 'Une créature de légende rejoint ta cité', `${K.gain} Son portrait, en bas à gauche, te donne la main sur ce pouvoir. Il grandira au combat.`, [['bete' + n, 'Voir', 1]]); clearTimeout(this.lieuT); this.lieuT = setTimeout(() => this.fermerLieu(), 15000); }
+    else if (quoi === 'amie') { this.cleBetes = ''; this.message(`${il} rejoint ton armée !`, 'or'); }
     else if (quoi === 'grandit') this.message(`${il} a grandi : plus de force et un cuir plus dur !`, 'or');
-    else if (quoi === 'perdue') { this.cleBetes = ''; this.message(`${il} est à bout de forces et regagne son repaire. Tu pourras l’apprivoiser de nouveau.`, 'rouge'); }
+    else if (quoi === 'perdue') { this.cleBetes = ''; this.message(`${il} est à bout de forces et regagne son repaire.`, 'rouge'); }
     else if (quoi === 'monte') this.message(`${j.heros.T.nom} chevauche Pégase : il vole par-dessus les murs, les fleuves et les montagnes.`, 'or');
   },
   voirBete(n) { const c = this.jeu.creatures[n], b = c.monte ? this.jeu.heros : c.b, a = b?.membres?.[0]; this.lacher(); this.viser(a ? a.x : c.x, a ? a.z : c.z, 26); if (a && b.camp) this.choisir([b]); },

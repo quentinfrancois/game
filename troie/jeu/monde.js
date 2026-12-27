@@ -36,25 +36,15 @@ export const ALLIES = ILE ? [ // les frères de Polyphème, et des pillards venu
   { nom: 'Antre de Brontès', x: -168, z: -38, genre: 'cyclope', peuple: 'cyclope' }, { nom: 'Antre de Stéropès', x: 48, z: -84, genre: 'cyclope', peuple: 'steropes' }, { nom: 'Camp des Cicones', x: 188, z: -92, genre: 'lyciens', peuple: 'lyciens' }] : [ // les alliés de Troie, hors des murs
   { nom: 'Camp des Amazones', x: -178, z: -70, genre: 'amazones' }, { nom: 'Antre du Cyclope', x: 176, z: -116, genre: 'cyclope' }, { nom: 'Camp des Lyciens', x: 100, z: -84, genre: 'lyciens' }];
 export const HUTTES = ALLIES.map(a => [a.x, a.z]);
-export const MOULINS = ILE ? [[-166, 96], [190, 62], [-54, 34], [-118, -152]] : [[-172, 86], [150, 12], [60, 30], [-154, -150]]; // les sanctuaires
+export const MOULINS = [];
 export const CARRIERES = ILE ? [[-92, 243], [92, 243], [-66, 62], [64, 82], [196, 150], [-200, 34], [196, 20], [-158, -112], [84, -128], [-60, -112]] : [[-92, 243], [92, 243], [-28, 116], [44, 86], [172, 168], [190, 62], [-206, 62], [-196, -140], [66, -122], [-84, -124], [116, -140]];
 export const MINES = ILE ? [[-91, 227], [91, 227], [-66, 106], [84, 114], [-204, 132], [200, 118], [-204, -84], [88, -24], [-98, -84], [200, -38], [-30, -28]] : [[-91, 227], [91, 227], [-56, 88], [78, 104], [200, 122], [208, -28], [-198, 146], [-206, -26], [52, -56], [-56, -48], [128, -182]];
 export const ENTREPOT = [-75, 234];
 export const SOURCES = ILE ? [[40, 144, 'Source de Galatée'], [-86, 160, 'Source des Bergers'], [-22, -98, 'Source noire'], [-122, 52, 'Source des Naïades'], [98, 34, 'Source d’Acis'], [-196, -140, 'Source du Cap']] : [[40, 144, 'Source chaude du Scamandre'], [-86, 160, 'Source glacée du Scamandre'], [-22, -112, 'Source des Nymphes'], [132, 72, 'Source d’Œnone'], [-158, -14, 'Source du Simoïs'], [142, -58, 'Source de l’Olivier']]; // là où l'eau sort de terre
 // les terres qui rapportent à qui y plante un camp
-export const LIEUX = ILE ? [
-  { nom: 'Vergers d’Acis', x: 112, z: 84, don: 'nour', n: .9, gain: '54 de vivres par minute', dit: 'Acis, le berger qu’aimait Galatée, gardait ici ses figuiers. Polyphème en fut si jaloux qu’il l’écrasa sous un rocher.' },
-  { nom: 'Pins de l’Etna', x: -206, z: 74, don: 'bois', n: .8, gain: '48 de bois par minute', dit: 'Des troncs droits comme des mâts. C’est dans l’un d’eux que Polyphème tailla sa massue.' },
-  { nom: 'Marbres d’Ortygie', x: -198, z: -186, don: 'pierre', n: .7, gain: '42 de pierre par minute', dit: 'Blancs comme le lait des brebis du Cyclope.' },
-  { nom: 'Forge de Brontès', x: 196, z: -152, don: 'or', n: .6, gain: '36 d’or par minute', dit: 'D’autres Cyclopes, dit-on, y battirent la foudre de Zeus.' },
-  { nom: 'Pré de Galatée', x: -14, z: 60, don: 'gloire', n: .20, gain: 'les dieux t’écoutent plus vite', dit: 'La nymphe venait y tresser des couronnes d’écume et de fleurs.' }] : [
-  { nom: 'Vergers d’Œnone', x: 118, z: 100, don: 'nour', n: .9, gain: '54 de vivres par minute', dit: 'Ici vivait la nymphe Œnone, premier amour de Pâris. Ses vergers donnent encore des fruits.' },
-  { nom: 'Pins de l’Ida', x: -204, z: 108, don: 'bois', n: .8, gain: '48 de bois par minute', dit: 'Avec ces pins, dit-on, Pâris bâtit les nefs qui l’emmenèrent vers Hélène.' },
-  { nom: 'Marbres de Cébrène', x: -186, z: -108, don: 'pierre', n: .7, gain: '42 de pierre par minute', dit: 'Le dieu-fleuve Cébren était le père d’Œnone. Sa montagne est de marbre.' },
-  { nom: 'Filons d’Astyra', x: 196, z: 2, don: 'or', n: .6, gain: '36 d’or par minute', dit: 'Les plus vieilles mines d’or de Troade : la richesse de Priam, disait-on, venait de là.' },
-  { nom: 'Bois de Thymbra', x: -16, z: 58, don: 'gloire', n: .20, gain: 'les dieux t’écoutent plus vite', dit: 'Apollon y a son bois sacré, là où deux ruisseaux se rejoignent.' }];
+export const LIEUX = [];
 // ce que cache la brume : un sage et ses questions, des nymphes et leur danse, un géant et son coffre (y : le sol, ry : l'entrée)
-export const MYSTERES = (ILE ? [['sage', 'homere', 188, 214, 4.2], ['nymphe', 'oreade', -146, 150, 7.2], ['titan', 'antee', 44, 32, 4.2], ['sage', 'hesiode', -88, -34, 3.4], ['nymphe', 'naiade', -112, 10, 3.6], ['titan', 'talos', -152, -186, 3.6], ['nymphe', 'dryade', 92, -164, 6.4], ['sage', 'tiresias', -70, -148, 2.9], ['titan', 'encelade', 184, -206, 3.6]] : [['sage', 'homere', 160, 236, 4.2], ['nymphe', 'oreade', -154, 134, 7.2], ['titan', 'antee', 166, 104, 4.2], ['sage', 'hesiode', 18, -22, 3.4], ['nymphe', 'naiade', -138, 36, 3.6], ['titan', 'talos', 160, -240, 3.6], ['nymphe', 'dryade', 190, -168, 8.4], ['sage', 'tiresias', -88, -158, 2.7], ['titan', 'encelade', -204, -234, 3.6]]).map(([k, q, x, z, y], n) => ({ k, q, x, z, y, n, r: k === 'titan' ? 14 : k === 'nymphe' ? 11 : 8, ry: -.5 * Math.max(-1, Math.min(1, x / 150)) }));
+export const MYSTERES = []; // plus rien à découvrir sous la brume : la guerre suffit
 export const pres_ = (x, z, d = 0) => MYSTERES.some(m => Math.hypot(x - m.x, z - m.z) < m.r + d);
 export const cote = x => 273 + 5 * Math.sin(x * .031 + .6) + 2.2 * Math.sin(x * .083) + lisse(Math.abs(x), 232, 512) * 130; // la ligne du rivage
 /* l'île : de l'eau de tous côtés ; à combien de mètres du rivage est-on, vers le large ? (négatif : à terre) */
@@ -294,7 +284,7 @@ export async function creerMonde(sc, q) {
   M.points = R.flat().map(([x, , z, s]) => [x, z, s * .62]); for (const a of F.liste) if (Math.abs(a.x) < LX && Math.abs(a.z) < LZ) M.points.push([a.x, a.z, F.esp[a.esp].h < 3 ? .5 * a.ech : .42 * a.ech]);
   R.forEach((L, i) => { if (!L.length) return; const m = new THREE.InstancedMesh(geoRoche(100 + i * 31, 2), matRoche(0), L.length); L.forEach(([x, y, z, s, sy, ry], k) => { O.position.set(x, y, z); O.rotation.set((hasard() - .5) * .3, ry, (hasard() - .5) * .3); O.scale.set(s, s * sy, s * (sy > 2 ? .6 : 1)); O.updateMatrix(); m.setMatrixAt(k, O.matrix); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; sc.add(m); });
 
-  await souffle(); pont(sc); await souffle(); camp(sc, M); await souffle(); (ILE ? volcan : cite)(sc, M); await souffle(); allies(sc, M); await souffle(); terres(sc); sanctuaires(sc, M); await souffle(); return M;
+  await souffle(); pont(sc); await souffle(); camp(sc, M); await souffle(); (ILE ? volcan : cite)(sc, M); await souffle(); allies(sc, M); await souffle(); sanctuaires(sc, M); await souffle(); return M;
 }
 
 function pont(sc) {

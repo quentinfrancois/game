@@ -17,11 +17,11 @@ export const PALIERS = [
   { nom: 'Bourg', titre: 'Fais-en un bourg', buts: [['Nouvelles maisons', neuves, 2], ['Servis par l’eau', j => j.nRel || 0, 4], ['Culte ou fête', j => Math.round((j.culte || 0) + (j.fete || 0)), 1]], gain: 'Récompense : 150 de bois, de pierre et de vivres', don: j => { j.bois += 150; j.pierre += 150; j.nour += 150; }, dit: 'Les tentes laissent place aux toits de tuiles. On vient de loin pour s’installer ici.' },
   { nom: 'Cité', titre: 'Fais-en une cité', buts: [['Nouvelles maisons', neuves, 5], ['Servis par l’eau', j => j.nRel || 0, 9], ['Note de la cité', note, 55]], gain: 'Récompense : tes bâtisseurs vont une fois et demie plus vite', don: j => { j.dons = { ...j.dons, batir: (j.dons.batir || 1) * 1.5 }; }, dit: 'Des rues, des fontaines, un peuple : ce n’est plus un camp, c’est une cité.' },
   { nom: 'Polis', titre: 'Fais-en une polis', buts: [['Habitants', j => j.habitants, 70], ['Note de la cité', note, 68], ['Temple et théâtre', j => Math.min(1, nb(j, 'temple')) + Math.min(1, nb(j, 'theatre')), 2]], gain: 'Récompense : 300 d’or et la faveur des dieux', don: j => { j.or += 300; j.gloire = 100; }, dit: 'On y débat, on y chante, on y honore les dieux. Les poètes en parlent déjà.' },
-  { nom: 'Merveille', titre: 'Fais-en une merveille', buts: [['Note de la cité', note, 78], ['Bâtiments parés d’or', j => j.batis.filter(b => b.camp && b.orne).length, 6], ['Terres tenues', j => j.terres?.filter(t => t.tenu).length || 0, 2]], gain: 'Récompense : 500 d’or et des dieux bien plus proches', don: j => { j.or += 500; j.merveille = true; j.gloire = 100; }, dit: 'Nul voyageur ne l’oublie. Même les dieux tournent les yeux vers elle.' },
+  { nom: 'Merveille', titre: 'Fais-en une merveille', buts: [['Note de la cité', note, 78], ['Bâtiments parés d’or', j => j.batis.filter(b => b.camp && b.orne).length, 6]], gain: 'Récompense : 500 d’or et des dieux bien plus proches', don: j => { j.or += 500; j.merveille = true; j.gloire = 100; }, dit: 'Nul voyageur ne l’oublie. Même les dieux tournent les yeux vers elle.' },
 ];
 
 // ce que la cité doit être devenue pour que l'histoire avance : la sortie du champion, puis la ruse ou le feu
-export const SEUILS = { chef: [1, 1, 2], ruse: [2, 3, 3] }, RANGS = ['un camp', 'un bourg', 'une cité', 'une polis', 'une merveille'];
+export const SEUILS = { chef: [0, 0, 0], ruse: [0, 0, 0] }, RANGS = ['un camp', 'un bourg', 'une cité', 'une polis', 'une merveille'];
 
 
 export const Vie = {
@@ -36,7 +36,7 @@ export const Vie = {
 
   /* ----- les étapes ----- */
   grandir(dt) {
-    this.palT = (this.palT || 0) - dt; if (this.palT > 0) return; this.palT = 1.1; const p = PALIERS[this.palier || 0]; if (!p || this.t < 6) return; if (p.buts.every(([, f, n]) => f(this) >= n)) { this.palier = (this.palier || 0) + 1; p.don(this); this.rangPasse?.(); const c = this.cites[0]; this.dire('recit', [c.nom + ', ' + p.nom.toLowerCase(), p.dit]); this.dire('info', p.gain + '.'); this.son.jouer('hourra'); this.son.jouer('eclat'); this.etoiler({ x: this.donjon.x, y: this.donjon.y ?? hauteur(this.donjon.x, this.donjon.z), z: this.donjon.z, r: 15, h: 14 }, 17, 17); this.embellir(this.palier); if (p.nom === 'Merveille') for (const b of this.batis) if (b.camp && b.orne) this.etoiler(b, b.r, b.h + 2, .4); }
+    this.palT = (this.palT || 0) - dt; if (this.palT > 0) return; this.palT = 1.1; const p = PALIERS[this.palier || 0]; if (!p || this.t < 6) return; if (p.buts.every(([, f, n]) => f(this) >= n)) { this.palier = (this.palier || 0) + 1; p.don(this); this.rangPasse?.(); const c = this.cites[0]; this.dire('info', `${c.nom} devient ${['un bourg', 'une cité', 'une polis', 'une merveille'][this.palier - 1]}. ${p.gain}.`); this.son.jouer('hourra'); this.son.jouer('eclat'); this.etoiler({ x: this.donjon.x, y: this.donjon.y ?? hauteur(this.donjon.x, this.donjon.z), z: this.donjon.z, r: 15, h: 14 }, 17, 17); this.embellir(this.palier); if (p.nom === 'Merveille') for (const b of this.batis) if (b.camp && b.orne) this.etoiler(b, b.r, b.h + 2, .4); }
   },
   prochainPalier() { const p = PALIERS[this.palier || 0]; if (!p) return null; const V = p.buts.map(([n, f, m]) => [n, Math.min(m, f(this)), m]); return { titre: p.titre, texte: V.map(([n, v, m]) => `${n} ${v}/${m}`).join(' · '), p: V.reduce((s, [, v, m]) => s + v / m, 0) / V.length, gain: p.gain }; },
 

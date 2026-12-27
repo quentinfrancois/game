@@ -31,7 +31,7 @@ export const Saisons = {
     const nuit = v > .5 ? 1 : 0; if (nuit !== (this.veille || 0)) { this.veille = nuit; nuit ? this.coucher() : this.lever(); if (!this.muet_) { if (nuit) { this.dire('info', 'La nuit tombe. La cité se repose, les récoltes attendent l’aube.'); this.son.jouer('choix'); } else if (this.jourN > 0) this.annoncer(); } }
     if (this.jourN !== j0) this.eauSale = true;
   },
-  annoncer() { const s = this.saison; this.dire('recit', [s.nom, s.dit + ' ' + s.bref]); this.son.jouer('pret'); },
+  annoncer() { const s = this.saison; this.dire('info', s.nom + '. ' + s.bref); this.son.jouer('pret'); },
   // ce que rapporte chaque source de vivres en cette saison
   moisson(b) { const g = b.tache?.src; return g?.bete ? this.saison.chasse : g && (g.genre === 'ferme' || g.genre === 'champ') ? this.saison.champ : 1; },
 

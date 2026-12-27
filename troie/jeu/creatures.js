@@ -9,7 +9,7 @@ export const CREATURES = {
   pegase: { nom: 'Pégase', titre: 'Le cheval ailé', dit: 'Né du sang de Méduse, il porte la foudre de Zeus. Bellérophon l’approcha seul, une bride d’or à la main.', indice: 'Il s’envole devant les armées. Approche avec ton héros, seul.', gain: 'Ton héros peut le monter et voler par-dessus les murs et les fleuves.', don: 'Monter Pégase', repos: 0 },
   lion: { nom: 'Le lion de Némée', titre: 'La bête à la peau d’airain', dit: 'Nul fer n’entame son cuir. Héraclès brisa sa massue sur lui avant d’en venir aux mains.', indice: 'Viens avec ton héros et quelques troupes solides : il faut l’épuiser avant de le calmer.', gain: 'Presque rien ne le blesse, et son rugissement met les rangs ennemis en fuite.', don: 'Rugir', repos: 34 },
   cerbere: { nom: 'Cerbère', titre: 'Le chien des Enfers', dit: 'Trois têtes gardent la porte d’Hadès. Orphée l’endormit d’une chanson, Psyché d’un gâteau de miel.', indice: 'Viens avec ton héros et quelques troupes solides : il faut l’épuiser avant de le calmer.', gain: 'Ses trois gueules mordent ensemble et crachent le feu.', don: 'Flammes', repos: 30 },
-  minotaure: { nom: 'Le Minotaure', titre: 'Le fils du taureau de Crète', dit: 'On l’enferma dans un labyrinthe pour ne plus voir sa peine. Thésée retrouva la sortie grâce au fil d’Ariane.', indice: 'Viens avec ton héros et quelques troupes solides : il faut l’épuiser avant de le calmer.', gain: 'Il charge tête baissée et enfonce portes et murailles.', don: 'Charger', repos: 26 },
+  minotaure: { nom: 'Le Minotaure', titre: 'Le fils du taureau de Crète', dit: 'On l’enferma dans un labyrinthe pour ne plus voir sa peine. Thésée retrouva la sortie grâce au fil d’Ariane.', indice: 'Bats-le, et il combattra pour toi.', gain: 'Il charge tête baissée et enfonce portes et murailles.', don: 'Charger', repos: 26 },
 };
 export const ORDRE_C = Object.keys(CREATURES);
 export const TYPES_C = {
@@ -35,7 +35,7 @@ function repaires(jeu) {
 export const Betail = {
   /* ----- naissance, sauvegarde ----- */
   preparerCreatures(o) {
-    this.creatures = []; if (this.tisFige) return; const L = o || repaires(this).map(([x, z], i) => ({ k: ORDRE_C[i], x, z, etat: 0, xp: 0 }));
+    this.creatures = []; if (this.tisFige) return; const L = ILE ? [] : (o || repaires(this).slice(0, 1).map(([x, z]) => ({ k: 'minotaure', x, z, etat: 0, xp: 0 }))).filter(q => q.k === 'minotaure'); // une seule créature : le Minotaure, à Troie. L'île a Polyphème
     L.forEach((q, n) => { const c = { ...q, n, att: q.att || 0, monte: false }; this.creatures.push(c); if (c.etat < 2) { if (!(c.att > 0)) this.lacherSauvage(c); } else { const p = q.p || [c.x, c.z, 1]; if (q.monte && this.heros) { c.b = null; this.enfourcher(c, true); } else this.placerAmie(c, p[0], p[1], p[2]); } });
   },
   photoCreatures() { return (this.creatures || []).map(c => { const a = c.b?.membres?.[0], q = { k: c.k, x: Math.round(c.x), z: Math.round(c.z), etat: c.etat, xp: c.xp || 0 }; if (c.att > 0) q.att = Math.round(c.att); if (c.etat === 2) { if (c.monte) q.monte = 1; else if (a) q.p = [Math.round(a.x), Math.round(a.z), +(a.pv / a.T.pv).toFixed(2)]; } return q; }); },
@@ -53,11 +53,11 @@ export const Betail = {
     if (!this.berger_ && this.t > (ILE ? 40 : 150)) { this.berger_ = true; if (!this.creatures.some(c => c.etat)) { const c = [...this.creatures].sort((a, b) => loin(a.x, a.z, BASE.x, BASE.z) - loin(b.x, b.z, BASE.x, BASE.z))[0]; if (c) brume.devoiler(c.x, c.z, 24); } }
     for (const c of this.creatures) {
       if (!c.etat && brume.connu(c.x, c.z)) { c.etat = 1; if (this.t > 2) { this.dire('creature', [c.n, 'trace']); this.gloire = Math.min(100, this.gloire + 5); } }
-      if (c.att > 0) { c.att -= dt; if (c.att <= 0 && c.etat < 2 && !vivante(c.b)) this.lacherSauvage(c); } if (c.repos > 0) c.repos -= dt; if (c.k === 'pegase' && c.monte && !vivante(this.heros)) { c.monte = false; const h = this.lieuChute_ || [c.x, c.z]; this.placerAmie(c, ...h, .8); }
+      if (c.etat < 2 && vivante(c.b) && c.b.faible > 0 && !this.tisFige) { if ((c.plie = (c.plie || 0) + dt) > 2.4) { c.plie = 0; this.apprivoiser_(c.n); } } if (c.att > 0) { c.att -= dt; if (c.att <= 0 && c.etat < 2 && !vivante(c.b)) this.lacherSauvage(c); } if (c.repos > 0) c.repos -= dt; if (c.k === 'pegase' && c.monte && !vivante(this.heros)) { c.monte = false; const h = this.lieuChute_ || [c.x, c.z]; this.placerAmie(c, ...h, .8); }
     }
   },
   // celle que le héros peut calmer maintenant
-  aCalmer() { const h = this.heros; if (!vivante(h) || !this.creatures) return null; const q = h.membres[0]; for (const c of this.creatures) { const b = c.b; if (c.etat < 2 && vivante(b) && b.faible > 0) { const a = b.membres[0]; if (loin(a.x, a.z, q.x, q.z) < 24) return b; } } return null; },
+  aCalmer() { return null; const h = this.heros; if (!vivante(h) || !this.creatures) return null; const q = h.membres[0]; for (const c of this.creatures) { const b = c.b; if (c.etat < 2 && vivante(b) && b.faible > 0) { const a = b.membres[0]; if (loin(a.x, a.z, q.x, q.z) < 24) return b; } } return null; },
   // elle n'en peut plus : elle ne meurt pas, elle attend
   faiblir(b) { if (b.faible > 0) return; b.faible = 20; b.paix = true; b.cible = null; b.route = []; b.coup_ = null; for (const e of this.bats) if (e.cible === b) { e.cible = null; e.riposte = null; for (const a of e.membres) a.cible = null; } const a = b.membres[0]; this.fx.onde(a.x, a.z, 12, [1, .84, .42], 1.4); this.secousse = Math.max(this.secousse, .3); this.dire('creature', [b.crea, 'faible']); },
   // un tour de bride : elle se cabre, recule, et il faut la suivre

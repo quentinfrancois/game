@@ -35,7 +35,7 @@ Object.assign(BATIS, {
   taverne: { nom: 'Maison de Dionysos', cout: { bois: 110, nour: 60, or: 20 }, pv: 1300, temps: 18, r: 6.6, h: 5, forme: [], role: 'Fête : vin, musique et bonne humeur', fete: 1, beau: .6, cat: 'fete' },
   statue: { nom: 'Statue d’or', cout: { pierre: 30, or: 130 }, pv: 900, temps: 14, r: 3.2, h: 7, forme: [], role: 'Un dieu veille sur la place', beau: 2.2, cat: 'beau', pierre: 1 },
   jardin: { nom: 'Jardin', cout: { bois: 40, nour: 30, or: 20 }, pv: 500, temps: 10, r: 5.6, h: 3, forme: [], role: 'Cyprès, lavande et bassin', beau: 1.5, cat: 'beau' },
-  fontaine: { nom: 'Fontaine des nymphes', cout: { pierre: 70, or: 50 }, pv: 900, temps: 14, r: 4.0, h: 4, forme: [], role: 'Belle, et l’on y puise contre le feu', beau: 1.8, point: 1, cat: 'beau', pierre: 1 },
+  fontaine: { nom: 'Fontaine', cout: { pierre: 70, or: 50 }, pv: 900, temps: 14, r: 4.0, h: 4, forme: [], role: 'Belle, et l’on y puise contre le feu', beau: 1.8, point: 1, cat: 'beau', pierre: 1 },
 });
 Object.assign(BATIS.ferme, { cat: 'vivres', role: 'Moissonné par deux habitants', places: 0 }); Object.assign(BATIS.bergerie, { cat: 'vivres', role: 'Ses moutons donnent 1 nourriture par seconde', revenu: 1, places: 0 }); Object.assign(BATIS.entrepot, { cat: 'vivres' });
 for (const k of ['caserne', 'archerie', 'haras', 'forge', 'hospice']) BATIS[k].cat = 'armee'; Object.assign(BATIS.temple, { cat: 'culte', culte: 1, beau: 2.4, places: 0, role: 'Culte : les dieux répondent bien plus vite', pierre: 1 }); BATIS.tourGuet.cat = 'defense'; BATIS.donjon.loge = 24; BATIS.donjon.cuve = 200; BATIS.donjon.point = 1; BATIS.donjon.forme = [];
@@ -55,7 +55,7 @@ export const Polis = {
   /* ----- habitants et logements ----- */
   get habitants() { let s = 0; for (const b of this.bats) if (b.camp && !b.decor) s += b.civ ? 1 : b.T.pop || 0; for (const b of this.batis) for (const f of b.file || []) s += f.type === 'villageois' ? 1 : TYPES[f.type]?.pop || 0; return s; },
   // ce que mangent, chaque seconde, les habitants et les soldats ; la nuit apaise la faim, l'hiver la creuse
-  get appetit() { let s = 0; for (const b of this.bats) if (b.camp && !b.decor) s += b.civ ? .045 : (b.T.pop || 0) * .075 * Math.min(1, b.membres.length / (b.N || 1)); return s * [.8, 1, 1.15][this.niv] * (this.veille ? .55 : 1) * (this.iSaison === 3 ? 1.2 : 1); },
+  get appetit() { let s = 0; for (const b of this.bats) if (b.camp && !b.decor) s += b.civ ? .045 : (b.T.pop || 0) * .038 * Math.min(1, b.membres.length / (b.N || 1)); return s * [.8, 1, 1.15][this.niv] * (this.veille ? .55 : 1) * (this.iSaison === 3 ? 1.2 : 1); },
   get logements() { let s = (this.dons.armee || 0) + (this.debarque ? this.campe ? 30 : 44 : 0); for (const b of this.batis) if (b.camp && b.pret) s += BATIS[b.genre]?.loge || 0; return Math.min(200, s + this.logeTissu + 6 * (this.fecond || 0)); },
 
   /* ----- l'eau ----- */

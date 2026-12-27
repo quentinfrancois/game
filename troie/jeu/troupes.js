@@ -325,14 +325,14 @@ const STH = { achille: [2.3, 1.22, 0, 0, DO], agamemnon: [2.1, 1.15, 0, 0, DO], 
 export async function chargerSoldats(suivi) {
   const base = new URL('../donnees/', import.meta.url); const tl = new THREE.TextureLoader();
   const tex = (f, srgb) => new Promise((ok, ko) => tl.load(new URL(f, base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, ko));
-  const flux = f => fetch(new URL(f, base)).then(async r => { const lec = r.body.getReader(), bouts = []; let n = 0; for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; tot += value.length; suivi?.(Math.min(1, tot / 29.5e6)); } const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer; }); let tot = 0;
-  const [meta, bin, metaH, binH, metaM, binM, metaN, binN, map, mat, rel, emb] = await Promise.all([
+  const flux = f => fetch(new URL(f, base)).then(async r => { const lec = r.body.getReader(), bouts = []; let n = 0; for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; tot += value.length; suivi?.(Math.min(1, tot / 22.4e6)); } const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer; }); let tot = 0;
+  const [meta, bin, metaH, binH, map, mat, rel, emb] = await Promise.all([
     fetch(new URL('soldats.json', base)).then(r => r.json()),
-    flux('soldats.bin'), fetch(new URL('heros.json', base)).then(r => r.json()), flux('heros.bin'), fetch(new URL('mythes.json', base)).then(r => r.json()), flux('mythes.bin'), fetch(new URL('nymphes.json?v=43', base)).then(r => r.json()), flux('nymphes.bin?v=43'),
+    flux('soldats.bin'), fetch(new URL('heros.json', base)).then(r => r.json()), flux('heros.bin'),
     tex('soldats-couleur.webp', true), tex('soldats-matiere.webp'), tex('soldats-relief.webp'), tex('soleil.png'), chargerTetes(base, flux),
   ]);
-  const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [q, b] = k in meta.table ? [meta, bin] : k in metaH.table ? [metaH, binH] : k in metaM.table ? [metaM, binM] : [metaN, binN], [o, n, c] = q.table[k]; return new Ty[c](b, o, n); }; Object.assign(meta.types, metaH.types, metaM.types, metaN.types);
-  const os = {}; for (const r of ['h', 'f']) { const h = lire('os_' + r), x = lire('ex_' + r), F = new Uint16Array(h.length + x.length), G = meta.rigs[r]; F.set(h); F.set(x, h.length); for (const [k, c] of Object.entries((r === 'f' ? metaN : metaM)['clips_' + r])) G.clips[k] = { ...c, start: c.start + G.images }; const dl = derouler(F, meta.os, G.clips); os[r] = dl.os; G.clips = dl.clips; }
+  const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [q, b] = k in meta.table ? [meta, bin] : [metaH, binH], [o, n, c] = q.table[k]; return new Ty[c](b, o, n); }; Object.assign(meta.types, metaH.types);
+  const os = {}; for (const r of ['h', 'f']) { const F = lire('os_' + r), G = meta.rigs[r]; const dl = derouler(F, meta.os, G.clips); os[r] = dl.os; G.clips = dl.clips; }
   const geos = {}, mats = {}, clips = {};
   for (const nom of [...Object.keys(meta.types), ...Object.values(VISAGES).flat()]) {
     const n = nom.split('~')[0], seul = nom !== n, T = meta.types[n]; if (!T || seul && !teteDe(nom)) continue; const P = lire(n + '_p'), p = new Float32Array(T.sommets * 3); for (let i = 0; i < T.sommets; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * 3.2;
@@ -365,12 +365,12 @@ export async function chargerBetes() {
 /* Capes : un drap accroché aux épaules, qui tombe, ondule et s'envole avec la vitesse.
    iVar.x choisit la coupe : 0 garde, 1 cavalier, 2 héros, 3 pèlerine */
 function cape(os, emb) {
-  const nu = 10, nv = 12, p = [], c = [], n = [], jo = [], we = [], id = [];
+  const nu = 26, nv = 16, p = [], c = [], n = [], jo = [], we = [], id = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, v = j / nv; p.push(u * .185, 1.515 - .035 * u * u, -.165 + .085 * u * u); c.push(u, v); n.push(0, 0, -1); jo.push(3, 0, 0, 0); we.push(1, 0, 0, 0); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; id.push(a, a + 1, b, a + 1, b + 1, b); }
   const G = new THREE.BufferGeometry(); G.setIndex(id); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); G.setAttribute('aC', new THREE.Float32BufferAttribute(c, 2)); G.setAttribute('aOs', new THREE.Float32BufferAttribute(jo, 4)); G.setAttribute('aPoids', new THREE.Float32BufferAttribute(we, 4));
   const sommet = `
-attribute vec2 aC; varying vec2 vC; varying float vOmb;
+attribute vec2 aC; varying vec2 vC; varying float vOmb; float gPli = 0.;
 const float C_L[6] = float[6](1.08, 1.12, 1.28, .62, .70, 1.10); const float C_E[6] = float[6](.13, .22, .26, .15, .10, .16); const float C_M[6] = float[6](0.,1.,1.,0.,0.,0.); const float C_Z[6] = float[6](.205,.205,.175,.180,.190,.215);
 vec3 drap(vec4 a, vec4 b, vec4 c, float u, float v){
   int k = int(iVar.x+.5); float L = C_L[k], e = iSou.y, mo = C_M[k], ph = iAnim.w*40.; float el = mo > .5 ? smoothstep(.12,.75,e) : smoothstep(.10,.55,e)*.62;
@@ -378,7 +378,7 @@ vec3 drap(vec4 a, vec4 b, vec4 c, float u, float v){
   vec3 A = mix(vec3(u*C_E[k], -1., -.15), vec3(u*C_E[k]*.8, -.30, -1.), el), B = mix(vec3(0.,0.,-.05), vec3(0.,-.34,.10), el);
   float couche = smoothstep(.72,.25,-bas.y); A = mix(A, bas+dos*.06+vec3(u*.12,0.,0.), couche); B *= 1.-couche;
   vec3 o = L*(A*v + B*v*v); float w = iSou.x; vec3 cote = vec3(a.x,b.x,c.x); o += cote*(iSou.z*L*v*v*.75);
-  float pli = sin(u*8.5+ph)*.030*(1.-.35*el)+sin(u*15.+ph*2.)*.010; o += dos*(-pli)*v*(1.+el);
+  float pli = (sin(u*10.5+ph+.5*sin(v*2.+ph))*.040+sin(u*19.+ph*2.)*.013)*smoothstep(-.1,.5,v)*(1.-.25*el); gPli = pli/.045; o += dos*(-pli)*(.4+.6*v)*(1.+el); o -= cote*u*.05*v*(1.-el);
   o.y += v*v*L*((.03+.075*el)*sin(w-v*3.2)+iSou.w*.10)*el; o.z += v*v*L*.030*sin(w*.8-v*2.4+1.); o.x += v*v*L*(.025+.050*el)*sin(w*.66-v*2.2+u*.8+2.);
   vec3 q = P + o;
   if(mo > .5){ // à cheval : au vent quand il court, posée sur le troussequin et la croupe quand il s'arrête
@@ -386,16 +386,16 @@ vec3 drap(vec4 a, vec4 b, vec4 c, float u, float v){
     float s = L*v; vec2 p1 = vec2(1.085,-.305), p2 = vec2(.965,-.64), p3 = vec2(.74,-.87), g = s < .46 ? mix(P.yz, p1, s/.46) : s < .80 ? mix(p1, p2, (s-.46)/.34) : s < 1.10 ? mix(p2, p3, (s-.80)/.30) : p3-vec2(s-1.10, .02);
     float ct = smoothstep(.15,.65,s); vec3 r0 = vec3(P.x+u*.15*v+iSou.z*.10*v*v, g.x-.20*u*u*ct+(pli*.8+.012*sin(w*.7-v*3.))*ct, g.y-pli*(1.-ct)); q = mix(r0, q, el); }
   q.y = max(q.y, .03+.02*sin(u*6.+v*9.)); return q; }
-vec3 poserDrap(out vec3 nn){ vec4 a,b,c; osser(a,b,c); float e = .04; vec3 q = drap(a,b,c,aC.x,aC.y); vec3 du = drap(a,b,c,aC.x+e,aC.y)-q, dv = drap(a,b,c,aC.x,aC.y+e)-q; nn = normalize(cross(du,dv)+vec3(0.,1e-5,0.)); vC = aC; return q*iRot.z; }`;
+vec3 poserDrap(out vec3 nn){ vec4 a,b,c; osser(a,b,c); float e = .04; vec3 q = drap(a,b,c,aC.x,aC.y); vOmb = gPli; vec3 du = drap(a,b,c,aC.x+e,aC.y)-q, dv = drap(a,b,c,aC.x,aC.y+e)-q; nn = normalize(cross(du,dv)+vec3(0.,1e-5,0.)); vC = aC; return q*iRot.z; }`;
   const pos = { normale: 'mat3 mM = poseMonde(); vec3 nC; vec3 pC = poserDrap(nC); vRepos = position; vInst = iVar; vEclat = 0.; vec3 objectNormal = mM*nC;', place: 'vec3 transformed = mM*pC + iPos.xyz;' };
   const mats = habiller(new THREE.MeshStandardMaterial({ roughness: .88, side: THREE.DoubleSide, alphaMap: null }), os, {
     sommet, pos, ombre: 'mat3 mM = poseMonde(); vec3 nC; vec3 pC = poserDrap(nC); vRepos = position; vInst = iVar; vEclat = 0.; vec3 transformed = mM*pC + iPos.xyz;',
-    fragDecl: 'varying vec2 vC; uniform sampler2D uEmb; float gB = 0.; float hc(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); } float nc(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hc(i),hc(i+vec2(1,0)),f.x),mix(hc(i+vec2(0,1)),hc(i+vec2(1,1)),f.x),f.y); }',
+    fragDecl: 'varying vec2 vC; varying float vOmb; uniform sampler2D uEmb; float gB = 0.; float hc(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); } float nc(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hc(i),hc(i+vec2(1,0)),f.x),mix(hc(i+vec2(0,1)),hc(i+vec2(1,1)),f.x),f.y); }',
     frag: `{ int k = int(vInst.x+.5); vec3 eq = vec3(vInst.z, floor(vInst.y)/255., fract(vInst.y)); vec2 q = vC; float aa = max(fwidth(q.x), .004), av = max(fwidth(q.y), .003); float tr = .90+.10*sin(q.x*260.)*sin(q.y*300.)*(1.-smoothstep(.004,.02,aa));
  float usu = .80+.35*nc(q*vec2(5.,7.)+floor(vInst.w)); vec3 c = eq*tr*usu*1.15;
  if(k == 4 || k == 5){ float bo = .90-.22*nc(vec2(q.x*7.+floor(vInst.w),1.))-.10*nc(vec2(q.x*19.,4.)); if(q.y > bo || (q.y > .45 && nc(q*vec2(6.,8.)+floor(vInst.w)*3.) > .83)) discard; c = mix(c*.55, vec3(.035,.028,.025), .45+.35*nc(q*9.)); }
- else { float bx = 1.-abs(q.x), by = 1.-q.y; float g = max(1.-smoothstep(.09-aa,.09+aa,bx), 1.-smoothstep(.05-av,.05+av,by)); float g2 = max((1.-smoothstep(.015,.015+aa,abs(bx-.15))), (1.-smoothstep(.007,.007+av,abs(by-.085)))*step(.09,bx)); g = max(g, g2*step(.05,by)*step(.09,bx)); if(k == 3) g *= .6; gB = g; c = mix(c, k == 2 ? vec3(.55,.33,.08) : vec3(.62,.40,.12), g*.92);
-  if(k == 1 || k == 2 || k == 0){ vec2 e = vec2(-(q.x)*.95+.5, (q.y-(k == 0 ? .30 : .24))/(k == 2 ? .40 : .46)); float cr = cos(.48), sr = sin(.48); e = mat2(cr,-sr,sr,cr)*(e-.5)+.5; if(all(greaterThan(e, vec2(.02))) && all(lessThan(e, vec2(.98)))){ float m = texture2D(uEmb, e).a; c = mix(c, k == 2 ? vec3(.55,.33,.08) : vec3(.80,.74,.60), m*.92); } } }
+ else { float bx = 1.-abs(q.x), by = 1.-q.y; float g = max(1.-smoothstep(.09-aa,.09+aa,bx), 1.-smoothstep(.05-av,.05+av,by)); float g2 = max((1.-smoothstep(.015,.015+aa,abs(bx-.15))), (1.-smoothstep(.007,.007+av,abs(by-.085)))*step(.09,bx)); g = max(g, g2*step(.05,by)*step(.09,bx)); if(k == 3) g *= .6; g = 1.-smoothstep(.032-av,.032+av,by); g = max(g, (1.-smoothstep(.006,.006+av,abs(by-.055)))); gB = g; c *= mix(.40, 1.22, smoothstep(-1.05, .95, -vOmb))*(1.-.18*q.y); c = mix(c, vec3(.52,.32,.09)*mix(.6, 1.1, smoothstep(-1., 1., -vOmb)), g*.85);
+  if(k == 1){ vec2 e = vec2(-(q.x)*.95+.5, (q.y-(k == 0 ? .30 : .24))/(k == 2 ? .40 : .46)); float cr = cos(.48), sr = sin(.48); e = mat2(cr,-sr,sr,cr)*(e-.5)+.5; if(all(greaterThan(e, vec2(.02))) && all(lessThan(e, vec2(.98)))){ float m = texture2D(uEmb, e).a; c = mix(c, k == 2 ? vec3(.55,.33,.08) : vec3(.80,.74,.60), m*.92); } } }
  if(!gl_FrontFacing) c *= .55; diffuseColor.rgb = c; }`,
     rug: 'roughnessFactor = mix(.9, .5, gB);',
   });

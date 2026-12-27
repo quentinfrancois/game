@@ -32,7 +32,7 @@ export const NomCite = {
   // la porte qui regarde l'ennemi
   grandePorte() { const d = this.donjon; if (!d) return null; const s = this.grec ? -1 : 1; let m = 1e9, r = null; for (const b of this.batis) { if (b.genre !== 'porte' || !b.camp || !b.pret || b.mort) continue; const x = b.x - d.x, z = (b.z - d.z) * s, l = Math.hypot(x, z); if (l > 170) continue; const v = Math.abs(x) + (z < 0 ? 300 : 0) + l * .1; if (v < m) { m = v; r = b; } } return r; },
   nommable() { return !this.demo && !this.nomC && !this.campe && this.donjon?.pret !== false && !!this.grandePorte(); },
-  veillerNom(dt) { if (this.arche_) this.majArche(dt); if ((this.nomT = (this.nomT ?? 24) - dt) > 0) return; this.nomT = 2; if (!this.nomDit && !this.syn && this.nommable() && !this.cine && !this.epreuve && !this.fin) { this.nomDit = true; this.dire('baptiser'); } },
+  veillerNom(dt) { if (this.arche_) this.majArche(dt); if ((this.nomT = (this.nomT ?? 24) - dt) > 0) return; this.nomT = 2; if (false && !this.nomDit && !this.syn && this.nommable() && !this.cine && !this.epreuve && !this.fin) { this.nomDit = true; this.dire('baptiser'); } },
   nommer(nom, vite) {
     nom = propre(nom); if (!nom) return false; const neuf = !this.arche; this.nomC = nom; if (this.cites?.[0]) { this.cites[0].nom = nom; this.cites[0].conte ||= NOMS[0][1]; } if (!vite) try { localStorage.setItem(CLE, nom); } catch { } const ok = this.dresserArche(vite); if (!vite) { this.dire('nomme', [nom, ok && this.arche, neuf]); this.gloire = Math.min(100, this.gloire + (neuf ? 20 : 0)); } return true;
   },

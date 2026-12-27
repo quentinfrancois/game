@@ -30,7 +30,7 @@ export const Mysteres = {
   preparerMysteres() {
     this.mysteres = MYSTERES.map(m => ({ ...m, etat: 0, pv: 1, att: 0, sc: 0, pres: false })); this.legendes = []; this.reliques = new Set(); this.dons_ = {}; this.fecond = 0; this.berceaux = 0; this.bercT = 0; this.chantT = 0; this.ageT = 0; this.menaces = [];
     for (const [k, v] of [['talos', 25000], ['encelade', 29000], ['antee', 23000]]) TYPES[k].pv = v * [.62, 1, 1.4][this.niv]; (this.M.saints || []).forEach(s => { if (s.coffre) { const u = s.coffre.userData; u.ouvre = u.but = 0; u.couvercle.rotation.x = 0; u.or.visible = false; } });
-    for (const m of this.mysteres) this.peupler_(m); SOURCES.forEach(([x, z], i) => this.baigner_(x, z, i));
+    for (const m of this.mysteres) this.peupler_(m);
   },
   legende_(q, x, z, y, cap, cl, ech, teinte) { const a = { T: GENS[q], geo: q, camp: this.grec ? 1 : 0, x, z, y, cap, etat: 'vif', pv: 1, ty: 0, tang: 0, roul: 0, ech, eclat: 0, v: 0, id: 9000 + this.legendes.length * 13, clA: cl, clB: cl, phA: 0, phB: R(), mx: 1, teinte, sou: [R() * 6, 0, 0, 0], al: 'idle', alA: 'idle', chA: 0, chB: 0, chM: 1, route: [], att: 0 }; this.legendes.push(a); return a; },
   peupler_(m) {
@@ -145,7 +145,7 @@ export const Mysteres = {
 
   /* ----- le mouvement des êtres de légende ----- */
   animerLegendes(dt) {
-    this.fontaines_(dt); this.suivreOuvrages(dt);
+    this.suivreOuvrages(dt);
     for (const m of this.mysteres || []) if (m.ouvreT > 0 && (m.ouvreT -= dt) <= 0) this.ouvrirCoffre(m.n);
     for (const a of this.legendes || []) {
       a.mx = Math.min(1, a.mx + dt * 4); this.souffler(a, dt); const c = a.clB, un = c === 'nNote' || c === 'nSalut', T = CYCLE[c]; if (c === 'nMarche') a.phB += a.v * dt / (1.36 * a.ech); else if (c === 'nCourse') a.phB += a.v * dt / (1.95 * a.ech); else if (un) { a.phB = Math.min(.999, a.phB + dt / T); if (a.phB > .995) this.geste_L(a, a.lieu || a.jeux ? 'nRepos' : 'nDanse', a.place !== undefined ? (temps.value / CYCLE.nDanse + a.place * .022) % 1 : undefined); } else a.phB += dt / (T || 4);

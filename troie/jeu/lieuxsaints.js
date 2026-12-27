@@ -52,7 +52,7 @@ function coffre() {
 }
 
 export function lieuxSaints(sc, M, L, { sol, poser, couvrir, arbre }) {
-  M.saints = L.map((m, i) => {
+  M.feuxSaints = []; M.saints = L.map((m, i) => {
     const g = alea(4001 + i * 733), B = new Bati(), y = m.y; B.repere(m.x, y, m.z, m.ry); (m.k === 'sage' ? sage : m.k === 'nymphe' ? bassin : enclos)(B, m, g); B.fin(); const me = maille(B); sc.add(me); const P = (x, z, r) => { const [u, v] = monde_(m, x, z); poser(u, v, r); };
     let c = null; if (m.k === 'sage') { for (let k = 0; k <= 12; k++) { const a = Math.PI + (k / 12 - .5) * 3.5; P(S(a) * 4.6, C(a) * 4.6, .9); } P(0, -1.7, 1.1); for (const [x, z] of [[-6.2, -3.8], [6.2, -3.8], [-7, .9], [7, 1.2]]) P(x, z, .9); }
     else if (m.k === 'nymphe') { P(0, 0, 4.9); for (let k = 0; k < 6; k++) { const a = (k - 2.5) * .46; P(S(a) * 10.4, -C(a) * 9.8, .9); } }

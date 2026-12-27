@@ -1,18 +1,30 @@
 // La grande armée : un assaut sur trois, l'ennemi se rassemble dans la plaine, forme ses rangs, puis marche d'un même pas sur la cité.
 import { brume } from './brume.js'; import { ILE } from './chapitre.js';
-import { separes, repartir } from './bataille.js';
+import { separes, repartir } from './bataille.js'; import { SOURCES, hauteur } from './monde.js';
 
-const NOMS = [['cyclope', 'un Cyclope', 'Cyclopes'], ['charT', 'des chars', 'chars'], ['char', 'des chars', 'chars'], ['amazone', 'des cavalières', 'cavalières'], ['cavalier', 'des cavaliers', 'cavaliers'], ['ajax', 'Ajax', 'Ajax']];
+const NOMS = [['cyclope', 'un Cyclope', 'Cyclopes'], ['charT', 'des cavaliers', 'cavaliers'], ['char', 'des cavaliers', 'cavaliers'], ['amazone', 'des cavalières', 'cavalières'], ['cavalier', 'des cavaliers', 'cavaliers'], ['ajax', 'Ajax', 'Ajax']];
 const QUI = j => !j.grec ? 'achéenne' : ILE ? 'cicone' : 'troyenne';
 
 export const Ost = {
-  grande(k) { return k % 3 === 0; },
-  plusGrand(k) { return this.grande(k) ? 16 : 9; },
-  place_(k) { return this.grande(k) ? 29 : 20; },
+  grande(k) { return k % 2 === 0; },
+  plusGrand(k) { return this.grande(k) ? 20 : 11; },
+  place_(k) { return this.grande(k) ? 42 : 32; },
+  // la guerre commence tout de suite : une armée déjà levée, de l'eau dans la cité, des réserves pleines
+  doterGuerre() {
+    const g = this.grec, T = g ? [['hoplite', 8, 226], ['hoplite', -8, 226], ['myrmidon', 0, 233], ['archer', -20, 222], ['archer', 20, 222], ['cavalier', 26, 212]] : [['garde', 9, -116], ['garde', -9, -116], ['dardanien', 0, -122], ['archerTroyen', -20, -112], ['archerTroyen', 20, -112], ['amazone', 26, -104]]; for (const [t, x, z] of T) this.creer(t, 1, x, z, g ? Math.PI : 0);
+    const q = this.pres('citerne', ...(g ? [34, 176] : this.devant(26)), 30); if (q) { this.construire('citerne', ...q, this.orienter('citerne', ...q), true); this.amenerEau?.(); } this.nour = Math.round(this.nour * 3); this.bois = Math.round(this.bois * 3); this.pierre = Math.round(this.pierre * 2.5); this.or = Math.round(this.or * 3); this.eau = Math.max(this.eau || 0, 200); this.gloire = 40;
+  },
+  // une source déjà captée : l'aqueduc passe les murs et remplit la citerne
+  amenerEau() {
+    const d = this.batis.find(b => b.genre === 'citerne'); if (!d) return; for (const [x, z] of [...SOURCES].sort((a, b) => Math.hypot(a[0] - d.x, a[1] - d.z) - Math.hypot(b[0] - d.x, b[1] - d.z)).slice(0, 3)) {
+      const q = this.pres('captage', x, z, 14); if (!q) continue; const l = Math.hypot(d.x - q[0], d.z - q[1]), ux = (d.x - q[0]) / l, uz = (d.z - q[1]) / l, P = this.tracerEntre('aqueduc', [q[0] + ux * 6.4, q[1] + uz * 6.4], [d.x - ux * (d.r + 3), d.z - uz * (d.r + 3)]); if (!this.passe('aqueduc', P)) continue;
+      this.construire('captage', ...q, this.orienter('captage', ...q), true); this.poserTrace('aqueduc', P, true); this.irriguer(); return;
+    }
+  },
   hommes(L) { return L.reduce((s, b) => s + b.membres.length, 0); },
   // le lieu du rassemblement : en chemin, assez loin des murs pour laisser le temps de se préparer
   rassembler(L, but) {
-    if (L.length < 4) return; const N = L.length, mx = L.reduce((s, b) => s + b.x, 0) / N, mz = L.reduce((s, b) => s + b.z, 0) / N, T = this.devant(16), D = Math.hypot(T[0] - mx, T[1] - mz) || 1, dx = (T[0] - mx) / D, dz = (T[1] - mz) / D, r = Math.min(5, Math.ceil(Math.sqrt(N * 1.6)));
+    if (L.length < 3) return; const N = L.length, mx = L.reduce((s, b) => s + b.x, 0) / N, mz = L.reduce((s, b) => s + b.z, 0) / N, T = this.devant(16), D = Math.hypot(T[0] - mx, T[1] - mz) || 1, dx = (T[0] - mx) / D, dz = (T[1] - mz) / D, r = Math.min(5, Math.ceil(Math.sqrt(N * 1.6)));
     const nous = this.batis.filter(b => b.camp && !b.mort), loin = (x, z) => { let d = 1e9; for (const b of nous) d = Math.min(d, Math.hypot(b.x - x, b.z - z)); return d; }, lieux = [];
     // entre eux et nous, à bonne distance de nos murs : un endroit dégagé, où les rangs se forment bien
     for (let t = .04; t < .62; t += .06) for (let w = -60; w <= 60; w += 20) { const x = mx + dx * D * t - dz * w, z = mz + dz * D * t + dx * w; if (separes(L[0].x, L[0].z, x, z, 0)) continue; lieux.push([x, z, L.reduce((s, b) => s + Math.hypot(b.x - x, b.z - z), 0) / N * .16 + (t < .3 ? (.3 - t) * 60 : 0) + Math.max(0, 100 - loin(x, z)) + Math.abs(w) * .05]); }
