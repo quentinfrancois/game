@@ -1,7 +1,7 @@
 // De vraies têtes humaines sur les corps du jeu : peau photographiée, yeux, mèches, et le même teint sur tout le corps.
 // Chaque personnage reçoit une tête, une couleur de cheveux et, s'il le faut, un hâle.
 import * as THREE from '../lib/three.module.min.js';
-const CH = { blond: [.16, .075, .022, .95, .60, .25, 5.], roux: [.13, .038, .012, .72, .30, .10, 4.5], chatain: [.045, .020, .009, .34, .17, .078, 4.], brun: [.018, .009, .005, .16, .082, .042, 4.], noir: [.008, .006, .005, .070, .050, .040, 4.], gris: [.10, .095, .09, .62, .60, .56, 3.4], blanc: [.30, .29, .27, .95, .92, .86, 3.2] };
+const CH = { blond: [.24, .105, .024, .96, .66, .26, 5.], roux: [.15, .036, .010, .78, .30, .09, 4.5], chatain: [.050, .021, .009, .42, .20, .086, 4.], brun: [.018, .009, .005, .21, .105, .052, 4.], noir: [.007, .006, .006, .100, .078, .070, 4.], gris: [.10, .095, .09, .62, .60, .56, 3.4], blanc: [.30, .29, .27, .95, .92, .86, 3.2] };
 export const TETES = {
   // les Achéens
   achille: ['m06', 'blond'], ulysse: ['p07', 'brun'], agamemnon: ['aede', 'brun'], menelas: ['sm01', 'roux'], ajax: ['barbu', 'noir'], diomede: ['bm06', 'brun'], patrocle: ['m02', 'chatain'], nestor: ['m03', 'blanc'], idomenee: ['sm04', 'noir'], calchas: ['boucle', 'blanc'], helene: ['fp1', 'blond', [1.1, 1.14, 1.2]],
@@ -25,10 +25,16 @@ export const VISAGES = {}; for (const k in TETES) { const i = k.indexOf('~'); if
 export const DECL_TETE = `
 varying vec4 vTete; uniform sampler2D uTPeau, uTRel, uTMec; uniform vec3 uTon, uHale, uChA, uChB; uniform vec4 uTete; float gTe = 0.;
 vec3 cheveu(vec3 c){ return uTete.x > .5 ? mix(uChA, uChB, clamp(dot(c, vec3(.3,.5,.2))*uTete.z, 0., 1.)) : c; }`;
+// ce qui bouge dans un visage : 1 paupières, 2 yeux, 3 bouche et joues, 4 sourcils ; chacun à son rythme, tiré de son numéro
+export const VIVRE = `
+{ int kV = int(aVie.w + .5); if(kV > 0){ float hV = fract(sin(floor(iVar.w)*12.9898 + dot(iPos.xz, vec2(.0)) + 4.1)*43758.5453), tV = uT + hV*61.; vec3 dV = aVie.xyz*(.024/127.);
+ if(kV == 1){ float per = 3.1 + hV*2.4, c = mod(tV, per), n = floor(tV/per), b = smoothstep(0., .08, c)*(1. - smoothstep(.11, .28, c)); float c2 = c - .36; if(fract(n*.61803) > .88) b = max(b, smoothstep(0., .08, c2)*(1. - smoothstep(.11, .28, c2))); pR.xyz += dV*mix(.15 + .06*smoothstep(.1, .8, sin(tV*.43 + hV*9.)), .99, b); }
+ else if(kV == 2){ float per = 1.7 + hV*1.3, k = floor(tV/per), f = smoothstep(0., .09, tV - k*per); vec2 a0 = fract(sin(vec2(k - 1., k + 40.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5, a1 = fract(sin(vec2(k, k + 41.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5; vec2 g = mix(a0, a1, f); g *= vec2(.62, .26)*step(.30, abs(g.x) + .12); vec3 cO = vec3(sign(pR.x)*uOeil.x, uOeil.yz), q = pR.xyz - cO; float ca = cos(g.x), sa = sin(g.x), cb = cos(g.y), sb = sin(g.y); q = vec3(ca*q.x + sa*q.z, q.y, -sa*q.x + ca*q.z); q = vec3(q.x, cb*q.y - sb*q.z, sb*q.y + cb*q.z); pR.xyz = cO + q; }
+ else if(kV == 3) pR.xyz += dV*(.06 + .74*smoothstep(-.1, .75, sin(tV*.47 + hV*12.)*.8 + sin(tV*.19)*.4)); else pR.xyz += dV*(.65*smoothstep(.45, .95, sin(tV*.61 + hV*21.)) - .10); } }`;
 export const POSER = `
 if(vTete.z > .3){ vec3 va = mix(vec3(1.06), vec3(.78,.71,.66), pow(hs(has+7.), 2.))*uHale;
- if(vTete.z > .8){ vec4 h = texture2D(uTMec, vTete.xy); if(h.a < .42) discard; gTe = 2.; diffuseColor.rgb = cheveu(h.rgb)*uTete.y; }
- else { gTe = 1.; vec3 t = texture2D(uTPeau, vTete.xy).rgb; float l = dot(t, vec3(.3,.5,.2)), k = vTete.w*(1.-smoothstep(.05,.20,l)); t = mix(vTete.y > .80 ? t*.86 : t*va, cheveu(t), k); t = mix(uTon*va, t, smoothstep(uTete.w, uTete.w+.035, vRepos.y)); diffuseColor.rgb = t*uTete.y; } }`;
+ if(vTete.z > .8){ vec4 h = texture2D(uTMec, vTete.xy); if(h.a < .42) discard; gTe = 2.; float tH = h.g; diffuseColor.rgb = (uTete.x > .5 ? mix(uChA, uChB, tH) : vec3(tH)*.4)*uTete.y; }
+ else { gTe = 1.; vec3 t = texture2D(uTPeau, vTete.xy).rgb; float l = dot(t, vec3(.3,.5,.2)), k = vTete.w*(1.-smoothstep(.05,.20,l)); t = mix(vTete.y > .80 && vTete.x < .36 ? t*1.05 : t*va, cheveu(t), k); t = mix(uTon*va, t, smoothstep(uTete.w, uTete.w+.035, vRepos.y)); diffuseColor.rgb = t*uTete.y; } }`;
 export const RELIEF_TETE = `
 if(gTe > 1.5) normal = normalize(vNormal); else if(gTe > .5){ vec3 r = texture2D(uTRel, vTete.xy).xyz*2.-1.; r.y = -r.y; mat3 b = getTangentFrame(-vViewPosition, nonPerturbedNormal, vTete.xy); normal = normalize(b*r); }`;
 // casques, bonnets et voiles : [largeur, hauteur ajoutée, recul], mesurés sur chaque coiffe pour qu'elle emboîte la vraie tête
@@ -66,7 +72,7 @@ function image(u, k, quoi, srgb) { charge_(k + '-' + quoi, srgb).then(t => { if 
 export function teteDe(n) { return T && TETES[n] && T[TETES[n][0]] ? T[TETES[n][0]] : null; }
 export function matiereTete(n) {
   const [k, ch, dore = [1, 1, 1], cl = 1.10] = TETES[n], t = T[k], hale = (t.rig === 'h' ? [.80, .68, .55] : [.92, .82, .71]).map((v, i) => v * dore[i]), c = CH[ch], ton = new THREE.Vector3(...t.ton), u = { uTPeau: { value: defaut[t.rig] || vide }, uTRel: { value: plat }, uTMec: { value: rien }, uTon: { value: ton }, uHale: { value: new THREE.Vector3(...hale) }, uChA: { value: new THREE.Vector3(...(c || [0, 0, 0])) }, uChB: { value: new THREE.Vector3(...(c ? c.slice(3) : [0, 0, 0])) }, uTete: { value: new THREE.Vector4(c ? 1 : 0, cl, c ? c[6] : 0, t.rig === 'h' ? 1.515 : 1.462) } };
-  u.montrer = () => { u.montrer = null; image(u.uTPeau, k, 'peau', true); image(u.uTRel, k, 'relief'); if (t.meches) image(u.uTMec, k, 'meches', true); }; return u;
+  u.uOeil = { value: new THREE.Vector3(...(t.o || [.03, 1.65, .045])) }; u.montrer = () => { u.montrer = null; image(u.uTPeau, k, 'peau', true); image(u.uTRel, k, 'relief'); if (t.meches) image(u.uTMec, k, 'meches', true); }; return u;
 }
 // la tête d'origine s'efface, la vraie prend sa place sur la même nuque
 export function poserTete(n, at, idx) {
@@ -75,9 +81,9 @@ export function poserTete(n, at, idx) {
   // une seule couche à la fois : la cuirasse cachée d'Ulysse et la tunique sous le manteau de Pâris ne percent plus, l'égide d'Athéna passe par-dessus
   { const nr = at.normal.data.array; for (let i = 0; i < N; i++) { const x = uv[i * 2] / 65535 * 2048, y = uv[i * 2 + 1] / 65535 * 2048, py = p[i * 3 + 1], ax = Math.abs(p[i * 3]); if (ax > .26 || py < 1.02 || py > 1.56) continue; if (n === 'ulysse' && x >= 1408 && x < 1536 && y >= 1536 && y < 1664) ote[i] = 1; if (n === 'paris' && py > 1.12 && x >= 1024 && x < 1280 && y >= 512 && y < 768) ote[i] = 1; if (n === 'athena' && x >= 1152 && x < 1280 && y >= 1536 && y < 1664) for (let k = 0; k < 3; k++) p[i * 3 + k] += nr[i * 4 + k] / 127 * .017; } }
   const q = lire(t.p), no = lire(t.no), te = lire(t.t), j = lire(t.j), w = lire(t.w), M = t.n, joindre = (A, a, b) => { const r = new A(a.length + b.length); r.set(a); r.set(b, a.length); return r; };
-  const nu = at.normal.data.array, uvT = new Uint16Array(M * 2).fill(300), pT = new Float32Array(M * 3), aT = new Uint16Array((N + M) * 4); for (let i = 0; i < M * 3; i++) pT[i] = q[i] / 32767 * 3.2; aT.set(te, N * 4);
+  const nu = at.normal.data.array, uvT = new Uint16Array(M * 2).fill(300), pT = new Float32Array(M * 3), aT = new Uint16Array((N + M) * 4); for (let i = 0; i < M * 3; i++) pT[i] = q[i] / 32767 * 3.2; aT.set(te, N * 4); const aV = new Int8Array((N + M) * 4); if (t.v) aV.set(lire(t.v), N * 4);
   const n0 = n.split('~')[0], eyT = /^garcon/.test(n) ? 1.733 : /^fille/.test(n) ? 1.6855 : h ? 1.70 : 1.6555, dome = COIFFES[n0] && !COIFFES[n0].voile, nuque = dome && COIFFES[n0].n; if (COIFFES[n0]) coiffer(n0, p, idx[0], ote, N, eyT, h);
   if (CERCLES.has(n0)) { const etoffe = i => { const x = uv[i * 2] / 65535 * 2048, y = uv[i * 2 + 1] / 65535 * 2048; return x >= 1024 && x < 1536 && y >= 512 && y < 1024 || x >= 512 && x < 1024 && y >= 1024 && y < 1536; }; resserrer(p, ote, N, pT, etoffe, M, eyT, te); }
-  const g = { position: new THREE.BufferAttribute(joindre(Float32Array, p, pT), 3), normal: new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(joindre(Int8Array, nu, no), 4), 3, 0, true), uv: new THREE.BufferAttribute(joindre(Uint16Array, uv, uvT), 2, true), aOs: new THREE.BufferAttribute(joindre(Uint8Array, at.aOs.array, j), 4), aPoids: new THREE.BufferAttribute(joindre(Uint8Array, at.aPoids.array, w), 4, true), aTete: new THREE.BufferAttribute(aT, 4, true) };
+  const g = { position: new THREE.BufferAttribute(joindre(Float32Array, p, pT), 3), normal: new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(joindre(Int8Array, nu, no), 4), 3, 0, true), uv: new THREE.BufferAttribute(joindre(Uint16Array, uv, uvT), 2, true), aOs: new THREE.BufferAttribute(joindre(Uint8Array, at.aOs.array, j), 4), aPoids: new THREE.BufferAttribute(joindre(Uint8Array, at.aPoids.array, w), 4, true), aTete: new THREE.BufferAttribute(aT, 4, true), aVie: new THREE.BufferAttribute(aV, 4) };
   return [g, idx.map((I, l) => { if (!I) return null; const K = lire(t.i[l]), R = N + M > 65535 ? new Uint32Array(I.length + K.length) : new Uint16Array(I.length + K.length); let k = 0; for (let i = 0; i < I.length; i += 3) { if (ote[I[i]] && ote[I[i + 1]] && ote[I[i + 2]]) continue; R[k++] = I[i]; R[k++] = I[i + 1]; R[k++] = I[i + 2]; } for (let i = 0; i < K.length; i += 3) { const u = K[i], y = pT[u * 3 + 1] - eyT, z = pT[u * 3 + 2]; if (dome && te[u * 4 + 2] > 52000 && y > .012 || nuque && (y > .075 || z < -.088 && y > -.055 || te[u * 4 + 2] > 52000 && z < -.02 && y > -.06)) continue; R[k++] = K[i] + N; R[k++] = K[i + 1] + N; R[k++] = K[i + 2] + N; } return R.slice(0, k); })];
 }
