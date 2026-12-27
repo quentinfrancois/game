@@ -83,8 +83,10 @@ export class Troupe {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; this.mesh.castShadow = ombre; this.mesh.receiveShadow = true; scene.add(this.mesh);
   }
   vider() { this.n = 0; }
+  // une plus grosse armée que prévu : on fait de la place, personne ne disparaît
+  agrandir() { this.max *= 2; for (const k in this.tab) { const a = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4); a.array.set(this.tab[k].array); a.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute(k, a); this.tab[k] = a; } this.geo._maxInstanceCount = undefined; }
   mettre(x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3, s) {
-    if (this.n >= this.max) return; const o = this.n++ * 4;
+    if (this.n >= this.max) this.agrandir(); const o = this.n++ * 4;
     let t = this.tab.iPos.array; t[o] = x; t[o + 1] = y; t[o + 2] = z; t[o + 3] = cap;
     t = this.tab.iRot.array; t[o] = tang; t[o + 1] = roul; t[o + 2] = ech; t[o + 3] = eclat;
     t = this.tab.iAnim.array; t[o] = fa; t[o + 1] = fb; t[o + 2] = mel; t[o + 3] = has;
@@ -105,7 +107,7 @@ function matSilhouette(os, trait) {
 varying vec3 vC; void main(){ vec4 oA,oB,oC; osser(oA,oB,oC); mat3 mM = poseMonde(); vec4 pR = vec4(position,1.); vRepos = position; vInst = iVar; vEclat = 0.; vC = iVar.xyz;
  vec3 p = mM*(vec3(dot(oA,pR),dot(oB,pR),dot(oC,pR))*iRot.z)+iPos.xyz; vec3 n = normalize(mM*vec3(dot(oA.xyz,normal),dot(oB.xyz,normal),dot(oC.xyz,normal))+vec3(0.,1e-4,0.));
  vec4 v = viewMatrix*vec4(p,1.); ${trait ? 'v.xyz += (viewMatrix*vec4(n,0.)).xyz*clamp(-v.z*.0021,.028,.16);' : ''} gl_Position = projectionMatrix*v; vec4 w = projectionMatrix*vec4(v.xy, v.z+1.1, 1.); gl_Position.z = w.z/w.w*gl_Position.w; }`,
-    fragmentShader: `varying vec3 vRepos; flat varying vec4 vInst; varying float vEclat; varying vec3 vC; void main(){ gl_FragColor = vec4(${trait ? 'mix(vC, vec3(1.), .62), .95' : 'vC, .62'}); }`,
+    fragmentShader: `varying vec3 vRepos; flat varying vec4 vInst; varying float vEclat; varying vec3 vC; void main(){ gl_FragColor = vec4(${trait ? 'mix(vC, vec3(1.), .45), .55' : 'vC, .16'}); }`,
   });
   m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.NotEqualStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; return m;
 }
