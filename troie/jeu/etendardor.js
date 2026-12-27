@@ -5,7 +5,7 @@ import { uni } from './nature.js';
 
 const MAX = 420, borne = (v, a, b) => v < a ? a : v > b ? b : v, E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), QY = new THREE.Quaternion(), HAUT = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3(), O = new THREE.Matrix4(), P = new THREE.Vector3(), T = new THREE.Vector3();
 // rayon du cercle : à pied, à cheval (allongé dans le sens de la marche), en char, géants
-const taille = b => b.T.titan ? [3.2, 3.2] : b.T.geant ? [2, 2] : b.T.char ? [1.5, 2.1] : b.cav || b.membres[0]?.monte ? [.72, 1.12] : [.54, .54];
+const taille = b => { const l = b.jeu?.loupe || 1; return b.T.titan ? [3.2, 3.2] : b.T.geant ? [2, 2] : b.T.char ? [2.1 * l, 2.9 * l] : b.cav || b.membres[0]?.monte ? [.94 * l, 1.46 * l] : b.T.hero ? [.86 * l, .86 * l] : [.68 * l, .68 * l]; };
 const matiere = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12,
   uniforms: { uN: uni.nuit, uSa: uni.saison },
   vertexShader: 'attribute vec2 aV; varying vec2 vP, vV; varying float vA; void main(){ vP = position.xz*1.16; vV = aV; vec4 w = instanceMatrix*vec4(position*vec3(1.16,1.,1.16),1.), o = instanceMatrix*vec4(0.,0.,0.,1.); vA = dot(normalize(w.xz-o.xz+1e-5), normalize(cameraPosition.xz-o.xz)); gl_Position = projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position*vec3(1.16,1.,1.16),1.); }',
@@ -29,6 +29,7 @@ export const EtendardOr = {
     if (vise) { const [rx, rz] = taille(vise); for (const a of vise.membres) if (a.etat === 'vif') n = this.cercleFin_(F, n, a.x, a.z, a.sur ? a.y : undefined, rx, rz, a.cap, .45, vise.T.hero ? 1 : 0); }
     // la destination, pendant l'appui long : là où chaque troupe se tiendra
     const A = this.appui_; if (A) { A.k = Math.min(1, A.k + dt / .18); const t = 1 - (1 - A.k) ** 3; for (const [b, x, z] of A.F) { const r = b ? b.T.char || b.cav ? 3.1 : b.civ ? 1.1 : b.T.hero ? 1.5 : 2.5 : A.r; n = this.cercleFin_(F, n, x, z, undefined, r * (1.35 - .35 * t), r * (1.35 - .35 * t), 0, t, 2); n = this.cercleFin_(F, n, x, z, undefined, .16, .16, 0, t, 2); } }
+    for (const [b, x, z] of this.cerclesPlan?.() || []) { const r = b.T.char || b.cav ? 3.4 : b.T.hero ? 1.8 : 3.0; n = this.cercleFin_(F, n, x, z, undefined, r, r, 0, 1, 2); n = this.cercleFin_(F, n, x, z, undefined, .18, .18, 0, 1, 2); }
     F.m.count = n; F.m.visible = n > 0; if (n) { F.m.instanceMatrix.needsUpdate = F.v.needsUpdate = true; }
   },
 };

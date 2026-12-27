@@ -11,39 +11,56 @@ const TON = { printemps: -2, ete: -2, automne: -2, hiver: -2, nuit2: -2, bataill
 export class Son {
   constructor() { this.muet = false; this.der = {}; this.oreille = [0, 0, 40, 0]; this.vMus = .7; this.vFx = .9; this.boucles = {}; this.piste = null; this.calme = 0; this.feu = 0; try { const r = JSON.parse(localStorage.getItem('troie-sons') || '{}'); if (r.m >= 0) this.vMus = r.m; if (r.f >= 0) this.vFx = r.f; } catch { } }
   ouvrir() {
-    if (this.c) { if (this.c.state !== 'running') this.c.resume?.(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.c = new A();
-    this.sortie = c.createGain(); this.sortie.gain.value = this.muet ? 0 : 1; const k = c.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 5; this.sortie.connect(k).connect(c.destination); this.mus = c.createGain(); this.fx = c.createGain(); this.mus.connect(this.sortie); this.fx.connect(this.sortie); this.regler();
+    if (this.c) { if (this.c.state !== 'running') this.c.resume?.(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; let c; try { c = new A({ latencyHint: 'playback' }); } catch { c = new A(); } this.c = c;
+    this.sortie = c.createGain(); this.sortie.gain.value = this.muet ? 0 : 1; this.sortie.connect(c.destination); this.mus = c.createGain(); this.fx = c.createGain(); this.mus.connect(this.sortie); this.regler();
+    // les bruitages passent seuls dans un limiteur doux : la musique ne plonge plus à chaque coup d'épée
+    const k = c.createDynamicsCompressor(); k.threshold.value = -12; k.knee.value = 14; k.ratio.value = 6; k.attack.value = .004; k.release.value = .22; this.fx.connect(k).connect(this.sortie); this.voix_ = 0;
     const n = c.sampleRate * 2, b = this.bruit = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    // deux platines : l'une joue, l'autre prend le relais en fondu
-    this.platines = [0, 1].map(() => { const e = new Audio(); e.loop = true; e.preload = 'auto'; const g = c.createGain(); g.gain.value = 0; try { c.createMediaElementSource(e).connect(g).connect(this.mus); } catch { } return { e, g }; }); this.pl = 0;
-    const veut = this.veut || 'titre'; this.veut = null; this.musique(veut, .8); const p2 = this.platines[1 - this.pl]; p2.e.src = new URL('marche.mp3', base).href; p2.e.play().then(() => { if (p2 !== this.platines[this.pl]) p2.e.pause(); }).catch(() => { });
-    const son = async f => c.decodeAudioData(await (await fetch(new URL(f, base))).arrayBuffer());
+    // deux platines : l'une joue, l'autre prend le relais en fondu. Les morceaux sont lus depuis la mémoire, jamais depuis le réseau
+    this.platines = [0, 1].map(() => { const g = c.createGain(); g.gain.value = 0; g.connect(this.mus); return { g, s: null }; }); this.pl = 0;
+    const veut = this.veut || 'titre'; this.veut = null; this.musique(veut, .8);
+    const son = async f => this.decoder(await (await fetch(new URL(f, base))).arrayBuffer());
     this.banques = {}; for (const f of ['bruitages', 'gestes', 'dieux', 'voix', 'motifs']) Promise.all([fetch(new URL(f + '.json', base)).then(r => r.json()), son(f + '.mp3')]).then(([t, b]) => { this.table = { ...(this.table || {}), ...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, [...v, f]])) }; this.banques[f] = b; }).catch(() => { });
-    for (const f of ['galop', 'melee', 'marche', 'oiseaux', 'riviere', 'vent', 'feu', 'mer', 'grillons']) son(f + '.mp3').then(b => { const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner?.(); s.buffer = b; s.loop = true; s.loopStart = .03; s.loopEnd = b.duration - .03; g.gain.value = 0; p ? s.connect(g).connect(p).connect(this.fx) : s.connect(g).connect(this.fx); s.start(0, Math.random() * b.duration); this.boucles[f] = { s, g, p }; }).catch(() => { });
+    for (const f of ['galop', 'melee', 'marche', 'oiseaux', 'riviere', 'vent', 'feu', 'mer', 'grillons']) son(f + '.mp3').then(b => { const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner?.(); s.buffer = b = this.raccord(b); s.loop = true; g.gain.value = 0; p ? s.connect(g).connect(p).connect(this.fx) : s.connect(g).connect(this.fx); s.start(0, Math.random() * b.duration); this.boucles[f] = { s, g, p }; }).catch(() => { });
   }
   regler(m, f) { if (m !== undefined) this.vMus = m; if (f !== undefined) this.vFx = f; if (this.c) { const t = this.c.currentTime; this.mus.gain.setTargetAtTime(this.vMus * .54, t, .05); this.fx.gain.setTargetAtTime(this.vFx, t, .05); } try { localStorage.setItem('troie-sons', JSON.stringify({ m: this.vMus, f: this.vFx })); } catch { } }
   couper(m) { this.muet = m; if (this.sortie) this.sortie.gain.setTargetAtTime(m ? 0 : 1, this.c.currentTime, .05); }
-  veille(p) { if (!this.c) return; p ? this.c.suspend?.() : this.c.resume?.(); const e = this.platines[this.pl].e; p ? e.pause() : e.play().catch(() => { }); }
+  veille(p) { if (!this.c) return; p ? this.c.suspend?.() : this.c.resume?.(); }
+  decoder(a) { return new Promise((ok, non) => { const p = this.c.decodeAudioData(a, ok, non); p?.then?.(ok, non); }); }
+  // une nappe qui tourne sans couture : la fin est fondue dans le début
+  raccord(b, T = .6) { const c = this.c, f = Math.min(b.length / 4 | 0, Math.round(T * b.sampleRate)), d = Math.round(.05 * b.sampleRate), n = b.length - 2 * d - f, o = c.createBuffer(b.numberOfChannels, n, b.sampleRate); for (let k = 0; k < b.numberOfChannels; k++) { const x = b.getChannelData(k), y = o.getChannelData(k); y.set(x.subarray(d, d + n)); for (let i = 0; i < f; i++) { const u = i / f * Math.PI / 2; y[i] = x[d + i] * Math.sin(u) + x[d + n + i] * Math.cos(u); } } return o; }
+  // un morceau entier en mémoire, à 32 kHz pour rester léger ; on garde les deux derniers
+  async charger(f) {
+    const M = this.disques ??= new Map(); if (M.has(f)) { const p = M.get(f); M.delete(f); M.set(f, p); return p; } const p = (async () => { const a = await (await fetch(new URL('m-' + f + '.mp3', base))).arrayBuffer(); const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; try { return await new Promise((ok, non) => { const q = new O(2, 1, 32000).decodeAudioData(a.slice(0), ok, non); q?.then?.(ok, non); }); } catch { return this.decoder(a); } })();
+    M.set(f, p); p.catch(() => M.delete(f)); while (M.size > 2) M.delete(M.keys().next().value); return p;
+  }
+  // où en est la platine, en secondes
+  ou(P) { return P.s ? P.o + this.c.currentTime - P.t : 0; }
+  lancer(P, f, de = 0, T = 2) { const n = P.n = (P.n || 0) + 1; this.arreter(P); this.charger(f).then(b => { if (P.n !== n || !this.c) return; const c = this.c, s = c.createBufferSource(), t = c.currentTime + .03; s.buffer = b; s.connect(P.g); s.start(t, Math.min(de, b.duration - 1)); P.s = s; P.b = b; P.t = t; P.o = de; P.g.gain.cancelScheduledValues(0); P.g.gain.setValueAtTime(0, t); P.g.gain.setTargetAtTime(1, t, T / 3); }).catch(() => { }); }
+  arreter(P) { if (P.s) { try { P.s.stop(); } catch { } P.s.disconnect(); P.s = null; } }
+  baisser(P, T) { const t = this.c.currentTime, s = P.s; P.n = (P.n || 0) + 1; P.g.gain.cancelScheduledValues(0); P.g.gain.setValueAtTime(P.g.gain.value, t); P.g.gain.setTargetAtTime(0, t, T / 3.2); setTimeout(() => { if (P.s === s) this.arreter(P); }, T * 1600); }
   /* quel morceau pour ce moment ? le jour, l'air de la saison alterne avec celui de la cité ; la nuit a ses deux airs ; quatre batailles se relaient */
   morceau(nom) {
     const A = this.enCours ??= {}, S = this.sais ?? 0; if (nom === 'bataille') { this.nBat = (this.nBat ?? (Math.random() * 4 | 0)) + 1; return BATAILLES[this.nBat % 4]; }
     if (nom !== 'plaine' && nom !== 'nuit') return nom; const a = A[nom]; if (a && a.s === (nom === 'nuit' ? 0 : S) && this.reprise[a.f] > 0) return a.f; const neuf = !a || a.s !== (nom === 'nuit' ? 0 : S), n = neuf ? 0 : a.n + 1, L = nom === 'nuit' ? ['nuit2', 'nuit'] : [SAISON_M[S], 'plaine']; A[nom] = { s: nom === 'nuit' ? 0 : S, n, f: L[n % 2] }; return A[nom].f;
   }
   musique(nom, T = 2.6) {
-    if (!this.c) { this.veut = nom; return; } if (this.piste === nom) return; this.reprise ??= {}; const A = this.platines[this.pl], t = this.c.currentTime; if (this.piste && this.fichier) this.reprise[this.fichier] = A.e.ended || A.e.duration - A.e.currentTime < 20 ? 0 : A.e.currentTime; this.piste = nom; this.pause_ = 0; A.g.gain.cancelScheduledValues(t); A.g.gain.setTargetAtTime(0, t, T / 3.2); clearTimeout(A.fin); A.fin = setTimeout(() => A.e.pause(), T * 1600);
-    this.pl = 1 - this.pl; const B = this.platines[this.pl]; clearTimeout(B.fin); this.fichier = this.morceau(nom); B.e.src = new URL('m-' + this.fichier + '.mp3', base).href; B.e.loop = BOUCLE.includes(nom); const d = nom === 'plaine' || nom === 'nuit' ? this.reprise[this.fichier] : 0; if (d) B.e.addEventListener('loadedmetadata', () => { try { B.e.currentTime = d; } catch { } }, { once: true }); B.e.play().catch(() => { }); B.g.gain.cancelScheduledValues(t); B.g.gain.setTargetAtTime(1, t, T / 3); B.sort = false;
+    if (!this.c) { this.veut = nom; return; } if (this.piste === nom) return; this.reprise ??= {}; const A = this.platines[this.pl]; if (this.piste && this.fichier && A.s) { const q = this.ou(A); this.reprise[this.fichier] = A.b.duration - q < 20 ? 0 : q; } this.piste = nom; this.pause_ = 0; this.baisser(A, T);
+    this.pl = 1 - this.pl; const B = this.platines[this.pl]; this.fichier = this.morceau(nom); B.sort = false; this.lancer(B, this.fichier, nom === 'plaine' || nom === 'nuit' ? this.reprise[this.fichier] || 0 : 0, T);
   }
-  // un air de jour ou de nuit s'éteint doucement ; quelques secondes de vent et d'oiseaux, puis le suivant commence
+  // un air de jour ou de nuit s'éteint doucement ; quelques secondes de vent et d'oiseaux, puis le suivant commence. Au combat, les morceaux se fondent l'un dans l'autre, sans silence
   enchainer() {
-    if (this.piste !== 'plaine' && this.piste !== 'nuit') return; const B = this.platines[this.pl], t = this.c.currentTime, e = B.e; if (this.pause_) { if (t > this.pause_) { const n = this.piste; this.reprise[this.fichier] = 0; this.piste = null; this.musique(n, 3); } return; }
-    if (!B.sort && e.duration > 20 && e.duration - e.currentTime < 3.4) { B.sort = true; B.g.gain.cancelScheduledValues(t); B.g.gain.setTargetAtTime(0, t, .95); } if (e.ended) this.pause_ = t + 5 + Math.random() * 9;
+    const B = this.platines[this.pl], t = this.c.currentTime, calme = this.piste === 'plaine' || this.piste === 'nuit'; if (this.pause_) { if (t > this.pause_) { const n = this.piste; this.reprise[this.fichier] = 0; this.piste = null; this.musique(n, 3); } return; } if (!B.s) return; const reste = B.b.duration - this.ou(B);
+    if (calme) { if (!B.sort && reste < 3.4) { B.sort = true; this.baisser(B, 3); } if (reste <= .2) this.pause_ = t + 5 + Math.random() * 9; } else if (BOUCLE.includes(this.piste) && reste < 2.4 && !B.sort) { B.sort = true; const n = this.piste; this.fichier = null; this.piste = null; this.musique(n, 2.2); }
   }
   vol(x, z) { if (x === undefined) return 1; const d = Math.hypot(x - this.oreille[0], z - this.oreille[1]) + this.oreille[2] * .45; return Math.max(0, 1 - d / 115) ** 1.5; }
   pan(x, z) { if (x === undefined) return 0; const [u, v, d, a] = this.oreille; return Math.max(-.8, Math.min(.8, ((x - u) * Math.cos(a) - (z - v) * Math.sin(a)) / (d * .9 + 8))); }
-  echantillon(nom, v, r = 1, p = 0, quand = 0) { const i = this.table?.[nom]; if (!i || v < .01) return false; const c = this.c, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + quand; s.buffer = this.banques[i[2]]; s.playbackRate.value = r; g.gain.value = v; const P = p && c.createStereoPanner?.(); if (P) { P.pan.value = p; s.connect(g).connect(P).connect(this.fx); } else s.connect(g).connect(this.fx); s.start(t, Math.max(0, i[0] - .01), i[1] + .05); return true; }
+  // au plus vingt-huit bruits à la fois : les plus faibles cèdent la place, et chacun libère ses fils en finissant
+  brancher_(s, g, p, vers) { const P = p && this.c.createStereoPanner?.(); if (P) { P.pan.value = p; s.connect(g).connect(P).connect(vers); } else s.connect(g).connect(vers); this.voix_++; s.onended = () => { this.voix_--; s.disconnect(); g.disconnect(); P?.disconnect?.(); }; }
+  echantillon(nom, v, r = 1, p = 0, quand = 0) { const i = this.table?.[nom]; if (!i || v < .012) return false; if (this.voix_ > 14 && v < .012 * (this.voix_ - 10) || this.voix_ > 28 && v < .6) return false; const c = this.c, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + quand; s.buffer = this.banques[i[2]]; s.playbackRate.value = r; g.gain.value = v; this.brancher_(s, g, p, this.fx); s.start(t, Math.max(0, i[0] - .01), i[1] + .05); return true; }
   // nappes continues : galop, trot, pas de l'infanterie, mêlée ; et choix de la musique
   ambiance(o, dt) {
-    if (!this.c) return; const t = this.c.currentTime, n = (f, v, r, p = 0) => { const b = this.boucles[f]; if (!b) return; b.g.gain.setTargetAtTime(v, t, .18); if (r) b.s.playbackRate.setTargetAtTime(r, t, .25); b.p?.pan.setTargetAtTime(p, t, .2); };
+    if (!this.c || this.c.state !== 'running') return; this.ambT = (this.ambT || 0) + dt; if (this.ambT < .13) return; dt = this.ambT; this.ambT = 0; const t = this.c.currentTime, pose = (b, k, a, v, T, e) => { if (Math.abs((b[k] ?? -9) - v) < e) return; b[k] = v; const q = a.value; a.cancelScheduledValues(0); a.setValueAtTime(q, t); a.setTargetAtTime(v, t, T); }, n = (f, v, r, p = 0) => { const b = this.boucles[f]; if (!b) return; pose(b, 'v_', b.g.gain, v < .004 ? 0 : v, .18, .004); if (r) pose(b, 'r_', b.s.playbackRate, r, .25, .012); if (b.p) pose(b, 'p_', b.p.pan, p, .2, .04); };
     // de près, chaque foulée est jouée une à une ; la nappe de galop ne sert qu'aux grandes chevauchées
     n('galop', Math.min(.42, .085 * Math.pow(Math.max(0, o.galop - 4), .62)), .88 + .14 * Math.min(1, o.vite / 13), o.panC); n('marche', Math.min(.20, .024 * Math.pow(o.marche, .7)), 1.2); n('melee', Math.min(.75, .15 * Math.pow(o.combat, .62)), 1, o.panM);
     // la nature, selon l'endroit que l'on regarde
@@ -69,7 +86,7 @@ export class Son {
     // on ne coupe la parole à personne, et l'on ne bavarde pas
     if (t < (this.finV ?? 0) - .15 || t - (this.dernV?.[qui] ?? -99) < (heros ? 1.2 : 3.2)) return true; let n = 0; while (T['v_' + qui + (n + 1)]) n++; if (!n) return true; let i = 1 + (Math.random() * n | 0); const D = this.dits_ ??= {}; if (n > 1 && i === D[qui]) i = 1 + i % n; D[qui] = i; (this.dernV ??= {})[qui] = t; const p = 'v_' + qui + i; this.dire_(p, heros ? .95 : .78, this.pan(x, z) * .4, .05); return qui + i;
   }
-  motif_(nom, v, p = 0, quand = 0) { const c = this.c, s = c.createBufferSource(), g = c.createGain(), i = this.table[nom], P = c.createStereoPanner?.(); s.buffer = this.banques[i[2]]; s.playbackRate.value = 2 ** (((TON[this.fichier] ?? -2) + 2) / 12); g.gain.value = v; s.connect(g); if (P) { P.pan.value = p; g.connect(P).connect(this.fx); } else g.connect(this.fx); s.start(c.currentTime + quand, Math.max(0, i[0] - .005), i[1] + .02); return g; }
+  motif_(nom, v, p = 0, quand = 0) { const c = this.c, s = c.createBufferSource(), g = c.createGain(), i = this.table[nom]; s.buffer = this.banques[i[2]]; s.playbackRate.value = 2 ** (((TON[this.fichier] ?? -2) + 2) / 12); g.gain.value = v; this.brancher_(s, g, p, this.fx); s.start(c.currentTime + quand, Math.max(0, i[0] - .005), i[1] + .02); return g; }
   // la voix passe devant : la musique s'incline un instant
   dire_(nom, v, p = 0, quand = 0) { const i = this.table[nom], t = this.c.currentTime; this.echantillon(nom, v, 1, p, quand); this.finV = t + quand + i[1]; const g = this.mus.gain, m = this.vMus * .54; g.setTargetAtTime(m * .62, t + quand, .10); g.setTargetAtTime(m, this.finV - .25, .45); }
   jouer(k, x, z) {

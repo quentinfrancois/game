@@ -265,7 +265,16 @@ vec3 crin(out vec3 nn){
 // style : éclat du métal, clarté des étoffes et de la peau, reflet froid, usure, puis teinte du métal
 const BZ = [1.02, .98, .92], DO = [1.12, 1.06, .78], SB = [.42, .36, .34], RG = [1.05, .84, .66];
 // peau, cheveux et étoffes, vus de près : la zone de l'atlas dit de quoi il s'agit
+// des statues qui marchent : 0 chair, 1 marbre, 2 bronze, 3 ivoire et or. Chaque peuple a la sienne
+export const STATUES = {}; const matiereDe = k => STATUES[k] ??= { value: 0 };
+const SCULPTER = `
+ if(uStat > .5){ bool zYeux = zo.x >= 1792. && zo.y >= 1280. && zo.y < 1536.; if(zPeau || zPoil || zYeux){ gPe = 0.; gPo = 0.; gSt = 1.; float v1 = n3(pr*vec3(5.,7.,5.)+has), v2 = n3(pr*vec3(17.,23.,17.)), ve = smoothstep(.46,.50,v1*.7+v2*.3)*(1.-smoothstep(.50,.56,v1*.7+v2*.3)), g = n3(pr*61.);
+  if(uStat < 1.5){ x = mix(vec3(.70,.645,.565), vec3(.50,.475,.455), ve*.55)*(.90+.14*g); if(zPoil) x *= .86; gRs = .52; gMs = 0.; }
+  else if(uStat < 2.5){ float pa = smoothstep(.34,.58,v1*.5+v2*.5), li = clamp(dot(c, vec3(.3,.5,.2))*2.2, .55, 1.25); x = mix(vec3(.62,.36,.12), vec3(.155,.325,.26)*(.8+.45*g), pa*.88)*li; if(zPoil) x *= .72; gRs = mix(.30,.58,pa); gMs = mix(.95,.35,pa); }
+  else { x = vec3(.86,.74,.54)*(.92+.12*g); gRs = .36; gMs = 0.; if(zPoil){ x = vec3(.86,.56,.17)*(.8+.35*v2); gRs = .34; gMs = .95; } } }
+  else if(gEt < .5 && me < .5 && gM < .5 && uStat != 2.){ float cu = 1.-smoothstep(.02,.16,abs(L-.09)); float ec = max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b); if(pr.y > .85 && pr.y < 1.52 && abs(pr.x) < .30 && uStat < 1.5) x = mix(x, (uStat < 1.5 ? vec3(.70,.645,.56) : vec3(.80,.58,.24))*(.55+L*3.2), smoothstep(.30,.10,L)*.85); } }`;
 const MATIERES = rig => `
+float gSt = 0., gRs = .5, gMs = 0.; uniform float uStat;
 float gEt = 0., gPe = 0., gPo = 0.; const float DY = ${rig === 'f' ? '-.041' : '0.'};
 float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -315,17 +324,17 @@ export async function chargerSoldats(suivi) {
     const T = meta.types[n], P = lire(n + '_p'), p = new Float32Array(T.sommets * 3); for (let i = 0; i < T.sommets; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * 3.2;
     const at = { position: new THREE.BufferAttribute(p, 3), normal: new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(lire(n + '_n'), 4), 3, 0, true), uv: new THREE.BufferAttribute(lire(n + '_u'), 2, true), aOs: new THREE.BufferAttribute(lire(n + '_j'), 4), aPoids: new THREE.BufferAttribute(lire(n + '_w'), 4, true) };
     geos[n] = [0, 1, 2].map(l => { if (T.lods && l >= T.lods) return null; const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(lire(n + '_i' + l), 1)); return g; });
-    const CH = CHAIR[n], NY = meta.types[n].rig === 'f' && CH, ST = STYLES[n] || STH[n] || STD, sty = { value: new THREE.Vector4(...ST.slice(0, 4)) }, tm = { value: new THREE.Vector3(...ST[4]) }; const m = new THREE.MeshStandardMaterial({ map, normalMap: rel, roughnessMap: mat, metalnessMap: mat, roughness: 1, metalness: 1, envMapIntensity: ST[3] ? 1.5 : 2.6 });
+    matiereDe(n); const CH = CHAIR[n], NY = meta.types[n].rig === 'f' && CH, ST = STYLES[n] || STH[n] || STD, sty = { value: new THREE.Vector4(...ST.slice(0, 4)) }, tm = { value: new THREE.Vector3(...ST[4]) }; const m = new THREE.MeshStandardMaterial({ map, normalMap: rel, roughnessMap: mat, metalnessMap: mat, roughness: 1, metalness: 1, envMapIntensity: ST[3] ? 1.5 : 2.6 });
     const paire = habiller(m, os[T.rig], {
       pos: NY ? { normale: GLSL_NORMALE, place: GLSL_POS.replace('PRE_POS', VENT) } : null, ombre: NY ? GLSL_POS_OMBRE.replace('vRepos = position;', VENT + ' vRepos = position;') : null,
       fragDecl: 'uniform vec4 uSty; uniform vec3 uMt; float gM = 0.; float hs(float n){ return fract(sin(n*91.345)*47453.5453); }' + (CH ? '\n' + DECL : MATIERES(T.rig)),
       frag: `{ vec4 ma = texture2D(roughnessMap, vRoughnessMapUv); vec3 eq = vec3(vInst.z, floor(vInst.y)/255., fract(vInst.y)); float has = floor(vInst.w); vec3 c = diffuseColor.rgb; float L = dot(c, vec3(.3,.5,.2)); float me = smoothstep(.35,.75,ma.b); gM = me;
  vec3 acier = c*uMt*uSty.x; vec3 etoffe = c*uSty.y*(.86+.28*hs(has)); vec3 x = mix(etoffe, acier, me); x = mix(x, eq*(L*2.75)*(.85+.3*hs(has+3.)), smoothstep(.25,.7,ma.r));
  if(uSty.w > .5){ float ro = sin(vRepos.x*41.+has)*sin(vRepos.y*37.)*sin(vRepos.z*43.+has); x = mix(x, x*vec3(1.35,.72,.45), me*smoothstep(.05,.45,ro)*.8); }
- ${CH ? '' : PEINDRE(CIVILS.has(n))} diffuseColor.rgb = x; ${CH || ''} }`,
-      rug: 'roughnessFactor = clamp(roughnessFactor*(uSty.w > .5 ? 1.15 : mix(1.,.82,gM)), .22, 1.);' + (CH ? ' if(gRu >= 0.) roughnessFactor = gRu;' : ' if(gPe > .5) roughnessFactor = .60; if(gPo > .5) roughnessFactor = .52; if(gEt > .5) roughnessFactor = .93;'),
+ ${CH ? '' : PEINDRE(CIVILS.has(n)) + SCULPTER} diffuseColor.rgb = x; ${CH || ''} }`,
+      rug: 'roughnessFactor = clamp(roughnessFactor*(uSty.w > .5 ? 1.15 : mix(1.,.82,gM)), .22, 1.);' + (CH ? ' if(gRu >= 0.) roughnessFactor = gRu;' : ' if(gPe > .5) roughnessFactor = .60; if(gPo > .5) roughnessFactor = .52; if(gEt > .5) roughnessFactor = .93; if(gSt > .5) roughnessFactor = gRs;'),
     });
-    const ob = paire[0].onBeforeCompile; paire[0].onBeforeCompile = (s, r) => { ob(s, r); s.uniforms.uSty = sty; s.uniforms.uMt = tm; if (!CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gPe+gPo+gEt > .5) metalnessFactor = 0.;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + LUEUR); if (CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gMe >= 0.) metalnessFactor = gMe;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gE;'); }; mats[n] = paire; clips[n] = meta.rigs[T.rig].clips;
+    const ob = paire[0].onBeforeCompile; paire[0].onBeforeCompile = (s, r) => { ob(s, r); s.uniforms.uSty = sty; s.uniforms.uMt = tm; s.uniforms.uStat = matiereDe(n); if (!CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gPe+gPo+gEt > .5) metalnessFactor = 0.; if(gSt > .5) metalnessFactor = gMs;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + LUEUR); if (CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gMe >= 0.) metalnessFactor = gMe;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gE;'); }; mats[n] = paire; clips[n] = meta.rigs[T.rig].clips;
   }
   return { geos, mats, clips, os, pas: meta.pas, continu: true, capes: { h: cape(os.h, emb), f: cape(os.f, emb) }, rig: n => meta.types[n].rig };
 }

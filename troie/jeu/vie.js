@@ -51,7 +51,7 @@ export const Vie = {
   },
 
   /* ----- les habitants ----- */
-  figurer(geo, x, z, k, enfant) { geo = enfant ? k % 2 ? 'fille' : 'garcon' : (geo === 'villageoise' ? FEMMES : HOMMES)[(k >> 1) % 5]; return { T: TYPES[geo] || TYPES.villageois, geo, camp: this.grec ? 1 : 0, x, z, y: hauteur(x, z), cap: R() * TAU, etat: 'vif', pv: 1, ty: 0, tang: 0, roul: 0, ech: 1.2 * (enfant ? .60 + R() * .08 : .94 + R() * .1), eclat: 0, v: 0, id: 5000 + k * 7, clA: 'vRepos', clB: 'vRepos', phA: 0, phB: R(), mx: 1, seul: false, teinte: TEINTES[(k * 5 + 2) % TEINTES.length], sou: [R() * 6, 0, 0, 0], al: 'idle', alA: 'idle', chA: 0, chB: 0, chM: 1, route: [], att: R() * 5, enfant, pas: (enfant ? 2.5 : 1.25) * (.88 + R() * .24) }; },
+  figurer(geo, x, z, k, enfant) { geo = enfant ? k % 2 ? 'fille' : 'garcon' : (geo === 'villageoise' ? FEMMES : HOMMES)[(k >> 1) % 5]; return { T: TYPES[geo] || TYPES.villageois, geo, camp: this.grec ? 1 : 0, x, z, y: hauteur(x, z), cap: R() * TAU, etat: 'vif', pv: 1, ty: 0, tang: 0, roul: 0, ech: 1.42 * (enfant ? .60 + R() * .08 : .94 + R() * .1), eclat: 0, v: 0, id: 5000 + k * 7, clA: 'vRepos', clB: 'vRepos', phA: 0, phB: R(), mx: 1, seul: false, teinte: TEINTES[(k * 5 + 2) % TEINTES.length], sou: [R() * 6, 0, 0, 0], al: 'idle', alA: 'idle', chA: 0, chB: 0, chM: 1, route: [], att: R() * 5, enfant, pas: (enfant ? 2.5 : 1.25) * (.88 + R() * .24) }; },
   geste_(p, c) { if (p.clB === c) return; p.clA = p.clB; p.phA = p.phB; p.clB = c; p.phB = R(); p.mx = 0; },
   // ceux qui vivent chez eux : sur les terrasses, dans les cours, derrière les comptoirs
   recevoir(dt, o) {
