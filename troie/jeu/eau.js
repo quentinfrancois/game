@@ -14,7 +14,7 @@ function creerEcume() {
   const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
-export function creerEau(sc, M, LX, LZ, GL_HT, courbe, axe, mer) {
+export function creerEau(sc, M, LX, LZ, GL_HT, courbe, axe, mer, ile) {
   const fragment = `precision highp sampler2DArray; varying vec3 vW; uniform sampler2D uV, uEc, uRe; uniform highp sampler2D uHt; uniform sampler2DArray uSC; uniform mat4 uReM; uniform float uReA; ${NUAGE}${CIEL}
 #include <fog_pars_fragment>
 ${GL_HT}
@@ -24,6 +24,7 @@ vec3 vague(vec2 p, vec2 f, float e, float t){ float a = fract(t), b = fract(t+.5
 vec3 linh(vec3 c){ c = pow(c, vec3(2.2)); return c/max(vec3(.12), 1.08-c)*.66; }
 float h21(vec2 p){ p = fract(p*vec2(.1031,.1197)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float rivage(float x){ return 273.+5.*sin(x*.031+.6)+2.2*sin(x*.083)+smoothstep(232.,512.,abs(x))*130.; }
+${ile || ''}
 // le réseau de lumière que le soleil dessine au fond
 float resille(vec2 u, float t){ vec2 p = mod(u*6.2831853, 6.2831853)-250., i = p; float c = 1.; for(int n = 0; n < 4; n++){ float k = t*(1.-3.5/float(n+1)); i = p+vec2(cos(k-i.x)+sin(k+i.y), sin(k-i.y)+cos(k+i.x)); c += 1./length(vec2(p.x/(sin(i.x+k)/.005), p.y/(cos(i.y+k)/.005))); } c = 1.17-pow(c*.25, 1.4); return min(1.6, pow(abs(c), 8.)); }
 // une houle : crêtes pincées, creux larges
@@ -35,7 +36,7 @@ void main(){
 #ifdef MARE
   float dRi = -99., me = 0., la = 9., pe = 0.;
 #else
-  float dRi = p.y-rivage(p.x); if(abs(p.x) > ${LX - 1}. || p.y > ${LZ - 1}.) fond = -7.; else fond = mix(fond, -7., smoothstep(${LX - 40}.,${LX - 2}.,abs(p.x))*smoothstep(0.,30.,dRi));
+  ${ile ? `float dRi = large(p); if(abs(p.x) > ${LX - 1}. || abs(p.y) > ${LZ - 1}.) fond = -7.; else fond = mix(fond, -7., smoothstep(6.,30.,dRi));` : `float dRi = p.y-rivage(p.x); if(abs(p.x) > ${LX - 1}. || p.y > ${LZ - 1}.) fond = -7.; else fond = mix(fond, -7., smoothstep(${LX - 40}.,${LX - 2}.,abs(p.x))*smoothstep(0.,30.,dRi));`}
   // 0 dans le fleuve, 1 au large : tout ce qui suit passe de l'un à l'autre sans couture
   float me = smoothstep(-34., 12., dRi), pe = ${courbe}, cx = ${axe}, la = (p.x-cx)/sqrt(1.+pe*pe);
 #endif
@@ -126,7 +127,7 @@ void main(){
   const U = () => ({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: temps, uNu: uni.nuit, uHt: { value: M.tH }, uV: { value: MAT.vagues }, uEc: { value: MAT.ecume }, uCi: uni.ciel, uSo: uni.soleil, uDo: uni.dore, uBr: uni.bruit, uSC: { value: MAT.sol.c }, ...MI });
   const mat = d => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, defines: d, uniforms: U(), vertexShader: 'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vec4 mvPosition = viewMatrix*w; gl_Position = projectionMatrix*mvPosition;\n#include <fog_vertex>\n}', fragmentShader: fragment });
   const pl = (w, h, x, z) => { const g = new THREE.PlaneGeometry(w, h, 1, 1); g.rotateX(-Math.PI / 2); g.translate(x, NIVEAU, z); return g; }, zc = mer - 38, m = mat({}); // le fleuve et la mer partagent la même matière, bord à bord
-  const e = new THREE.Mesh(pl(300, zc + LZ + 60, -130, (zc - LZ - 60) / 2), m); e.renderOrder = 2; e.frustumCulled = false; sc.add(e); M.eau = m; const v = new THREE.Mesh(pl(2600, 1180, 0, zc + 590), m); v.renderOrder = 2; v.frustumCulled = false; sc.add(v); M.mer = v; M.fleuve = e;
+  const e = new THREE.Mesh(pl(300, zc + LZ + 60, -130, (zc - LZ - 60) / 2), m); e.renderOrder = 2; e.frustumCulled = false; if (!ile) sc.add(e); M.eau = m; const v = new THREE.Mesh(ile ? pl(3000, 3000, 0, 0) : pl(2600, 1180, 0, zc + 590), m); /* l'île baigne dans une seule nappe */ v.renderOrder = 2; v.frustumCulled = false; sc.add(v); M.mer = v; M.fleuve = e;
   // les mares des sources : la même eau, dormante
   M.mares = L => { const P = [], I = []; for (const [x, z, y, r] of L) { const j = P.length / 3; P.push(x - r, y, z - r, x + r, y, z - r, x + r, y, z + r, x - r, y, z + r); I.push(j, j + 2, j + 1, j, j + 3, j + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const q = new THREE.Mesh(g, mat({ MARE: 1 })); q.renderOrder = 2; sc.add(q); M.eauMares = q; };
 }
@@ -151,8 +152,8 @@ void main(){ vec2 q = vec2(vU.x*2.6, vU.y*9.5-1.7); float b = texture2D(uBr, vec
 
 // Le miroir : la scène vue d'en dessous, en petit, recopiée dans une image que l'eau vient lire.
 export class Miroir {
-  constructor(r, sc, M, coursX, cote, LZ) {
-    this.r = r; this.sc = sc; this.M = M; this.cam = new THREE.PerspectiveCamera(); this.actif = true; this.rythme = 2; this.k = 0; this.taille = .5; this.S = []; for (let z = -LZ + 10; z < cote(-130); z += 22) this.S.push(new THREE.Sphere(new THREE.Vector3(coursX(z), 0, z), 17)); for (let x = -300; x <= 300; x += 40) this.S.push(new THREE.Sphere(new THREE.Vector3(x, 0, cote(x) + 24), 26)); this.t = null; this.v = new THREE.Vector3(); this.pl = new THREE.Plane(); this.q = new THREE.Vector4();
+  constructor(r, sc, M, coursX, cote, LZ, ile) {
+    this.r = r; this.sc = sc; this.M = M; this.cam = new THREE.PerspectiveCamera(); this.actif = true; this.rythme = 2; this.k = 0; this.taille = .5; this.S = []; for (let z = -LZ + 10; z < cote(-130); z += 22) this.S.push(new THREE.Sphere(new THREE.Vector3(coursX(z), 0, z), 17)); for (let x = -300; x <= 300; x += 40) this.S.push(new THREE.Sphere(new THREE.Vector3(x, 0, cote(x) + 24), 26)); if (ile) for (let z = -300; z <= 260; z += 40) for (const s of [-1, 1]) this.S.push(new THREE.Sphere(new THREE.Vector3(s * 246, 0, z), 26)); this.t = null; this.v = new THREE.Vector3(); this.pl = new THREE.Plane(); this.q = new THREE.Vector4();
   }
   voit(fr, cam) { if (cam.position.y > 118) return false; for (const s of this.S) if (fr.intersectsSphere(s)) return true; return false; }
   maj(cam, fr, cacher) {

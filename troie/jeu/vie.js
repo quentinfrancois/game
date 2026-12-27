@@ -1,5 +1,5 @@
 // La vie de tous les jours : promeneurs, enfants, fumées des foyers, oiseaux ; les terres à tenir et les étapes d'une cité qui grandit.
-import { plan } from './monde.js'; import * as THREE from '../lib/three.module.min.js';
+import { ILE } from './chapitre.js'; import { plan } from './monde.js'; import * as THREE from '../lib/three.module.min.js';
 import { TYPES, TEINTES, HOMMES, FEMMES, chemin, pointLibre } from './bataille.js';
 import { BATIS } from './cite.js';
 import { hauteur, sol, cote, TROIE, LIEUX, etendard, matBati } from './monde.js';
@@ -62,7 +62,7 @@ export const Vie = {
   promener(dt) {
     const o = this.son.oreille || [0, 0, 40], P = this.passants ??= []; this.figurants = this.hotes?.length ? P.concat(this.hotes) : P; this.recevoir(dt, o); this.pasT = (this.pasT || 0) - dt;
     if (this.pasT <= 0) { // peupler les rues que l'on regarde
-      this.pasT = .7; const T = Math.hypot(o[0] - TROIE.x, o[1] - TROIE.z) < 135, M = this.batis.filter(b => b.camp && b.pret && !b.mort && !b.trace && !b.tourDe && b.genre !== 'captage' && b.genre !== 'avantposte'), peur = this.auFeu || this.bats.some(b => !b.camp && !b.haut && !b.cache && this.cites.some(c => Math.hypot(b.x - c.x, b.z - c.z) < c.r + 8)), vise = T ? 24 : peur ? 0 : Math.min(40, 6 + M.filter(b => b.genre === 'maison').length * 2 + (M.length >> 1) + ((this.tissu?.length || 0) >> 1)) * (this.veille && !T ? this.heure < 630 ? .6 : .12 : 1) | 0; this.peurV = !T && peur;
+      this.pasT = .7; const T = !ILE && Math.hypot(o[0] - TROIE.x, o[1] - TROIE.z) < 135, M = this.batis.filter(b => b.camp && b.pret && !b.mort && !b.trace && !b.tourDe && b.genre !== 'captage' && b.genre !== 'avantposte'), peur = this.auFeu || this.bats.some(b => !b.camp && !b.haut && !b.cache && this.cites.some(c => Math.hypot(b.x - c.x, b.z - c.z) < c.r + 8)), vise = T ? 24 : peur ? 0 : Math.min(40, 6 + M.filter(b => b.genre === 'maison').length * 2 + (M.length >> 1) + ((this.tissu?.length || 0) >> 1)) * (this.veille && !T ? this.heure < 630 ? .6 : .12 : 1) | 0; this.peurV = !T && peur;
       const lieu = P.lieu !== (T ? 't' : 'c'); if (lieu) { P.length = 0; P.lieu = T ? 't' : 'c'; } this.rues = T ? this.M.maisons.filter(m => m[2] > TROIE.z - 14).map(([x, , z]) => [x, z, 5.4]).concat([[0, TROIE.place[1], 12], [8, TROIE.place[1] + 9, 5], [-8, TROIE.place[1] - 9, 5]]) : M.map(b => [b.x, b.z, b.genre === 'donjon' ? 15 : (b.w ? Math.max(b.w, b.d) / 2 : b.r) + 2.2]).concat((this.tissu || []).map(q => [q.x, q.z, Math.max(q.w, q.d) / 2 + 1.6]));
       if (this.rues.length) for (let i = lieu ? vise : 2; i > 0 && P.length < vise; i--) { const [x, z, r] = this.rues[R() * this.rues.length | 0], a = R() * TAU, [u, v] = pointLibre(x + S(a) * r, z + C(a) * r), k = this.kP = (this.kP || 0) + 1; P.push(this.figurer(k % 2 ? 'villageoise' : 'villageois', u, v, k, k % 5 === 4)); }
       if (P.length > vise && !peur) P.length = Math.max(vise, P.length - 2);

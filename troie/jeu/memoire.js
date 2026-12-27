@@ -1,14 +1,16 @@
 // La mémoire du jeu : photographier une partie, la ranger dans l'appareil, la rebâtir à l'identique.
 import { BATIS } from './cite.js'; import { brume } from './brume.js';
-import { hauteur, obstacle, decouvrir } from './monde.js';
+import { hauteur, obstacle, decouvrir } from './monde.js'; import { CHAP } from './chapitre.js';
 
 const CLES = { partie: 'kleos-partie', etape: 'kleos-etape' }, r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
-const TITRES = ['La plage de Troie', 'Hector', 'La ruse d’Ulysse', 'Dans le ventre du cheval'], NIV = ['Récit', 'Aventure', 'Épopée'];
-export const lirePartie = k => { try { const o = JSON.parse(localStorage.getItem(CLES[k])); return o?.v === 2 ? o : null; } catch { return null; } };
-export const ecrirePartie = (k, o) => { try { localStorage.setItem(CLES[k], JSON.stringify(o)); return true; } catch { return false; } };
-export const oublierPartie = (...L) => { for (const k of L.length ? L : Object.keys(CLES)) try { localStorage.removeItem(CLES[k]); } catch { } };
+const TITRES = ['La plage de Troie', 'Hector', 'La ruse d’Ulysse', 'Dans le ventre du cheval'], NIV = ['Récit', 'Aventure', 'Épopée'], TITRES2 = ['L’île du Cyclope', 'Polyphème', 'L’épieu d’Ulysse', 'Le géant aveugle'], cle = (k, c = CHAP) => CLES[k] + (c === 2 ? '-2' : ''); // chaque chapitre garde sa partie
+export const lirePartie = (k, c) => { try { const o = JSON.parse(localStorage.getItem(cle(k, c))); return o?.v === 2 ? o : null; } catch { return null; } };
+export const ecrirePartie = (k, o) => { try { localStorage.setItem(cle(k), JSON.stringify(o)); return true; } catch { return false; } };
+export const oublierPartie = (...L) => { for (const k of L.length ? L : Object.keys(CLES)) try { localStorage.removeItem(cle(k)); } catch { } };
+// la partie la plus récente, tous chapitres confondus
+export const derniere = c => (c ? [c] : [1, 2]).map(k => { const o = lirePartie('partie', k); return o && { o, chap: k }; }).filter(Boolean).sort((a, b) => b.o.quand - a.o.quand)[0];
 // ce que le menu en dit
-export const resumer = o => { if (!o) return null; const d = new Date(o.quand), j = new Date(), h = `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`, m = Math.floor(o.t / 60); return { hero: o.ch.hero, titre: (o.ch.camp === 0 ? ['Les murs de Troie', '', 'Brûle les nefs'] : TITRES)[o.acte] + `, ${m} min de jeu`, quand: d.toDateString() === j.toDateString() ? 'Aujourd’hui à ' + h : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + h }; };
+export const resumer = o => { if (!o) return null; const d = new Date(o.quand), j = new Date(), h = `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`, m = Math.floor(o.t / 60); return { hero: o.ch.hero, titre: (o.ch.chap === 2 ? TITRES2 : o.ch.camp === 0 ? ['Les murs de Troie', '', 'Brûle les nefs'] : TITRES)[o.acte] + `, ${m} min de jeu`, quand: d.toDateString() === j.toDateString() ? 'Aujourd’hui à ' + h : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + h }; };
 
 export const Memoire = {
   // Hector en marche, l'offrande et l'assaut se jouent d'une traite : on garde alors la photo d'avant

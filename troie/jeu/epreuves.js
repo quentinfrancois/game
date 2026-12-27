@@ -16,7 +16,7 @@ export const GEANTS = {
 };
 export const CHOEURS = {
   oreade: { nom: 'Les Oréades', titre: 'Nymphes des montagnes', dit: 'Elles couraient les sommets avec Artémis. L’une d’elles, Écho, aima Narcisse et ne garda que sa voix.', C: [[.92, .46, .58], [.97, .66, .42], [.93, .84, .70], [.72, .46, .80], [.98, .56, .40]], retour: 'Écho les suit et répète déjà les rires des enfants.' },
-  naiade: { nom: 'Les Naïades', titre: 'Nymphes des eaux vives', dit: 'Filles du Scamandre, elles veillent sur les sources. Tant qu’une Naïade l’habite, une source ne tarit pas.', C: [[.26, .70, .86], [.36, .54, .92], [.80, .92, .95], [.24, .80, .66], [.54, .48, .90]], retour: 'Elles ont élevé plus d’un dieu : les enfants les adorent.' },
+  naiade: { nom: 'Les Naïades', titre: 'Nymphes des eaux vives', dit: 'Filles des eaux, elles veillent sur les sources. Tant qu’une Naïade l’habite, une source ne tarit pas.', C: [[.26, .70, .86], [.36, .54, .92], [.80, .92, .95], [.24, .80, .66], [.54, .48, .90]], retour: 'Elles ont élevé plus d’un dieu : les enfants les adorent.' },
   dryade: { nom: 'Les Dryades', titre: 'Nymphes des chênes', dit: 'Chacune naît avec un arbre. Les Hamadryades, dit-on, meurent le jour où il tombe.', C: [[.44, .70, .22], [.93, .76, .24], [.92, .90, .66], [.26, .60, .36], [.90, .48, .24]], retour: 'Elles suspendent des rubans aux branches, un pour chaque naissance.' },
 };
 const BELLES = ['naiade', 'dryade', 'oreade', 'charite'], BAIGNEUSES = ['baigneuse', 'ondine']; // les quatre visages des nymphes, mêlés partout

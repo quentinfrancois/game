@@ -1,5 +1,5 @@
 // Bâtir du bout du doigt : tracer un mur, une voie ou un aqueduc, couronner une enceinte, appeler les siens d'un appui long.
-import * as THREE from '../lib/three.module.min.js';
+import { ILE } from './chapitre.js'; import * as THREE from '../lib/three.module.min.js';
 import { TYPES, BATIS } from './bataille.js';
 import { RES } from './cite.js';
 import { TRACES, TOURS, courbe } from './reseau.js';
@@ -25,7 +25,7 @@ export const Chantier = {
   },
   livre(j, ligne) {
     const r = this.rayon ??= 'cite', R = RAYONS.find(q => q[0] === r), L = R[3]; let h = `<div class="rayons">${RAYONS.map(([k, n, i]) => `<button data-a="rayon" data-k="${k}" aria-pressed="${k === r}">${this.ico(i)}<span>${n}</span></button>`).join('')}</div><p class="dit">${DIT[r]}</p>`;
-    if (j.grec && j.acte === 2 && r === 'armee') h += ligne('cheval', BATIS.cheval.nom, BATIS.cheval.role, BATIS.cheval.cout, 'poser', j.manqueRang('ruse') ? 'Il te faut d’abord ' + j.manqueRang('ruse') : j.manque(BATIS.cheval.cout), this.faits('cheval'));
+    if (!ILE && j.grec && j.acte === 2 && r === 'armee') h += ligne('cheval', BATIS.cheval.nom, BATIS.cheval.role, BATIS.cheval.cout, 'poser', j.manqueRang('ruse') ? 'Il te faut d’abord ' + j.manqueRang('ruse') : j.manque(BATIS.cheval.cout), this.faits('cheval'));
     if (r === 'armee') for (const f of j.forts) h += ligne('fort', f.nom, `${j.garnisonDe(f).length} bâtiments sur ${f.nf > 2 ? 9 : 6}, ${j.troupesDe(f).length} troupes`, null, 'fort:ouvrir' + j.forts.indexOf(f), ''); for (const q of L) { const tr = q[0] === '~', k = tr ? q.slice(1) : q, D = BATIS[k] || OUTILS_[k] || PAVE_; h += ligne({ embellir: 'perle', demolir: 'croix' }[k] || k, D.nom, D.role, D.cout, tr ? 'tracer' : 'poser', j.manque(D.cout), this.faits(k)); } return h;
   },
   cleLivre(j) { return 'c' + this.rayon + j.acte + (this.rayon === 'armee' ? j.forts.map(f => f.pret + '' + f.nf + j.garnisonDe(f).length + j.troupesDe(f).length).join() : '') + RAYONS.find(q => q[0] === (this.rayon || 'cite'))[3].map(k => { const D = BATIS[k.replace('~', '')] || OUTILS_[k.replace('~', '')] || PAVE_; return Object.keys(D.cout).map(c => j[c] < D.cout[c] ? 1 : 0).join(''); }).join(); },
@@ -33,7 +33,7 @@ export const Chantier = {
   /* ----- le carnet du fondateur : quatre gestes pour une cité qui vit ----- */
   carnet() {
     const j = this.jeu, S = j.grec ? SOURCES[0] : SOURCES[2], C = [
-      ['L’eau d’abord', '« Bâtir », puis « Eau » : pose une prise d’eau à la source ' + (j.grec ? 'du Scamandre.' : 'des Nymphes.'), () => j.debitEau > 0 || j.batis.some(b => b.camp && BATIS[b.genre]?.debit), S],
+      ['L’eau d’abord', '« Bâtir », puis « Eau » : pose une prise d’eau à la source ' + (ILE ? 'la plus proche.' : j.grec ? 'du Scamandre.' : 'des Nymphes.'), () => j.debitEau > 0 || j.batis.some(b => b.camp && BATIS[b.genre]?.debit), S],
       ['La citerne centrale', '« Eau », puis « Citerne » : bâtis-la au cœur du camp. Toute l’eau de la cité partira d’elle.', () => j.batis.some(b => b.camp && b.genre === 'citerne'), j.devant(24)],
       ['Relie la source', '« Eau », puis « Grand aqueduc » : le tracé se propose seul, de la source à la citerne. Valide : dès qu’il touche la citerne, toute la cité est servie.', () => j.debitEau > 0, S],
       ['Loge ton peuple', '« Cité », puis « Pâté de maisons » : bâtis-en deux, tout près des autres bâtiments. Les vides se rempliront de maisons.', () => j.batis.filter(b => b.genre === 'maison' && b.pret).length >= (j.debarque ? 0 : j.mai0 ?? 4) + 2, j.devant(22)], ...(j.debarque ? [['Élève ton palais', 'Touche la tente d’Agamemnon, puis « Élever le palais » : une vraie cité a un roi sous un vrai toit.', () => !j.campe, [j.donjon.x, j.donjon.z]]] : []), ['Élève un fort', '« Armée », puis « Fort » : pose-le hors de la cité. Touche ensuite le fort, puis un emplacement, pour y installer ta première caserne.', () => j.forts.some(f => f.pret && j.garnisonDe(f).length), null]], FIN = C.length - 1;

@@ -1,9 +1,9 @@
 // L'été, la forêt brûle : le feu court d'arbre en arbre avec le vent. Les arbres calcinés reverdissent au printemps.
-import { hauteur, dansEnceinte } from './monde.js';
+import { ILE } from './chapitre.js'; import { hauteur, dansEnceinte } from './monde.js';
 import { brume } from './brume.js';
 const R = Math.random, S = Math.sin, C = Math.cos, borne = (v, a, b) => v < a ? a : v > b ? b : v;
 const cle = a => Math.round(a.x * 10) + ',' + Math.round(a.z * 10);
-const COTES = [['au couchant', -1, 0], ['au levant', 1, 0], ['du côté de Troie', 0, -1], ['près du rivage', 0, 1]];
+const COTES = [['au couchant', -1, 0], ['au levant', 1, 0], [ILE ? 'du côté de la montagne' : 'du côté de Troie', 0, -1], ['près du rivage', 0, 1]];
 
 export const FeuxForet = {
   get enFeu() { return this.enFeu_ ??= []; },
