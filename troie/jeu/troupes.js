@@ -134,8 +134,7 @@ export const ROBES = [
 ];
 const tabGLSL = k => ROBES.map(r => `vec3(${r[k].map(v => v.toFixed(4)).join(',')})`).join(',');
 
-const ROBE_DECL = `float gOeil = 0.;
-
+const ROBE_DECL = `
 const vec3 R_S[7] = vec3[7](${tabGLSL('s')}); const vec3 R_C[7] = vec3[7](${tabGLSL('c')}); const vec3 R_P[7] = vec3[7](${tabGLSL('p')});
 float gCuir = 0., gDrap = 0., gOr = 0.;
 float hh(float n){ return fract(sin(n*91.345)*47453.5453); }`;
@@ -154,8 +153,6 @@ const ROBE_FRAG = `{
   if(rb != 5 && hh(has*3.) > .5) robe = mix(robe, vec3(.80,.77,.72), smoothstep(.034,.022,abs(q.x))*smoothstep(1.10,1.16,q.z)*step(1.80,q.y)*step(.07,ax));
   robe = mix(robe, vec3(.10,.075,.05), 1.-smoothstep(.055,.07,q.y));   // sabots
   if(q.y>1.95 && q.z>1.1 && L<.035) robe = vec3(.01,.007,.006);        // oeil
-  { float sg = sign(q.x-.0235); vec3 eo = (q-vec3(.0235+sg*.0785, 2.050, 1.224))/.035; float re = length(eo/vec3(1.,.92,1.18)); gOeil = q.y > 1.9 && q.z > 1.1 ? smoothstep(1.22, 1.03, re) : 0.;
-    if(gOeil > 0.){ vec3 d = normalize(eo/vec3(1.,.92,1.18)), ax_ = normalize(vec3(sg*.90,.12,.42)), dr = normalize(cross(vec3(0.,1.,0.), ax_)), ha = cross(ax_, dr); vec2 e = vec2(dot(d, dr)*-sg, dot(d, ha)); vec3 co = mix(vec3(.010,.007,.006), vec3(.050,.022,.010), smoothstep(-.05,-.70,e.y)*smoothstep(.95,.70,length(e))); co = mix(co, vec3(.92), smoothstep(.15,.08,length(e-vec2(.24,.20)))); co = mix(co, vec3(.30,.34,.40), smoothstep(.09,.03,length(e-vec2(-.26,-.34)))*.5); float li = smoothstep(.36,.46, e.y+.22*e.x*e.x); gOeil *= 1.-li; robe = mix(robe*mix(1.,.62,li*step(re,1.2)), co, gOeil); } else if(q.y > 1.9 && q.z > 1.1) robe *= 1.-.42*smoothstep(2.0,1.15,re); }
   // tapis de selle brodé
   float bas = 1.03 + .10*smoothstep(.05,-.62,q.z);
   float dz = min(q.z+.70, .30-q.z), dy = q.y-bas; float dT = min(dz,dy);
@@ -180,8 +177,8 @@ const ROBE_FRAG = `{
 export async function chargerCheval(suivi) {
   const base = new URL('../donnees/', import.meta.url);
   const [meta, bin] = await Promise.all([
-    fetch(new URL('cheval.json?v=4', base)).then(r => r.json()),
-    fetch(new URL('cheval.bin?v=4', base)).then(async r => {
+    fetch(new URL('cheval.json?v=5', base)).then(r => r.json()),
+    fetch(new URL('cheval.bin?v=5', base)).then(async r => {
       const lec = r.body.getReader(), bouts = []; let n = 0;
       for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; suivi?.(Math.min(1, n / 372576)); }
       const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer;
@@ -190,7 +187,7 @@ export async function chargerCheval(suivi) {
   const T = { Int16Array, Int8Array, Uint16Array, Uint8Array };
   const lire = k => { const [o, n, c] = meta.table[k]; return new T[c](bin, o, n); };
   const tl = new THREE.TextureLoader(); const tex = (f, srgb) => new Promise((ok, ko) => tl.load(new URL(f, base).href, t => { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, ko));
-  const [robe, relief] = await Promise.all([tex('robe.webp?v=2', true), tex('relief.webp', false)]);
+  const [robe, relief] = await Promise.all([tex('robe.webp?v=5', true), tex('relief.webp', false)]);
   const n = meta.sommets, P = Float32Array.from(lire('pos'), v => v / 32767 * 3), U = Float32Array.from(lire('uv'), v => v / 65535 * 2);
   const at = { position: new THREE.BufferAttribute(P, 3), uv: new THREE.BufferAttribute(U, 2), aOs: new THREE.BufferAttribute(Float32Array.from(lire('jo')), 4), aPoids: new THREE.BufferAttribute(Float32Array.from(lire('we'), v => v / 255), 4) };
   const nb = lire('nor'), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) N[i * 3 + k] = nb[i * 4 + k] / 127; at.normal = new THREE.BufferAttribute(N, 3);
@@ -199,7 +196,7 @@ export async function chargerCheval(suivi) {
   // de près, la selle est un vrai objet : on ne la peint sur la robe que de loin
   const nue = ROBE_FRAG.replace(/  \/\/ tapis de selle brodé[\s\S]*?(?=  diffuseColor\.rgb = robe;)/, '');
   const fab = (nm) => habiller(new THREE.MeshStandardMaterial({ map: robe, normalMap: nm ? relief : null, normalScale: new THREE.Vector2(1.15, 1.15), roughness: .52, metalness: 0 }), os, {
-    fragDecl: ROBE_DECL, frag: nm ? nue : ROBE_FRAG, rug: 'roughnessFactor = gOeil>.5 ? .22 : gOr>.5 ? .38 : gDrap>.5 ? .92 : gCuir>0. ? .5 : roughnessFactor;',
+    fragDecl: ROBE_DECL, frag: nm ? nue : ROBE_FRAG, rug: 'roughnessFactor = gOr>.5 ? .38 : gDrap>.5 ? .92 : gCuir>0. ? .5 : roughnessFactor;',
   });
   return { os, meta, geos, mats: [fab(true), fab(true), fab(false)], crins: crins(P, at, os, meta), selle: await selle(meta, os, base), clips: dl.clips, assise: dl.assise };
 }
@@ -348,7 +345,7 @@ export async function chargerSoldats(suivi) {
 
 /* ================= LE GIBIER ET LES MOUTONS ================= */
 export async function chargerBetes() {
-  const base = new URL('../donnees/', import.meta.url), [meta, bin, map] = await Promise.all([fetch(new URL('betes.json?v=3', base)).then(r => r.json()), fetch(new URL('betes.bin?v=3', base)).then(r => r.arrayBuffer()), new Promise((ok, ko) => new THREE.TextureLoader().load(new URL('betes.webp?v=3', base).href, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); }, undefined, ko))]);
+  const base = new URL('../donnees/', import.meta.url), [meta, bin, map] = await Promise.all([fetch(new URL('betes.json?v=5', base)).then(r => r.json()), fetch(new URL('betes.bin?v=5', base)).then(r => r.arrayBuffer()), new Promise((ok, ko) => new THREE.TextureLoader().load(new URL('betes.webp?v=5', base).href, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); }, undefined, ko))]);
   const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [o, n, c] = meta.table[k]; return new Ty[c](bin, o, n); }, h = lire('os'), tous = {}; for (const n in meta.types) for (const k in meta.types[n].clips) tous[n + '/' + k] = meta.types[n].clips[k]; const dl = derouler(h, meta.os, tous), os = dl.os, geos = {}, clips = {};
   for (const n in meta.types) { const T = meta.types[n], P = lire(n + '_p'), p = new Float32Array(T.sommets * 3); for (let i = 0; i < T.sommets; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * 3.2; const at = { position: new THREE.BufferAttribute(p, 3), normal: new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(lire(n + '_n'), 4), 3, 0, true), uv: new THREE.BufferAttribute(lire(n + '_u'), 2, true), aOs: new THREE.BufferAttribute(lire(n + '_j'), 4), aPoids: new THREE.BufferAttribute(lire(n + '_w'), 4, true) }; geos[n] = [0, 1].map(l => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(lire(n + '_i' + l), 1)); return g; }); clips[n] = Object.fromEntries(Object.keys(T.clips).map(k => [k, dl.clips[n + '/' + k]])); }
   const mats = habiller(new THREE.MeshStandardMaterial({ map, roughness: .92, envMapIntensity: 2.2 }), os, { frag: '{ float L = dot(diffuseColor.rgb, vec3(.34)); vec3 fauve = diffuseColor.rgb*mix(vec3(1.12,.97,.84), vec3(.92,.98,1.04), vInst.y); float so = smoothstep(.12,.30, max(diffuseColor.r-diffuseColor.b,0.)/max(L*2.,.02)); diffuseColor.rgb = mix(diffuseColor.rgb, fauve, so)*vInst.x; }' }); return { geos, mats, clips };
