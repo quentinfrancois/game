@@ -33,13 +33,13 @@ export const Debarquement = {
     for (const n of this.navires) { this.M.detacher(n.m); n.m.geometry = coque(2); }
     const civ = [], sol_ = []; for (const b of this.bats) if (b.camp) for (const a of b.membres) (b.civ ? civ : sol_).push([b, a]);
     [civ, sol_].forEach((L, q) => L.forEach(([b, a], i) => {
-      const rang = i >> 1, place = [(i % 2 ? 1 : -1) * (.55 + .25 * (rang % 2)), Math.min(7.4, -5.6 + rang * (q ? 1.12 : 2.0))], civil = b.civ;
-      c.fig.push({ T: a.T, geo: a.geo || a.T.geo, camp: 1, x: 0, z: 0, y: 0, cap: Math.PI, etat: 'vif', pv: 1, ty: 0, tang: 0, roul: 0, ech: a.ech, eclat: 0, v: 0, id: a.id, clA: 'repos', clB: civil ? 'vRepos' : b.T.famille === 'arc' ? 'repos' : 'lanceRepos', phA: 0, phB: R(), mx: 1, seul: true, teinte: a.teinte, sou: [R() * 6, 0, 0, 0], al: 'idle', alA: 'idle', chA: 0, chB: 0, chM: 1, n: this.navires[q], a, place, but: [a.x, a.z], saut: ESCALE + .7 + (L.length - 1 - i) * (civil ? .46 : .2) + R() * .15, civil, ph: 0 });
+      const rang = i >> 1, place = a.T.hero ? [.1, 6.2] : [(i % 2 ? 1 : -1) * (.55 + .25 * (rang % 2)), Math.min(q ? 4.9 : 7.4, -5.6 + rang * (q ? 1.12 : 2.0))], civil = b.civ;
+      c.fig.push({ T: a.T, geo: a.geo || a.T.geo, camp: 1, x: 0, z: 0, y: 0, cap: Math.PI, etat: 'vif', pv: 1, ty: 0, tang: 0, roul: 0, ech: a.ech, eclat: 0, v: 0, id: a.id, clA: 'repos', clB: civil ? 'vRepos' : b.T.famille === 'arc' ? 'repos' : 'lanceRepos', phA: 0, phB: R(), mx: 1, seul: true, teinte: a.teinte, sou: [R() * 6, 0, 0, 0], al: 'idle', alA: 'idle', chA: 0, chB: 0, chM: 1, n: this.navires[q], a, place, but: [a.x, a.z], saut: a.T.hero ? ESCALE + 3.6 : ESCALE + .7 + (L.length - 1 - i) * (civil ? .46 : .2) + R() * .15, civil, ph: 0 });
     })); this.figurants = c.fig; this.dire('cine', true); this.son.jouer('cor'); this.voguer(0);
   },
   voguer(dt) {
     const c = this.cine, t = c.t += dt, dire = (k, a) => { if (c.k < k) { c.k = k; this.dire('legende', [a]); } }, fx = this.fx;
-    if (t > .5) dire(1, 'Deux nefs, et toute une cité à bâtir.'); if (t > 2.9) dire(2, 'Là-bas, sur sa colline, Troie regarde la mer.'); if (t > ESCALE + .9) dire(3, 'Les habitants portent les outils, les soldats leurs boucliers.');
+    if (t > .5) dire(1, 'Deux nefs, et toute une cité à bâtir.'); if (t > 4.4) dire(2, 'Là-bas, sur sa colline, Troie regarde la mer.'); if (t > ESCALE + .9) dire(3, 'Les habitants portent les outils, les soldats leurs boucliers.');
     // les nefs filent, ralentissent, talonnent le sable
     this.navires.forEach((n, i) => {
       const p = n.p, T = ESCALE - i * .7, u = borne(t / T, 0, 1), k = 1 - (1 - u) ** 2.1, z = p.z + 82 * (1 - k), sa = doux((u - .86) / .14), ho = S(t * 1.5 + i * 2) * (1 - sa), m = n.m; m.position.set(p.x + S(t * .4 + i) * .5 * (1 - k), mel(-.72 + .13 * ho, p.y, sa), z); m.rotation.set(mel(.022 * S(t * 1.2 + i * 1.7), p.a, sa), Math.PI + .04 * Math.sign(n.x) + .03 * S(t * .5 + i) * (1 - k), mel(.03 * S(t * .9 + i * 2.2), 0, sa));
@@ -57,16 +57,20 @@ export const Debarquement = {
       else f.phB += dt / 5;
     }
     // la tente royale se dresse
-    const D = this.donjon.mesh, u = doux((t - ESCALE - 7.4) / 2.8); D.visible = u > 0; D.scale.y = Math.max(.02, u); if (u > 0 && u < 1 && R() < dt * 30) fx.poussiere(D.position.x + (R() - .5) * 20, FORT.h + .3, D.position.z + (R() - .5) * 14, 0, 0, 1.3);
-    // des plans de film : en mer derrière les nefs, la plage face aux proues, les habitants, les soldats, puis un grand tour jusqu'à la tente
-    const zn = this.navires[0].m.position.z, z0 = this.navires[0].p.z, A = ESCALE + 1.1, B = A + 3.3, D_ = B + 3.2; let P;
-    if (t < 5.3) { const e = doux(t / 5.3); P = [[mel(31, 25, e), mel(12, 8.5, e), zn + mel(41, 33, e)], [-5, 5.5, zn - 30]]; }
-    else if (t < A) { const e = (t - 5.3) / (A - 5.3); P = [[mel(-3, 1, e), 3.0, z0 - mel(41, 34, e)], [mel(-1, 1, e), 5.4, z0]]; }
-    else if (t < B) { const e = (t - A) / 3.3; P = [[mel(-3.6, -6, e), mel(2.2, 3.0, e), z0 - mel(20, 23, e)], [-15, mel(3.0, 1.8, e), z0 - mel(9, 12, e)]]; }
-    else if (t < D_) { const e = (t - B) / 3.2; P = [[mel(5.5, 8, e), mel(2.0, 2.8, e), z0 - mel(21, 25, e)], [16, mel(2.8, 1.8, e), z0 - mel(10, 13, e)]]; }
-    else { const e = doux((t - D_) / 5.6), w = mel(.75, 2.75, e), d = mel(30, 40, e); P = [[S(w) * d * .95, mel(6, 17, e * e), z0 - 36 + C(w) * d * .9], [0, mel(2.6, 3.2, e), z0 - mel(20, 27, e)]]; }
+    const D = this.donjon.mesh, u = doux((t - ESCALE - 9.2) / 2.8); D.visible = u > 0; D.scale.y = Math.max(.02, u); if (u > 0 && u < 1 && R() < dt * 30) fx.poussiere(D.position.x + (R() - .5) * 20, FORT.h + .3, D.position.z + (R() - .5) * 14, 0, 0, 1.3);
+    // des plans de film : la mer, le héros à la proue, les visages à bord, l'échouage, les soldats, les habitants, la ville au loin, la tente
+    const z0 = this.navires[0].p.z, [N0, N1] = this.navires, bord = (n, x, y, z) => { n.m.updateMatrix(); const v = (c.w ??= new THREE.Vector3()).set(x, y, z).applyMatrix4(n.m.matrix); return [v.x, v.y, v.z]; }, A = ESCALE + 1.0, B = A + 2.4, D_ = B + 2.6, E_ = D_ + 3.2, he = c.fig.find(f => f.T.hero), main = [.035 * S(t * 1.7) + .02 * S(t * 3.1 + 1), .03 * S(t * 2.1 + 2) + .015 * S(t * 4.3)]; let P, F = 34;
+    if (t < 4.2) { const e = doux(t / 4.2); P = [[mel(32, 26, e), mel(7.5, 4.2, e), N0.m.position.z + mel(36, 29, e)], [-4, 6, N0.m.position.z - 34]]; }
+    else if (t < 6.7) { const e = (t - 4.2) / 2.5; P = [bord(N1, mel(-3.6, -3.2, e), mel(4.75, 4.6, e), mel(11.6, 11.0, e)), bord(N1, mel(.6, .4, e), 4.25, 6.4)]; F = 25; }
+    else if (t < 8.3) { const e = (t - 6.7) / 1.6; P = [bord(N0, mel(5.6, 5.2, e), 4.4, mel(8.5, 6.0, e)), bord(N0, 0, 3.7, mel(1.4, -.6, e))]; F = 26; }
+    else if (t < A) { const e = (t - 8.3) / (A - 8.3); P = [[mel(4, 5.5, e), 2.6, z0 - mel(33, 27, e)], [mel(12, 13, e), 4.6, z0]]; F = 32; }
+    else if (t < B) { const e = (t - A) / 2.4; P = [[mel(5.2, 6.4, e), mel(2.0, 2.4, e), z0 - mel(22, 24.5, e)], [14.6, mel(3.4, 2.4, e), z0 - mel(9, 11, e)]]; F = 27; }
+    else if (t < D_) { const e = (t - B) / 2.6; P = [[mel(-19.5, -20.5, e), mel(2.5, 3.0, e), z0 - mel(23, 28, e)], [-14.2, 2.7, z0 - mel(10, 14, e)]]; F = 25; }
+    else if (t < E_ && he) { const e = doux((t - D_) / 3.2); c.hp ??= [he.x, he.y, he.z, Math.PI]; const q = Math.min(1, dt * 5); c.hp[0] += (he.x - c.hp[0]) * q; c.hp[1] += (he.y - c.hp[1]) * q; c.hp[2] += (he.z - c.hp[2]) * q; const [x, y, z] = c.hp; P = [[x + mel(2.1, 1.3, e), y + mel(3.1, 3.7, e), z + mel(5.6, 6.8, e)], [x - 1.6, y + mel(3.2, 5.2, e), z - 24]]; F = 32; }
+    else { const e = doux((t - E_) / 5.4), w = mel(.75, 2.75, e), d = mel(30, 40, e); P = [[S(w) * d * .95, mel(5, 17, e * e), z0 - 36 + C(w) * d * .9], [0, mel(2.6, 3.2, e), z0 - mel(20, 27, e)]]; }
+    P[0][0] += main[0]; P[0][1] += main[1]; P[2] = F;
     P[0][1] = Math.max(P[0][1], hauteur(P[0][0], P[0][2]) + 1.6); c.cam = P;
-    if (c.fig.every(f => f.ph === 3) && t > ESCALE + 13.4 || t > ESCALE + 16) this.finArrivee();
+    if (c.fig.every(f => f.ph === 3) && t > ESCALE + 14.4 || t > ESCALE + 17) this.finArrivee();
   },
   pasFig(f, dt) { const cl = f.civil ? f.v > 2.5 ? 'vCourse' : 'vMarche' : f.T.famille === 'arc' || f.T.hero ? f.v > 2.5 ? 'course' : 'marche' : f.v > 2.5 ? 'lanceCourse' : 'lanceMarche'; if (f.clB !== cl) { const loco = /arche|ourse/.test(f.clB); f.clA = f.clB; f.phA = f.phB; f.clB = cl; f.phB = loco ? f.phB % 1 : 0; f.mx = 0; } f.phB += f.v * dt / ((/arche/.test(cl) ? 1.31 : 2.7) * f.ech); },
   // tout le monde est à terre : la partie commence
