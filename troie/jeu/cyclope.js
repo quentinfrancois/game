@@ -58,7 +58,7 @@ export const Ile = {
   surSonChemin(p) { const plusAuNord = L => L.sort((a, b) => a.z - b.z)[0], f = plusAuNord(this.forts.filter(f => f.pret && f.z < BASE.z)); if (f) return f; if (!p.brise) { p.brise = 1; const g = plusAuNord(this.batis.filter(b => b.genre === 'porte' && b.camp && b.pret && !b.mort)); if (g) return g; } return this.donjon; },
   suivreChemin(p) { if (!p.visee || p.visee.mort) { p.but = p.visee = this.surSonChemin(p); p.route = []; } },
   sortirPolypheme() {
-    this.acte = 1; this.t0 = 0; this.proch = 9e9; this.appelerPolypheme(1); this.secousse = 1; this.son.jouer('tonnerre', ...SEUIL); this.dire('camera', [0, TROIE.porte[1] + 6, 62]); this.dire('alerte', 'Polyphème sort de son antre et marche sur ta cité !'); this.obj(['Polyphème', 'Le fils de Poséidon descend vers la mer : repousse-le'], 0, 0);
+    this.acte = 1; this.t0 = 0; this.proch = 9e9; this.appelerPolypheme(1); this.secousse = 1; this.son.jouer('tonnerre', ...SEUIL); this.dire('camera', [0, TROIE.porte[1] + 6, 62]); this.dire('alerte', `Polyphème sort de son antre et marche sur ${this.cite_} !`); this.obj(['Polyphème', 'Le fils de Poséidon descend vers la mer : repousse-le'], 0, 0);
   },
   // un roc arraché au sol, lancé de loin sur ce qui serre les rangs
   lancerRoc(p, dt, hasard) {

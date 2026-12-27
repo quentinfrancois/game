@@ -27,7 +27,7 @@ export class Menaces {
 /* ---------- l'interface ---------- */
 export const Epreuves = {
   evtMystere(k, o) {
-    if (k === 'creature') { this.evtCreature(o); return true; }
+    if (k === 'creature') { this.evtCreature(o); return true; } if (this.evtNom(k, o)) return true;
     const j = this.jeu, m = j.mysteres?.[Array.isArray(o) ? o[0] : o];
     if (k === 'decouverte') { if (j.t < 3) return true; this.pings.push({ p: [m.x, m.z], t: 0 }); this.son.jouer('pret'); this.annoncerLieu(m, 'neuf'); return true; }
     if (k === 'geant') { const G = GEANTS[m.q]; this.fermerLieu(); this.message(`${G.nom} s’éveille !`, 'rouge'); this.son.jouer('tambour'); if (Math.hypot(this.cam.tx - m.x, this.cam.tz - m.z) < 90) { const c = this.cam; this.lacher(); this.viser(m.x, m.z, Math.max(46, c.d)); c.lent = 1.6; } clearTimeout(this.gAide); this.gAide = setTimeout(() => this.message(G.aide, 'or'), 3600); return true; }

@@ -31,7 +31,7 @@ export const Ost = {
       if (G.etat === 'plaine') {
         const la = G.L.filter(b => Math.hypot(b.x - b.poste[0], b.z - b.poste[1]) < 9).length, heurt = G.L.some(b => b.cible?.membres); if (!heurt && G.t < 95 && (la < n * .85 || G.t < 14)) continue;
         G.etat = 'marche'; G.t = 0; const cible = G.but.mort || !G.but.genre && !G.but.camp ? this.donjon : G.but; G.L.forEach((b, i) => { b.but = cible; b.ordre = 'assaut'; b.dec = [((i % 3) - 1) * 9, 0]; b.route = []; });
-        this.dire('alerte', `L’armée ${QUI(this)} se met en marche : ${this.hommes(G.L)} hommes !`); this.dire('ping', [x, z]); this.son.jouer('cor'); this.son.jouer('tambour'); continue;
+        this.dire('alerte', `L’armée ${QUI(this)} marche sur ${this.cite_} : ${this.hommes(G.L)} hommes !`); this.dire('ping', [x, z]); this.son.jouer('cor'); this.son.jouer('tambour'); continue;
       }
       // d'un même pas jusqu'au premier choc ; leur poussière les trahit de loin
       const pas = Math.min(...G.L.map(b => b.T.vit)); let front = 0; for (const b of G.L) if (b.cible) front++; for (const b of G.L) b.pasG = front || G.t > 150 ? 0 : pas; if (!front) brume.devoiler(x, z, 20); if (front > n * .4 || G.t > 240) { G.L.forEach(b => { b.pasG = 0; }); G.fini = true; }
