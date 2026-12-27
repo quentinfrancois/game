@@ -1,0 +1,79 @@
+// La bataille : deux armées face à face dans la plaine, le rapport de force à l'écran, la déroute, et l'œil au cœur de la mêlée.
+import * as THREE from '../lib/three.module.min.js';
+import { hauteur, ALLIES, TROIE } from './monde.js';
+import { ILE } from './chapitre.js';
+import { TYPES } from './bataille.js';
+import { brume } from './brume.js';
+
+const R = Math.random, S = Math.sin, C = Math.cos, borne = (v, a, b) => v < a ? a : v > b ? b : v, $ = id => document.getElementById(id);
+export const PLAINE = { x: -14, z: 70, r: 62 };
+const LIGNES = { 1: ['hoplite', 'myrmidon', 'archer', 'cavalier', 'char'], 0: ['garde', 'dardanien', 'archerTroyen', 'amazone', 'charT'] };
+const hommes = L => L.reduce((s, b) => s + b.membres.length, 0), vit = b => !b.mort && b.membres.length > 0;
+
+export const GrandeBataille = {
+  /* ----- deux armées en ligne ----- */
+  dresserLignes() {
+    const { x: X, z: Z, r } = PLAINE, s = this.grec ? 1 : -1, n = this.niv, N = LIGNES[this.grec ? 1 : 0], E = LIGNES[this.grec ? 0 : 1]; for (const a of [...this.M.arbres]) if (Math.hypot((a.x - X) / 1.1, a.z - Z) < r + 8) this.effacer(a); { const F = this.M.foret.liste; for (let i = F.length - 1; i >= 0; i--) if (Math.hypot((F[i].x - X) / 1.1, F[i].z - Z) < r) F.splice(i, 1); } this.essarter?.(X, Z, r);
+    const rang = (camp, t, k, d, pas = 14.5, dec = 0) => { const L = []; for (let i = 0; i < k; i++) { const u = X + (i - (k - 1) / 2) * pas + dec, sens = camp ? s : -s, b = this.creer(t, camp, u, Z + sens * d, camp === (s > 0 ? 1 : 0) ? Math.PI : 0); b.dec = [u - X, 0]; L.push(b); } return L; };
+    const ailes = (camp, t, k, d, u) => { for (let i = 0; i < k; i++) rang(camp, t, 1, d + (i >> 1) * 13, 0, (i % 2 ? 1 : -1) * u); };
+    rang(1, N[0], 5, 36); rang(1, N[1], 3, 48, 15); rang(1, N[2], 4, 58, 13); ailes(1, N[3], 2, 40, 47); ailes(1, N[4], 2, 56, 47); this.heros = this.creer(this.ch.hero, 1, X, Z + s * 27, s > 0 ? Math.PI : 0);
+    const D = 44; rang(0, E[0], 5 + n, D, 14); rang(0, E[1], 3 + n, D + 12, 14.5); rang(0, E[2], 3 + n, D + 23, 13); ailes(0, E[3], 2, D + 4, 50 + n * 4); ailes(0, E[4], 2, D + 20, 50); if (this.grec && n) this.creer('cyclope', 0, X, Z - D - 34, 0); const chef = this.creer(this.grec ? 'hector' : 'achille', 0, X, Z - s * (D - 9), s > 0 ? 0 : Math.PI);
+    for (const b of this.bats) { b.poste = [b.x, b.z]; b.dec ??= [b.x - X, 0]; b.ordre = 'garder'; if (!b.camp && !b.haut) { b.fige = true; b.gb = 1; } if (b.camp && !b.civ) b.mode = ''; } this.gbE = this.bats.filter(b => b.gb); if (this.M.ombres) this.M.ombres.sale = 'tout'; this.chef_ = chef; brume.zone?.((x, z) => Math.hypot(x - X, z - Z) < r + 50);
+    this.nour = this.bois = this.pierre = this.or = 0; this.gloire = 70; this.gbP = 0; this.gbN = [hommes(this.bats.filter(b => b.camp && !b.civ && !b.decor && !b.haut)), hommes(this.gbE)]; this.obj(['La grande bataille', 'Place tes lignes, puis donne le signal'], 0, 0);
+  },
+  // les cors : l'ennemi avance d'un même pas, toute la ligne à la fois
+  signal() {
+    if (!this.gb || this.gbP) return; this.gbP = 1; this.t0 = 0; const L = this.gbE.filter(vit); for (const b of L) { b.fige = false; b.ordre = 'assaut'; b.but = this.donjon; const [u, v] = b.centre(); b.x = u; b.z = v; b.recaler(); b.marche = false; b.cap = this.grec ? 0 : Math.PI; b.route = [[u, PLAINE.z + (this.grec ? 1 : -1) * 6], [u, PLAINE.z + (this.grec ? 1 : -1) * 44]]; } this.osts = [{ L, but: this.donjon, etat: 'marche', t: 0, x: PLAINE.x, z: PLAINE.z, n0: hommes(L) }]; this.son.jouer('cor'); this.son.jouer('tambour'); this.secousse = .15; this.dire('alerte', `${this.grec ? 'Hector' : 'Achille'} avance ! ${hommes(L)} hommes marchent sur toi.`); this.dire('objectif'); this.obj(['La grande bataille', `Écrase l’armée ${this.grec ? 'd’Hector' : 'd’Achille'}`], 0, 0); this.ouvrirForce(this.gbN[0], this.gbN[1]);
+    for (const b of this.bats) if (b.camp && !b.civ) for (const a of b.membres) if (R() < .5) a.cri = .4 + R();
+  },
+  menerBataille(dt) {
+    this.t0 += dt; this.sortie_ = 0; this.traitsDivins(dt); this.foudroyer(dt); this.nour = this.eau = 500; this.faim = 0; const E = this.gbE.filter(vit), N = this.bats.filter(b => b.camp && !b.civ && !b.decor && !b.haut && vit(b)); if (this.fin) return;
+    if (!this.gbP) { if (this.t > 2 && (this.tues > 0 || E.some(b => { const [x, z] = b.centre(); return N.some(q => { const [u, v] = q.centre(); return Math.hypot(u - x, v - z) < 30; }); }))) this.signal(); return; }
+    const n0 = this.gbN, e = hommes(E), n = hommes(N), s = this.grec ? 1 : -1; if (this.objectif) this.objectif.p = 1 - e / Math.max(1, n0[1]);
+    // les réserves : d'abord les leurs, puis les nôtres si la ligne plie
+    if (!this.resE && e < n0[1] * .58) { this.resE = 1; const L = LIGNES[this.grec ? 0 : 1], Q = [[L[3], -34], [L[3], 34], [L[4], -18], [L[1], 0], [L[4], 18]].slice(0, 3 + this.niv); for (const [t, u] of Q) { const b = this.creer(t, 0, PLAINE.x + u, PLAINE.z - s * 96, s > 0 ? 0 : Math.PI); b.gb = 1; b.but = this.donjon; b.dec = [u, 0]; b.ordre = 'assaut'; this.gbE.push(b); } n0[1] += hommes(this.gbE.filter(vit)) - e; if (this.bat_) this.bat_.e0 = n0[1]; this.dire('alerte', `${this.grec ? 'La réserve troyenne' : 'La réserve achéenne'} entre dans la bataille !`); this.dire('ping', [PLAINE.x, PLAINE.z - s * 90]); this.son.jouer('cor'); }
+    if (!this.resN && n < n0[0] * .52) { this.resN = 1; const L = LIGNES[this.grec ? 1 : 0]; for (const [t, u] of [[L[3], -36], [L[1], 0], [L[3], 36]]) { const b = this.creer(t, 1, PLAINE.x + u, PLAINE.z + s * 92, s > 0 ? Math.PI : 0); b.aller(PLAINE.x + u * .6, PLAINE.z + s * 40); } this.dire('info', 'Des renforts arrivent derrière toi !'); this.dire('ping', [PLAINE.x, PLAINE.z + s * 88]); this.son.jouer('cor'); }
+    if (this.resE && !this.gbF && e < Math.max(12, n0[1] * .13)) { this.gbF = 3.4; this.deroute(E); } if (this.gbF > 0 && (this.gbF -= dt) <= 0) { this.finirForce(true); return this.finir(true); } if (!n && !this.gbF) { this.finirForce(false); this.finir(false); }
+  },
+
+  /* ----- la déroute : une armée brisée jette ses armes et s'enfuit ----- */
+  deroute(L) {
+    if (this.tisFige) return; L = L.filter(b => vit(b) && !b.T.geant && !b.T.hero && !b.deroute); if (!L.length) return; const [fx, fz] = ILE ? [ALLIES[2].x, ALLIES[2].z + 16] : this.grec ? [TROIE.porte[0], TROIE.porte[1] + 10] : [0, 232]; for (const b of L) { b.deroute = this.t + 34 + R() * 6; b.pasG = 0; b.fige = false; b.aller(fx + (R() - .5) * 20, fz + (R() - .5) * 8); b.cible = null; } this.dire('info', 'L’ennemi est en déroute !'); this.son.jouer('hourra', L[0].x, L[0].z); for (const b of this.bats) if (b.camp && !b.civ && b.membres[0] && Math.hypot(b.x - L[0].x, b.z - L[0].z) < 70) for (const a of b.membres) if (R() < .35) a.cri = .5 + R();
+  },
+
+  /* ----- le rapport de force, partout où deux armées se heurtent ----- */
+  ouvrirForce(n, e) { this.bat_ = { n, e, n0: n, e0: e, tues0: this.tues, pertes0: this.pertes, t: 0, calme: 0, x: PLAINE.x, z: PLAINE.z, tout: this.gb }; this.dire('bataille', [1]); },
+  finirForce(v) { const B = this.bat_; if (!B) return; this.bat_ = null; const t = this.tues - B.tues0, p = this.pertes - B.pertes0; this.dire('bataille', [2, v ? 1 : 0, t, p]); },
+  suivreBataille(dt) {
+    if ((this.baT = (this.baT || 0) - dt) > 0 || this.demo || this.acte > 3) return; this.baT = .5; for (const b of [...this.bats]) if (b.deroute && (this.t > b.deroute || !b.route.length && b.v < .3 && this.t > b.deroute - 25)) this.retirer(b);
+    for (const G of this.armeesE ||= []) if (!G.fini && G.L.some(b => b.cible || b.melee) | 0 && hommes(G.L = G.L.filter(vit)) < G.n0 * .2) { G.fini = 1; this.deroute(G.L); } this.armeesE = this.armeesE.filter(G => !G.fini && G.L.some(vit));
+    const E = this.bats.filter(b => !b.camp && !b.haut && !b.decor && !b.deroute && !b.T.creature && vit(b)), N = this.bats.filter(b => b.camp && !b.civ && !b.decor && vit(b)); let B = this.bat_, X = 0, Z = 0, k = 0; for (const b of E) if (b.cible?.membres || b.melee) { const [x, z] = b.centre(), w = b.membres.length * (b.melee ? 2 : 1); X += x * w; Z += z * w; k += w; } if (k) { X /= k; Z /= k; }
+    if (B?.tout) { B.n = hommes(N); B.e = hommes(E); if (k) { B.x += (X - B.x) * .3; B.z += (Z - B.z) * .3; } return; } if (this.gb) return;
+    if (!B) { if (!k) return; const pr = b => { const [x, z] = b.centre(); return Math.hypot(x - X, z - Z) < 60; }, n = hommes(N.filter(pr)), e = hommes(E.filter(pr)); if (n < 14 || e < 22 || n + e < 64) return; this.ouvrirForce(n, e); B = this.bat_; B.x = X; B.z = Z; return; }
+    B.t += .5; if (k) { B.x += (X - B.x) * .35; B.z += (Z - B.z) * .35; B.calme = 0; } else B.calme += .5; const pr = b => { const [x, z] = b.centre(); return Math.hypot(x - B.x, z - B.z) < 78; }; B.n = hommes(N.filter(pr)); B.e = hommes(E.filter(pr)); if (B.e < 4 || B.calme > 7) this.finirForce(this.tues - B.tues0 >= this.pertes - B.pertes0 || B.e < 4 && B.n > 8); else if (B.n < 3) this.finirForce(false);
+  },
+};
+
+/* ---------- à l'écran ---------- */
+const OEIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.800 12 5.800 21.500 12 21.500 12 18 18.200 12 18.200 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.900"/></svg>', V = new THREE.Vector3(), Q = new THREE.Quaternion();
+export const VueBataille = {
+  evtBataille(k, o) {
+    if (k !== 'bataille') return false; if (o[0] === 1) { this.son.jouer('tambour'); return true; } const [, v, t, p] = o; if (this.oeil_) this.quitterOeil(); if (t + p < 24) return true; let E = $('issue'); if (!E) { E = document.createElement('div'); E.id = 'issue'; E.className = 'hud'; document.body.append(E); } E.innerHTML = `<b>${v ? 'Victoire' : 'Revers'}</b><span>${t} ennemi${t > 1 ? 's' : ''} tombé${t > 1 ? 's' : ''}, ${p} des tiens</span>`; E.className = 'hud' + (v ? '' : ' perdu'); E.hidden = false; void E.offsetWidth; this.son.jouer(v ? 'hourra' : 'tambour'); if (v) for (let i = 0; i < 5; i++) this.son.lyre?.(i, .7, i * .1); clearTimeout(this.issT); this.issT = setTimeout(() => { E.hidden = true; }, 5200); return true;
+  },
+  majForce(dt) {
+    const j = this.jeu, B = j.bat_, pl = j.gb && !j.gbP && !j.fin && !j.demo && !this.intro_; document.body.classList.toggle('gbat', !!j.gb); if (j.gb && !j.demo && !j.introV) { j.introV = 1; this.intro_ = { t: 0 }; document.body.classList.add('oeil', 'intro'); this.mode_?.('armee'); } if (this.oeil_ && !B) this.quitterOeil(); let E = $('force'); if (!E) { if (!B && !pl) return; E = document.createElement('div'); E.id = 'force'; E.className = 'hud'; E.innerHTML = `<div class="ba"><b></b><span><i></i></span><b></b><button aria-label="Voir la mêlée" title="Voir la mêlée">${OEIL}</button></div><button class="signal">Donner le signal</button>`; document.body.append(E); E.querySelector('.ba button').onclick = () => { this.son.jouer('touche'); this.oeil_ ? this.quitterOeil() : this.ouvrirOeil(); }; E.lastChild.onclick = () => { this.son.ouvrir(); this.jeu.signal(); }; }
+    if (E.hidden !== !(B || pl)) E.hidden = !(B || pl); E.classList.toggle('attend', !!pl); document.body.classList.toggle('choc', !!B); if (!B) return; if ((this.foT = (this.foT || 0) - dt) > 0) return; this.foT = .25; const [a, s, b] = E.firstChild.children; a.textContent = B.n; b.textContent = B.e; const w = B.n / Math.max(1, B.n + B.e) * 100; s.firstChild.style.width = w.toFixed(1) + '%';
+  },
+  // l'ouverture : l'œil file entre les deux armées, puis s'élève derrière la nôtre
+  camIntro(dt) {
+    const O = this.intro_, j = this.jeu, K = this.camera, s = j.grec ? 1 : -1, { x: X, z: Z } = PLAINE; O.t += dt; const T = 9.5, k = borne(O.t / T, 0, 1), e = k * k * (3 - 2 * k), L = [[[-32, 4.6, 10], [-10, 2, 36]], [[-14, 3.8, 12], [8, 2, 36]], [[14, 5, 4], [14, 2.5, -40]], [[34, 15, 44], [4, 0, -30]], [[0, 64, 92], [0, 0, 4]]], f = e * (L.length - 1), i = Math.min(L.length - 2, f | 0), u = f - i, cr = (q, c) => { const a = L[Math.max(0, i - 1)][q][c], b = L[i][q][c], d = L[i + 1][q][c], g = L[Math.min(L.length - 1, i + 2)][q][c]; return .5 * (2 * b + (d - a) * u + (2 * a - 5 * b + 4 * d - g) * u * u + (3 * b - a - 3 * d + g) * u * u * u); }; const px = X + cr(0, 0), pz = Z + s * cr(0, 2), qx = X + cr(1, 0), qz = Z + s * cr(1, 2); K.position.set(px, Math.max(0, hauteur(px, pz)) + cr(0, 1), pz); K.lookAt(qx, Math.max(0, hauteur(qx, qz)) + cr(1, 1), qz); const c = this.cam; c.x = c.tx = X; c.z = c.tz = Z + s * 14; c.d = c.td = this.W < this.H ? 118 : 92; c.a = c.ta = s > 0 ? 0 : Math.PI; if (k >= 1) this.finIntro();
+  },
+  finIntro() { if (!this.intro_) return; this.intro_ = null; document.body.classList.remove('oeil', 'intro'); this.cam.lent = 1.5; },
+  ouvrirOeil() { const B = this.jeu.bat_, c = this.camera; if (!B || this.inc_) return; this.lacher(); this.fermerMenu(); this.oeil_ = { t: 0, a: this.cam.a + .5, x: B.x, z: B.z, y: 0, P: c.position.clone(), Q: c.quaternion.clone() }; document.body.classList.add('oeil'); },
+  quitterOeil() { const O = this.oeil_; if (!O) return; this.oeil_ = null; document.body.classList.remove('oeil'); const c = this.cam; c.x = c.tx = O.x; c.z = c.tz = O.z; c.d = 26; c.td = 48; c.a = Math.atan2(S(O.a), C(O.a)); c.ta = 0; c.lent = 2; this.camera.fov = this.W < this.H ? 54 : 40; this.camera.updateProjectionMatrix(); },
+  // à hauteur d'homme ou presque, l'œil tourne lentement autour de la mêlée
+  camOeil(dt, secousse) {
+    const O = this.oeil_, j = this.jeu, B = j.bat_, K = this.camera; if (B) { let m = 0, X = B.x, Z = B.z; if ((O.vT = (O.vT || 0) - dt) < 0) { O.vT = 1.2; for (const b of j.bats) if (b.camp && b.melee && !b.civ && vit(b)) { const [x, z] = b.centre(); let v = 0; for (const e of j.bats) if (!e.camp && vit(e)) { const [u, w] = e.centre(); if (Math.hypot(u - x, w - z) < 14) v += Math.min(b.membres.length, e.membres.length); } v += b.T.hero ? 6 : 0; v -= Math.hypot(x - O.x, z - O.z) * .12; if (v > m) { m = v; X = x; Z = z; } } O.bx = X; O.bz = Z; } } const k = 1 - Math.exp(-dt * 1.3); O.x += ((O.bx ?? O.x) - O.x) * k; O.z += ((O.bz ?? O.z) - O.z) * k; O.t += dt; O.a += dt * .085; const por = this.W < this.H, D = (por ? 21 : 16) + 3 * S(O.t * .21), H = 4.6 + 2.2 * S(O.t * .17 + 1), X = O.x + S(O.a) * D, Z = O.z + C(O.a) * D, y0 = Math.max(0, hauteur(O.x, O.z)), s = (secousse || 0) * (this.calme ? 0 : .35);
+    K.position.set(X + (R() - .5) * s, Math.max(y0 + H, Math.max(0, hauteur(X, Z)) + 2.4) + (R() - .5) * s, Z); K.lookAt(O.x, y0 + 1.5, O.z); const e = borne(O.t / 1.6, 0, 1), q = e * e * (3 - 2 * e); if (q < 1) { V.copy(K.position); Q.copy(K.quaternion); K.position.lerpVectors(O.P, V, q); K.quaternion.slerpQuaternions(O.Q, Q, q); } const F = por ? 58 : 46; if (Math.abs(K.fov - F) > .05) { K.fov += (F - K.fov) * Math.min(1, dt * 3); K.updateProjectionMatrix(); } const c = this.cam; c.x = c.tx = O.x; c.z = c.tz = O.z; c.d = c.td = 20; c.a = O.a;
+  },
+};

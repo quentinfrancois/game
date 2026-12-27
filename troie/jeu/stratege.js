@@ -32,7 +32,7 @@ export const Stratege = {
   trier(L) { return { tir: L.filter(b => b.T.famille === 'arc'), cav: L.filter(b => b.cav), pied: L.filter(b => !b.cav && b.T.famille !== 'arc') }; },
 
   /* ----- le conseil ----- */
-  majStratege(dt) {
+  majStratege(dt) { return;
     const j = this.jeu, E = $('conseil'); if (!E) return; const P = this.plan_; this.stT = (this.stT || 0) - dt; if (j.demo || j.cine || j.fin || j.acte > 3 || this.epreuve) { if (P || !E.hidden) this.finPlan(); return; }
     if (P) { this.suivrePlan(P, dt); return; } if (this.stT > 0) return; this.stT = .6; if (this.stR > j.t) return; const L = this.mesTroupes(); if (L.length < 2 || L.some(b => b.melee)) return this.proposer(null); let x = 0, z = 0; for (const b of L) { const [u, v] = b.centre(); x += u / L.length; z += v / L.length; }
     const g = this.groupeEnnemi(x, z, j.niv === 0 ? 92 : 80); if (!g || g.d < 20 || L.some(b => b.cible) && g.d < 30) return this.proposer(null); const c = this.trier(L), K = Object.keys(PLANS_B).filter(k => PLANS_B[k].va(c)); if (!K.length) return this.proposer(null);

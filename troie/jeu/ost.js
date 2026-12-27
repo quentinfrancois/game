@@ -32,7 +32,7 @@ export const Ost = {
     let P = null, x, z, m = 1e9; for (const [u, v, c] of lieux.sort((a, b) => a[2] - b[2]).slice(0, 14)) { const V = places(u, v), Q = repartir(u, v, V), e = c + Q.reduce((t, q, i) => t + Math.hypot(q[0] - V[i][0], q[1] - V[i][1]), 0) / N; if (e < m) { m = e; P = Q; x = u; z = v; } }
     // l'infanterie devant, les archers ensuite, chars et cavaliers aux ailes
     const rang = b => b.T.geant ? 0 : b.T.famille === 'arc' ? 2 : b.cav ? 3 : 1; L = [...L].sort((a, b) => rang(a) - rang(b));
-    L.forEach((b, i) => { b.aller(...P[i]); }); (this.osts ??= []).push({ L, but, etat: 'plaine', t: 0, x, z }); brume.devoiler(x, z, 30);
+    L.forEach((b, i) => { b.aller(...P[i]); }); (this.osts ??= []).push({ L, but, etat: 'plaine', t: 0, x, z }); (this.armeesE ??= []).push({ L, n0: this.hommes(L) }); brume.devoiler(x, z, 30);
     const avec = NOMS.map(([t, un, des]) => { const n = L.filter(b => b.type === t).length; return n && (n > 1 && un[0] !== 'd' && t !== 'ajax' ? n + ' ' + des : un); }).filter(Boolean);
     this.dire('alerte', `Une armée ${QUI(this)} se rassemble dans la plaine : ${this.hommes(L)} hommes${avec.length ? ', avec ' + (avec.length > 1 ? avec.slice(0, -1).join(', ') + ' et ' : '') + avec.at(-1) : ''}.`); this.dire('ping', [x, z]); this.son.jouer('cor');
   },

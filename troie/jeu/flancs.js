@@ -8,6 +8,6 @@ export const Combat2 = {
     if (M.size > 24) M.clear(); M.set(b.id, [k, this.t + .5]); if (k) { e.cerne = this.t + 1.2; if (b.camp && this.t - (e.ditFl ?? -99) > 7) { e.ditFl = this.t; const [x, z] = e.centre(); this.dire('cote', [x, z, k]); } } return k;
   },
   // le flanc, un tiers de plus ; le dos, presque le double. Qui est pris de côté rend aussi moins bien les coups
-  avantage(src, a) { const b = src?.bat, e = a.bat; if (!b || !e || b.civ || src.T.famille === 'arc') return 1; const k = this.cote_(b, e), f = b.camp ? 1 : [.4, .8, 1][this.niv]; return (1 + [0, .35, .75][k] * f) * (b.cerne > this.t ? 1 - .18 * (b.camp ? f : 1) : 1) * (b.elan2 > this.t ? 1.25 : 1); },
+  avantage() { return 1; }, // un coup vaut un coup, d'où qu'il vienne
 };
 
