@@ -63,14 +63,14 @@ function resserrer(p, ote, N, q, z, M, ey, te) {
 const rien = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); rien.needsUpdate = true; const vide = new THREE.DataTexture(new Uint8Array([150, 105, 80, 255]), 1, 1); vide.needsUpdate = true;
 const tl = new THREE.TextureLoader(), cache = {};
 let T = null, B = null;
-export async function chargerTetes(base, flux) { [T, B] = await Promise.all([fetch(new URL('tetes.json?v=30', base)).then(r => r.json()), flux('tetes.bin?v=30')]); T.base = base;
+export async function chargerTetes(base, flux) { [T, B] = await Promise.all([fetch(new URL('tetes.json?v=31', base)).then(r => r.json()), flux('tetes.bin?v=31')]); T.base = base;
   // un visage de chaque sorte tout de suite ; les autres arrivent en douceur, avant qu'on en ait besoin
   defaut.h = await charge_('m20-peau', true); defaut.f = await charge_('f17-peau', true); setTimeout(avancer, 2500); }
 const defaut = { h: null, f: null };
 async function avancer() { const L = [...new Set(Object.keys(TETES).filter(k => /^(hoplite|myrmidon|archer|cavalier|garde|dardanien|archerTroyen|amazone|cocher|villageois|ouvrier|ancien|villageoise|paysanne|matrone|garcon|fille)/.test(k)).map(k => TETES[k][0]))]; for (const k of L) if (T[k]) { await charge_(k + '-peau', true); } }
 const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = ([o, n, c]) => new Ty[c](B, o, n);
 // une image n'est demandée qu'à la première apparition du personnage
-const charge_ = (nom, srgb) => cache[nom] ??= new Promise(ok => tl.load(new URL('tetes/' + nom + '.webp?v=30', T.base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, () => ok(null)));
+const charge_ = (nom, srgb) => cache[nom] ??= new Promise(ok => tl.load(new URL('tetes/' + nom + '.webp?v=31', T.base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, () => ok(null)));
 function image(u, k, quoi, srgb) { charge_(k + '-' + quoi, srgb).then(t => { if (t) u.value = t; }); }
 export function teteDe(n) { return T && TETES[n] && T[TETES[n][0]] ? T[TETES[n][0]] : null; }
 export function matiereTete(n) {

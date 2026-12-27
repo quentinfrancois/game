@@ -8,8 +8,8 @@ const NOIRC = [.05, .035, .03];
 /* ---------- la grand-rue ---------- */
 // côté : -1 ou 1, le motif regarde la rue
 export function motifRue(B, k, x, y, z, ry, i) {
-  B.repere(x, y, z, ry); const vase = (u, v, s = 1) => { B.fut(u, -.2, v, .34 * s, .30 * s, .30, CALC2, 7, 12).fut(u, .10, v, .22 * s, .52 * s, .46, MARBRE, 3, 14).fut(u, .56, v, .56 * s, .56 * s, .10, MARBRE, 3, 14).fut(u, .60, v, .46 * s, .60 * s, .42, VERT2, 6, 10, false).fut(u, 1.02, v, .60 * s, .10 * s, .52, VERT2, 6, 10, false); };
-  if (k === 'laurier') vase(0, 0, 1.15); else if (k === 'fleurs') { B.boite(0, -.3, 0, 1.0, .62, 2.6, CALC2, 7); for (let q = 0; q < 26; q++) { const u = (q * .7549) % 1 - .5, v = (q * .5698 + .2) % 1 - .5; B.fut(u * .74, .30, v * 2.3, .10, .19, .24 + .10 * S(q * 5), q % 3 ? VERT2 : VERT, 6, 6, false).fut(u * .74, .52 + .10 * S(q * 5), v * 2.3, .16, .03, .16, [FLEUR, LAVANDE, [.80, .70, .34]][(q + i) % 3], 6, 6); } }
+  B.repere(x, y, z, ry); const vase = (u, v, s = 1) => { B.fut(u, -.2, v, .34 * s, .30 * s, .30, CALC2, 7, 12).fut(u, .10, v, .22 * s, .52 * s, .46, MARBRE, 3, 14).fut(u, .56, v, .56 * s, .56 * s, .10, MARBRE, 3, 14).feuillu(u, .56, v, [[0, .40 * s], [.14, .58 * s], [.34, .70 * s], [.56, .70 * s], [.76, .56 * s], [.92, .31 * s], [1, .03]], 1.14 * s, VERT2, 14, .07); };
+  if (k === 'laurier') vase(0, 0, 1.15); else if (k === 'fleurs') { B.boite(0, -.3, 0, 1.0, .62, 2.6, CALC2, 7); for (let q = 0; q < 26; q++) { const u = (q * .7549) % 1 - .5, v = (q * .5698 + .2) % 1 - .5; const hq = .24 + .10 * S(q * 5), cq = [FLEUR, LAVANDE, [.80, .70, .34]][(q + i) % 3]; B.feuillu(u * .74, .26, v * 2.3, [[0, .12], [.5, .23], [1, .16]], hq + .10, q % 3 ? VERT2 : VERT, 7, .10).feuillu(u * .74, .30 + hq, v * 2.3, [[0, .06], [.35, .165], [.75, .14], [1, .02]], .24, cq, 7, .12); } }
   else if (k === 'torche') { B.boite(0, -.3, 0, .9, .55, .9, CALC2, 7); trepied(B, 0, .22, 0, 1.05); }
   else if (k === 'cypres') { B.boite(0, -.3, 0, 1.15, .85, 1.15, CALC2, 7).boite(0, .5, 0, .95, .10, .95, [.16, .11, .06], 3); cypres(B, 0, 0, 5.2, .5); }
   else if (k === 'banc') { B.boite(0, -.2, 0, .66, .62, 2.2, MARBRE, 3).boite(0, .42, 0, .80, .12, 2.5, MARBRE, 3); amphore(B, .1, -.05, 1.7, .9); }
@@ -19,8 +19,8 @@ export function motifRue(B, k, x, y, z, ry, i) {
 }
 /* ---------- petits motifs ---------- */
 // un cyprès en pot, une haie, une statue d'or debout
-const cypres = (B, x, z, h = 3.4, y = 0) => { B.fut(x, y, z, .10, .08, .5, BOIS, 1, 6).fut(x, y + .3, z, .30, .52, h * .22, VERT, 6, 9, false).fut(x, y + .3 + h * .22, z, .52, .40, h * .34, VERT, 6, 9, false).fut(x, y + .3 + h * .56, z, .40, .04, h * .48, VERT, 6, 9, false); return B; };
-const haie = (B, x, z, w, d, h = .55) => B.boite(x, 0, z, w, h, d, VERT2, 6, .92);
+const cypres = (B, x, z, h = 3.4, y = 0) => { B.fut(x, y, z, .10, .08, .5, BOIS, 1, 6).feuillu(x, y + .28, z, [[0, .16], [.05, .36], [.14, .50], [.27, .56], [.42, .54], [.56, .46], [.70, .35], [.83, .22], [.94, .10], [1, .015]], h * 1.04, VERT, 11, .09); return B; };
+const haie = (B, x, z, w, d, h = .55) => { const n = Math.max(2, Math.round(Math.max(w, d) / .62)); for (let i = 0; i < n; i++) { const t = (i + .5) / n - .5; B.feuillu(x + (w > d ? t * w : 0), 0, z + (w > d ? 0 : t * d), [[0, .30], [.25, .40], [.6, .40], [.88, .26], [1, .03]], h * 1.12, VERT2, 9, .06); } return B; };
 const parterre = (B, x, z, w, d, c = LAVANDE) => { B.boite(x, 0, z, w + .24, .16, d + .24, CALC2, 3).boite(x, .1, z, w, .16, d, [.16, .11, .06], 3); const n = Math.round(w * d * 5); for (let i = 0; i < n; i++) { const u = (i * .7549 + .13) % 1, v = (i * .5698 + .37) % 1; B.fut(x + (u - .5) * w * .92, .22, z + (v - .5) * d * .92, .05, .13, .20 + .14 * S(i * 7), i % 3 ? VERT2 : VERT, 3, 5, false).fut(x + (u - .5) * w * .92, .40 + .10 * S(i * 7), z + (v - .5) * d * .92, .13, .02, .14, i % 5 ? c : BLANC, 3, 5, false); } return B; };
 export function statue(B, x, y, z, s = 1, o = {}) { // les dieux de la carte, coulés dans l'or ou taillés dans le marbre
   const n = o.dieu || { lance: 'athena', foudre: 'zeus', trident: 'poseidon', coupe: o.robe ? 'aphrodite' : 'apollon' }[o.arme || 'lance']; B.repere(x, y, z, o.ry || 0).echelle(s * 1.28).modele(n, o.c || OR).fin().fin(); return B;
