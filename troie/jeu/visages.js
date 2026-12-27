@@ -49,12 +49,12 @@ class Vivants {
 // un petit caractère : quand cligner, où regarder, quand sourire
 class Humeur {
   constructor(i) { this.i = i; this.e = { cg: 0, cd: 0, reg: 0, vers: 0, rire: 0, sg: 0, sd: 0, rou: 0, lac: 0, tan: 0, haut: 0, air: 0, bo: 0, la: 0, t: i * 7 }; this.v = { ...this.e }; this.cl = 1.5 + (i * 1.7) % 4; this.bat = -1; this.rg = 1.5 + (i * 1.13) % 3; this.so = 2 + (i * 2.3) % 6; this.vi = null; this.mots = null; this.joie = 0; }
-  viser(x, y) { this.vi = [x, y, 1.6]; } salut() { this.joie = 2.4; this.hoche = .5; } dire(texte) { this.mots = syllabes(texte); this.im = 0; this.tm = -.15; }
+  viser(x, y) { this.vi = [x, y, 1.6]; } salut() { this.joie = 1.8; this.gai = .34; this.hoche = .5; } dire(texte) { this.mots = syllabes(texte); this.im = 0; this.tm = -.15; }
   pas(dt) { const e = this.e, v = this.v, R = Math.random, doux = x => x * x * (3 - 2 * x); e.t += dt;
     // les deux yeux clignent ensemble, vite, et pas trop souvent
     if ((this.cl -= dt) < 0) { this.bat = 0; this.cl = R() < .07 ? .34 : 2.8 + R() * 4.2; } let c = 0; if (this.bat >= 0) { this.bat += dt; const t = this.bat; c = t < .08 ? doux(t / .08) : t < .10 ? 1 : t < .27 ? 1 - doux((t - .10) / .17) : 0; if (t > .27) this.bat = -1; }
     if ((this.rg -= dt) < 0) { const q = R(); v.vers = q < .6 ? 1 : 0; v.reg = q < .6 ? 0 : (R() - .5) * .26; v.lac = q < .6 ? (R() - .5) * .05 : v.reg * .35; v.tan = (R() - .5) * .08; v.rou = (R() - .5) * .06; this.rg = 1.6 + R() * 3; if (R() < .3 && this.bat < 0) { this.bat = 0; this.cl = 3 + R() * 4; } }
-    if ((this.so -= dt) < 0) { this.joie = 1.6 + R() * 2; this.so = 5 + R() * 7; v.sg = v.sd = R() * .35; } this.joie -= dt; v.rire = this.joie > 0 ? 1 : 0; if (this.joie < 0 && !this.mots) v.sg = v.sd = 0;
+    if ((this.so -= dt) < 0) { this.so = 9 + R() * 14; v.sg = v.sd = R() * .30; this.joie = Math.max(this.joie, .9); } this.joie -= dt; v.rire = this.joie > 0 ? this.gai || 0 : 0; if (this.joie <= 0) this.gai = 0; if (this.joie < 0 && !this.mots) v.sg = v.sd = 0;
     let r = v.reg, ve = v.vers, la = v.lac, ta = v.tan, ha = 0; if (this.vi) { this.vi[2] -= dt; ve = 1; r = this.vi[0] * .22; la = this.vi[0] * .16; ta = -this.vi[1] * .16; ha = -this.vi[1] * .7; if (this.vi[2] < 0) this.vi = null; } if (this.hoche > 0) { this.hoche -= dt; ta -= .10 * Math.sin(Math.min(1, this.hoche * 2) * Math.PI); }
     // la parole : une forme de bouche par son, lue dans le texte
     let bo = 0, lg = 0; if (this.mots) { this.tm += dt; let m; while ((m = this.mots[this.im]) && this.tm > m[2]) { this.tm -= m[2]; this.im++; if (m[3]) { v.tan = (R() - .5) * .10; v.rou = (R() - .5) * .07; v.sg = v.sd = R() * .5; } } if (!m) this.mots = null; else if (this.tm >= 0) { bo = m[0]; lg = m[1]; } }

@@ -30,7 +30,7 @@ export const VIVRE = `
 { int kV = int(aVie.w + .5); if(kV > 0){ float hV = fract(sin(floor(iVar.w)*12.9898 + dot(iPos.xz, vec2(.0)) + 4.1)*43758.5453), tV = uT + hV*61.; vec3 dV = aVie.xyz*(.024/127.);
  if(kV == 1){ float per = 3.1 + hV*2.4, c = mod(tV, per), n = floor(tV/per), b = smoothstep(0., .08, c)*(1. - smoothstep(.11, .28, c)); float c2 = c - .36; if(fract(n*.61803) > .88) b = max(b, smoothstep(0., .08, c2)*(1. - smoothstep(.11, .28, c2))); pR.xyz += dV*mix(.15 + .06*smoothstep(.1, .8, sin(tV*.43 + hV*9.)), .99, b); }
  else if(kV == 2){ float per = 1.7 + hV*1.3, k = floor(tV/per), f = smoothstep(0., .09, tV - k*per); vec2 a0 = fract(sin(vec2(k - 1., k + 40.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5, a1 = fract(sin(vec2(k, k + 41.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5; vec2 g = mix(a0, a1, f); g *= vec2(.62, .26)*step(.30, abs(g.x) + .12); vec3 cO = vec3(sign(pR.x)*uOeil.x, uOeil.yz), q = pR.xyz - cO; float ca = cos(g.x), sa = sin(g.x), cb = cos(g.y), sb = sin(g.y); q = vec3(ca*q.x + sa*q.z, q.y, -sa*q.x + ca*q.z); q = vec3(q.x, cb*q.y - sb*q.z, sb*q.y + cb*q.z); pR.xyz = cO + q; }
- else if(kV == 3) pR.xyz += dV*(.06 + .74*smoothstep(-.1, .75, sin(tV*.47 + hV*12.)*.8 + sin(tV*.19)*.4)); else pR.xyz += dV*(.65*smoothstep(.45, .95, sin(tV*.61 + hV*21.)) - .10); } }`;
+ else if(kV == 3) pR.xyz += dV*(.16*smoothstep(.55, .95, sin(tV*.23 + hV*12.))); else pR.xyz += dV*(.65*smoothstep(.45, .95, sin(tV*.61 + hV*21.)) - .10); } }`;
 export const POSER = `
 if(vTete.z > .3){ vec3 va = mix(vec3(1.06), vec3(.78,.71,.66), pow(hs(has+7.), 2.))*uHale;
  if(vTete.z > .8){ vec4 h = texture2D(uTMec, vTete.xy); if(h.a < .42) discard; gTe = 2.; float tH = h.g; diffuseColor.rgb = (uTete.x > .5 ? mix(uChA, uChB, tH) : vec3(tH)*.4)*uTete.y; }
