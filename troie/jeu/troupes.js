@@ -111,7 +111,7 @@ varying vec3 vC; void main(){ vec4 oA,oB,oC; osser(oA,oB,oC); mat3 mM = poseMond
 }
 export class Silhouette extends Troupe {
   constructor(geo, os, max, scene) { super(geo, [matSilhouette(os, false), null], max, scene, false); this.mesh.receiveShadow = false; this.mesh.renderOrder = 1; this.trait = new THREE.Mesh(this.geo, matSilhouette(os, true)); this.trait.frustumCulled = false; this.trait.renderOrder = 1.5; scene.add(this.trait); }
-  envoyer() { super.envoyer(); this.trait.visible = this.mesh.visible; }
+  static sans = false; envoyer() { super.envoyer(); if (Silhouette.sans) this.mesh.visible = false; this.trait.visible = this.mesh.visible; }
 }
 
 // chaque mouvement reçoit une ligne de plus : la première s'il tourne en boucle, la dernière sinon
