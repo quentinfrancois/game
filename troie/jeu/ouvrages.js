@@ -1,4 +1,5 @@
 // Les grands ouvrages de la forge : pavés, murailles et aqueducs s'embellissent d'un coup, dans toute la cité. Deux degrés : le marbre, puis l'or.
+import { hauteur } from './monde.js';
 import { uni } from './nature.js';
 import { PLANS } from './bati.js';
 
@@ -17,7 +18,7 @@ export const Ouvrages = {
     if (net || V.pave !== (a.pave || 0)) { V.pave = a.pave || 0; P.set(V.pave, f.x, f.z, net ? 1e4 : 0); if (!net) this.son.jouer('pose', f.x, f.z); }
     if (P.w < LOIN) { P.w += dt * 13; if (P.w >= LOIN) P.w = 1e4; else if (R() < dt * 20) { const w = R() * 6.2832, x = P.y + Math.cos(w) * P.w, z = P.z + Math.sin(w) * P.w; if (this.M.dalle(x, z)) this.fx.braise(x, this.M.sol?.(x, z) ?? 3, z, .5); } }
     for (const [k, type] of [['murs', 'rempart'], ['aque', 'aqueduc']]) if (V[k] !== (a[k] || 0)) { V[k] = a[k] || 0; for (const c of this.traces || []) if (c.type === type && (c.nv || 0) !== V[k]) { if (net) this.parer_(c, V[k]); else V.F.push([c, V[k], Math.hypot(c.pas[0].x - f.x, c.pas[0].z - f.z)]); } V.F.sort((p, q) => p[2] - q[2]); V.t = .3; }
-    if (V.F.length && (V.t -= dt) <= 0) { V.t = .55; const [c, n] = V.F.shift(); if (this.traces.includes(c)) { this.parer_(c, n); const L = c.pas.filter(s => s.pret && !s.mort); for (let i = 0; i < 70; i++) { const s = L[R() * L.length | 0]; if (s) this.fx.braise(s.a[0] + (s.b[0] - s.a[0]) * R(), s.y + 1 + R() * 4.5, s.a[1] + (s.b[1] - s.a[1]) * R(), .7); } if (L[0]) this.son.jouer('pose', L[0].x, L[0].z); } }
+    if (V.F.length && (V.t -= dt) <= 0) { V.t = .55; const [c, n] = V.F.shift(); if (this.traces.includes(c)) { this.parer_(c, n); const L = c.pas.filter(s => s.pret && !s.mort); for (let i = 0; i < 70; i++) { const s = L[R() * L.length | 0]; if (s) this.fx.braise(s.a[0] + (s.b[0] - s.a[0]) * R(), s.y + 1 + R() * 4.5, s.a[1] + (s.b[1] - s.a[1]) * R(), .7); } for (let i = 0; i < Math.min(9, L.length); i++) { const s = L[Math.floor((i + .5) * L.length / Math.min(9, L.length))]; this.fx.etoiles?.lancer(s.x, s.y ?? hauteur(s.x, s.z), s.z, 3.4, 7, .55); } if (L[0]) this.son.jouer('eclat', L[0].x, L[0].z); } }
   },
   // une enceinte entière change d'habit : ses pans, ses tours, ses portes
   parer_(c, n) {

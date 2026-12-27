@@ -36,7 +36,7 @@ export const Vie = {
 
   /* ----- les étapes ----- */
   grandir(dt) {
-    this.palT = (this.palT || 0) - dt; if (this.palT > 0) return; this.palT = 1.1; const p = PALIERS[this.palier || 0]; if (!p || this.t < 6) return; if (p.buts.every(([, f, n]) => f(this) >= n)) { this.palier = (this.palier || 0) + 1; p.don(this); this.rangPasse?.(); const c = this.cites[0]; this.dire('recit', [c.nom + ', ' + p.nom.toLowerCase(), p.dit]); this.dire('info', p.gain + '.'); this.son.jouer('hourra'); this.son.jouer('pret'); this.fx.onde(c.x, c.z, 22, [1, .82, .4], 1.5); this.embellir(this.palier); if (p.nom === 'Merveille') for (const b of this.batis) if (b.camp && b.orne) this.fx.onde(b.x, b.z, b.r + 3, [1, .80, .32], 1.8); }
+    this.palT = (this.palT || 0) - dt; if (this.palT > 0) return; this.palT = 1.1; const p = PALIERS[this.palier || 0]; if (!p || this.t < 6) return; if (p.buts.every(([, f, n]) => f(this) >= n)) { this.palier = (this.palier || 0) + 1; p.don(this); this.rangPasse?.(); const c = this.cites[0]; this.dire('recit', [c.nom + ', ' + p.nom.toLowerCase(), p.dit]); this.dire('info', p.gain + '.'); this.son.jouer('hourra'); this.son.jouer('eclat'); this.etoiler({ x: this.donjon.x, y: this.donjon.y ?? hauteur(this.donjon.x, this.donjon.z), z: this.donjon.z, r: 15, h: 14 }, 17, 17); this.embellir(this.palier); if (p.nom === 'Merveille') for (const b of this.batis) if (b.camp && b.orne) this.etoiler(b, b.r, b.h + 2, .4); }
   },
   prochainPalier() { const p = PALIERS[this.palier || 0]; if (!p) return null; const V = p.buts.map(([n, f, m]) => [n, Math.min(m, f(this)), m]); return { titre: p.titre, texte: V.map(([n, v, m]) => `${n} ${v}/${m}`).join(' · '), p: V.reduce((s, [, v, m]) => s + v / m, 0) / V.length, gain: p.gain }; },
 
