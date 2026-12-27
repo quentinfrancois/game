@@ -17,7 +17,7 @@ import { Accueil, orDesLieux } from './accueil.js';
 import { Ensemble } from './ensemble.js';
 import { lirePartie, ecrirePartie, oublierPartie, resumer } from './memoire.js';
 import { HEROS } from './heros.js';
-import { Livre } from './savoir.js';
+import { Livre } from './savoir.js'; import { animer } from './visages.js';
 import { Interface, ico, ICOD } from './interface.js';
 
 const $ = i => document.getElementById(i), doigt = matchMedia('(pointer:coarse)').matches, calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -31,6 +31,7 @@ async function lancer() {
   // la carte du monde d'abord : le reste se charge pendant que le chant se déroule
   let relance = null; try { relance = JSON.parse(sessionStorage.getItem('kleos-relance')); sessionStorage.removeItem('kleos-relance'); } catch { }
   const son = new Son(); try { son.muet = localStorage.getItem('troie-muet') === '1'; } catch { } let regl = () => { }; const livre = new Livre(son); $('ouvrirLivre').onclick = () => livre.ouvrir();
+  animer('portraits/');
   const ens = new Ensemble({ photo: p => acc.actif && !acc.lance ? acc.partir({ invite: p }) : null, patience: () => acc.patienter?.(), change: () => { acc.salon?.(); majCode(); }, arrivee: () => son.jouer('pret'), pause: p => pauseHote(p), coupure: t => coupure(t), silence: s => silence(s) }); let majCode = () => { }, pauseHote = () => { }, silence = () => { }, coupure = t => acc.plusieurs(t);
   const acc = new Accueil(r, { ens, toile, temps, son, detail: doigt ? .8 : 1, dpr: doigt ? 2 : 1.75, reglages: () => regl(), livre: () => livre.ouvrir(), sauvegarde: () => resumer(lirePartie('partie')) }); if (relance) { $('monde').classList.add('relance'); } else { addEventListener('resize', () => acc.actif && acc.taille()); await acc.ouvrir(); const ouvre = () => { son.ouvrir(); }; addEventListener('pointerdown', ouvre, { once: true }); addEventListener('keydown', ouvre, { once: true }); }
   const sc = new THREE.Scene(); sc.fog = new THREE.FogExp2(new THREE.Color(.66, .70, .74), .0017); const cam = new THREE.PerspectiveCamera(42, 1, 1, 2400);
