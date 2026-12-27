@@ -14,6 +14,9 @@ const DITS = {
     apollon: 'J’entends des voix sous les tentes. Donne-leur des murs.', aphrodite: 'Un foyer, une porte, une lampe allumée : voilà ce qui les retient.' },
   'Élève ton palais': {
     zeus: 'Il est temps que tu règnes sous un vrai toit.', poseidon: 'Tu as jeté l’ancre. Montre à tous que tu restes.', athena: 'Il te faut un lieu d’où commander.' },
+  'Élève un fort': {
+    zeus: 'Des guerriers dorment dans un fort, pas sous les fenêtres du peuple.', poseidon: 'À chaque flotte son port, à chaque armée son fort.', athena: 'Sépare l’armée de la cité : chacune travaillera mieux.',
+    apollon: 'Le fracas des armes couvre ma lyre. Éloigne-le un peu.', aphrodite: 'Que les soldats vivent un peu plus loin, mon cœur : ils ronflent.' },
   'Fais-en un bourg': {
     zeus: 'Ton camp grandit, et cela me plaît.', poseidon: 'La marée monte. Continue !', athena: 'Voici ton plan pour les jours qui viennent.',
     apollon: 'On commence à parler de toi. Chante plus haut.', aphrodite: 'Oh, cela devient charmant. Encore un effort.' },
