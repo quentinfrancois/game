@@ -4,11 +4,11 @@ import * as THREE from '../lib/three.module.min.js';
 const CH = { blond: [.16, .075, .022, .95, .60, .25, 5.], roux: [.13, .038, .012, .72, .30, .10, 4.5], chatain: [.045, .020, .009, .34, .17, .078, 4.], brun: [.018, .009, .005, .16, .082, .042, 4.], noir: [.008, .006, .005, .070, .050, .040, 4.], gris: [.10, .095, .09, .62, .60, .56, 3.4], blanc: [.30, .29, .27, .95, .92, .86, 3.2] };
 export const TETES = {
   // les Achéens
-  achille: ['m06', 'blond'], ulysse: ['p07', 'brun'], agamemnon: ['roi', 'brun'], menelas: ['sm01', 'roux'], ajax: ['barbu', 'noir'], diomede: ['bm06', 'brun'], patrocle: ['m02', 'chatain'], nestor: ['m03', 'blanc'], idomenee: ['sm04', 'noir'], calchas: ['boucle', 'blanc'], helene: ['fp1', 'blond', [1.1, 1.14, 1.2]],
+  achille: ['m06', 'blond'], ulysse: ['p07', 'brun'], agamemnon: ['aede', 'brun'], menelas: ['sm01', 'roux'], ajax: ['barbu', 'noir'], diomede: ['bm06', 'brun'], patrocle: ['m02', 'chatain'], nestor: ['m03', 'blanc'], idomenee: ['sm04', 'noir'], calchas: ['boucle', 'blanc'], helene: ['fp1', 'blond', [1.1, 1.14, 1.2]],
   // les Troyens
   hector: ['m21', 'noir'], paris: ['m01', 'chatain'], enee: ['sm04', 'chatain'], priam: ['m05', 'blanc'], cassandre: ['f08', 'noir'], penthesilee: ['f01', 'blond'],
   // les dieux
-  zeus: ['boucle', 'gris'], poseidon: ['aede', 'noir'], athena: ['f17', 'chatain'], hera: ['mf2', 'brun'], apollon: ['m16', 'blond'], artemis: ['f09', 'chatain'], ares: ['p06', 'noir'], aphrodite: ['f15', 'blond', [1.08, 1.12, 1.16]], hermes: ['m08', 'chatain'], hephaistos: ['forge', 'brun'], demeter: ['sf01', 'blond'], dionysos: ['m06', 'noir'], hades: ['aede', 'gris', [.92, .95, 1.]],
+  zeus: ['boucle', 'gris'], poseidon: ['boucle', 'brun'], athena: ['f17', 'chatain'], hera: ['mf2', 'brun'], apollon: ['m16', 'blond'], artemis: ['f09', 'chatain'], ares: ['p06', 'noir'], aphrodite: ['f15', 'blond', [1.08, 1.12, 1.16]], hermes: ['m08', 'chatain'], hephaistos: ['forge', 'brun'], demeter: ['sf01', 'blond'], dionysos: ['m06', 'noir'], hades: ['aede', 'gris', [.92, .95, 1.]],
   // le peuple
   villageois: ['sm04', 'brun'], ouvrier: ['m20', 'brun'], ancien: ['m05', 'blanc'], villageoise: ['f09', 'brun'], paysanne: ['sf02', 'brun'], matrone: ['f02', 'gris'], cocher: ['m08', 'brun'], garcon: ['gar', 'brun'], fille: ['fil', 'chatain'],
   // les soldats
@@ -18,7 +18,7 @@ export const TETES = {
   // les poètes et le devin
   homere: ['boucle', 'blanc'], hesiode: ['m05', 'gris'], tiresias: ['m03', 'blanc'],
   // d'autres visages dans les mêmes rangs, visibles de près
-  'archer~1': ['p06', 'brun'], 'archer~2': ['sm04', 'noir'], 'cavalier~1': ['p06', 'chatain'], 'cavalier~2': ['m02', 'brun'], 'garde~1': ['bm06', 'noir'], 'garde~2': ['m20', 'brun'], 'dardanien~1': ['p07', 'noir'], 'dardanien~2': ['roi', 'noir'], 'archerTroyen~1': ['bm06', 'noir'], 'archerTroyen~2': ['m20', 'brun'],
+  'archer~1': ['p06', 'brun'], 'archer~2': ['sm04', 'noir'], 'cavalier~1': ['p06', 'chatain'], 'cavalier~2': ['m02', 'brun'], 'garde~1': ['bm06', 'noir'], 'garde~2': ['m20', 'brun'], 'dardanien~1': ['p07', 'noir'], 'dardanien~2': ['bm06', 'noir'], 'archerTroyen~1': ['bm06', 'noir'], 'archerTroyen~2': ['m20', 'brun'],
   'villageois~1': ['m13', 'brun'], 'villageois~2': ['m08', 'chatain'], 'ouvrier~1': ['sm01', 'brun'], 'ouvrier~2': ['med1', 'noir'], 'ancien~1': ['m03', 'blanc'], 'villageoise~1': ['f17', 'chatain'], 'villageoise~2': ['f01', 'blond'], 'paysanne~1': ['f11', 'noir'], 'paysanne~2': ['f08', 'brun'], 'garcon~1': ['gar2', 'noir'], 'fille~1': ['fil2', 'blond'], 'amazone~1': ['sf02', 'noir'], 'amazone~2': ['f11', 'noir'],
 };
 export const VISAGES = {}; for (const k in TETES) { const i = k.indexOf('~'); if (i > 0) (VISAGES[k.slice(0, i)] ??= []).push(k); }
