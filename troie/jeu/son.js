@@ -1,13 +1,19 @@
-// Bande-son : musiques qui suivent la bataille, vrais galops, mêlée, armes et cris.
+// Bande-son : de vrais enregistrements, secs et sobres. Personne ne parle : des armes, des tambours, des cors, et des cris lancés ensemble.
 const base = new URL('../sons/', import.meta.url);
-const LIENS = { // bruit demandé : [échantillons], volume, écart de hauteur, délai minimal
-  fer: [['fer1', 'fer2', 'fer3', 'fer4', 'fer5', 'fer6', 'fer7', 'fer8'], .42, .16, .055], bouclier: [['bouclier'], .55, .15, .09], souffle: [['souffle1', 'souffle2', 'souffle3'], .28, .2, .06], lourd: [['lourd1', 'lourd2'], .6, .12, .12],
-  arc: [['arc'], .34, .15, .05], impact: [['impact1', 'impact2', 'impact3'], .42, .2, .05], cri: [['cri1', 'cri2', 'cri3'], .42, .16, .14], corps: [['corps'], .5, .2, .09], hennir: [['hennir1'], .42, .14, 1.1],
-  chute: [['chute'], .95, .12, .25], pierre: [['chute'], .22, .25, .16], charge: [['charge'], .8, .05, 2.5], hourra: [['hourra'], .7, .03, 3], volee: [['volee'], .5, .08, 1.4], valider: [['valider'], .4, .06, .05], or: [['or'], .5, .05, .2],
-  hache: [['hache1', 'hache2', 'hache3'], .34, .08, .05], pioche: [['pioche1', 'pioche2', 'pioche3'], .26, .07, .05], marteau: [['marteau1', 'marteau2', 'marteau3'], .26, .08, .05], arbre: [['arbre'], .6, .08, .4], dalle: [['pioche1', 'marteau2', 'depose', 'pioche3'], .20, .22, .05], pieces: [['pieces'], .30, .06, .12], depose: [['depose'], .34, .08, .12], faux: [['souffle1', 'souffle2'], .12, .1, .08], couteau: [['cuir1', 'cuir2', 'depose'], .16, .12, .1], enclume: [['marteau1', 'marteau2', 'marteau3'], .34, .05, .2], tonnerre: [['tonnerre'], .9, .04, .6], foudre: [['foudre1', 'foudre2'], .75, .12, .12], egide: [['egide'], .7, .02, 1], chantier: [['chantier'], .5, .05, .2], villageois: [['bottes'], .5, .08, .2],
+const N = (n, k) => Array.from({ length: k }, (_, i) => n + (i + 1));
+const LIENS = { // bruit demandé : [prises], volume, écart de hauteur, délai minimal
+  fer: [N('fer', 8), .40, .10, .055], bouclier: [N('bouclier', 4), .55, .10, .09], souffle: [N('souffle', 3), .26, .14, .06], lourd: [N('lourd', 3), .60, .10, .12], arc: [N('arc', 6), .38, .10, .05], impact: [N('impact', 5), .42, .12, .05], cri: [N('cri', 6), .40, .10, .16], mort: [N('mort', 6), .42, .10, .14], corps: [N('corps', 3), .50, .12, .09],
+  hennir: [N('hennir', 3), .42, .07, 1.1], chute: [N('chute', 2), .90, .07, .35], pierre: [N('eboulis', 3), .42, .12, .18], charge: [['charge'], .78, .04, 2.5], hourra: [['hourra'], .62, .04, 3], volee: [['volee'], .50, .07, 1.4], attaque: [N('attaque', 3), .60, .05, 1.1], tir: [N('baliste', 2), .5, .06, .1], pied: [N('pas', 8), .20, .1, .05], valider: [N('valider', 3), .42, .05, .05], or: [N('pieces', 2), .40, .05, .2],
+  hache: [N('hache', 6), .36, .07, .05], pioche: [N('pioche', 6), .30, .07, .05], piocheOr: [N('piocheOr', 4), .28, .07, .05], marteau: [N('marteau', 6), .32, .07, .05], scie: [N('scie', 3), .22, .06, .3], arbre: [N('arbre', 2), .60, .07, .4], dalle: [['pioche2', 'marteau3', 'depose1', 'marteau5'], .24, .12, .05], pieces: [N('pieces', 2), .30, .05, .12], depose: [N('depose', 2), .34, .07, .12], faux: [N('faux', 4), .26, .08, .08], couteau: [N('couteau', 3), .22, .10, .1], enclume: [N('enclume', 3), .36, .05, .2],
+  tonnerre: [['tonnerre'], .95, .03, .6], foudre: [N('foudre', 2), .85, .06, .12], egide: [['faveur'], .75, .01, 1], chantier: [['chantier'], .55, .05, .2], villageois: [N('o_civ', 2), .45, .06, .2], baliste: [N('baliste', 2), .60, .06, .12], catapulte: [['catapulte'], .75, .06, .2], eclat: [['eclat'], .80, .02, .8], porteOuvre: [['porteOuvre'], .40, .03, 1], porteFerme: [['porteFerme'], .40, .03, 1],
+  feu: [N('flamme', 4), .55, .08, .12], plouf: [N('eau', 4), .50, .10, .05],
+  choix: [N('valider', 3), .36, .05, .07], pose: [N('depose', 2), .34, .06, .08], touche: [N('valider', 3), .26, .05, .05], non: [['non'], .42, .03, .12], tambour: [['tambour'], .85, .0, 1.2], ordreCiv: [N('o_civ', 2), .42, .05, .08], ordre: [N('o_pied', 2), .48, .04, .08], ordreCheval: [N('o_cheval', 2), .55, .05, .1], choixCiv: [N('c_outil', 3), .40, .05, .12], choixCheval: [N('c_cheval', 3), .50, .05, .12], criAchille: [['criHeros'], .95, .03, 1.5],
 };
-const SAISON_M = ['printemps', 'ete', 'automne', 'hiver'], BATAILLES = ['bataille3', 'bataille', 'bataille4', 'bataille2'], BOUCLE = ['titre', 'bataille', 'assaut'];
-const TON = { printemps: -2, ete: -2, automne: -2, hiver: -2, nuit2: -2, bataille3: -2, bataille4: -2, titre: -2, nuit: 0, plaine: -2, bataille: -2, bataille2: 0, assaut: -2, victoire: -2, defaite: -2 }; // demi-tons : la harpe s'accorde à la musique
+// ce que porte chaque troupe : le bruit qu'on entend quand on la choisit, quand elle part
+const ARMES = { hoplite: 'lourd', garde: 'lourd', dardanien: 'lame', myrmidon: 'lame', archer: 'arc', archerTroyen: 'arc', cavalier: 'cheval', char: 'cheval', charT: 'cheval', amazone: 'lame' }, OUTILS = { bois: 'bois', pierre: 'pierre', or: 'or', nour: 'champ', gibier: 'arc', eau: 'outil' };
+// la voix de chaque bâtiment, choisi puis achevé
+const VOIX_B = { donjon: 'palais', caserne: 'caserne', archerie: 'tir', haras: 'ecuries', forge: 'forge', temple: 'temple', autel: 'temple', tholos: 'temple', marche: 'marche', agora: 'marche', ferme: 'ferme', bergerie: 'ferme', champ: 'ferme', entrepot: 'depot', tour: 'tour', fort: 'fort', avantposte: 'tour', maison: 'maison', theatre: 'theatre', stade: 'stade', ecole: 'biblio', port: 'port', hospice: 'temple', citerne: 'depot', statue: 'merveille', cheval: 'merveille' }, SANS_F = { biblio: 'maison' };
+const SAISON_M = ['printemps', 'ete', 'automne', 'hiver'], BATAILLES = ['bataille2', 'bataille', 'bataille4', 'bataille3'], BOUCLE = ['titre', 'bataille', 'assaut'];
 export class Son {
   constructor() { this.muet = false; this.der = {}; this.oreille = [0, 0, 40, 0]; this.vMus = .7; this.vFx = .9; this.boucles = {}; this.piste = null; this.calme = 0; this.feu = 0; try { const r = JSON.parse(localStorage.getItem('troie-sons') || '{}'); if (r.m >= 0) this.vMus = r.m; if (r.f >= 0) this.vFx = r.f; } catch { } }
   ouvrir() {
@@ -20,7 +26,7 @@ export class Son {
     this.platines = [0, 1].map(() => { const g = c.createGain(); g.gain.value = 0; g.connect(this.mus); return { g, s: null }; }); this.pl = 0;
     const veut = this.veut || 'titre'; this.veut = null; this.musique(veut, .8);
     const son = async f => this.decoder(await (await fetch(new URL(f, base))).arrayBuffer());
-    this.banques = {}; for (const f of ['bruitages', 'gestes', 'dieux', 'voix', 'motifs']) Promise.all([fetch(new URL(f + '.json', base)).then(r => r.json()), son(f + '.mp3')]).then(([t, b]) => { this.table = { ...(this.table || {}), ...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, [...v, f]])) }; this.banques[f] = b; }).catch(() => { });
+    this.banques = {}; for (const f of ['combat', 'unites', 'metiers', 'dieux', 'batiments']) Promise.all([fetch(new URL(f + '.json', base)).then(r => r.json()), son(f + '.mp3')]).then(([t, b]) => { this.table = { ...(this.table || {}), ...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, [...v, f]])) }; this.banques[f] = b; }).catch(() => { });
     for (const f of ['galop', 'melee', 'marche', 'oiseaux', 'riviere', 'vent', 'feu', 'mer', 'grillons']) son(f + '.mp3').then(b => { const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner?.(); s.buffer = b = this.raccord(b); s.loop = true; g.gain.value = 0; p ? s.connect(g).connect(p).connect(this.fx) : s.connect(g).connect(this.fx); s.start(0, Math.random() * b.duration); this.boucles[f] = { s, g, p }; }).catch(() => { });
   }
   regler(m, f) { if (m !== undefined) this.vMus = m; if (f !== undefined) this.vFx = f; if (this.c) { const t = this.c.currentTime; this.mus.gain.setTargetAtTime(this.vMus * .54, t, .05); this.fx.gain.setTargetAtTime(this.vFx, t, .05); } try { localStorage.setItem('troie-sons', JSON.stringify({ m: this.vMus, f: this.vFx })); } catch { } }
@@ -66,7 +72,7 @@ export class Son {
     // la nature, selon l'endroit que l'on regarde
     const paix = 1 - Math.min(.8, o.combat * .05), haut = Math.min(1, Math.max(0, (o.dist - 14) / 80)); n('oiseaux', (o.chant ?? 1) * (.05 + .20 * o.foret) * paix * (1 - .45 * haut) * (1 - .7 * o.mer) * (1 - o.nuit)); n('riviere', .42 * o.eau * (1 - .45 * haut)); n('mer', .62 * o.mer * (1 - .4 * haut)); n('grillons', .16 * o.nuit * paix * (1 - .5 * haut)); n('vent', .06 + .18 * haut + .05 * o.mer); n('feu', .62 * o.feu * (1 - .3 * haut));
     // un cheval s'ébroue, un mors tinte
-    this.calmeCh = (this.calmeCh ?? 5) - dt; if (this.calmeCh <= 0) { this.calmeCh = 5 + Math.random() * 8; if (o.pasC > .4) { const R = Math.random(); this.echantillon(R < .62 ? 'ebroue' + (1 + (Math.random() * 3 | 0)) : 'mors' + (1 + (Math.random() * 3 | 0)), Math.min(.24, .10 + .05 * o.pasC), .92 + Math.random() * .16, o.panC); } }
+    this.calmeCh = (this.calmeCh ?? 5) - dt; if (this.calmeCh <= 0) { this.calmeCh = 5 + Math.random() * 8; if (o.pasC > .4) { const R = Math.random(); this.echantillon(R < .7 ? 'ebroue' + (1 + (Math.random() * 3 | 0)) : 'mors' + (1 + (Math.random() * 3 | 0)), Math.min(.24, .10 + .05 * o.pasC), .92 + Math.random() * .16, o.panC); } }
     this.sais = o.saison ?? 0; this.enchainer(); if (o.fin) return; if (o.guerre > .9) { this.feu += dt; this.calme = 0; } else { this.calme += dt; if (this.calme > 7) this.feu = 0; } const v = o.demo ? 'titre' : o.nuit > .5 && this.feu <= 1.2 && !o.assaut ? 'nuit' : o.assaut && this.feu > .6 ? 'assaut' : this.feu > 1.2 ? 'bataille' : this.calme > 7 || this.piste === 'titre' || this.piste === 'nuit' ? 'plaine' : this.piste; if (this.piste === 'assaut' && v === 'bataille' && this.feu < 25) return; if (v && v !== this.piste) this.musique(v, o.demo ? 1 : v === 'plaine' ? 4.5 : 1.8);
   }
   // une foulée : terre, pierre ou eau, plus lourde au galop
@@ -74,51 +80,35 @@ export class Son {
     if (!this.table || this.muet || !this.c) return; const v = this.vol(x, z); if (v < .22) return; const t = this.c.currentTime; if (t - (this.sT || 0) > .05) { this.sT = t; this.sN = 0; } if (this.sN++ > 4) return; const R = Math.random, p = this.pan(x, z);
     this.echantillon((sol === 1 ? 'sabotP' : 'sabotH') + (1 + (R() * 5 | 0)), v * v * force * (sol === 1 ? .20 : .34) * (.75 + R() * .4), (.86 + R() * .26) * (force > .8 ? .92 : 1.04), p, R() * .012); if (sol === 2) this.souffle(t, .16, 700, 2600, .05 * v * force, .8); if (force > .5 && R() < .05) this.echantillon('mors' + (1 + (R() * 3 | 0)), .07 * v, 1 + (R() - .5) * .2, p);
   }
-  harpe(nom, v, quand = 0) { this.echantillon(nom, v, 2 ** ((TON[this.fichier] || 0) / 12), 0, quand); }
-  /* ----- les troupes répondent en grec, sur quelques notes de lyre -----
-     « c » quand on les choisit : une réplique parmi deux ou trois, jamais deux fois la même de suite ; « n » quand elles naissent : la troupe entière lance sa devise.
-     Le motif de lyre s'accorde à la musique en cours. Choisir vite et souvent ne fait entendre que la lyre. Rend le nom de la réplique dite, ou vrai. */
+  // la danse des nymphes se joue sur cinq cordes d'une vraie harpe
+  lyre(i, v = 1, quand = 0) { if (!this.c || this.muet) return; this.echantillon('corde' + (1 + i % 5), .55 * v, i > 4 ? 2 : 1, 0, quand); }
+  un_(L) { return L[Math.random() * L.length | 0]; }
+  /* ----- les troupes -----
+     « n » : elles naissent, un coup de tambour, les armes, et un cri bref lancé ensemble ; un héros vient au son du cor.
+     « c » : on les choisit, un bruit d'armes ou de harnais, sobre ; « o » : elles partent, au pas ou au trot. */
   unite(quoi, b, x, z, echo = 0) {
-    if (!this.c || this.muet || !this.table) return false; const T = this.table, t = this.c.currentTime, heros = !!b.T?.hero, femme = b.civ && /ise|sanne|matrone|fille/.test(b.membres?.[0]?.geo || ''), k = { archerTroyen: 'archer', charT: 'char' }[b.type] || b.type, qui = b.civ ? femme ? 'femme' : 'homme' : k;
-    if (quoi === 'n') { if (t - (this.der.un ?? -9) < .5) return true; this.der.un = t; const v = Math.max(.42, this.vol(x, z)), m = b.civ ? 'mn_civ' : heros ? 'mn_heros' : 'mn_' + b.type; if (!T[m]) return false; this.motif_(m, .9 * v, this.pan(x, z) * .5); const p = b.civ ? 'v_n_' + qui : heros ? 'v_' + k + '1' : 'v_n_' + (T['v_n_' + b.type] ? b.type : k); if (T[p]) this.dire_(p, .80 * v, this.pan(x, z) * .5, b.civ ? .22 : .42); return true; }
-    const m = b.civ && T['m_civ' + (b.spec || '')] ? 'm_civ' + (b.spec || '') : 'm_' + b.type; if (!T[m]) return false; if (echo) { this.motif_(m, .5, 0, echo); return true; }
-    if (t - (this.der.uc ?? -9) < .10) return true; this.der.uc = t; for (const g of this.motifs_ || []) g.gain.setTargetAtTime(0, t, .06); this.motifs_ = [this.motif_(m, heros ? 1 : .85, this.pan(x, z) * .4)];
-    // on ne coupe la parole à personne, et l'on ne bavarde pas
-    if (t < (this.finV ?? 0) - .15 || t - (this.dernV?.[qui] ?? -99) < (heros ? 1.2 : 3.2)) return true; let n = 0; while (T['v_' + qui + (n + 1)]) n++; if (!n) return true; let i = 1 + (Math.random() * n | 0); const D = this.dits_ ??= {}; if (n > 1 && i === D[qui]) i = 1 + i % n; D[qui] = i; (this.dernV ??= {})[qui] = t; const p = 'v_' + qui + i; this.dire_(p, heros ? .95 : .78, this.pan(x, z) * .4, .05); return qui + i;
+    if (!this.c || this.muet || !this.table) return false; const T = this.table, t = this.c.currentTime, heros = !!b.T?.hero, v = Math.max(.45, this.vol(x, z)), p = this.pan(x, z) * .5;
+    if (quoi === 'n') { if (t - (this.der.un ?? -9) < .8) return true; this.der.un = t; const k = b.civ ? 'n_civ' : heros ? 'n_heros' : T['n_' + b.type] ? 'n_' + b.type : b.type === 'charT' ? 'n_char' : 'n_hoplite'; this.echantillon(k, (b.civ ? .38 : heros ? .80 : .64) * v, .98 + Math.random() * .04, p); return true; }
+    if (quoi === 'o') { if (t - (this.der.uo ?? -9) < .12) return true; this.der.uo = t; const m = b.civ ? 'o_civ' : b.cav || b.T?.char ? 'o_cheval' : heros ? 'o_heros' : 'o_pied'; this.echantillon(heros && m === 'o_heros' ? m : m + (1 + (Math.random() * 2 | 0)), (b.civ ? .40 : .55) * v, .96 + Math.random() * .08, p); return true; }
+    if (t - (this.der.uc ?? -9) < .10 && !echo) return true; this.der.uc = t; const m = b.civ ? OUTILS[b.spec] || 'outil' : heros ? 'heros' : b.cav || b.T?.char ? 'cheval' : ARMES[b.type] || 'lourd', n = m === 'heros' ? 2 : 3, D = this.dits_ ??= {}; let i = 1 + (Math.random() * n | 0); if (i === D[m]) i = 1 + i % n; D[m] = i; this.echantillon('c_' + m + i, (echo ? .32 : heros ? .70 : b.civ ? .42 : .58) * v, .97 + Math.random() * .06, p, echo); return true;
   }
-  motif_(nom, v, p = 0, quand = 0) { const c = this.c, s = c.createBufferSource(), g = c.createGain(), i = this.table[nom]; s.buffer = this.banques[i[2]]; s.playbackRate.value = 2 ** (((TON[this.fichier] ?? -2) + 2) / 12); g.gain.value = v; this.brancher_(s, g, p, this.fx); s.start(c.currentTime + quand, Math.max(0, i[0] - .005), i[1] + .02); return g; }
-  // la voix passe devant : la musique s'incline un instant
-  dire_(nom, v, p = 0, quand = 0) { const i = this.table[nom], t = this.c.currentTime; this.echantillon(nom, v, 1, p, quand); this.finV = t + quand + i[1]; const g = this.mus.gain, m = this.vMus * .54; g.setTargetAtTime(m * .62, t + quand, .10); g.setTargetAtTime(m, this.finV - .25, .45); }
+  // on choisit un bâtiment ; il s'achève ; il s'améliore
+  batiment(genre, quoi = 'b', x, z) { if (!this.c || this.muet || !this.table) return; let k = VOIX_B[genre] || 'maison'; if (quoi === 'f') k = SANS_F[k] || k; const t = this.c.currentTime, c = 'bt' + quoi; if (t - (this.der[c] ?? -9) < (quoi === 'f' ? .5 : .12)) return; this.der[c] = t; const v = quoi === 'f' ? Math.max(.35, this.vol(x, z)) : 1; this.echantillon(quoi + '_' + (this.table[quoi + '_' + k] ? k : 'maison'), (quoi === 'f' ? .75 : .50) * v, 1, this.pan(x, z) * .5); }
   jouer(k, x, z) {
     if (!this.c || this.muet) return; const t = this.c.currentTime, v = this.vol(x, z), p = this.pan(x, z), R = Math.random; if (v < .03) return;
     const min = LIENS[k]?.[3] ?? 0; if (min && t - (this.der[k] ?? -9) < min) return; this.der[k] = t; if (!this.table) return this.synthese(k, v);
     const L = LIENS[k]; if (L) { const [l, g, e] = L; if (k === 'arc') { this.tirs = (this.tirs || []).filter(q => t - q < .5); this.tirs.push(t); if (this.tirs.length > 5) this.jouer('volee', x, z); } this.echantillon(l[R() * l.length | 0], g * v * (.75 + R() * .5), 1 + (R() - .5) * 2 * e, p); if (k === 'chute') this.note(t, .8, 70, 28, .4 * v); return; }
     switch (k) {
-      case 'choc': this.echantillon('corps', .8 * v, .75 + R() * .3, p); this.note(t, .20, 120, 42, .30 * v); if (R() < .45) this.echantillon('cri' + (1 + (R() * 3 | 0)), .42 * v, .85 + R() * .35, p, .03); if (R() < .5) this.echantillon('fer' + (1 + (R() * 8 | 0)), .30 * v, .8 + R() * .3, p); break;
-      // la sélection : un souffle, un bout de cuir, trois notes de harpe
-      case 'choixCheval': { if (t - (this.dC ?? -9) < .15) return; this.dC = t; const h = t - (this.dE ?? -9) > 2.2; if (h) { this.dE = t; R() < .22 ? this.echantillon('nicker', .26, .94 + R() * .14) : this.echantillon('ebroue' + (1 + (R() * 3 | 0)), .34, .92 + R() * .16); } this.echantillon('cuir' + (1 + (R() * 3 | 0)), .22, .95 + R() * .12, 0, .02); this.echantillon('mors' + (1 + (R() * 3 | 0)), .12, .95 + R() * .1, 0, .06); this.harpe('harpe' + (1 + (this.iH = ((this.iH ?? -1) + 1) % 6)), .20, .03); break; }
-      case 'choix': if (t - (this.dC ?? -9) < .12) return; this.dC = t; this.echantillon('cuir' + (1 + (R() * 3 | 0)), .20, 1.05 + R() * .12); this.harpe('note' + (1 + (this.iN = ((this.iN ?? -1) + 1) % 4)), .22); break;
-      case 'choixCiv': if (t - (this.dC ?? -9) < .12) return; this.dC = t; this.echantillon('bottes', .20, 1 + R() * .15); this.harpe('note' + (1 + (this.iN = ((this.iN ?? -1) + 1) % 4)), .20, .02); break;
-      case 'ordreCheval': if (t - (this.dO ?? -9) < .12) return; this.dO = t; this.echantillon('mors' + (1 + (R() * 3 | 0)), .16, 1 + R() * .1); for (let i = 0; i < 3; i++) this.echantillon('sabotH' + (1 + (R() * 5 | 0)), .26, .95 + R() * .15, 0, .05 + i * .105); this.harpe('note' + (1 + (R() * 4 | 0)), .15); break;
-      case 'ordreCiv': this.echantillon('bottes', .26, 1.05 + R() * .1); this.harpe('note' + (1 + (R() * 4 | 0)), .15); break;
-      case 'ordre': if (t - (this.dO ?? -9) < .08) return; this.dO = t; this.echantillon('bottes', .22, .95 + R() * .1); this.harpe('note' + (1 + (R() * 4 | 0)), .15); break;
-      case 'harpe': this.harpe('fini', .34); break;
-      case 'cor': this.echantillon('cor', .95, 1); this.echantillon('cor', .8, 1.335, 0, 1.0); this.echantillon('charge', .7, 1, 0, 1.5); break;
-      case 'criAchille': this.echantillon('criAchille', .95 * Math.max(.6, v), 1, p); this.echantillon('charge', .6, .95, 0, .7); break;
-      case 'tambour': this.echantillon('tambour', .85, 1); this.cuivre(t + .2, 1.6, 73, .10); break;
-      case 'pret': this.harpe('fini', .30 * Math.max(.5, v)); break;
-      case 'plouf': if (t - (this.dP ?? -9) < .05) return; this.dP = t; this.souffle(t, .34, 1500, 260, .55 * v, 1.1); this.souffle(t + .10, .6, 520, 2400, .20 * v, .7); this.note(t, .22, 170, 52, .30 * v); break;
-      case 'non': this.echantillon('cuir1', .3, .8); this.note(t, .22, 150, 118, .09, 'triangle'); break;
-      case 'victoire': this.musique('victoire', .8); this.echantillon('hourra', .9, 1, 0, .6); this.echantillon('cor', .7, 1.26, 0, .1); break;
-      case 'defaite': this.musique('defaite', 1.2); break;
+      case 'choc': this.echantillon(this.un_(LIENS.corps[0]), .75 * v, .85 + R() * .2, p); this.note(t, .20, 110, 42, .26 * v); if (R() < .30) this.echantillon(this.un_(LIENS.cri[0]), .36 * v, .92 + R() * .16, p, .03); if (R() < .5) this.echantillon(this.un_(LIENS.fer[0]), .28 * v, .92 + R() * .16, p); break;
+      case 'cor': this.echantillon('cor', .72, 1); this.echantillon('corGrave', .42, 1, 0, .05); this.echantillon('charge', .50, 1, 0, 1.7); break;
+      case 'harpe': case 'pret': { this.echantillon('f_maison', .55 * Math.max(.5, v), 1, p * .5); break; }
+      case 'victoire': this.musique('victoire', .8); this.echantillon('hourra', .8, 1, 0, .5); this.echantillon('cor', .7, 1, 0, .1); break;
+      case 'defaite': this.musique('defaite', 1.2); this.echantillon('corGrave', .7, .9, 0, .1); break;
       default: this.synthese(k, v);
     }
   }
-  // une corde de lyre pincée : cinq degrés d'un mode grec
-  lyre(i, v = 1, quand = 0) { if (!this.c || this.muet) return; const t = this.c.currentTime + quand, f = [293.66, 349.23, 392.00, 440.00, 523.25][i % 5] * (i > 4 ? 2 : 1), g = .26 * v; this.note(t, 1.9, f, f * .999, g, 'triangle', .003); this.note(t, 1.2, f * 2, f * 2, g * .34, 'sine', .002); this.note(t, .6, f * 3.01, f * 3, g * .16, 'sine', .002); this.note(t, .10, f * 5.4, f * 4, g * .10, 'square', .001); }
   souffle(t, T, f0, f1, g, q = 1, type = 'bandpass') { const c = this.c, s = c.createBufferSource(); s.buffer = this.bruit; const f = c.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + T); const a = c.createGain(); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .004); a.gain.exponentialRampToValueAtTime(.0008, t + T); s.connect(f).connect(a).connect(this.fx); s.start(t, Math.random() * 1.5, T + .05); }
   note(t, T, f0, f1, g, type = 'sine', att = .005) { const c = this.c, o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + T); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + att); a.gain.exponentialRampToValueAtTime(.0008, t + T); o.connect(a).connect(this.fx); o.start(t); o.stop(t + T + .05); return o; }
-  cuivre(t, T, f, g) { const c = this.c, fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(260, t); fl.frequency.linearRampToValueAtTime(1500, t + .18); fl.frequency.linearRampToValueAtTime(700, t + T); const a = c.createGain(); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .10); a.gain.setValueAtTime(g, t + T * .7); a.gain.linearRampToValueAtTime(0, t + T); fl.connect(a).connect(this.fx); for (const [m, d] of [[1, -4], [1, 5], [.5, 0]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * m * .94, t); o.frequency.linearRampToValueAtTime(f * m, t + .10); o.detune.value = d; o.connect(fl); o.start(t); o.stop(t + T + .05); } }
   synthese(k, v) { // sons fabriqués à la volée, en complément ou si les fichiers manquent
     const t = this.c.currentTime, r = Math.random;
     switch (k) {
@@ -130,13 +120,7 @@ export class Son {
       case 'chute': this.note(t, .9, 78, 28, .5 * v); this.souffle(t, 1.2, 500, 70, .45 * v, .5, 'lowpass'); break;
       case 'feu': this.souffle(t, .7, 300, 1500, .20 * v, .8); break;
       case 'hennir': { const o = this.note(t, .85, 760 + r() * 160, 330, .06 * v, 'sawtooth', .06), l = this.c.createOscillator(), g = this.c.createGain(); l.frequency.value = 17; g.gain.value = 95; l.connect(g).connect(o.frequency); l.start(t); l.stop(t + .9); this.souffle(t + .05, .7, 1700, 800, .05 * v, 2); break; }
-      case 'pret': this.note(t, .5, 392, 392, .06 * v, 'triangle'); this.note(t + .11, .6, 587, 587, .06 * v, 'triangle'); break;
-      case 'ordre': this.note(t, .10, 330, 300, .05, 'triangle'); break;
       case 'non': this.note(t, .18, 170, 130, .08, 'square'); break;
-      case 'tambour': for (const d of [0, .38, .57, .95]) { this.note(t + d, .5, 92, 40, .34); this.souffle(t + d, .12, 420, 120, .14, .7); } this.cuivre(t + .2, 1.5, 73, .12); break;
-      case 'cor': this.cuivre(t, .55, 196, .20); this.cuivre(t + .52, 1.9, 294, .24); break;
-      case 'victoire': [196, 247, 294, 392].forEach((f, i) => this.cuivre(t + i * .32, i === 3 ? 2.6 : .5, f, .22)); this.cuivre(t + .96, 2.6, 247, .16); break;
-      case 'defaite': [220, 196, 165, 110].forEach((f, i) => this.cuivre(t + i * .55, i === 3 ? 2.6 : .7, f, .16)); break;
     }
   }
 }

@@ -253,7 +253,7 @@ export class Jeu {
   // la guerre respire : un grand assaut toutes les trois fois, sinon une escarmouche, et de longs répits irréguliers entre les deux
   ampleur(k) { return k % 3 === 0 ? 1.35 : .62; }
   repit(k) { const n = this.niv; return Math.max([165, 130, 95][n], [230, 185, 140][n] - k * 4) * (.80 + R() * .5) * (k % 3 === 0 ? 1.25 : 1); }
-  guet() { const k = this.vague + 1; this.dire('info', k % 3 === 0 ? 'Les guetteurs voient une grande armée se former. Prépare-toi !' : 'Les guetteurs aperçoivent de la poussière au loin.'); this.son.jouer(k % 3 === 0 ? 'cor' : 'pret'); }
+  guet() { const k = this.vague + 1; this.dire('info', k % 3 === 0 ? 'Les guetteurs voient une grande armée se former. Prépare-toi !' : 'Les guetteurs aperçoivent de la poussière au loin.'); this.son.jouer(k % 3 === 0 ? 'cor' : 'tambour'); }
 
   // qui se retrouve pris dans une poche sans issue en ressort tout seul
   degager(dt) {

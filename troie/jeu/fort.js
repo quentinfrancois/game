@@ -44,7 +44,7 @@ export const Fort = {
   agrandir(f, gratuit) {
     if (f.n9 || !gratuit && this.bloqueAgrandir(f)) return false; if (!gratuit) this.payer(AGRANDIR); f.n9 = 1; for (const a of this.arbresFort(f, fond(f))) this.abattre(a, true); { const [x, z] = monde(f, 0, -D6 / 2 - RECUL); this.M.preparer(x, z, 27, null, f.y); }
     for (const [x, z, r] of f.occ) obstacle(x, z, r, -1); this.murer(f); this.M.detacher(f.mesh); f.mesh.geometry = this.geos.fortG ??= PLANS.fortG().geo(); this.M.fixer(f.mesh); const k = f.pv / f.max; f.max = 9000; f.pv = f.max * k; majPassages(f.x, f.z, 60); this.nommerFort(f);
-    if (!gratuit) { this.fx.onde(f.x, f.z, 34, [1, .82, .4], 1.6); this.son.jouer('pret'); this.son.jouer('hourra', f.x, f.z); this.dire('info', 'Le fort a grandi : neuf emplacements, des murs de marbre et deux tours de plus.'); } return true;
+    if (!gratuit) { this.fx.onde(f.x, f.z, 34, [1, .82, .4], 1.6); this.son.jouer('eclat', f.x, f.z); this.son.jouer('hourra', f.x, f.z); this.dire('info', 'Le fort a grandi : neuf emplacements, des murs de marbre et deux tours de plus.'); } return true;
   },
   murer(f) { f.occ = mursFort(f.n9).map(([u, v, r]) => [...monde(f, u, v), r]); for (const [x, z, r] of f.occ) obstacle(x, z, r, 1); },
   nommerFort(f) { f.nom = f.n9 ? 'Grand fort' : 'Fort'; },
@@ -75,7 +75,7 @@ export const FortVue = {
   agirFort(a, k, f) {
     const j = this.jeu, refaire = () => { this.cleMenu = ''; this.peindreMenu(); }; if (a === 'fort:retour') { this.caseF = undefined; return this.ouvrirBati(f.fo); } if (a === 'fort:voir') { const b = j.garnisonDe(f).find(b => b.fi === +k); return b && this.ouvrirBati(b); } if (a === 'fort:case') { this.caseF = this.caseF === +k ? undefined : +k; this.son.jouer('choix'); return refaire(); }
     if (a === 'fort:batir') { const b = j.installer(f, this.caseF, k); this.son.jouer(b ? 'chantier' : 'non'); if (b) { const V = this.batisseurs(b.x, b.z, 3); for (const v of V) { v.ordre = 'garder'; v.route = []; j.batir(v, b); } if (!V.length) this.message('Il te faut un habitant pour bâtir : forme-le à l’académie.'); this.fx.onde(b.x, b.z, b.r, [1, .82, .35], .8); this.caseF = undefined; } return refaire(); }
-    if (a === 'former@fort') { const b = j.garnisonDe(f).filter(b => b.pret && BATIS[b.genre].forme.includes(k)).sort((p, q) => p.file.length - q.file.length)[0], n = b && j.bloqueFormer(b, k), ok = b && j.former(b, k); this.son.jouer(ok ? 'pret' : 'non'); if (!ok && n) this.message(n + '.'); return refaire(); }
+    if (a === 'former@fort') { const b = j.garnisonDe(f).filter(b => b.pret && BATIS[b.genre].forme.includes(k)).sort((p, q) => p.file.length - q.file.length)[0], n = b && j.bloqueFormer(b, k), ok = b && j.former(b, k); this.son.jouer(ok ? 'valider' : 'non'); if (!ok && n) this.message(n + '.'); return refaire(); }
     if (a === 'fort:prendre') { const L = j.troupesDe(f); this.fermerMenu(); this.choisir(L); if (L[0]) this.voix(L[0]); return; } if (a === 'fort:rappel') { const n = j.rappelerAuFort(f); this.son.jouer(n ? 'ordre' : 'non'); this.message(n ? 'Toute l’armée rentre au fort.' : 'Aucune troupe à rappeler.'); return this.fermerMenu(); }
     if (a === 'fort:agrandir') { this.son.jouer(j.agrandir(f) ? 'pret' : 'non'); return refaire(); }
   },
