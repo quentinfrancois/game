@@ -1,8 +1,8 @@
 // Chacun occupe sa place : hommes, chevaux, chars et géants ne se traversent plus, et deux troupes au repos ne s'arrêtent pas l'une dans l'autre.
 import { bloque } from './monde.js';
-import { pointLibre, droit } from './bataille.js';
+import { pointLibre, droit, chemin, longueur } from './bataille.js';
 
-const S = Math.sin, C = Math.cos, TAILLE = 2.6, CLE = 4096;
+const S = Math.sin, C = Math.cos, borne = (v, a, b) => v < a ? a : v > b ? b : v, TAILLE = 2.6, CLE = 4096;
 const bx = [], bz = [], br = [], bm = [], ba = []; // les corps : centre, rayon, masse, à qui
 // de quoi est fait chacun : un homme tient dans un cercle, un cheval dans deux, un attelage dans trois
 export function corpsDe(a, f) {
@@ -14,30 +14,67 @@ export function corpsDe(a, f) {
 export const Bousculade = {
   bousculer(dt) {
     this.nB = (this.nB || 0) + 1; const G = this.gB ??= new Map(); G.clear(); let n = 0; const poser = (x, z, r, m) => { bx[n] = x; bz[n] = z; br[n] = r; bm[n] = m; ba[n] = moi; const k = (Math.floor(x / TAILLE) + 300) * CLE + Math.floor(z / TAILLE) + 300, L = G.get(k); L ? L.push(n) : G.set(k, [n]); n++; }; let moi = null;
-    for (const b of this.bats) { if (b.cache || b.dort || b.fige) continue; for (const a of b.membres) { if (a.etat !== 'vif' || a.sur || a.vole || a.ty > 1.2 || !isFinite(a.x)) continue; a.bpx = a.bpz = 0; moi = a; corpsDe(a, poser); } }
+    for (const b of this.bats) { if (b.cache || b.dort || b.fige) continue; const po = !b.civ && !b.main && this.posee(b); for (const a of b.membres) { if (a.etat !== 'vif' || a.sur || a.vole || a.ty > 1.2 || !isFinite(a.x)) continue; a.bpx = a.bpz = 0; a.fixe = a.coup > 0 || po && a.v < 1.3; moi = a; corpsDe(a, poser); } }
     for (let i = 0; i < n; i++) {
       const a = ba[i], x = bx[i], z = bz[i], r = br[i], u = Math.floor(x / TAILLE) + 300, v = Math.floor(z / TAILLE) + 300; for (let p = u - 1; p <= u + 1; p++) for (let q = v - 1; q <= v + 1; q++) { const L = G.get(p * CLE + q); if (L) for (const j of L) {
         if (j <= i) continue; const c = ba[j]; if (c === a) continue; let dx = x - bx[j], dz = z - bz[j]; const R = r + br[j], d2 = dx * dx + dz * dz; if (d2 >= R * R) continue;
         const cavA = bm[i] >= 3 && a.v > 4.5, cavC = bm[j] >= 3 && c.v > 4.5; if (a.camp !== c.camp && (cavA && bm[j] < 3 || cavC && bm[i] < 3)) continue; // une charge renverse, elle ne pousse pas
-        let d = Math.sqrt(d2); if (d < .02) { const w = (a.id * 7 + c.id * 3) % 6.283; dx = S(w); dz = C(w); d = 1; } else { dx /= d; dz /= d; } const e = Math.min(.5, R - (d2 < .0004 ? 0 : d)), w = bm[j] / (bm[i] + bm[j]); a.bpx += dx * e * w; a.bpz += dz * e * w; c.bpx -= dx * e * (1 - w); c.bpz -= dz * e * (1 - w);
+        let d = Math.sqrt(d2); if (d < .02) { const w = (a.id * 7 + c.id * 3) % 6.283; dx = S(w); dz = C(w); d = 1; } else { dx /= d; dz /= d; } let e = Math.min(.5, R - (d2 < .0004 ? 0 : d)), w = bm[j] / (bm[i] + bm[j]); if (a.bat !== c.bat && bm[i] < 16 && bm[j] < 16) { if (a.fixe !== c.fixe) w = a.fixe ? 0 : 1; else if (a.fixe) e *= .3; } a.bpx += dx * e * w; a.bpz += dz * e * w; c.bpx -= dx * e * (1 - w); c.bpz -= dz * e * (1 - w);
       } }
     }
     const f = Math.min(.55, dt * 14); for (let i = 0; i < n; i++) { const a = ba[i]; if (!a.bpx && !a.bpz) continue; let x = a.bpx * f, z = a.bpz * f; a.bpx = a.bpz = 0; const l = Math.hypot(x, z), m = 5.5 * dt; if (l > m) { x *= m / l; z *= m / l; } if (l < .0015) continue; const px = a.x, pz = a.z; this.bouger(a, x, z); if (a.ax !== undefined && !a.aile) { a.ax += a.x - px; a.az += a.z - pz; } }
     if ((this.desT = (this.desT || 0) - dt) <= 0) { this.desT = .6; this.desserrer(); }
   },
-  /* ----- deux troupes ne sont jamais au même endroit : chacune a son terrain, même au plus fort de la mêlée ----- */
+  /* ----- deux troupes ne sont jamais au même endroit : chacune a son terrain, et personne n'en chasse personne ----- */
   terrain(b) { const n = b.membres.length; return n < 2 ? b.T.geant ? 2.6 : b.cav ? 2 : 1.3 : b.cav ? 1.1 + 1.85 * Math.sqrt(n) : .7 + 1.12 * Math.sqrt(n) * (b.ecart / 1.95); },
   // combien des nôtres serrent déjà cet ennemi : au-delà, on en choisit un autre
   dejaPris(b, e) { let n = 0; for (const q of this.bats) if (q !== b && q.camp === b.camp && q.cible === e && !q.civ && q.T.famille !== 'arc' && q.membres.length > 1) n++; return (e.T.geant ? n * 1.5 : Math.max(0, n - (e.membres.length > 24 ? 1 : 0)) * 7.5) - (b.cible === e ? 4 : 0); },
-  espacer(dt) {
-    const L = this.esp_ ??= []; L.length = 0; for (const b of this.bats) { if (b.civ || b.cache || b.haut || b.dort || b.decor || b.fige || b.commando || b.T.titan || b.aileC !== undefined || !b.membres.length) continue; const [x, z] = b.centre(); if (!isFinite(x)) continue; L.push({ b, x, z, r: this.terrain(b), n: b.membres.length, px: 0, pz: 0, vite: b.cav && b.v > 6, serre: b.etroit > 0 || !b.cav && b.N > 1 && b.marche && b.col < b.colMax && b.membres.length > b.col }); }
-    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-      const p = L[i], q = L[j], ami = p.b.camp === q.b.camp; let dx = p.x - q.x, dz = p.z - q.z; const D = (p.r + q.r) * (ami ? 1 : .80); if (Math.abs(dx) > D || Math.abs(dz) > D) continue; let d = Math.hypot(dx, dz); if (d >= D) continue; if (p.serre || q.serre || (p.vite || q.vite) && (!ami || !(p.vite && q.vite)) || p.n < 2 && q.n < 2) continue; // une porte, un pont, une charge : on passe
-      if (d < .3) { const w = (p.b.id * 2.4) % 6.283; dx = S(w); dz = C(w); d = 1; } const e = (D - d) * (ami ? 1 : .55), w = q.n / (p.n + q.n); p.px += dx / d * e * w; p.pz += dz / d * e * w; q.px -= dx / d * e * (1 - w); q.pz -= dz / d * e * (1 - w);
-    }
-    for (const p of L) { const l = Math.hypot(p.px, p.pz); if (l < .05) continue; const b = p.b, m = Math.min(l * 1.5, b.cav ? 4.2 : 3.1) * dt, x = p.px / l * m, z = p.pz / l * m; for (const a of b.membres) if (a.etat === 'vif' && !a.sur && !a.vole) this.bouger(a, x, z); if (b.main) continue; if (!bloque(b.x + x, b.z + z)) { b.x += x; b.z += z; } if (b.ordre === 'garder' && !b.garnison && !b.route.length && l > .6) b.poste = [b.poste[0] + x, b.poste[1] + z]; }
+  // une troupe posée ne marche pas, ou elle se bat : rien ni personne ne la déplace
+  posee(b) { return b.cav ? b.v < 2 : !(b.marche && b.route.length); },
+  recenser_(dt) {
+    const L = this.esp_ ??= []; L.length = 0; for (const b of this.bats) { if (b.civ || b.cache || b.haut || b.dort || b.decor || b.commando || b.T.titan || b.aileC !== undefined || !b.membres.length) continue; const [x, z] = b.centre(); if (!isFinite(x)) continue; const p = b.esp ??= { b }; p.x = x; p.z = z; p.r = this.terrain(b); p.n = b.membres.length; p.pose = this.posee(b); L.push(p); }
     // trop de monde sur la même proie, et d'autres tout près : les derniers arrivés en changent
     if ((this.espT = (this.espT || 0) - dt) > 0) return; this.espT = .7; for (const p of L) { const b = p.b, c = b.cible; if (b.ordre !== 'attaquer' || !c?.membres || b.T.famille === 'arc' || b.main || p.n < 2 || c.T.geant) continue; const A = L.filter(q => q.b.camp === b.camp && q.b.cible === c && q.b.T.famille !== 'arc' && q.n > 1).sort((u, v) => Math.hypot(u.x - c.x, u.z - c.z) - Math.hypot(v.x - c.x, v.z - c.z)); if (A.indexOf(p) < 2) continue; let m = 1e9, r = null; for (const q of L) { if (q.b.camp === b.camp || q.b === c || q.n < 2 || q.b.haut) continue; const d = Math.hypot(q.x - p.x, q.z - p.z), k = L.filter(t => t.b.camp === b.camp && t.b.cible === q.b).length; if (d > 34 || k > 1) continue; const v = d + k * 9; if (v < m && droit(p.x, p.z, q.x, q.z)) { m = v; r = q.b; } } if (r) { b.cible = r; b.passe = null; b.route = []; } }
+  },
+  // celle qui marche contourne les siens, ou patiente derrière eux : [direction, allure]
+  contourner(b, ux, uz, but, dt) {
+    const O = this.cont_ ??= [0, 0, 1]; O[0] = ux; O[1] = uz; O[2] = 1; const L = this.esp_, me = b.esp; if (!L || !me || b.civ || b.main || b.T.titan || me.n < 2 || b.etroit > 0 || !b.cav && b.col < 4 && me.n > b.col || (b.forceT || 0) > this.t) return O; const x = b.x, z = b.z, rb = me.r * .92, db = but ? Math.hypot(but[0] - x, but[1] - z) : 99; let k = 1, tour = 0, h = Math.atan2(ux, uz); const h0 = h;
+    for (let f = 0; f < 3; f++) { let q = null, m = 1e9; const s = S(h), c = C(h); for (const o of L) { if (o === me || o.b.camp !== b.camp || o.n < 2 || o.b.T.creature || b.gr && o.b.gr === b.gr) continue; const dx = o.x - x, dz = o.z - z, R = o.r + rb, al = dx * s + dz * c, d = Math.hypot(dx, dz); if (al <= 0 || al > R + (b.cav ? 11 : 6) || Math.abs(dx * c - dz * s) >= R - .05) continue; if (al - R * .4 > db) continue;
+        if (!o.pose) { const os = S(o.b.cap), oc = C(o.b.cap), pa = os * s + oc * c; if (pa > .25) { if (!f && d < R + 2.5) k = Math.min(k, borne((d - R * .72) / 4, .12, 1)); continue; } if (pa > -.35) { if (!f && d < R + 3.5 && (o.b.route.length || o.b.cav) && b.id > o.b.id) k = Math.min(k, .2); continue; } }
+        if (d < m) { m = d; q = o; } }
+      if (!q) break; const arc_ = o => { const u = o.x - x, v = o.z - z, d = Math.hypot(u, v), R = o.r + rb; return [Math.atan2(u, v), Math.asin(Math.min(1, R / Math.max(.1, d))) + (d < R ? Math.min(.35, (R - d) * .3) : .02)]; }, dif = (u, v) => Math.atan2(S(u - v), C(u - v)); // toute la ligne à laquelle elle appartient, d'un bout à l'autre
+      const [a, e] = arc_(q); let lo = -e, hi = e; if (q.pose) { const G = this.lig_ ??= []; G.length = 0; q.ang = 0; G.push(q); for (let i = 0; i < G.length && G.length < 24; i++) { const w = G[i]; for (const o of L) { if (o === me || o.b.camp !== b.camp || o.n < 2 || !o.pose || G.includes(o) || Math.hypot(o.x - w.x, o.z - w.z) > o.r + w.r + rb * 2 || Math.hypot(o.x - x, o.z - z) > 70) continue; const [A, E] = arc_(o); o.ang = w.ang + dif(A, a + w.ang); if (Math.abs(o.ang) > 2.6) continue; lo = Math.min(lo, o.ang - E); hi = Math.max(hi, o.ang + E); G.push(o); } } }
+      const lib = w => { const S_ = S(w) * 3.4, C_ = C(w) * 3.4; return !bloque(x + S_, z + C_) || !bloque(x + S_ + C_ * .55, z + C_ - S_ * .55) || !bloque(x + S_ - C_ * .55, z + C_ + S_ * .55); }, dv = dif(h, a), cd = hi - dv, cg = dv - lo; let g = b.cot && this.t - b.cotT < 1.2 ? b.cot : tour || (!q.pose ? 1 : cd < cg ? 1 : -1); if (!lib(a + (g > 0 ? hi : lo))) { if (!(b.cotL > this.t) && lib(a + (g > 0 ? lo : hi))) { g = -g; b.cotL = this.t + 12; } else { b.forceT = this.t + 4; k = Math.min(k, .5); break; } } b.cot = g; b.cotT = this.t; tour = g; h = a + (g > 0 ? hi : lo); if (q.pose) break; }
+    if (b.cot && this.t - b.cotT > 1.2) b.cot = 0; const ec = Math.abs(Math.atan2(S(h - h0), C(h - h0))); if (k < .4 || ec > 1.9) { b.att_ = (b.att_ || 0) + dt; if (b.att_ > 12) { b.att_ = 0; b.forceT = this.t + 2.5; } } else b.att_ = Math.max(0, (b.att_ || 0) - dt); O[0] = S(h); O[1] = C(h); O[2] = k; O.dev = ec; return O;
+  },
+  /* ----- marcher ensemble : un cadre invisible avance et pivote d'un bloc, chaque troupe y garde sa place ----- */
+  enMarche(L, c, D) {
+    L = L.filter(b => !b.civ && !b.haut && !b.main && !b.T.titan && b.aileC === undefined && b.membres.length); if (L.length < 2) return; let X = 0, Z = 0, tx = 0, tz = 0; const n = L.length, P = L.map(b => { const q = b.centre(); X += q[0] / n; Z += q[1] / n; return q; }); let F;
+    if (c) { [tx, tz] = c.membres ? c.centre() : [c.x, c.z]; const cap = Math.atan2(tx - X, tz - Z); D = this.disposition(L, cap); if (!D || Math.hypot(tx - X, tz - Z) < 34) return; F = D.map(q => [tx + q[0], tz + q[1]]); } else { F = L.map(b => b.route.at(-1) || b.poste); for (const q of F) { tx += q[0] / n; tz += q[1] / n; } } if (Math.hypot(tx - X, tz - Z) < 9) return;
+    const R_ = droit(X, Z, tx, tz) ? [[tx, tz]] : chemin(...pointLibre(X, Z), tx, tz, L[0].camp); if (!R_.length || R_.length > 6 || longueur(R_, X, Z) > 1.45 * Math.hypot(tx - X, tz - Z)) return; if (c) R_[R_.length - 1] = [tx, tz];
+    const c1 = D ? D.cap : Math.atan2(tx - X, tz - Z), c0 = D ? D.cap0 : c1, s = S(c1), k = C(c1); let ext = 6; const G = { L, c: c || null, x: X, z: Z, cap: c0, c1, R: R_, t: this.t, v: 0, vx: 0, vz: 0, w: 0, vm: 9, fin: F }; G.O = F.map(q => { const u = q[0] - tx, v = q[1] - tz; ext = Math.max(ext, Math.hypot(u, v)); return [u * k - v * s, u * s + v * k]; }); G.ext = ext; L.forEach((b, i) => { b.gr = G; b.gi = i; });
+  },
+  finirMarche(G, charge) { for (const b of G.L) if (b.gr === G) { b.gr = null; if (!charge) { b.route = b.ordre === 'aller' ? (q => droit(b.x, b.z, ...q) ? [q] : chemin(b.x, b.z, ...q, b.camp))(G.fin[b.gi]) : []; } else { b.route = []; b.suivi = 0; } } },
+  cadre(G) {
+    const dt = Math.min(.1, this.t - G.t); if (dt <= 0) return; G.t = this.t; let vm = 9, ret = 0, pres = false, n = 0; const s = S(G.cap), k = C(G.cap), l = Math.hypot(G.R[0][0] - G.x, G.R[0][1] - G.z) || 1, ux = (G.R[0][0] - G.x) / l, uz = (G.R[0][1] - G.z) / l; let e2 = 0;
+    for (const b of G.L) { if (b.gr !== G || b.mort || !b.membres.length) continue; n++; vm = Math.min(vm, b.T.vit * this.elan(b) * .98); const [o, q] = G.O[b.gi], x = G.x + o * k + q * s, z = G.z - o * s + q * k; b.slx = x; b.slz = z; const d = Math.hypot(x - b.x, z - b.z); ret = Math.max(ret, Math.min(24, (x - b.x) * ux + (z - b.z) * uz)); e2 = Math.max(e2, Math.min(24, d)); if (G.c) { const [u, v] = G.c.membres ? G.c.centre() : [G.c.x, G.c.z]; if (b.melee && d < 40 && b.membres.some(a => a.coup > 0) || Math.hypot(u - b.x, v - b.z) - (G.c.r || 0) < (b.T.famille === 'arc' ? this.portee(b) * .8 : b.cav ? 30 : 21)) pres = true; } }
+    if (!n) return; if (G.c && (G.c.mort || pres)) return this.finirMarche(G, true); if (G.c) { const q = G.c.membres ? G.c.centre() : [G.c.x, G.c.z]; G.R[G.R.length - 1] = q; }
+    G.age = (G.age || 0) + dt; const f = borne(1.12 - Math.max(ret, e2 * .6) / 9, .06, 1), der = G.R.length === 1; G.v += borne(vm * f - G.v, -3 * dt, 2.2 * dt); const p = Math.min(l, G.v * dt); G.x += ux * p; G.z += uz * p; G.vx = ux * p / dt; G.vz = uz * p / dt; const da = Math.atan2(S(G.c1 - G.cap), C(G.c1 - G.cap)), wm = vm * .8 / G.ext * Math.max(.25, f); G.w = borne(da * 1.5, -wm, wm); G.cap += G.w * dt; if (l < 1.2 && !der) G.R.shift(); if (der && !G.c && l < .4 && Math.abs(da) < .06 || G.age > 150) this.finirMarche(G);
+  },
+  // la vitesse à prendre pour tenir sa place : celle du cadre, plus ce qu'il faut pour la rejoindre
+  tenirRang(b, vmax) {
+    const G = b.gr; if (!G) return null; if (G.t !== this.t) this.cadre(G); if (b.gr !== G) return null; const ex = b.slx - b.x, ez = b.slz - b.z, d = Math.hypot(ex, ez), rx = b.slx - G.x, rz = b.slz - G.z; let x = G.vx + rz * G.w + ex * .55, z = G.vz - rx * G.w + ez * .55; const v = Math.hypot(x, z); if (v < .12) { b.route = [[b.x + S(b.cap) * .8, b.z + C(b.cap) * .8]]; return 0; }
+    const m = Math.min(v, vmax * (d > 3 ? 1.15 : 1.05)), a = Math.max(b.cav ? 6 : 3.5, m * 1.3); x /= v; z /= v; const qx = b.x + x * a, qz = b.z + z * a; if (droit(b.x, b.z, qx, qz)) { b.route = [[qx, qz]]; b.rgT = 0; } else if (!(b.rgT > this.t) || !b.route.length) { b.rgT = this.t + 1.2; b.route = chemin(b.x, b.z, ...pointLibre(b.slx + G.vx * 2, b.slz + G.vz * 2), b.camp); } b.ge = d; return m;
+  },
+  // la disposition actuelle, si c'en est une : on la garde en la tournant vers le but ; pour reculer, on ne la retourne pas
+  disposition(L, cap) {
+    if (L.length < 2 || L.length > 40) return null; let s = 0, c = 0, X = 0, Z = 0; const P = L.map(b => { const q = b.centre(); s += S(b.cap) / L.length; c += C(b.cap) / L.length; X += q[0] / L.length; Z += q[1] / L.length; return q; }); if (Math.hypot(s, c) < .8) return null; const c0 = Math.atan2(s, c); for (let i = 0; i < L.length; i++) { if (Math.hypot(P[i][0] - X, P[i][1] - Z) > 78) return null; for (let j = 0; j < i; j++) if (L[i].membres.length > 1 && L[j].membres.length > 1 && Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) < (this.terrain(L[i]) + this.terrain(L[j])) * .72) return null; }
+    let t = Math.atan2(S(cap - c0), C(cap - c0)); if (Math.abs(t) > 2) t = 0; const D = P.map(([x, z]) => { const u = x - X, v = z - Z; return [u * C(t) + v * S(t), v * C(t) - u * S(t)]; }); D.cap = c0 + t; D.cap0 = c0; return D;
+  },
+  // l'endroit demandé est pris par les nôtres : la place libre la plus proche
+  placeLibre(b, x, z) {
+    if (b.civ || b.T.titan || b.membres.length < 2 || b.garnison || b.commando) return [x, z]; const r = this.terrain(b), L = []; for (const q of this.bats) { if (q === b || q.camp !== b.camp || q.civ || q.cache || q.haut || q.decor || q.dort || q.membres.length < 2 || q.T.titan) continue; let u, v; if (this.grp?.has(q)) { if (q.grpN !== this.grpN) continue; [u, v] = q.poste; } else if (q.ordre === 'aller' && q.route.length) [u, v] = q.route.at(-1); else [u, v] = q.centre(); const R = (this.terrain(q) + r) * .96; if (Math.abs(u - x) < R + 34 && Math.abs(v - z) < R + 34) L.push([u, v, R]); } b.grpN = this.grpN; const ok = (u, v) => { for (const o of L) if (Math.hypot(o[0] - u, o[1] - v) < o[2]) return false; return true; }; if (ok(x, z)) return [x, z];
+    const [cx, cz] = b.centre(); let m = 1e9, w = null; for (let e = 2; e < 32 && !w; e += 2) for (let i = 0; i < 20; i++) { const a = i * .3142, u = x + S(a) * e, v = z + C(a) * e; if (!ok(u, v) || bloque(u, v) || !droit(x, z, u, v)) continue; const c = Math.hypot(u - cx, v - cz); if (c < m) { m = c; w = [u, v]; } } return w || [x, z];
   },
   // deux troupes amies au même endroit : la dernière venue se range à côté
   emprise(b) { const [x, z] = b.centre(); let r = 0; for (const a of b.membres) r = Math.max(r, Math.hypot(a.x - x, a.z - z)); return [x, z, Math.min(9, r) + (b.T.char ? 2.4 : b.cav ? 1.3 : .6)]; },

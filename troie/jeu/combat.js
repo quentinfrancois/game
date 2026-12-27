@@ -6,9 +6,9 @@ import { HEROS } from './heros.js';
 
 const R = Math.random, borne = (v, a, b) => v < a ? a : v > b ? b : v;
 export const POSTURES = {
-  explore: { nom: 'Exploration', ico: 'sandale', role: 'Un tiers plus vite' },
-  attaque: { nom: 'Attaque', ico: 'flamme', role: 'Dix secondes de fureur' },
-  defense: { nom: 'Défense', ico: 'egide', role: 'Presque invincible, presque immobile' },
+  explore: { nom: 'Exploration', ico: 'marcheP', role: 'Un tiers plus vite' },
+  attaque: { nom: 'Attaque', ico: 'glaives', role: 'Dix secondes de fureur' },
+  defense: { nom: 'Défense', ico: 'boucliers', role: 'Presque invincible, presque immobile' },
 };
 export const DUREE = 10, REPOS = 40;
 // la fureur propre à chaque arme

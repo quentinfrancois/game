@@ -6,7 +6,7 @@ import { ombrer } from './ombres.js';
 import { PIED } from './ancrage.js'; import { ILE } from './chapitre.js';
 
 const base = new URL('../donnees/', import.meta.url);
-const image = f => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = new URL(f + '?v=5', base).href; });
+const image = f => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = new URL(f + '?v=6', base).href; });
 export const MAT = {}; // tout ce qui est chargé une fois : textures et modèles d'arbres
 export const uni = { ciel: { value: null }, soleil: { value: new THREE.Vector3() }, regard: { value: new THREE.Vector4() }, bruit: { value: null }, nuit: { value: 0 }, saison: { value: new THREE.Vector4(1, 0, 0, 0) }, dore: { value: 0 }, pave: { value: new THREE.Vector4(0, 0, 0, 1e4) } }; // nuit : 0 plein jour, 1 nuit noire
 
