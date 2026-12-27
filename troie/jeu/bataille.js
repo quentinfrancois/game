@@ -13,7 +13,7 @@ import { Places } from './places.js';
 import { Tissu } from './tissu.js'; import { Panneaux } from './panneaux.js'; import { Paves, oublierPaves } from './paveur.js'; import { Marches } from './gestes.js'; import { Quartiers } from './quartiers.js'; import { Peuple } from './peuple.js'; import { Saisons } from './saisons.js';
 import { Polis, METIERS } from './polis.js';
 import { creerChars } from './chars.js';
-import { Memoire } from './memoire.js'; import { Ost } from './ost.js'; import { TYPES_C, Betail } from './creatures.js'; import { Envol } from './envol.js'; import { Creatures, corpsMinotaure } from './creaturesvue.js';
+import { Memoire } from './memoire.js'; import { Ost } from './ost.js'; import { TYPES_C, Betail } from './creatures.js'; import { Envol } from './envol.js'; import { Divin } from './divin.js'; import { Creatures, corpsMinotaure } from './creaturesvue.js';
 import { Vie } from './vie.js';
 import { Combat } from './combat.js';
 import { Troyens, choisirCamp, PEUPLES, RENFORTS } from './troyens.js';
@@ -218,7 +218,7 @@ export class Jeu {
   /* ----- boucle ----- */
   pas(dt) {
     if (this.cine?.mer) return this.voguer(dt); this.majCampement(dt);
-    if (!this.demo) this.degager(dt); this.nCh = 0; this.t += dt; this.corT = Math.max(0, this.corT - dt); if (this.demo) this.tourDePiste(); else if (!this.fin) { const v = this.revenu; this.gloire = Math.min(100, this.gloire + this.piete * dt); this.passerTemps(dt); this.feuxDeForet(dt); this.regarder(dt); this.chercherMysteres(dt); this.veillerCreatures(dt); this.histoire(dt); this.or += v.or * dt; this.nour += v.nour * dt; this.economie(dt); this.majReseau(dt); this.majCite(dt); this.vivre(dt); this.majPostures(dt); this.faune(dt); this.ennemi(dt); this.menerOsts(dt); } this.budget = Math.min(6, this.budget + dt * 70);
+    if (!this.demo) this.degager(dt); this.nCh = 0; this.t += dt; this.corT = Math.max(0, this.corT - dt); if (this.demo) this.tourDePiste(); else if (!this.fin) { const v = this.revenu; this.gloire = Math.min(100, this.gloire + this.piete * dt); this.passerTemps(dt); this.feuxDeForet(dt); this.regarder(dt); this.chercherMysteres(dt); this.veillerCreatures(dt); this.histoire(dt); this.or += v.or * dt; this.nour += v.nour * dt; this.economie(dt); this.majReseau(dt); this.majCite(dt); this.vivre(dt); this.majPostures(dt); this.faune(dt); this.ennemi(dt); this.menerOsts(dt); this.ouvrirTerre(dt); } this.budget = Math.min(6, this.budget + dt * 70);
     if (this.fin?.victoire) for (const b of [...this.bats]) if (!b.camp && !b.sauvage) for (const a of [...b.membres]) if (R() < dt * .7) { a.T.geant ? this.tuer(a, 0, 0) : this.projeter(a, (R() - .5), (R() - .5), 2), a.pv > 0 && this.tuer(a, 0, 0); }
     this.grille(); for (const b of [...this.bats]) { if (b.cache) continue; b.age += dt; b.egide = Math.max(0, (b.egide || 0) - dt); b.bonus = Math.max(0, b.bonus - dt); b.solide = Math.max(0, (b.solide || 0) - dt); if (b.egare > 0) { b.egare -= dt; b.pense = .3; b.cible = null; } b.peur = Math.max(0, (b.peur || 0) - dt); b.pense -= dt; if (b.pense <= 0) { b.pense = .25; if (!b.civ) this.penser(b); } if (b.civ && !this.fin) this.villageois(b, dt); b.T.titan ? this.menerTitan(b, dt) : b.T.creature ? (this.menerCreature(b, dt), b.feu_ > 0 && this.souffleC(b, b.membres[0], dt)) : b.aileC !== undefined ? this.menerAile(b, b.membres[0], dt) : b.cav ? this.menerCav(b, dt) : this.menerInf(b, dt); }
     for (const b of [...this.bats]) if (!b.cache) for (const a of [...b.membres]) { if (b.dort && a.etat === 'vif') { this.anim(a, 'dort'); a.phB += dt / 4; a.v = 0; } else if (a.etat === 'vif') { if (!b.T.titan && !b.T.creature && b.aileC === undefined) b.cav ? this.cheval(a, b, dt) : this.fantassin(a, b, dt); } else this.envol(a, dt); this.commun(a, dt); }
@@ -492,5 +492,5 @@ export class Rendu {
     const e = a.T.hero ? .30 : .28; homme('cocher', -e, .12, 'cocher', 'cocher', a.chB * .5, 0, 1, false); homme(a.T.geo, e + .02, -.10, SURCHAR[a.clB] || 'charRepos', SURCHAR[a.clA] || 'charRepos', a.phB, a.phA, a.mx, CAPE[a.T.geo] !== undefined);
   }
 }
-Object.assign(Jeu.prototype, Cite, Remparts, Faune); for (const M of [Histoire, Reseau, Places, Tissu, Polis, Memoire, Combat, Troyens, Vie, Panneaux, Paves, Marches, Quartiers, Peuple, Saisons, Eclaireurs, Mysteres, Debarquement, FeuxForet, Ouvrages, Combat2, Fort, Ost, Betail, Envol, ...(ILE ? [Ile] : [])]) Object.defineProperties(Jeu.prototype, Object.getOwnPropertyDescriptors(M));
+Object.assign(Jeu.prototype, Cite, Remparts, Faune); for (const M of [Histoire, Reseau, Places, Tissu, Polis, Memoire, Combat, Troyens, Vie, Panneaux, Paves, Marches, Quartiers, Peuple, Saisons, Eclaireurs, Mysteres, Debarquement, FeuxForet, Ouvrages, Combat2, Fort, Ost, Betail, Envol, Divin, ...(ILE ? [Ile] : [])]) Object.defineProperties(Jeu.prototype, Object.getOwnPropertyDescriptors(M));
 if (ILE) for (const k in NOMS_ILE) TYPES[k].nom = NOMS_ILE[k];

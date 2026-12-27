@@ -6,11 +6,11 @@ const R = Math.random, TAU = Math.PI * 2, borne = (v, a, b) => v < a ? a : v > b
 import { HEROS } from './heros.js';
 import { BATIS } from './cite.js';
 export const DIEUX = {
-  zeus: { nom: 'Zeus', pouvoir: 'La foudre', role: 'La foudre s’abat sur l’endroit que tu désignes', phrase: 'Zeus tonne !' },
-  poseidon: { camp: 1, nom: 'Poséidon', pouvoir: 'Le séisme', role: 'La terre tremble, renverse les hommes et fissure les murs', phrase: 'Poséidon ébranle la terre !' },
-  apollon: { camp: 0, nom: 'Apollon', pouvoir: 'La pluie d’argent', role: 'Une averse de flèches s’abat sur l’endroit que tu désignes', phrase: 'Apollon descend, pareil à la nuit !' },
-  aphrodite: { camp: 0, nom: 'Aphrodite', pouvoir: 'Le charme', role: 'Les ennemis baissent les armes, et tes troupes guérissent', phrase: 'Aphrodite étend son charme !' },
-  athena: { camp: 1, nom: 'Athéna', pouvoir: 'L’égide', role: 'Un bouclier divin rend tes troupes invulnérables et les soigne', phrase: 'Athéna étend son égide !' },
+  zeus: { nom: 'Zeus', pouvoir: 'La foudre', role: 'La foudre court le long de l’éclair que tu dessines', phrase: 'Zeus tonne !' },
+  poseidon: { camp: 1, nom: 'Poséidon', pouvoir: 'Le séisme', role: 'La terre s’ouvre sous le trait que tu dessines', phrase: 'Poséidon ébranle la terre !' },
+  apollon: { camp: 0, nom: 'Apollon', pouvoir: 'La pluie d’argent', role: 'Une averse de flèches suit le geste que tu dessines', phrase: 'Apollon descend, pareil à la nuit !' },
+  aphrodite: { camp: 0, nom: 'Aphrodite', pouvoir: 'Le charme', role: 'Les ennemis que tu entoures baissent les armes', phrase: 'Aphrodite étend son charme !' },
+  athena: { camp: 1, nom: 'Athéna', pouvoir: 'L’égide', role: 'Les troupes que tu entoures deviennent invulnérables et guérissent', phrase: 'Athéna étend son égide !' },
 };
 const JOUR = 0, HECTOR = 1, RUSE = 2, EMBARQUER = 3, OFFRANDE = 4, NUIT = 5, ASSAUT = 6;
 
@@ -128,7 +128,7 @@ export const Histoire = {
   },
   foudroyer(dt) {
     if (this.pluie?.length) this.pluie = this.pluie.filter(f => { if ((f.t -= dt) > 0) return true; const y = hauteur(f.x, f.z); this.fx.fleche([f.x - 16, y + 46, f.z - 24], [f.x, y + .2, f.z], .55, 2, () => { this.fx.boum(f.x, y, f.z, 5, true); this.son.jouer('impact', f.x, f.z); this.autour(f.x, f.z, 2.3, (a, q) => { if (!a.camp) this.blesser(a, a.T.hero ? 34 : a.T.geant ? 60 : 62, null, 0, 0); }); this.ebranler(f.x, f.z, 1.5, 60); }); if (R() < .35) this.son.jouer('arc', f.x, f.z); return false; });
-    if (this.foudres?.length) this.foudres = this.foudres.filter(f => { if ((f.t -= dt) > 0) return true; const y = hauteur(f.x, f.z); this.fx.eclair(f.x, y, f.z); this.fx.boum(f.x, y, f.z, 16, true); this.son.jouer('foudre', f.x, f.z); this.secousse = Math.max(this.secousse, .45); this.autour(f.x, f.z, 4.4, (a, q) => { if (a.camp) return; const l = Math.sqrt(q) + .2, u = (a.x - f.x) / l, v = (a.z - f.z) / l; if (!a.bat.cav && !a.T.geant) this.projeter(a, u, v, 5); this.blesser(a, a.T.hero ? 150 : a.T.geant ? 230 : 210, null, u * 3, v * 3); }); this.ebranler(f.x, f.z, 5, 420); return false; });
+    if (this.foudres?.length) this.foudres = this.foudres.filter(f => { if ((f.t -= dt) > 0) return true; const y = hauteur(f.x, f.z); this.fx.eclair(f.x, y, f.z); this.fx.boum(f.x, y, f.z, 16, true); this.son.jouer('foudre', f.x, f.z); this.secousse = Math.max(this.secousse, .45); this.autour(f.x, f.z, 4.4, (a, q) => { if (a.camp) return; const l = Math.sqrt(q) + .2, u = (a.x - f.x) / l, v = (a.z - f.z) / l; if (!a.bat.cav && !a.T.geant) this.projeter(a, u, v, 5); this.blesser(a, (a.T.hero ? 150 : a.T.geant ? 230 : 210) * (f.f || 1), null, u * 3, v * 3); }); this.ebranler(f.x, f.z, 5, 420 * (f.f || 1)); if (f.feu) this.embraser(f.x, f.z); return false; });
     const s = this.seisme; if (s) { s.t += dt; this.secousse = Math.max(this.secousse, .7 * (1 - s.t / 3)); if (R() < dt * 40) { const a = R() * TAU, r = Math.sqrt(R()) * 22, x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; this.fx.boum(x, hauteur(x, z), z, 3); } if (s.t > .3 + s.k * .8 && s.k < 3) { s.k++; this.son.jouer('chute', s.x, s.z); this.autour(s.x, s.z, 22, (a, q) => { if (a.camp) return; const l = Math.sqrt(q) + .2; if (!a.bat.cav && !a.T.geant) this.projeter(a, (a.x - s.x) / l * .6, (a.z - s.z) / l * .6, 3 + R() * 2); else if (a.bat.cav && a.al !== 'hit') this.allure(a, 'hit', .1); this.blesser(a, a.T.hero ? 90 : 48, null, 0, 0); }); this.ebranler(s.x, s.z, 24, 620); } if (s.t > 3) this.seisme = null; }
   },
   ebranler(x, z, r, d) { for (const b of [...this.batis]) if (!b.camp && Math.hypot(b.x - x, b.z - z) < r + b.r) this.frapperBati(b, d, { bat: null, x: b.x, z: b.z, y: hauteur(b.x, b.z), cap: 0 }); },
