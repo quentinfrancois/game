@@ -45,7 +45,7 @@ vec4 oA, oB, oC; osser(oA, oB, oC); mat3 mM = poseMonde(); vec4 pR = vec4(positi
 vRepos = position; vInst = iVar; vEclat = 0.;
 vec3 transformed = mM * (vec3(dot(oA, pR), dot(oB, pR), dot(oC, pR)) * iRot.z) + iPos.xyz;`;
 
-function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragDecl = '', frag = '', rug = '' } = {}) {
+export function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragDecl = '', frag = '', rug = '' } = {}) {
   mat.onBeforeCompile = s => {
     s.uniforms.uOs = { value: os }; s.uniforms.uT = temps;
     s.vertexShader = s.vertexShader

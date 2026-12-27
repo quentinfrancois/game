@@ -4,11 +4,11 @@ import { BATIS } from './cite.js';
 import { TYPES } from './bataille.js';
 import { hauteur } from './monde.js';
 
-const VER = 6, PREF = 'kleos-ensemble-v' + VER + '-', r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, LOT = 11000, NT = Object.keys(TYPES), ORD = ['garder', 'aller', 'attaquer', 'assaut', 'rempart', 'defile'];
-const DITS = ['recit', 'info', 'alerte', 'vague', 'camera', 'moulin', 'geste', 'oeil', 'geant', 'chanson', 'palais', 'brule', 'eteint'], COULEURS = ['#ffd98a', '#8fd0ff', '#ffa07a', '#b7e08a'];
+const VER = 7, PREF = 'kleos-ensemble-v' + VER + '-', r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, LOT = 11000, NT = Object.keys(TYPES), ORD = ['garder', 'aller', 'attaquer', 'assaut', 'rempart', 'defile'];
+const DITS = ['recit', 'info', 'alerte', 'vague', 'camera', 'moulin', 'geste', 'oeil', 'geant', 'chanson', 'palais', 'brule', 'eteint', 'creature'], COULEURS = ['#ffd98a', '#8fd0ff', '#ffa07a', '#b7e08a'];
 
 /* les ordres qu'un joueur peut donner ; tout le reste vient de l'hôte */
-const ORDRES = ['construire', 'poserTrace', 'relever', 'batir', 'recolter', 'former', 'formerMetier', 'forger', 'rapatrier', 'pouvoir', 'ouvrirPorte_', 'orner', 'leverSeaux', 'embarquerDans', 'offrir', 'dresserTour', 'demolir', 'monter', 'quitterMur', 'prendrePosture', 'paverTrait', 'former_', 'fonderArmee', 'dissoudre', 'sonnerCor', 'passerCine', 'rallier', 'tracerMarche', 'semerChamp', 'ornerIci', 'raserLot', 'affecter', 'repartirTout', 'tirerDuLit', 'percer', 'gagnerNymphes', 'gagnerSage', 'raterSage', 'donSage', 'eleverPalais', 'agrandir', 'installer'];
+const ORDRES = ['construire', 'poserTrace', 'relever', 'batir', 'recolter', 'former', 'formerMetier', 'forger', 'rapatrier', 'pouvoir', 'ouvrirPorte_', 'orner', 'leverSeaux', 'embarquerDans', 'offrir', 'dresserTour', 'demolir', 'monter', 'quitterMur', 'prendrePosture', 'paverTrait', 'former_', 'fonderArmee', 'dissoudre', 'sonnerCor', 'passerCine', 'rallier', 'tracerMarche', 'semerChamp', 'ornerIci', 'raserLot', 'affecter', 'repartirTout', 'tirerDuLit', 'percer', 'gagnerNymphes', 'gagnerSage', 'raterSage', 'donSage', 'eleverPalais', 'agrandir', 'installer', 'donC', 'apprivoiser_'];
 
 export class Ensemble {
   constructor(o) { this.o = o; this.mode = 0; this.liens = []; this.code = ''; this.rang = 0; this.n = 1; this.jeu = null; this.dedans = false; this.prof = 0; this.t = 0; this.tB = 0; this.dits = []; this.curseurs = new Map(); setInterval(() => this.veiller(), 3000); }
@@ -76,8 +76,8 @@ export class Ensemble {
   }
   habiller(b) { if (!this.invite) return; const E = this; for (const n of ['aller', 'attaquer']) { const f = b[n]; b[n] = function (...a) { if (!E.dedans && !E.prof && b.camp) E.diffuser({ c: [n, [E.coder(b), ...a.map(q => E.coder(q))]] }); E.prof++; try { return f.apply(b, a); } finally { E.prof--; } }; } }
   // chez l'invité, le jeu bouge tout seul mais ne décide de rien : ni coups, ni vagues, ni richesses
-  apprivoiser(j) { j.tisFige = true;
-    const rien = () => { }; for (const n of ['ennemi', 'ennemiT', 'penser', 'apresMort', 'grandir', 'incendies_', 'noyer', 'escarmouches', 'surveillerCheval', 'infiltration', 'sac', 'majPostures', 'tenirTerres', 'degager', 'boire', 'frapperBati', 'finir']) if (j[n]) j[n] = rien; const E = this;
+  apprivoiser(j) { j.tisFige = true; for (const c of j.creatures || []) if (c.b) j.retirer(c.b); j.creatures = [];
+    const rien = () => { }; for (const n of ['veillerCreatures', 'ennemi', 'ennemiT', 'penser', 'apresMort', 'grandir', 'incendies_', 'noyer', 'escarmouches', 'surveillerCheval', 'infiltration', 'sac', 'majPostures', 'tenirTerres', 'degager', 'boire', 'frapperBati', 'finir']) if (j[n]) j[n] = rien; const E = this;
     j.photo = () => null; j.blesser = (a, d) => { if (a.etat !== 'vif') return; a.eclat = a.T.geant ? .05 : .16; if (!a.bat?.cav && !a.T.geant && Math.random() < .4) a.touche = .33; }; j.projeter = rien; j.herosT = 0;
     j.histoire = dt => { j.t0 += dt; j.sortie_ = Math.max(0, (j.sortie_ || 0) - dt); if (j.acte === 4) j.jouerCine?.(dt); }; j.debutNuit = function () { E.passe = 5; }; j.economie = dt => { j.tomber(dt); for (const b of j.batis) { b.ouvriers?.clear(); if (b.file?.[0]?.am && Math.random() < dt * 1.4) j.son.jouer('enclume', b.x, b.z); } };
     j.majCite = dt => { j.recT -= dt; if (j.recT <= 0) { j.recT = 1; j.recenser(); } j.coulerCite?.(dt); for (const b of j.batis) if (b.roue && !b.voiles) b.roue.rotation.x -= dt * (b.sert ? .9 : .35); j.tournerVoiles(dt); }; const ab = j.abattre.bind(j); j.abattre = (a, net) => { if (net || E.prof || E.syn) ab(a, net); };

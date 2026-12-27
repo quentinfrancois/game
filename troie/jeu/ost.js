@@ -8,7 +8,7 @@ const QUI = j => !j.grec ? 'achéenne' : ILE ? 'cicone' : 'troyenne';
 export const Ost = {
   grande(k) { return k % 3 === 0; },
   plusGrand(k) { return this.grande(k) ? 16 : 9; },
-  place_(k) { return this.grande(k) ? 25 : 16; },
+  place_(k) { return this.grande(k) ? 29 : 20; },
   hommes(L) { return L.reduce((s, b) => s + b.membres.length, 0); },
   // le lieu du rassemblement : en chemin, assez loin des murs pour laisser le temps de se préparer
   rassembler(L, but) {
