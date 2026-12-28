@@ -12,7 +12,11 @@ export function ombrer(s, repos) {
 #ifdef USE_SHADOWMAP
 varying vec3 vOs; uniform highp sampler2DShadow uSt; uniform vec2 uTs;
 float ombreFixe(){ vec3 c = vOs; if(c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; vec2 t = uTs; float s = texture(uSt, c)*2.; s += texture(uSt, c+vec3(t.x*1.1,t.y*.5,0.)); s += texture(uSt, c+vec3(-t.x*.5,t.y*1.1,0.)); s += texture(uSt, c+vec3(-t.x*1.1,-t.y*.5,0.)); s += texture(uSt, c+vec3(t.x*.5,-t.y*1.1,0.)); return s/6.; }
-float getShadow(sampler2D m, vec2 ta, float inte, float biais, float ray, vec4 co){ float s = ombreFixe(); if(s < .02) return s; vec3 p = co.xyz/co.w; p.z += biais; if(p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1. || p.z > 1.) return s; vec2 g = p.xy*ta-.5, f = fract(g), b = (floor(g)+.5)/ta, t = 1./ta; float d = 0.;
+float getShadow(sampler2D m, vec2 ta, float inte, float biais, float ray, vec4 co){ float s = ombreFixe(); if(s < .02) return s; vec3 p = co.xyz/co.w; p.z += biais; if(p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1. || p.z > 1.) return s;
+#ifdef LOIN
+ return min(s, texture2DCompare(m, p.xy, p.z));
+#endif
+ vec2 g = p.xy*ta-.5, f = fract(g), b = (floor(g)+.5)/ta, t = 1./ta; float d = 0.;
  vec3 l0 = vec3(texture2DCompare(m,b+vec2(0.,-t.y),p.z), texture2DCompare(m,b+vec2(t.x,-t.y),p.z), 0.); float a = texture2DCompare(m,b,p.z), c = texture2DCompare(m,b+vec2(t.x,0.),p.z), e = texture2DCompare(m,b+vec2(0.,t.y),p.z), h = texture2DCompare(m,b+t,p.z), i = texture2DCompare(m,b+vec2(-t.x,0.),p.z), j = texture2DCompare(m,b+vec2(2.*t.x,0.),p.z), k = texture2DCompare(m,b+vec2(0.,2.*t.y),p.z), n = texture2DCompare(m,b+vec2(t.x,2.*t.y),p.z), o = texture2DCompare(m,b+vec2(-t.x,t.y),p.z), q = texture2DCompare(m,b+vec2(2.*t.x,t.y),p.z);
  float r0 = mix(l0.x,l0.y,f.x), r1 = (mix(i,a,f.x)+mix(a,c,f.x)+mix(c,j,f.x))/3., r2 = (mix(o,e,f.x)+mix(e,h,f.x)+mix(h,q,f.x))/3., r3 = mix(k,n,f.x); d = (mix(r0,r1,f.y)+mix(r1,r2,f.y)+mix(r2,r3,f.y))/3.; return min(s, d); }
 #endif`);

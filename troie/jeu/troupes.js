@@ -1,7 +1,7 @@
 // Chevaux et soldats : des centaines de personnages animés, dessinés en quelques appels.
 // Chaque pose est rangée dans une petite texture ; la carte graphique plie les corps elle-même.
 import { Os, preparerChutes } from './chutes.js'; import * as THREE from '../lib/three.module.min.js';
-import { forger } from './escrime.js'; import './brume.js'; import { ombrer } from './ombres.js'; import { CHAIR, DECL, VENT } from './chairs.js'; import { chargerTetes, COLS, teteDe, matiereTete, poserTete, VISAGES, DECL_TETE, POSER, POSER_NYMPHE, RELIEF_TETE, VIVRE } from './tetes.js';
+import { forger } from './escrime.js'; import { prendre } from './donnees.js'; import { alleger, matLoin } from './loin.js'; import './brume.js'; import { ombrer } from './ombres.js'; import { CHAIR, DECL, VENT } from './chairs.js'; import { chargerTetes, COLS, teteDe, matiereTete, poserTete, VISAGES, DECL_TETE, POSER, POSER_NYMPHE, RELIEF_TETE, VIVRE } from './tetes.js';
 
 export const temps = { value: 0 };
 
@@ -74,29 +74,32 @@ export class Troupe {
   constructor(geo, mats, max, scene, ombre = true, souple = false) {
     const g = new THREE.InstancedBufferGeometry();
     g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
-    this.tab = {};
-    for (const k of souple ? ['iPos', 'iRot', 'iAnim', 'iVar', 'iSou'] : ['iPos', 'iRot', 'iAnim', 'iVar']) {
-      const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); this.tab[k] = a;
-    }
-    this.max = max; this.n = 0; this.geo = g;
+    this.pas = souple ? 20 : 16; this.max = max; this.n = this.nV = this.o = 0; this.geo = g; this.loger();
     this.mesh = new THREE.Mesh(g, mats[0]); this.mesh.customDepthMaterial = mats[1];
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; this.mesh.castShadow = ombre; this.mesh.receiveShadow = true; scene.add(this.mesh);
   }
-  vider() { this.n = 0; }
+  // tout ce qui change d'un homme à l'autre tient dans un seul tampon : un seul envoi par image et par troupe
+  loger() {
+    const T = new Float32Array(this.max * this.pas); if (this.t) T.set(this.t); this.t = T; const b = this.tampon = new THREE.InstancedInterleavedBuffer(T, this.pas, 1); b.setUsage(THREE.DynamicDrawUsage);
+    for (const [i, k] of ['iPos', 'iRot', 'iAnim', 'iVar', 'iSou'].entries()) if (i * 4 < this.pas) this.geo.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4)); this.geo._maxInstanceCount = undefined;
+  }
+  vider() { this.n = this.o = 0; }
   // une plus grosse armée que prévu : on fait de la place, personne ne disparaît
-  agrandir() { this.max *= 2; for (const k in this.tab) { const a = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4); a.array.set(this.tab[k].array); a.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute(k, a); this.tab[k] = a; } this.geo._maxInstanceCount = undefined; }
+  agrandir() { this.max *= 2; this.loger(); }
   mettre(x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3, s) {
-    if (this.n >= this.max) this.agrandir(); const o = this.n++ * 4;
-    let t = this.tab.iPos.array; t[o] = x; t[o + 1] = y; t[o + 2] = z; t[o + 3] = cap;
-    t = this.tab.iRot.array; t[o] = tang; t[o + 1] = roul; t[o + 2] = ech; t[o + 3] = eclat;
-    t = this.tab.iAnim.array; t[o] = fa; t[o + 1] = fb; t[o + 2] = mel; t[o + 3] = has;
-    t = this.tab.iVar.array; t[o] = v0; t[o + 1] = v1; t[o + 2] = v2; t[o + 3] = v3; if (s && this.tab.iSou) this.tab.iSou.array.set(s, o);
+    if (this.n >= this.max) this.agrandir(); const o = this.n++ * this.pas, t = this.t; poser(t, o, x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3); if (s && this.pas > 16) t.set(s, o + 16);
+  }
+  // une ombre sans corps : l'homme est dessiné ailleurs, plus finement, mais c'est ce corps léger qui porte son ombre
+  ombre(x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3) {
+    if (!this.tO) { this.tO = new Float32Array(this.max * 16); this.mesh.onBeforeRender = () => { this.geo.instanceCount = this.nV; }; this.mesh.onBeforeShadow = () => { this.geo.instanceCount = this.n; }; }
+    if ((this.o + 1) * 16 > this.tO.length) { const T = new Float32Array(this.tO.length * 2); T.set(this.tO); this.tO = T; } poser(this.tO, this.o++ * 16, x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3);
   }
   envoyer() {
-    this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0 && !this.cache;
-    for (const k in this.tab) { const a = this.tab[k]; a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
+    this.nV = this.n; if (this.o) { while (this.n + this.o > this.max) this.agrandir(); this.t.set(this.tO.subarray(0, this.o * 16), this.n * 16); this.n += this.o; }
+    this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0 && !this.cache; if (!this.n) return; const b = this.tampon; b.clearUpdateRanges(); b.addUpdateRange(0, this.n * this.pas); b.needsUpdate = true;
   }
 }
+function poser(t, o, x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3) { t[o] = x; t[o + 1] = y; t[o + 2] = z; t[o + 3] = cap; t[o + 4] = tang; t[o + 5] = roul; t[o + 6] = ech; t[o + 7] = eclat; t[o + 8] = fa; t[o + 9] = fb; t[o + 10] = mel; t[o + 11] = has; t[o + 12] = v0; t[o + 13] = v1; t[o + 14] = v2; t[o + 15] = v3; }
 
 /* Silhouettes : ce qu'un mur, un toit ou un arbre cache se dessine en aplat de couleur, cerné d'un trait clair.
    La couleur n'est posée que là où quelque chose est devant (profondeur « plus loin »), une seule fois par pixel. */
@@ -180,11 +183,7 @@ export async function chargerCheval(suivi) {
   const base = new URL('../donnees/', import.meta.url);
   const [meta, bin] = await Promise.all([
     fetch(new URL('cheval.json?v=5', base)).then(r => r.json()),
-    fetch(new URL('cheval.bin?v=5', base)).then(async r => {
-      const lec = r.body.getReader(), bouts = []; let n = 0;
-      for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; suivi?.(Math.min(1, n / 372576)); }
-      const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer;
-    }),
+    prendre('cheval', suivi),
   ]);
   const T = { Int16Array, Int8Array, Uint16Array, Uint8Array };
   const lire = k => { const [o, n, c] = meta.table[k]; return new T[c](bin, o, n); };
@@ -279,8 +278,13 @@ const MATIERES = rig => `
 float gSt = 0., gRs = .5, gMs = 0.; uniform float uStat; uniform vec3 uTonK; uniform float uCol[7]; uniform vec4 uCui, uCuiZ; uniform vec3 uCuiC;
 float gEt = 0., gPe = 0., gPo = 0.; const float DY = ${rig === 'f' ? '-.041' : '0.'};
 float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
+#ifdef LOIN
+float n3(vec3 p){ return .5; }
+float plisFins(vec3 p){ return .0036; }
+#else
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float plisFins(vec3 p){ float a = atan(p.x, p.z+.02); return sin(a*31.+n3(p*vec3(7.,3.,7.)+vInst.w)*6.)*.00075+n3(p*vec3(26.,9.,26.))*.0030+n3(p*vec3(9.,5.,9.)+3.)*.0042; }
+#endif
 float gauss(float x, float c, float w){ x = (x-c)/w; return exp(-x*x); }`;
 const PEINDRE = civ => `
  vec2 zo = vMapUv*2048.; vec3 pr = vRepos;
@@ -309,8 +313,11 @@ const PEINDRE = civ => `
   float cr = plisFins(pr); b *= .80+.36*smoothstep(.0015,.0065,cr); x = b*uSty.y*.86; if((lo.x > .5 || !gl_FrontFacing) && !zCol) x *= yc > 0. && pr.y > yc-.07 ? .8 : .34; }
  else if(zo.x >= 1920. && zo.y >= 1536. && zo.y < 1664.){ float an = atan(pr.z, pr.y-1.715), n = n3(vec3(an*46., pr.x*150., 3.))*.65+n3(vec3(an*110., pr.x*260., 9.))*.35; x = eq*(.52+.78*n)*uSty.y; gPo = 1.; }`;
 const RELIEF = `
+#ifndef LOIN
 if(gEt > .5){ vec3 gx = dFdx(-vViewPosition), gy = dFdy(-vViewPosition); float he = plisFins(vRepos), hx = dFdx(he), hy = dFdy(he); normal = nonPerturbedNormal; vec3 r1 = cross(gy, normal), r2 = cross(normal, gx); float de = dot(gx, r1); normal = normalize(abs(de)*normal-sign(de)*(hx*r1+hy*r2)*1.15); }
-else if(gPo > .5) normal = normalize(mix(nonPerturbedNormal, normal, .5));`;
+else if(gPo > .5) normal = normalize(mix(nonPerturbedNormal, normal, .5));
+#endif
+`;
 const LUEUR = `
 { float nv = 1.-clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += gPe*diffuseColor.rgb*(vec3(.045,.016,.008)+vec3(.12,.065,.040)*nv*nv) + gEt*diffuseColor.rgb*.22*nv*nv*nv; }`;
 // type (1 métal, 2 cuir ou lin), taille, rugosité, éclat ; puis la zone de l'atlas et la couleur
@@ -325,15 +332,14 @@ const STH = { achille: [2.3, 1.22, 0, 0, DO], agamemnon: [2.1, 1.15, 0, 0, DO], 
 export async function chargerSoldats(suivi) {
   const base = new URL('../donnees/', import.meta.url); const tl = new THREE.TextureLoader();
   const tex = (f, srgb) => new Promise((ok, ko) => tl.load(new URL(f, base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, ko));
-  const flux = f => fetch(new URL(f, base)).then(async r => { const lec = r.body.getReader(), bouts = []; let n = 0; for (;;) { const { done, value } = await lec.read(); if (done) break; bouts.push(value); n += value.length; tot += value.length; suivi?.(Math.min(1, tot / 22.4e6)); } const u = new Uint8Array(n); let o = 0; for (const b of bouts) { u.set(b, o); o += b.length; } return u.buffer; }); let tot = 0;
   const [meta, bin, metaH, binH, map, mat, rel, emb] = await Promise.all([
     fetch(new URL('soldats.json', base)).then(r => r.json()),
-    flux('soldats.bin'), fetch(new URL('heros.json', base)).then(r => r.json()), flux('heros.bin'),
-    tex('soldats-couleur.webp', true), tex('soldats-matiere.webp'), tex('soldats-relief.webp'), tex('soleil.png'), chargerTetes(base, flux),
+    prendre('soldats', suivi), fetch(new URL('heros.json', base)).then(r => r.json()), prendre('heros', suivi),
+    tex('soldats-couleur.webp', true), tex('soldats-matiere.webp'), tex('soldats-relief.webp'), tex('soleil.png'), chargerTetes(base, suivi),
   ]); const [metaC, binC] = await Promise.all([fetch(new URL('chutes.json', base)).then(r => r.json()), fetch(new URL('chutes.bin', base)).then(r => r.arrayBuffer())]);
   const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [q, b] = k in meta.table ? [meta, bin] : [metaH, binH], [o, n, c] = q.table[k]; return new Ty[c](b, o, n); }; Object.assign(meta.types, metaH.types);
   const os = {}; for (const r of ['h', 'f']) { const F = lire('os_' + r), G = meta.rigs[r]; const X = metaC[r], L = meta.os * 12, g0 = G.clips.gardeEpee.start * L, E = forger(X.repos, Float64Array.from(F.subarray(g0, g0 + L), THREE.DataUtils.fromHalfFloat)), H = new Uint16Array(F.length + (X.images + E.n) * L); H.set(F); H.set(new Uint16Array(binC, X.debut * 2, X.images * L), F.length); H.set(E.H, F.length + X.images * L); for (const k in X.clips) G.clips[k] = { ...X.clips[k], start: X.clips[k].start + G.images }; for (const k in E.clips) G.clips[k] = { ...E.clips[k], start: E.clips[k].start + G.images + X.images }; const n = r === 'h' ? 80 : 20, dl = derouler(H, meta.os, G.clips, null, n); os[r] = dl.os; G.clips = dl.clips; preparerChutes(r, dl.D, dl.clips, dl.os, dl.fin, n, X.repos); } Os.rig = n => meta.types[n]?.rig;
-  const geos = {}, mats = {}, clips = {};
+  const geos = {}, mats = {}, clips = {}, loin = {}, matsLoin = {};
   for (const nom of [...Object.keys(meta.types), ...Object.values(VISAGES).flat()]) {
     const n = nom.split('~')[0], seul = nom !== n, T = meta.types[n]; if (!T || seul && !teteDe(nom)) continue; const P = lire(n + '_p'), p = new Float32Array(T.sommets * 3); for (let i = 0; i < T.sommets; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * 3.2;
     const at = { position: new THREE.BufferAttribute(p, 3), normal: new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(lire(n + '_n'), 4), 3, 0, true), uv: new THREE.BufferAttribute(lire(n + '_u'), 2, true), aOs: new THREE.BufferAttribute(lire(n + '_j'), 4), aPoids: new THREE.BufferAttribute(lire(n + '_w'), 4, true) };
@@ -349,14 +355,14 @@ export async function chargerSoldats(suivi) {
  ${CH ? '' : PEINDRE(CIVILS.has(n)) + SCULPTER} diffuseColor.rgb = x; ${CH || ''} ${TT ? (NY ? POSER_NYMPHE(POSER) : POSER) + (CH ? ' if(gTe > .5){ gRu = .52; gMe = 0.; gE = vec3(0.); }' : ' if(gTe > .5){ gPe = gTe < 1.5 ? 1. : 0.; gPo = gTe < 1.5 ? 0. : 1.; gEt = 0.; gM = 0.; }') : ''} }`,
       rug: 'roughnessFactor = clamp(roughnessFactor*(uSty.w > .5 ? 1.15 : mix(1.,.82,gM)), .22, 1.);' + (CH ? ' if(gRu >= 0.) roughnessFactor = gRu;' : ' if(gPe > .5) roughnessFactor = .60; if(gPo > .5) roughnessFactor = .52; if(gEt > .5) roughnessFactor = .93; if(gSt > .5) roughnessFactor = gRs;'),
     });
-    const ob = paire[0].onBeforeCompile; paire[0].onBeforeCompile = (s, r) => { ob(s, r); s.uniforms.uSty = sty; s.uniforms.uMt = tm; s.uniforms.uStat = matiereDe(n); { const K = CUIRASSES[n] || [[0, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0]]; s.uniforms.uCui = { value: new THREE.Vector4(...K[0]) }; s.uniforms.uCuiZ = { value: new THREE.Vector4(...K[1]) }; s.uniforms.uCuiC = { value: new THREE.Vector3(...K[2]) }; } s.uniforms.uCol = { value: COLS[nom] || new Float32Array(7) }; s.uniforms.uTonK = { value: TT ? new THREE.Vector3(TT.ton[0] / .431, TT.ton[1] / .184, TT.ton[2] / .078).multiply(MT.uHale.value).multiplyScalar(MT.uTete.value.y) : new THREE.Vector3() }; if (TT) { MT.montrer?.(); for (const k in MT) if (k !== 'montrer') s.uniforms[k] = MT[k]; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aTete, aVie; uniform vec3 uOeil; varying vec4 vTete;').replace('#include <project_vertex>', 'vTete = aTete;\n#include <project_vertex>'); } if (!CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gPe+gPo+gEt > .5) metalnessFactor = 0.; if(gSt > .5) metalnessFactor = gMs;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF + (TT ? RELIEF_TETE : '')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + LUEUR); if (CH && TT) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF_TETE); if (CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gMe >= 0.) metalnessFactor = gMe;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gE;'); }; mats[nom] = paire; clips[nom] = meta.rigs[T.rig].clips;
+    const ob = paire[0].onBeforeCompile; paire[0].onBeforeCompile = (s, r) => { ob(s, r); s.uniforms.uSty = sty; s.uniforms.uMt = tm; s.uniforms.uStat = matiereDe(n); { const K = CUIRASSES[n] || [[0, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0]]; s.uniforms.uCui = { value: new THREE.Vector4(...K[0]) }; s.uniforms.uCuiZ = { value: new THREE.Vector4(...K[1]) }; s.uniforms.uCuiC = { value: new THREE.Vector3(...K[2]) }; } s.uniforms.uCol = { value: COLS[nom] || new Float32Array(7) }; s.uniforms.uTonK = { value: TT ? new THREE.Vector3(TT.ton[0] / .431, TT.ton[1] / .184, TT.ton[2] / .078).multiply(MT.uHale.value).multiplyScalar(MT.uTete.value.y) : new THREE.Vector3() }; if (TT) { MT.montrer?.(); for (const k in MT) if (k !== 'montrer') s.uniforms[k] = MT[k]; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aTete, aVie; uniform vec3 uOeil; varying vec4 vTete;').replace('#include <project_vertex>', 'vTete = aTete;\n#include <project_vertex>'); } if (!CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gPe+gPo+gEt > .5) metalnessFactor = 0.; if(gSt > .5) metalnessFactor = gMs;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF + (TT ? RELIEF_TETE : '')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + LUEUR); if (CH && TT) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF_TETE); if (CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gMe >= 0.) metalnessFactor = gMe;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gE;'); }; mats[nom] = paire; clips[nom] = meta.rigs[T.rig].clips; if (geos[nom][1]) { loin[nom] = await alleger(geos[nom][2] || geos[nom][1], 440); if (loin[nom] !== (geos[nom][2] || geos[nom][1])) matsLoin[nom] = [matLoin(paire[0]), paire[1]]; }
   }
-  return { geos, mats, clips, os, pas: meta.pas, continu: true, capes: { h: cape(os.h, emb), f: cape(os.f, emb) }, rig: n => meta.types[n].rig, visages: VISAGES };
+  return { geos, mats, loin, matsLoin, clips, os, pas: meta.pas, continu: true, capes: { h: cape(os.h, emb), f: cape(os.f, emb) }, rig: n => meta.types[n].rig, visages: VISAGES };
 }
 
 /* ================= LE GIBIER ET LES MOUTONS ================= */
-export async function chargerBetes() {
-  const base = new URL('../donnees/', import.meta.url), [meta, bin, map] = await Promise.all([fetch(new URL('betes.json?v=6', base)).then(r => r.json()), fetch(new URL('betes.bin?v=6', base)).then(r => r.arrayBuffer()), new Promise((ok, ko) => new THREE.TextureLoader().load(new URL('betes.webp?v=6', base).href, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); }, undefined, ko))]);
+export async function chargerBetes(suivi) {
+  const base = new URL('../donnees/', import.meta.url), [meta, bin, map] = await Promise.all([fetch(new URL('betes.json?v=6', base)).then(r => r.json()), prendre('betes', suivi), new Promise((ok, ko) => new THREE.TextureLoader().load(new URL('betes.webp?v=6', base).href, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); }, undefined, ko))]);
   const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [o, n, c] = meta.table[k]; return new Ty[c](bin, o, n); }, h = lire('os'), tous = {}; for (const n in meta.types) for (const k in meta.types[n].clips) tous[n + '/' + k] = meta.types[n].clips[k]; const dl = derouler(h, meta.os, tous), os = dl.os, geos = {}, clips = {};
   for (const n in meta.types) { const T = meta.types[n], P = lire(n + '_p'), p = new Float32Array(T.sommets * 3); for (let i = 0; i < T.sommets; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * 3.2; const at = { position: new THREE.BufferAttribute(p, 3), normal: new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(lire(n + '_n'), 4), 3, 0, true), uv: new THREE.BufferAttribute(lire(n + '_u'), 2, true), aOs: new THREE.BufferAttribute(lire(n + '_j'), 4), aPoids: new THREE.BufferAttribute(lire(n + '_w'), 4, true) }; geos[n] = [0, 1].map(l => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(lire(n + '_i' + l), 1)); return g; }); clips[n] = Object.fromEntries(Object.keys(T.clips).map(k => [k, dl.clips[n + '/' + k]])); }
   const mats = habiller(new THREE.MeshStandardMaterial({ map, roughness: .92, envMapIntensity: 2.2 }), os, { frag: '{ float L = dot(diffuseColor.rgb, vec3(.34)); vec3 fauve = L*mix(vec3(1.82,1.02,.44), vec3(1.55,1.05,.56), vInst.y); float so = smoothstep(.12,.30, max(diffuseColor.r-diffuseColor.b,0.)/max(L*2.,.02)); diffuseColor.rgb = mix(diffuseColor.rgb, fauve, so)*vInst.x; }' }); return { geos, mats, clips };

@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { brume } from './brume.js';
 import { temps } from './troupes.js';
+import { prendre } from './donnees.js';
 import { ombrer } from './ombres.js';
 import { PIED } from './ancrage.js'; import { ILE } from './chapitre.js';
 
@@ -23,10 +24,9 @@ async function couches(nom, n) {
 }
 const tex = async (f, srgb, rep = true) => { const t = new THREE.Texture(await image(f)); t.flipY = false; t.wrapS = t.wrapT = rep ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = 6; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
 export async function chargerNature(suivi) {
-  let n = 0; const un = async p => { const r = await p; suivi?.(++n / 10); return r; };
-  [MAT.sol, MAT.bati, MAT.ciel, MAT.vagues, MAT.feuilles, MAT.ecorce, MAT.herbes, MAT.monts, MAT.arbres, MAT.statues] = await Promise.all([un(couches('sol', 8)), un(couches('bati', 8)), un(tex('ciel.webp')), un(tex('vagues.webp')), un(tex('feuilles.webp', true, false)), un(tex('ecorce.webp', true)), un(tex('herbes.webp', true, false)), un(image('monts.webp')),
-    un(Promise.all([fetch(new URL('arbres.json?v=5', base)).then(r => r.json()), fetch(new URL('arbres.bin?v=5', base)).then(r => r.arrayBuffer())])),
-    un(Promise.all([fetch(new URL('statues.json', base)).then(r => r.json()), fetch(new URL('statues.bin', base)).then(r => r.arrayBuffer())]))]);
+  [MAT.sol, MAT.bati, MAT.ciel, MAT.vagues, MAT.feuilles, MAT.ecorce, MAT.herbes, MAT.monts, MAT.arbres, MAT.statues] = await Promise.all([couches('sol', 8), couches('bati', 8), tex('ciel.webp'), tex('vagues.webp'), tex('feuilles.webp', true, false), tex('ecorce.webp', true), tex('herbes.webp', true, false), image('monts.webp'),
+    Promise.all([fetch(new URL('arbres.json?v=5', base)).then(r => r.json()), prendre('arbres', suivi)]),
+    Promise.all([fetch(new URL('statues.json', base)).then(r => r.json()), fetch(new URL('statues.bin', base)).then(r => r.arrayBuffer())])]);
   // la transparence des feuillages ne doit pas « baver » : couleurs déjà étalées sous l'alpha
   for (const t of [MAT.feuilles, MAT.herbes]) { t.premultiplyAlpha = false; t.needsUpdate = true; }
   MAT.ciel.minFilter = THREE.LinearFilter; MAT.ciel.generateMipmaps = false; MAT.ciel.wrapT = THREE.ClampToEdgeWrapping; uni.ciel.value = MAT.ciel;
@@ -47,6 +47,8 @@ export const SANS = `
 vec4 hx(ivec2 c, int l){ uint n = uint(c.x+4096)*1597334673U ^ uint(c.y+4096)*3812015801U ^ uint(l+7)*2798796415U; n ^= n>>15; n *= 2246822519U; n ^= n>>13; uvec4 r = uvec4(n, n*1664525U+1013904223U, n*22695477U+1U, n*134775813U+7U); r ^= r>>16; return vec4(r & 65535U)/65535.; }
 vec3 hW; ivec2 hV[3];
 void hexa(vec2 p){ vec2 s = vec2(p.x-.57735027*p.y, 1.15470054*p.y); ivec2 b = ivec2(floor(s)); vec3 t = vec3(fract(s), 0.); t.z = 1.-t.x-t.y; float e = step(0., -t.z), f = 2.*e-1.; int i = int(e); hW = vec3(-t.z*f, e-t.y*f, e-t.x*f); hW *= hW; hW *= hW; hW /= hW.x+hW.y+hW.z; hV[0] = b+ivec2(i,i); hV[1] = b+ivec2(i,1-i); hV[2] = b+ivec2(1-i,i); }
+// le filtrage complet coûte dix fois plus cher : il ne sert que tout près, en lumière rasante ; ailleurs, un seul niveau de l'image suffit
+vec4 lireC(sampler2DArray t, vec3 q, vec2 dx, vec2 dy){ float A = max(dot(dx,dx),dot(dy,dy)), c = max(abs(dx.x*dy.y-dx.y*dy.x), A*.04); return A > 2.6*c && A < 3e-4 ? textureGrad(t, q, dx, dy) : textureLod(t, q, .5*log2(c*262144.)-.25); }
 `;
 // les saisons : printemps, été, automne, hiver, chacune avec sa part
 export const SAISON = `
@@ -79,11 +81,12 @@ export const SOL_GLSL = `
 precision highp sampler2DArray; uniform sampler2DArray uSC, uSN; ${NUAGE}${SANS}${TEINTE}${SAISON}
 float dune(vec2 p){ return texture2D(uBr, p*.0085+.31).r+texture2D(uBr, p.yx*.027+.12).b*.55; }
 const float EC[8] = float[8](5.0, 5.0, 4.6, 9., 3.2, 6.5, 4.6, 3.6);
-void couche(int i, float w, vec2 p, vec2 dx, vec2 dy, inout vec3 C, inout vec2 N, inout float S){ float e = EC[i]; for(int k = 0; k < 3; k++){ float h = hW[k]; if(h < .05) continue; vec4 r = hx(hV[k], i); float a = i == 3 ? 0. : r.z*6.2832, co = cos(a), si = sin(a); mat2 R = mat2(co,-si,si,co)/e; vec3 q = vec3(R*p+r.xy, float(i)); vec2 qx = R*dx, qy = R*dy;
- vec4 n = textureGrad(uSN, q, qx, qy); vec3 c = textureGrad(uSC, q, qx, qy).rgb; float f = w*w*h*(.16+n.b*n.b); vec2 g = vec2(n.r*2.-1., 1.-n.g*2.)*R*e; C += c*(.93+.14*r.w)*f; N += vec2(g.x,-g.y)*f; S += f; } }
+float gPx = 0., gLo = 0.; // gPx : taille d'un point de l'écran au sol ; gLo, 1 : trop loin pour voir le relief des touffes et des cailloux
+void couche(int i, float w, vec2 p, vec2 dx, vec2 dy, inout vec3 C, inout vec2 N, inout float S){ float e = EC[i], lo = i == 2 || i == 4 ? smoothstep(.050,.085,gPx) : gLo; for(int k = 0; k < 3; k++){ float h = hW[k]-mix(.05,.14,gLo); if(h <= 0.) continue; vec4 r = hx(hV[k], i); float a = i == 3 ? 0. : r.z*6.2832, co = cos(a), si = sin(a); mat2 R = mat2(co,-si,si,co)/e; vec3 q = vec3(R*p+r.xy, float(i)); vec2 qx = R*dx, qy = R*dy;
+ vec4 n = vec4(.5,.5,.6,1.); if(lo < 1.) n = mix(lireC(uSN, q, qx, qy), n, lo); vec3 c = lireC(uSC, q, qx, qy).rgb; float f = w*w*h*(.16+n.b*n.b); vec2 g = vec2(n.r*2.-1., 1.-n.g*2.)*R*e; C += c*(.93+.14*r.w)*f; N += vec2(g.x,-g.y)*f; S += f; } }
 // pavés : chaque rang glisse à sa façon, les joints restent nets
 const float PR[13] = float[13](.0156,.0938,.1582,.2305,.3008,.3672,.4551,.5469,.6191,.6895,.7871,.8633,.9434);
-void paves(float w, vec2 p, vec2 dx, vec2 dy, inout vec3 C, inout vec2 N, inout float S){ vec2 q = p/3.6; float v = fract(q.y); int l = int(floor(q.y))*13-1; for(int k = 0; k < 13; k++) l += int(v > PR[k]); vec4 r = hx(ivec2(l, 3), 7); vec3 u = vec3(q.x+r.x, q.y, 7.); vec4 n = textureGrad(uSN, u, dx/3.6, dy/3.6); vec3 c = textureGrad(uSC, u, dx/3.6, dy/3.6).rgb; float f = w*w*(.10+n.b*n.b); C += c*f; N += (n.rg*2.-1.)*f; S += f; }
+void paves(float w, vec2 p, vec2 dx, vec2 dy, inout vec3 C, inout vec2 N, inout float S){ vec2 q = p/3.6; float v = fract(q.y); int l = int(floor(q.y))*13-1; for(int k = 0; k < 13; k++) l += int(v > PR[k]); vec4 r = hx(ivec2(l, 3), 7); vec3 u = vec3(q.x+r.x, q.y, 7.); vec4 n = lireC(uSN, u, dx/3.6, dy/3.6); vec3 c = lireC(uSC, u, dx/3.6, dy/3.6).rgb; float f = w*w*(.10+n.b*n.b); C += c*f; N += (n.rg*2.-1.)*f; S += f; }
 // dalles irrégulières posées dans la terre : c0 le coeur de la pierre, jo la distance au joint, di vers la voisine
 vec2 h2d(vec2 p){ vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q += dot(q, q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
 void dalles(vec2 p, vec2 E, out vec2 c0, out float jo, out vec2 di, out vec2 id){ vec2 q = p/E+vec2(.18*sin(p.y*.31),0.), i = floor(q), f = fract(q), R[9]; float d1 = 99.; int m = 0;
@@ -91,7 +94,7 @@ void dalles(vec2 p, vec2 E, out vec2 c0, out float jo, out vec2 di, out vec2 id)
  vec2 a = R[m]; jo = 9.; di = vec2(0.); for(int k = 0; k < 9; k++){ if(k == m) continue; vec2 b = R[k]-a; float l = length(b), e = dot(a+b*.5, b)/l; if(e < jo){ jo = e; di = b/l; } } c0 = p+a; id = i+vec2(float(m%3)-1., float(m/3)-1.); }
 // place d'apparat : longues dalles taillées, rangs décalés
 void carreaux(vec2 p, vec2 E, out vec2 c0, out float jo, out vec2 di, out vec2 id){ float l = floor(p.y/E.y); vec2 hl = h2d(vec2(l,3.7)); E.x *= .72+.62*hl.y; float x = p.x/E.x+hl.x*7., k = floor(x), a0 = (h2d(vec2(k,l)).x-.5)*.46, a1 = (h2d(vec2(k+1.,l)).x-.5)*.46, f = x-k; if(f < a0){ k -= 1.; a1 = a0; a0 = (h2d(vec2(k,l)).x-.5)*.46; f += 1.; } else if(f > 1.+a1){ k += 1.; a0 = a1; a1 = (h2d(vec2(k+1.,l)).x-.5)*.46; f -= 1.; } float g = f-a0, d = 1.+a1-f, y = p.y-(l+.5)*E.y; vec2 a = vec2(min(g,d)*E.x, E.y*.5-abs(y)); jo = min(a.x,a.y); di = a.x < a.y ? vec2(g < d ? -1. : 1.,0.) : vec2(0.,sign(y)); c0 = p-vec2((f-.5*(1.+a0+a1))*E.x, y); id = vec2(k,l); }
-vec3 loin(int i, vec2 p, float e){ vec2 dx = dFdx(p)/e, dy = dFdy(p)/e; hexa(p/e*1.7); vec3 C = vec3(0.); float S = 0.; for(int k = 0; k < 3; k++){ if(hW[k] < .05) continue; vec4 r = hx(hV[k], i+20); C += textureGrad(uSC, vec3(p/e+r.xy, float(i)), dx, dy).rgb*hW[k]; S += hW[k]; } return C/S; }
+vec3 loin(int i, vec2 p, float e){ vec2 dx = dFdx(p)/e, dy = dFdy(p)/e; hexa(p/e*1.7); vec3 C = vec3(0.); float S = 0.; for(int k = 0; k < 3; k++){ if(hW[k] < .05) continue; vec4 r = hx(hV[k], i+20); C += lireC(uSC, vec3(p/e+r.xy, float(i)), dx, dy).rgb*hW[k]; S += hW[k]; } return C/S; }
 `;
 export function matiereSol(W0, W1, LX, LZ, uRo) {
   const m = new THREE.MeshLambertMaterial(); m.onBeforeCompile = s => {
@@ -120,12 +123,12 @@ export function matiereSol(W0, W1, LX, LZ, uRo) {
    co = mix(co, cb, bo);
    if(gr){ vec2 mc = (floor(p/9.)+.5)*9.; vec4 rm = texture2D(uRo, vS+(mc-p)*UVM); float rr = length(p-mc), an = atan(p.y-mc.y, p.x-mc.x); if(rm.b > .5 && min(rm.r,rm.a)*6.375 < .35 && rr < 2.95 && rd < 1.35){ float aa = max(fin,.012), et = .5+.5*cos(an*8.), st = smoothstep(aa,-aa, rr-(.85+1.05*et*et)), co_ = smoothstep(aa,-aa, rr-.62), an2 = smoothstep(aa,-aa, abs(rr-2.48)-.36), me = smoothstep(-.1,.1, sin(an*28.+step(2.48,rr)*3.1416));
      vec3 cr = nv > 1.5 ? vec3(.700,.640,.510) : vec3(.640,.600,.515), c1 = nv > 1.5 ? vec3(.075,.140,.235) : vec3(.330,.350,.350), c2 = nv > 1.5 ? vec3(.460,.150,.080) : vec3(.470,.310,.245); vec3 mm = mix(cr, c1, st); mm = mix(mm, c2, co_); mm = mix(mm, mix(c1, cr, me), an2); if(nv > 1.5){ mm *= mix(1., (.80+.34*ht)*mix(.60,1.,jt), prs); orP = max(orP, max(smoothstep(.035+aa,.02,abs(rr-2.08)), max(smoothstep(.035+aa,.02,abs(rr-2.88)), smoothstep(.03+aa,.015,abs(rr-.62))))); } co = mix(co, mm, smoothstep(2.95,2.90,rr)); pi_ = mix(pi_, 1., .85); bo = 1.; } } }
-  vec3 gn = textureGrad(uSC, vec3(p/2.6+h*7., 3.), dx/2.6, dy/2.6).rgb; vec4 gm2 = textureGrad(uSN, vec3(p/2.6+h*7., 3.), dx/2.6, dy/2.6); co *= (nv > .5 ? .86+.62*dot(gn, vec3(.33)) : .78+1.0*dot(gn, vec3(.33)))+.16*(gm.r-.5); { vec3 va = texture2D(uBr, c0*.0137+.21).rgb; co *= mix(vec3(.88,.86,.83), vec3(1.10,1.07,.99), smoothstep(.34,.66,va.g))*mix(vec3(1.07,1.,.88), vec3(1.), smoothstep(.35,.65,va.b)); } co *= 1.-.10*smoothstep(1.0,2.1,rd)*step(nv,.5); co = mix(co, vec3(.80,.50,.13), orP);
+  vec3 gn = lireC(uSC, vec3(p/2.6+h*7., 3.), dx/2.6, dy/2.6).rgb; vec4 gm2 = lireC(uSN, vec3(p/2.6+h*7., 3.), dx/2.6, dy/2.6); co *= (nv > .5 ? .86+.62*dot(gn, vec3(.33)) : .78+1.0*dot(gn, vec3(.33)))+.16*(gm.r-.5); { vec3 va = texture2D(uBr, c0*.0137+.21).rgb; co *= mix(vec3(.88,.86,.83), vec3(1.10,1.07,.99), smoothstep(.34,.66,va.g))*mix(vec3(1.07,1.,.88), vec3(1.), smoothstep(.35,.65,va.b)); } co *= 1.-.10*smoothstep(1.0,2.1,rd)*step(nv,.5); co = mix(co, vec3(.80,.50,.13), orP);
   dl = vec4(pl, pl*mix(.90, pi_, net), de*net, jo); dc = co; dn = pl*net*(di*(.42*smoothstep(la+.07,la,jo))+(h2-.5)*(nv > .5 ? .05 : gr ? .10 : .16)+(gm2.rg-.5)*(nv > .5 ? .16 : .45)); }
  if(rd < .45){ C = vec3(.27,.215,.145); S = 1.; } else {
- hexa(p*.47); if(a.x > .02) couche(0, a.x, p, dx, dy, C, N, S); if(a.y > .02) couche(1, a.y, p, dx, dy, C, N, S); if(a.z > .02) couche(2, a.z, p, dx, dy, C, N, S);
- if(b.x > .02) couche(4, b.x, p, dx, dy, C, N, S); if(b.y > .02) couche(5, b.y, p, dx, dy, C, N, S); if(b.z > .02) couche(6, b.z, p, dx, dy, C, N, S); if(b.w > .02) paves(b.w, p, dx, dy, C, N, S);
- if(a.w > .02){ bool cx = abs(Nw.x) > abs(Nw.z); vec2 q = cx ? vW.zy : vW.xy; if(Nw.y > .86) q = p; hexa(q*.19); vec3 C0 = C; float S0 = S; couche(3, a.w, q, dFdx(q), dFdy(q), C, N, S); vec3 cr = C-C0; float lu = dot(cr, vec3(.33)); float stra = texture2D(uBr, vec2(p.x*.02+p.y*.017, vW.y*.55)).g; C = C0+mix(cr, vec3(lu), .55)*mix(vec3(1.34,.98,.62), vec3(1.10,.74,.46), smoothstep(.35,.62,stra))*(.72+.55*stra); } }
+ gPx = max(length(dx),length(dy)); gLo = smoothstep(.030,.052,gPx); hexa(p*.47); if(a.x > .06) couche(0, a.x, p, dx, dy, C, N, S); if(a.y > .06) couche(1, a.y, p, dx, dy, C, N, S); if(a.z > .06) couche(2, a.z, p, dx, dy, C, N, S);
+ if(b.x > .06) couche(4, b.x, p, dx, dy, C, N, S); if(b.y > .06) couche(5, b.y, p, dx, dy, C, N, S); if(b.z > .06) couche(6, b.z, p, dx, dy, C, N, S); if(b.w > .02) paves(b.w, p, dx, dy, C, N, S);
+ if(a.w > .04){ bool cx = abs(Nw.x) > abs(Nw.z); vec2 q = cx ? vW.zy : vW.xy; if(Nw.y > .86) q = p; hexa(q*.19); vec3 C0 = C; float S0 = S; couche(3, a.w, q, dFdx(q), dFdy(q), C, N, S); vec3 cr = C-C0; float lu = dot(cr, vec3(.33)); float stra = texture2D(uBr, vec2(p.x*.02+p.y*.017, vW.y*.55)).g; C = C0+mix(cr, vec3(lu), .55)*mix(vec3(1.34,.98,.62), vec3(1.10,.74,.46), smoothstep(.35,.62,stra))*(.72+.55*stra); } }
  C /= S; N /= S; { float he = clamp(a.x+a.y+b.z*.6, 0., 1.); C *= mix(vec3(1.+.7*(dot(te,vec3(.3333))-1.)), te*vec3(1.16,1.05,.80), he); C *= 1.-.10*he*fo.r; } C *= 1.-.62*smoothstep(.20,1.,pi); float mo = smoothstep(.62,.02,vW.y+(gm.b-.5)*.34); C *= mix(vec3(1.), vec3(.50,.50,.47), mo);
  if(rd < 3.6){ vec3 te_ = mix(vec3(.310,.248,.168), C*.85, .40); C = mix(C, te_, dl.z*.85); C *= 1.-.16*dl.x*(1.-smoothstep(.0,.06,dl.w)); vec3 du = mix(dc, C*.9+.03, .10+.34*smoothstep(.45,.68, gm.g*.6+gm.b*.4)); C = mix(C, du, dl.y); N = mix(N, vec2(dn.x,-dn.y), max(dl.y, dl.z*.8)); }
  { float cr = abs(texture2D(uBr, p*.021+.13).g-.5)+.35*abs(texture2D(uBr, p*.09).b-.5); C *= 1.+b.y*(.10*(gr.g-.5)-.05*smoothstep(.13,.05,cr)); }

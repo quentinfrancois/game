@@ -1,6 +1,6 @@
 // La première bataille s'apprend en jouant, et c'est Zeus qui l'enseigne : une consigne à la fois, le geste montré sur le terrain, et l'on n'avance qu'une fois le geste fait.
 import { hauteur } from './monde.js';
-import { PLAINE } from './grandebataille.js'; import { parler } from './visages.js';
+import { PLAINE } from './grandebataille.js';
 
 const CLE = 'kleos-ecole', $ = id => document.getElementById(id), vit = b => !b.mort && b.membres.length > 0;
 const connue = () => { try { return localStorage.getItem(CLE) === '1'; } catch { return false; } }, retenir = () => { try { localStorage.setItem(CLE, '1'); } catch { } };
@@ -31,7 +31,7 @@ export const Ecole = {
   penser(v) { this.pense_ = v; $('force')?.querySelector('.sab_')?.classList.toggle('on', v); },
   poserLecon() {
     const o = this.ecole, l = LECONS[o.i]; o.geste = null; o.t = 0; let E = $('ecole'); if (!E) { E = document.createElement('div'); E.id = 'ecole'; E.className = 'hud parch'; E.setAttribute('role', 'dialog'); E.setAttribute('aria-label', 'Apprendre la bataille'); document.body.append(E); E.onclick = e => { const b = e.target.closest('button'); if (!b) return; this.son.jouer('touche'); b.dataset.e === 'passer' ? this.finirEcole() : this.leconSuivante(); }; }
-    E.innerHTML = `<img class="tete" src="portraits/zeus.webp" alt="Zeus"><small>Zeus, leçon ${o.i + 1} sur ${LECONS.length}</small><b>${l.t}</b><p>${l.d}</p><nav><button data-e="passer">Passer</button>${l.suite ? `<button class="or" data-e="suite">${l.suite}</button>` : ''}</nav>`; parler('zeus', l.d); document.body.classList.add('ecole');
+    E.innerHTML = `<img class="tete" src="portraits/zeus.webp" alt="Zeus"><small>Zeus, leçon ${o.i + 1} sur ${LECONS.length}</small><b>${l.t}</b><p>${l.d}</p><nav><button data-e="passer">Passer</button>${l.suite ? `<button class="or" data-e="suite">${l.suite}</button>` : ''}</nav>`; document.body.classList.add('ecole');
     for (const e of document.querySelectorAll('.montre')) e.classList.remove('montre'); if (l.montre) for (const e of document.querySelectorAll(l.montre)) e.classList.add('montre');
     if (l.doigt === 'viser') this.viser(PLAINE.x, PLAINE.z + (this.jeu.grec ? 12 : -12), 112); // l'ennemi et les nôtres dans la même vue
     if (l.quand === 'apres' && !o.lent) { o.lent = true; this.penser(true); }

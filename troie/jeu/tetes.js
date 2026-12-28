@@ -1,6 +1,7 @@
 // De vraies têtes humaines sur les corps du jeu : peau photographiée, yeux, mèches, et le même teint sur tout le corps.
 // Chaque personnage reçoit une tête, une couleur de cheveux et, s'il le faut, un hâle.
 import * as THREE from '../lib/three.module.min.js';
+import { prendre } from './donnees.js';
 const CH = { blond: [.24, .105, .024, .96, .66, .26, 5.], roux: [.15, .036, .010, .78, .30, .09, 4.5], chatain: [.050, .021, .009, .42, .20, .086, 4.], brun: [.018, .009, .005, .21, .105, .052, 4.], noir: [.007, .006, .006, .052, .041, .037, 4.], gris: [.10, .095, .09, .62, .60, .56, 3.4], blanc: [.30, .29, .27, .95, .92, .86, 3.2] };
 export const TETES = {
   // les Achéens
@@ -40,7 +41,11 @@ if(vTete.z > .3){ vec3 va = mix(vec3(1.06), vec3(.78,.71,.66), pow(hs(has+7.), 2
  if(vTete.z > .8){ vec4 h = texture2D(uTMec, vTete.xy); if(h.a < .42) discard; gTe = 2.; float tH = h.g; diffuseColor.rgb = (uTete.x > .5 ? mix(uChA, uChB, tH) : vec3(tH)*.4)*uTete.y; }
  else { gTe = 1.; vec3 t = texture2D(uTPeau, vTete.xy).rgb; float l = dot(t, vec3(.3,.5,.2)), k = vTete.w*(1.-smoothstep(.05,.20,l)); t = mix(vTete.y > .80 && vTete.x < .36 ? t*1.05 : t*va, cheveu(t), k); t = mix(uTon*va, t, smoothstep(uTete.w, uTete.w+.035, vRepos.y)); diffuseColor.rgb = t*uTete.y; } }`;
 export const RELIEF_TETE = `
-if(gTe > 1.5) normal = normalize(vNormal); else if(gTe > .5){ vec3 r = texture2D(uTRel, vTete.xy).xyz*2.-1.; r.y = -r.y; mat3 b = getTangentFrame(-vViewPosition, nonPerturbedNormal, vTete.xy); normal = normalize(b*r); }`;
+if(gTe > 1.5) normal = normalize(vNormal); 
+#ifndef LOIN
+else if(gTe > .5){ vec3 r = texture2D(uTRel, vTete.xy).xyz*2.-1.; r.y = -r.y; mat3 b = getTangentFrame(-vViewPosition, nonPerturbedNormal, vTete.xy); normal = normalize(b*r); }
+#endif
+`;
 // casques, bonnets et voiles : [largeur, hauteur ajoutée, recul], mesurés sur chaque coiffe pour qu'elle emboîte la vraie tête
 const COIFFES = { hoplite: { s: .91, dz: .016, n: 1 }, myrmidon: { s: .91, dz: .016, n: 1 }, archer: { s: .93 }, cavalier: { s: .92, b: .86 }, garde: { s: .90, n: 1 }, dardanien: { s: .93, n: 1 }, archerTroyen: { s: .92, n: 1 }, ulysse: { s: .94, b: 1 }, diomede: { s: .95, dy: -.058, dz: -.012, n: 1 }, idomenee: { s: .94, b: 1 }, hector: { s: .93, n: 1 }, paris: { s: .92, n: 1 }, enee: { s: .95, dy: -.058, dz: -.012, n: 1 }, priam: { s: .90, n: 1 }, ares: { s: .95, dy: -.058, dz: -.012, n: 1 }, hermes: { s: .94, b: 1 }, hephaistos: { s: .94, b: 1 }, athena: { s: .95, dy: -.062, dz: -.012, n: 1 }, helene: { s: 1, voile: 1 }, hera: { s: .86, voile: 1 }, demeter: { s: .86, voile: 1 }, tiresias: { s: .90, voile: 1 } };
 function coiffer(n, p, I, ote, N, ey, h) {
@@ -64,7 +69,7 @@ function resserrer(p, ote, N, q, z, M, ey, te, sc) {
 const rien = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); rien.needsUpdate = true; const vide = new THREE.DataTexture(new Uint8Array([150, 105, 80, 255]), 1, 1); vide.needsUpdate = true; const plat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); plat.needsUpdate = true;
 const tl = new THREE.TextureLoader(), cache = {};
 let T = null, B = null;
-export async function chargerTetes(base, flux) { [T, B] = await Promise.all([fetch(new URL('tetes.json?v=42', base)).then(r => r.json()), flux('tetes.bin?v=42')]); T.base = base;
+export async function chargerTetes(base, suivi) { [T, B] = await Promise.all([fetch(new URL('tetes.json?v=42', base)).then(r => r.json()), prendre('tetes', suivi)]); T.base = base;
   // la tête des enfants, un peu plus petite sur leurs épaules
   for (const k in T) if (T[k].rig === 'f' && T[k].p) { const q = lire(T[k].p), te = lire(T[k].t), U = 32767 / 3.2; for (let i = 0, v = 0; i < q.length; i += 3, v++) { const y = q[i + 1] / U; if (te[v * 4 + 2] > 50000 || y > 1.515) continue; const x = q[i] / U, z = q[i + 2] / U + .03, r = Math.hypot(x, z), e = r - .070; if (e <= 0) continue; const f = (.070 + e * .45) / r; q[i] = x * f * U; q[i + 2] = (z * f - .03) * U; q[i + 1] = (y - e * .55) * U; } }
   for (const [k, c] of [['gar', 1.53], ['gar2', 1.53], ['fil', 1.485], ['fil2', 1.485]]) { const q = lire(T[k].p), U = 32767 / 3.2, s = .87; for (let i = 0; i < q.length; i += 3) { const y = q[i + 1] / U, w = Math.max(0, Math.min(1, (y - c + .05) / .06)), f = 1 + (s - 1) * w; q[i] *= f; q[i + 1] = (c + (y - c) * f) * U; q[i + 2] = (-.02 + (q[i + 2] / U + .02) * f) * U; } const o = T[k].o; T[k].o = [o[0] * s, c + (o[1] - c) * s, -.02 + (o[2] + .02) * s]; }
