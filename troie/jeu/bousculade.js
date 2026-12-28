@@ -26,7 +26,7 @@ export const Bousculade = {
     if ((this.desT = (this.desT || 0) - dt) <= 0) { this.desT = .6; this.desserrer(); }
   },
   /* ----- deux troupes ne sont jamais au même endroit : chacune a son terrain, et personne n'en chasse personne ----- */
-  terrain(b) { const n = b.membres.length; return n < 2 ? b.T.geant ? 2.6 : b.cav ? 2 : 1.3 : b.cav ? 1.1 + 1.85 * Math.sqrt(n) : .7 + 1.12 * Math.sqrt(n) * (b.ecart / 1.95); },
+  terrain(b) { const n = b.membres.length; return n < 2 ? b.T.geant ? 2.6 : b.cav ? 2 : 1.3 : b.cav ? 1.1 + 1.85 * Math.sqrt(n) : Math.max(.7 + 1.12 * Math.sqrt(n), Math.min(n, b.col) * .92) * (b.ecart / 1.95); },
   // combien des nôtres serrent déjà cet ennemi : au-delà, on en choisit un autre
   dejaPris(b, e) { let n = 0; for (const q of this.bats) if (q !== b && q.camp === b.camp && q.cible === e && !q.civ && q.T.famille !== 'arc' && q.membres.length > 1) n++; return (e.T.geant ? n * 1.5 : Math.max(0, n - (e.membres.length > 24 ? 1 : 0)) * 7.5) - (b.cible === e ? 4 : 0); },
   // une troupe posée ne marche pas, ou elle se bat : rien ni personne ne la déplace
