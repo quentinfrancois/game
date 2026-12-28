@@ -27,7 +27,7 @@ function envelopper(f) { const w = function (s, r) { f?.call(this, s, r); s.unif
 /* ---------- la carte ---------- */
 const cel = (x, z) => { const i = Math.floor((x + LX) / G), j = Math.floor((z + LZ) / G); return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; };
 let bouge = false, sale = true, force = 0; const toile = document.createElement('canvas'); toile.width = W; toile.height = H; const tx = toile.getContext('2d'), im = tx.createImageData(W, H);
-export const brume = {
+export const brume = { carre,
   toile, W, H,
   get active() { return force > .5; },
   // vrai si l'endroit a déjà été vu

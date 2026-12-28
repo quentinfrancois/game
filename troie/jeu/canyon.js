@@ -1,6 +1,7 @@
 // La gorge aux colosses : l'image du démarrage. Deux statues géantes gardent une rivière, la caméra glisse au ralenti.
 // Le décor est peint d'avance en trois calques (gorge, Achéen, Troyen), chacun avec sa profondeur : on peut donc vraiment s'y déplacer.
 // L'eau, la brume, les rayons, les nefs et les oiseaux sont dessinés en direct. Tout tourne à part du jeu, pour ne jamais saccader pendant le chargement.
+import { Cadence } from './cadence.js';
 const borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
 const TETE = `#version 300 es
 precision highp float; precision highp sampler2D;
@@ -119,6 +120,9 @@ export class Canyon {
 
 // à part : la scène a son propre fil, elle ne connaît pas les à-coups du chargement
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
-  let S = null, der = 0, dort = false; const image = t => { if (!S) return; self.requestAnimationFrame(image); if (dort) { der = t; return; } const dt = Math.min(.05, (t - der) / 1000); der = t; if (dt > 0) S.pas(dt); };
-  self.onmessage = async ({ data: m }) => { if (m.t === 'ouvrir') { try { S = new Canyon(m.toile, m.base); S.taille(m.W, m.H, m.dpr); await S.ouvrir(); der = performance.now(); self.requestAnimationFrame(image); self.postMessage('pret'); } catch (e) { console.error(e); self.postMessage('panne'); } } else if (m.t === 'taille') S?.taille(m.W, m.H, m.dpr); else if (m.t === 'viser') S?.viser(m.but, m.camp); else if (m.t === 'avancer') S?.avancer(m.s); else if (m.t === 'dormir') dort = m.v; else if (m.t === 'fermer') { S?.fermer(); S = null; self.close(); } };
+  // l'horloge de ce fil n'est pas celle de l'écran : tant que la page bat la mesure (« tic »), c'est elle qui mène ; quand le chargement l'occupe, on continue seul
+  let S = null, der = 0, dort = false, tic = -1e9, mene = false; const H = new Cadence(), peindre = (t, m) => { if (m !== mene) { mene = m; der = t - 1000 / 60; } const v = (t - der) / 1000; if (v <= 0) return; der = t; S.pas(Math.min(.05, H.lire(v))); };
+  const image = t => { if (!S) return; self.requestAnimationFrame(image); if (dort) { der = t; return; } if (performance.now() - tic > 50) peindre(t, false); };
+  const suivre = t => { const n = performance.now(), retard = performance.timeOrigin + n - t; if (!S || dort || retard > 20 && n - tic < 40) return; tic = n; peindre(t, true); };
+  self.onmessage = async ({ data: m }) => { if (m.t === 'tic') suivre(m.h); else if (m.t === 'ouvrir') { try { S = new Canyon(m.toile, m.base); S.taille(m.W, m.H, m.dpr); await S.ouvrir(); der = performance.now(); self.requestAnimationFrame(image); self.postMessage('pret'); } catch (e) { console.error(e); self.postMessage('panne'); } } else if (m.t === 'taille') S?.taille(m.W, m.H, m.dpr); else if (m.t === 'viser') S?.viser(m.but, m.camp); else if (m.t === 'avancer') S?.avancer(m.s); else if (m.t === 'dormir') dort = m.v; else if (m.t === 'fermer') { S?.fermer(); S = null; self.close(); } };
 }

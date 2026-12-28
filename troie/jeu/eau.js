@@ -156,8 +156,9 @@ export class Miroir {
     this.r = r; this.sc = sc; this.M = M; this.cam = new THREE.PerspectiveCamera(); this.actif = true; this.rythme = 2; this.k = 0; this.taille = .5; this.S = []; for (let z = -LZ + 10; z < cote(-130); z += 22) this.S.push(new THREE.Sphere(new THREE.Vector3(coursX(z), 0, z), 17)); for (let x = -300; x <= 300; x += 40) this.S.push(new THREE.Sphere(new THREE.Vector3(x, 0, cote(x) + 24), 26)); if (ile) for (let z = -300; z <= 260; z += 40) for (const s of [-1, 1]) this.S.push(new THREE.Sphere(new THREE.Vector3(s * 246, 0, z), 26)); this.t = null; this.v = new THREE.Vector3(); this.pl = new THREE.Plane(); this.q = new THREE.Vector4();
   }
   voit(fr, cam) { if (cam.position.y > 118) return false; for (const s of this.S) if (fr.intersectsSphere(s)) return true; return false; }
-  maj(cam, fr, cacher) {
-    const A = MI.uReA; if (!this.actif || !this.voit(fr, cam)) { A.value = 0; return; } if (A.value > 0 && this.k++ % this.rythme) return;
+  // fige : rien ne bouge dans le reflet que la caméra elle-même ; tant qu'elle se tient, l'image d'avant reste juste
+  maj(cam, fr, cacher, fige) {
+    const A = MI.uReA; if (!this.actif || !this.voit(fr, cam)) { A.value = 0; return; } this.k++; const D = this.der ??= { p: new THREE.Vector3(1e9, 0, 0), q: new THREE.Quaternion() }, tient = fige && D.p.distanceToSquared(cam.position) < 1e-4 && Math.abs(D.q.dot(cam.quaternion)) > 1 - 1e-8; if (A.value > 0 && this.k < (tient ? 60 : this.rythme)) return; this.k = 0; D.p.copy(cam.position); D.q.copy(cam.quaternion);
     const r = this.r, W = Math.max(64, Math.floor(r.domElement.width * this.taille)), H = Math.max(64, Math.floor(r.domElement.height * this.taille));
     // le reflet a sa propre petite image : l'écran n'est jamais relu en cours de route. Marquée comme un écran, elle garde les mêmes programmes
     if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(W, H, { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: r.outputColorSpace, internalFormat: 'RGBA8', stencilBuffer: false }); this.rt.isXRRenderTarget = true; MI.uRe.value = this.rt.texture; } else if (this.rt.width !== W || this.rt.height !== H) this.rt.setSize(W, H);
