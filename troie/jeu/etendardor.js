@@ -24,13 +24,13 @@ export const EtendardOr = {
   majEtendards(dt) {
     const F = this.cerclesFins_(), D = this.dress ??= new Map(), vise = this.sousPencil(); let n = 0;
     for (const b of this.sel) if (!b.mort && !D.has(b)) D.set(b, 0);
-    for (const [b, k0] of D) { const oui = this.sel.has(b) && !b.mort && !b.cache && b.membres.length; b.elu = 0; let k = k0 + (oui ? dt / .16 : -dt / .12); if (!oui && k <= 0 || b.mort) { D.delete(b); continue; } D.set(b, k = Math.min(1, k)); const t = 1 - (1 - k) ** 3, [rx, rz] = taille(b), s = 1 + .30 * (1 - t); for (const a of b.membres) if (a.etat === 'vif') n = this.cercleFin_(F, n, a.x, a.z, a.sur ? a.y : undefined, rx * s, rz * s, a.cap, t, b.T.hero ? 1 : 0); }
+    for (const [b, k0] of D) { const oui = this.sel.has(b) && !b.mort && !b.cache && b.membres.length; b.elu = 0; let k = k0 + (oui ? dt / .16 : -dt / .12); if (!oui && k <= 0 || b.mort) { D.delete(b); continue; } D.set(b, k = Math.min(1, k)); const t = 1 - (1 - k) ** 3, [rx, rz] = taille(b), s = 1 + .30 * (1 - t); if (b.civ || b.haut) for (const a of b.membres) if (a.etat === 'vif') n = this.cercleFin_(F, n, a.x, a.z, a.sur ? a.y : undefined, rx * s, rz * s, a.cap, t, b.T.hero ? 1 : 0); }
     // au Pencil, la troupe survolée montre ses cercles, à peine
-    if (vise) { const [rx, rz] = taille(vise); for (const a of vise.membres) if (a.etat === 'vif') n = this.cercleFin_(F, n, a.x, a.z, a.sur ? a.y : undefined, rx, rz, a.cap, .45, vise.T.hero ? 1 : 0); }
+    if (vise && (vise.civ || vise.haut)) { const [rx, rz] = taille(vise); for (const a of vise.membres) if (a.etat === 'vif') n = this.cercleFin_(F, n, a.x, a.z, a.sur ? a.y : undefined, rx, rz, a.cap, .45, vise.T.hero ? 1 : 0); }
     // la destination, pendant l'appui long : là où chaque troupe se tiendra
     const A = this.appui_; if (A) { A.k = Math.min(1, A.k + dt / .18); const t = 1 - (1 - A.k) ** 3; for (const [b, x, z] of A.F) { const r = b ? b.T.char || b.cav ? 3.1 : b.civ ? 1.1 : b.T.hero ? 1.5 : 2.5 : A.r; n = this.cercleFin_(F, n, x, z, undefined, r * (1.35 - .35 * t), r * (1.35 - .35 * t), 0, t, 2); n = this.cercleFin_(F, n, x, z, undefined, .16, .16, 0, t, 2); } }
     for (const [b, x, z] of this.cerclesPlan?.() || []) { const r = b.T.char || b.cav ? 3.4 : b.T.hero ? 1.8 : 3.0; n = this.cercleFin_(F, n, x, z, undefined, r, r, 0, 1, 2); n = this.cercleFin_(F, n, x, z, undefined, .18, .18, 0, 1, 2); }
-    F.m.count = n; F.m.visible = n > 0; if (n) { F.m.instanceMatrix.needsUpdate = F.v.needsUpdate = true; }
+    F.m.count = n; F.m.visible = n > 0; if (n) { F.m.instanceMatrix.needsUpdate = F.v.needsUpdate = true; } this.majContours(dt);
   },
 };
 void borne;

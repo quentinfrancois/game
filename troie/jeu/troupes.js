@@ -1,6 +1,6 @@
 // Chevaux et soldats : des centaines de personnages animés, dessinés en quelques appels.
 // Chaque pose est rangée dans une petite texture ; la carte graphique plie les corps elle-même.
-import * as THREE from '../lib/three.module.min.js';
+import { Os, preparerChutes } from './chutes.js'; import * as THREE from '../lib/three.module.min.js';
 import './brume.js'; import { ombrer } from './ombres.js'; import { CHAIR, DECL, VENT } from './chairs.js'; import { chargerTetes, COLS, teteDe, matiereTete, poserTete, VISAGES, DECL_TETE, POSER, POSER_NYMPHE, RELIEF_TETE, VIVRE } from './tetes.js';
 
 export const temps = { value: 0 };
@@ -117,10 +117,10 @@ export class Silhouette extends Troupe {
 }
 
 // chaque mouvement reçoit une ligne de plus : la première s'il tourne en boucle, la dernière sinon
-export function derouler(H, os, clips, assise) {
-  const L = os * 12, noms = Object.keys(clips), total = noms.reduce((s, k) => s + clips[k].n + 1, 0), D = new Uint16Array(total * L), A = assise ? new Float32Array(total * 4) : null, C = {}; let o = 0;
+export function derouler(H, os, clips, assise, libres = 0) {
+  const L = os * 12, noms = Object.keys(clips), total = noms.reduce((s, k) => s + clips[k].n + 1, 0) + libres, D = new Uint16Array(total * L), A = assise ? new Float32Array(total * 4) : null, C = {}; let o = 0;
   for (const k of noms) { const c = clips[k], fin = c.start + (c.loop ? 0 : c.n - 1); D.set(H.subarray(c.start * L, (c.start + c.n) * L), o * L); D.set(H.subarray(fin * L, (fin + 1) * L), (o + c.n) * L); if (A) for (let i = 0; i <= c.n; i++) for (let q = 0; q < 4; q++) A[(o + i) * 4 + q] = assise[(i < c.n ? c.start + i : fin) * 4 + q]; C[k] = { ...c, start: o }; o += c.n + 1; }
-  const t = new THREE.DataTexture(D, os * 3, total, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return { os: t, clips: C, assise: A };
+  const t = new THREE.DataTexture(D, os * 3, total, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; t.onUpdate = () => { t.pret = true; }; return { os: t, clips: C, assise: A, D, fin: o };
 }
 
 /* ================= LES CHEVAUX ================= */
@@ -330,9 +330,9 @@ export async function chargerSoldats(suivi) {
     fetch(new URL('soldats.json', base)).then(r => r.json()),
     flux('soldats.bin'), fetch(new URL('heros.json', base)).then(r => r.json()), flux('heros.bin'),
     tex('soldats-couleur.webp', true), tex('soldats-matiere.webp'), tex('soldats-relief.webp'), tex('soleil.png'), chargerTetes(base, flux),
-  ]);
+  ]); const [metaC, binC] = await Promise.all([fetch(new URL('chutes.json', base)).then(r => r.json()), fetch(new URL('chutes.bin', base)).then(r => r.arrayBuffer())]);
   const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [q, b] = k in meta.table ? [meta, bin] : [metaH, binH], [o, n, c] = q.table[k]; return new Ty[c](b, o, n); }; Object.assign(meta.types, metaH.types);
-  const os = {}; for (const r of ['h', 'f']) { const F = lire('os_' + r), G = meta.rigs[r]; const dl = derouler(F, meta.os, G.clips); os[r] = dl.os; G.clips = dl.clips; }
+  const os = {}; for (const r of ['h', 'f']) { const F = lire('os_' + r), G = meta.rigs[r]; const X = metaC[r], L = meta.os * 12, H = new Uint16Array(F.length + X.images * L); H.set(F); H.set(new Uint16Array(binC, X.debut * 2, X.images * L), F.length); for (const k in X.clips) G.clips[k] = { ...X.clips[k], start: X.clips[k].start + G.images }; const n = r === 'h' ? 80 : 20, dl = derouler(H, meta.os, G.clips, null, n); os[r] = dl.os; G.clips = dl.clips; preparerChutes(r, dl.D, dl.clips, dl.os, dl.fin, n, X.repos); } Os.rig = n => meta.types[n]?.rig;
   const geos = {}, mats = {}, clips = {};
   for (const nom of [...Object.keys(meta.types), ...Object.values(VISAGES).flat()]) {
     const n = nom.split('~')[0], seul = nom !== n, T = meta.types[n]; if (!T || seul && !teteDe(nom)) continue; const P = lire(n + '_p'), p = new Float32Array(T.sommets * 3); for (let i = 0; i < T.sommets; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = P[i * 4 + k] / 32767 * 3.2;
