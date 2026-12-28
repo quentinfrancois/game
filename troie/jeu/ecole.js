@@ -1,6 +1,6 @@
-// La première bataille s'apprend en jouant : une consigne à la fois, le geste montré sur le terrain, et l'on n'avance qu'une fois le geste fait.
+// La première bataille s'apprend en jouant, et c'est Zeus qui l'enseigne : une consigne à la fois, le geste montré sur le terrain, et l'on n'avance qu'une fois le geste fait.
 import { hauteur } from './monde.js';
-import { PLAINE } from './grandebataille.js';
+import { PLAINE } from './grandebataille.js'; import { parler } from './visages.js';
 
 const CLE = 'kleos-ecole', $ = id => document.getElementById(id), vit = b => !b.mort && b.membres.length > 0;
 const connue = () => { try { return localStorage.getItem(CLE) === '1'; } catch { return false; } }, retenir = () => { try { localStorage.setItem(CLE, '1'); } catch { } };
@@ -8,14 +8,14 @@ const soldats = j => j.bats.filter(b => b.camp && !b.civ && !b.decor && !b.haut 
 
 // quand : 'avant' ou 'apres' le signal ; fait : le geste est accompli ; doigt : ce que la main montre
 const LECONS = [
-  { quand: 'avant', t: 'Choisis une troupe', d: 'Touche un de tes régiments.', doigt: 'toucher', fait: u => [...u.sel].some(b => b.camp && !b.civ) },
-  { quand: 'avant', t: 'Place-la', d: 'Garde le doigt dessus et fais-la glisser. Rien ne bouge avant ton signal.', doigt: 'glisser', fait: u => u.ecole.geste === 'place' },
-  { quand: 'avant', t: 'Qui bat qui', d: 'Les lances battent les cavaliers, les cavaliers les archers, les archers les épées, et les épées les lances.', montre: '#tactique .qui', suite: 'Compris' },
-  { quand: 'avant', t: 'Lance la bataille', d: 'Touche « Donner le signal ». L’ennemi se mettra en marche.', montre: '#force .signal', fait: u => u.jeu.gbP },
-  { quand: 'apres', t: 'Fais-les avancer', d: 'Le temps est ralenti. Choisis une troupe, puis laisse le doigt appuyé là où elle doit aller, et lève-le.', doigt: 'appuyer', fait: u => u.ecole.geste === 0 },
-  { quand: 'apres', t: 'Attaque', d: 'Une troupe choisie, touche un ennemi. Flèche verte : bon adversaire. Flèche rouge : évite-le.', doigt: 'viser', fait: u => u.ecole.geste === 5 },
-  { quand: 'apres', t: 'Tous en avant !', d: 'Ce bouton envoie la troupe choisie sur l’ennemi. Si aucune n’est choisie, toute l’armée part.', montre: '#force .avant', suite: 'Compris' },
-  { quand: 'apres', t: 'Garde ton calme', d: 'Le sablier arrête presque le temps pour réfléchir. Le drapeau appelle ta réserve, une seule fois.', montre: '#force .sab_, #force .res_', suite: 'À moi de jouer' },
+  { quand: 'avant', t: 'Choisis une troupe', d: 'Je suis Zeus, et je vais t’apprendre la guerre. Touche un de tes régiments.', doigt: 'toucher', fait: u => [...u.sel].some(b => b.camp && !b.civ) },
+  { quand: 'avant', t: 'Place-la', d: 'Bien. Garde le doigt dessus et fais-la glisser. L’ennemi attend : rien ne bouge avant ton signal.', doigt: 'glisser', fait: u => u.ecole.geste === 'place' },
+  { quand: 'avant', t: 'Qui bat qui', d: 'Retiens ma loi : les lances battent les cavaliers, les cavaliers les archers, les archers les épées, et les épées les lances.', montre: '#tactique .qui', suite: 'Compris' },
+  { quand: 'avant', t: 'Lance la bataille', d: 'Regarde-les, là-bas. Quand tu es prêt, touche « Donner le signal » : ils marcheront sur toi.', montre: '#force .signal', fait: u => u.jeu.gbP },
+  { quand: 'apres', t: 'Fais-les avancer', d: 'Pour toi, je ralentis le temps. Choisis une troupe, laisse le doigt appuyé là où elle doit aller, puis lève-le.', doigt: 'appuyer', fait: u => u.ecole.geste === 0 },
+  { quand: 'apres', t: 'Attaque', d: 'Choisis une troupe, puis touche un ennemi. Flèche verte : tu l’emporteras. Flèche rouge : évite-le.', doigt: 'viser', fait: u => u.ecole.geste === 5 },
+  { quand: 'apres', t: 'Tous en avant !', d: 'Ce bouton lance la troupe choisie sur l’ennemi. Si tu n’en choisis aucune, toute ton armée part.', montre: '#elan', suite: 'Compris' },
+  { quand: 'apres', t: 'Garde ton calme', d: 'Le sablier arrête presque le temps, pour réfléchir. Le drapeau appelle ta réserve, une seule fois. Va, et montre-toi digne de moi.', montre: '#force .sab_, #force .res_', suite: 'À moi de jouer' },
 ];
 
 export const Ecole = {
@@ -30,9 +30,9 @@ export const Ecole = {
   penser(v) { this.pense_ = v; $('force')?.querySelector('.sab_')?.classList.toggle('on', v); },
   poserLecon() {
     const o = this.ecole, l = LECONS[o.i]; o.geste = null; o.t = 0; let E = $('ecole'); if (!E) { E = document.createElement('div'); E.id = 'ecole'; E.className = 'hud parch'; E.setAttribute('role', 'dialog'); E.setAttribute('aria-label', 'Apprendre la bataille'); document.body.append(E); E.onclick = e => { const b = e.target.closest('button'); if (!b) return; this.son.jouer('touche'); b.dataset.e === 'passer' ? this.finirEcole() : this.leconSuivante(); }; }
-    E.innerHTML = `<small>Leçon ${o.i + 1} sur ${LECONS.length}</small><b>${l.t}</b><p>${l.d}</p><nav><button data-e="passer">Passer</button>${l.suite ? `<button class="or" data-e="suite">${l.suite}</button>` : ''}</nav>`; document.body.classList.add('ecole');
+    E.innerHTML = `<img class="tete" src="portraits/zeus.webp" alt="Zeus"><small>Zeus, leçon ${o.i + 1} sur ${LECONS.length}</small><b>${l.t}</b><p>${l.d}</p><nav><button data-e="passer">Passer</button>${l.suite ? `<button class="or" data-e="suite">${l.suite}</button>` : ''}</nav>`; parler('zeus', l.d); document.body.classList.add('ecole');
     for (const e of document.querySelectorAll('.montre')) e.classList.remove('montre'); if (l.montre) for (const e of document.querySelectorAll(l.montre)) e.classList.add('montre');
-    if (l.doigt === 'viser') this.viser(PLAINE.x, PLAINE.z - (this.jeu.grec ? 18 : -18)); // l'ennemi et les nôtres dans la même vue
+    if (l.doigt === 'viser') this.viser(PLAINE.x, PLAINE.z + (this.jeu.grec ? 12 : -12), 112); // l'ennemi et les nôtres dans la même vue
     if (l.quand === 'apres' && !o.lent) { o.lent = true; this.penser(true); }
   },
   leconSuivante() { const o = this.ecole; if (!o) return; if (++o.i >= LECONS.length) { this.finirEcole(); this.message('À toi de jouer !', 'or'); return; } this.poserLecon(); },
