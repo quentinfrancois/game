@@ -92,8 +92,12 @@ export const Fort = {
     const ro = f.ronde, [x0, z0] = monde(f, 0, G(f).d), I = ro.P.map((p, i) => [Math.hypot(p[0] - x0, p[1] - z0), i]).filter(q => ro.P[q[1]][5] && !ro.occ[q[1]]).sort((a, b) => a[0] - b[0]).map(q => q[1]); this.liberer(b); b.ordre = 'rempart'; b.ro = ro; b.haut = true; b.route = []; b.postes = []; b.esc = ro.marches[0]; b.membres.forEach((a, i) => { const j = I[i], p = ro.P[j]; if (!p) return; ro.occ[j] = b; a.sur = true; a.etat = 'vif'; a.ty = 0; a.post = a.ri = j; a.rail = null; a.bas = false; [a.x, a.z, a.y] = p; a.cap = Math.atan2(p[3], p[4]); }); [b.x, b.z] = b.esc.pied; b.poste = [b.x, b.z]; return b;
   },
   // le premier jour, un fort attend déjà devant la cité
-  fonderFort(x0, z0, L) {
-    const ry = this.faceFort(); let b = null, m = 1e9; this.fonde_ = 1; for (let z = z0 - 90; z <= z0 + 90; z += 5) for (let x = -170; x <= 170; x += 5) { const d = Math.hypot(x - x0, z - z0) + .25 * Math.abs(x); if (d < m && !this.peutFort(x, z, ry)) { m = d; b = [x, z]; } } this.fonde_ = 0; if (!b) return null; const f = this.construire('fort', ...b, ry, true); L.forEach((g, i) => this.installer(f, i, g, true)); if (f) this.garnirFort(f, this.grec ? 'archer' : 'archerTroyen'); return f;
+  // la meilleure place pour un fort autour d'un point : jamais au joueur de la chercher
+  lieuFort(x0, z0) {
+    const ry = this.faceFort(); let b = null, m = 1e9; this.fonde_ = 1; for (let z = z0 - 90; z <= z0 + 90; z += 5) for (let x = -170; x <= 170; x += 5) { const d = Math.hypot(x - x0, z - z0) + .25 * Math.abs(x); if (d < m && !this.peutFort(x, z, ry)) { m = d; b = [x, z]; } } this.fonde_ = 0; return b;
+  },
+  fonderFort(x0, z0, L, desert) {
+    const b = this.lieuFort(x0, z0); if (!b) return null; const f = this.construire('fort', ...b, this.faceFort(), true); if (f) L.forEach((g, i) => this.installer(f, i, g, true)); if (f && !desert) this.garnirFort(f, this.grec ? 'archer' : 'archerTroyen'); return f;
   },
   // les troupes qui campent au fort ou devant sa porte
   troupesDe(f) { return this.bats.filter(b => { if (!b.camp || b.civ || b.mort || !b.membres.length || b.cache) return false; const [x, z] = b.centre(); return this.dansFort(f, x, z, 28); }); },

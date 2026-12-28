@@ -36,6 +36,5 @@ export const Selection = {
   // largeur du trait : toujours aussi lisible, de près comme de loin
   largeur_() { return borne(this.cam.d * .0038, .09, .46) * (this.H < 520 || this.W < 520 ? 1.35 : 1); },
   majZones(dt) { const Z = this.contours_(); this.zonesPilon?.(Z, this.largeur_(), dt); Z.finir(); },
-  posturePlace(x, b, px, py, r) { const k = b.fougue > 0 ? 'attaque' : b.mode === 'defense' ? 'defense' : null; if (!k) return; const i = pastille(k); if (i.complete && i.naturalWidth) x.drawImage(i, px - r, py - r, r * 2, r * 2); },
 };
 export { BRAISE, ROUGE };

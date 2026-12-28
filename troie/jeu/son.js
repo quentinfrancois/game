@@ -103,7 +103,7 @@ export class Son {
   // on choisit un bâtiment ; il s'achève ; il s'améliore
   batiment(genre, quoi = 'b', x, z) { if (!this.c || this.muet || !this.table) return; let k = VOIX_B[genre] || 'maison'; if (quoi === 'f') k = SANS_F[k] || k; const t = this.c.currentTime, c = 'bt' + quoi; if (t - (this.der[c] ?? -9) < (quoi === 'f' ? .5 : .12)) return; this.der[c] = t; const v = quoi === 'f' ? Math.max(.35, this.vol(x, z)) : 1; this.echantillon(quoi + '_' + (this.table[quoi + '_' + k] ? k : 'maison'), (quoi === 'f' ? .75 : .50) * v, 1, this.pan(x, z) * .5); }
   jouer(k, x, z) {
-    if (!this.c || this.muet) return; const t = this.c.currentTime, v = this.vol(x, z), p = this.pan(x, z), R = Math.random; if (v < .03) return;
+    if (!this.c || this.muet) return; const t = this.c.currentTime, v = this.vol(x, z), p = this.pan(x, z), R = Math.random; if (!(v >= .03)) return;
     const min = LIENS[k]?.[3] ?? 0; if (min && t - (this.der[k] ?? -9) < min) return; this.der[k] = t; if (!this.table) return this.synthese(k, v);
     const L = LIENS[k]; if (L) { const [l, g, e] = L; if (k === 'arc') { this.tirs = (this.tirs || []).filter(q => t - q < .5); this.tirs.push(t); if (this.tirs.length > 5) this.jouer('volee', x, z); } this.echantillon(l[R() * l.length | 0], g * v * (.75 + R() * .5), 1 + (R() - .5) * 2 * e, p); if (k === 'chute') this.note(t, .8, 70, 28, .4 * v); return; }
     switch (k) {

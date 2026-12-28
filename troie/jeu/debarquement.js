@@ -17,8 +17,8 @@ export const Debarquement = {
     for (const n of this.navires) this.echouer(n);
   },
   // la nef repose sur le sable, proue vers la terre
-  posee(x) { const z = cote(x) + 4.2, y = (sol(x, z - 7) + sol(x, z + 7)) / 2 - .15; return { x, z, y, a: Math.atan2(sol(x, z - 8) - sol(x, z + 8), 16) * .8 }; },
-  echouer(n) { const p = n.p = this.posee(n.x), m = n.m; m.geometry = coque(1); m.position.set(p.x, p.y, p.z); m.rotation.set(p.a, Math.PI + .04 * Math.sign(n.x), 0); m.visible = true; if (!n.la) { n.la = true; for (let q = -9; q <= 9; q += 1.5) obstacle(p.x, p.z + q, 2.4, 1); } this.M.fixer(m); },
+  nefPosee(x) { const z = cote(x) + 4.2, y = (sol(x, z - 7) + sol(x, z + 7)) / 2 - .15; return { x, z, y, a: Math.atan2(sol(x, z - 8) - sol(x, z + 8), 16) * .8 }; },
+  echouer(n) { const p = n.p = this.nefPosee(n.x), m = n.m; m.geometry = coque(1); m.position.set(p.x, p.y, p.z); m.rotation.set(p.a, Math.PI + .04 * Math.sign(n.x), 0); m.visible = true; if (!n.la) { n.la = true; for (let q = -9; q <= 9; q += 1.5) obstacle(p.x, p.z + q, 2.4, 1); } this.M.fixer(m); },
   // ceux qui arrivent
   equipage() {
     const niv = this.niv; this.heros = this.creer(this.ch.hero, 1, 13, 236, Math.PI); this.creer('hoplite', 1, 21, 243, Math.PI); this.creer('archer', 1, 32, 240, Math.PI);

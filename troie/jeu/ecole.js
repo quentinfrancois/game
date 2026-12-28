@@ -3,20 +3,21 @@ import { hauteur } from './monde.js';
 import { PLAINE } from './grandebataille.js';
 
 const CLE = 'kleos-ecole', $ = id => document.getElementById(id), vit = b => !b.mort && b.membres.length > 0;
-const connue = () => { try { return localStorage.getItem(CLE) === '1'; } catch { return false; } }, retenir = () => { try { localStorage.setItem(CLE, '1'); } catch { } };
+const connue = () => { try { return localStorage.getItem(CLE) === '2'; } catch { return false; } }, retenir = () => { try { localStorage.setItem(CLE, '2'); } catch { } };
 const soldats = j => j.bats.filter(b => b.camp && !b.civ && !b.decor && !b.haut && !b.deroute && vit(b)), ennemis = j => j.bats.filter(b => !b.camp && !b.haut && !b.decor && !b.deroute && !b.T.creature && vit(b));
 
 // quand : 'avant' ou 'apres' le signal ; fait : le geste est accompli ; doigt : ce que la main montre
 const LECONS = [
-  { quand: 'avant', t: 'Choisis une troupe', d: 'Je suis Zeus, et je vais t’apprendre la guerre. Touche un de tes régiments.', doigt: 'toucher', fait: u => [...u.sel].some(b => b.camp && !b.civ) },
-  { quand: 'avant', t: 'Place-la', d: 'Bien. Garde le doigt dessus et fais-la glisser. L’ennemi attend : rien ne bouge avant ton signal.', doigt: 'glisser', fait: u => u.ecole.geste === 'place' },
+  { quand: 'avant', t: 'Choisis une troupe', d: 'Je suis Zeus, et je vais t’apprendre la guerre. Un doigt commande l’armée : touche un de tes régiments.', doigt: 'toucher', fait: u => [...u.sel].some(b => b.camp && !b.civ) },
+  { quand: 'avant', t: 'Place-la', d: 'Bien. Pose le doigt dessus et fais-la glisser. L’ennemi attend : rien ne bouge avant ton signal.', doigt: 'glisser', fait: u => u.ecole.geste === 'place' },
+  { quand: 'avant', t: 'Regarde autour de toi', d: 'Deux doigts bougent la carte, et ne touchent jamais tes hommes. Pose-les et fais glisser. Écarte-les pour t’approcher.', doigt: 'deux', fait: u => u.ecole.geste === 'carte' },
   { quand: 'avant', t: 'Qui bat qui', d: 'Retiens ma loi : les lances battent les cavaliers, les cavaliers les archers, les archers les épées, et les épées les lances.', montre: '#tactique .qui', suite: 'Compris' },
-  { quand: 'avant', t: 'Lance la bataille', d: 'Regarde-les, là-bas. Quand tu es prêt, touche « Donner le signal » : ils marcheront sur toi.', montre: '#force .signal', fait: u => u.jeu.gbP },
-  { quand: 'apres', t: 'Fais-les avancer', d: 'Pour toi, je ralentis le temps. Choisis une troupe, laisse le doigt appuyé là où elle doit aller, puis lève-le.', doigt: 'appuyer', fait: u => u.ecole.geste === 0 },
-  { quand: 'apres', t: 'Attaque', d: 'Choisis une troupe, puis touche un ennemi. Flèche verte : tu l’emporteras. Flèche rouge : évite-le.', doigt: 'viser', fait: u => u.ecole.geste === 5 },
-  { quand: 'apres', t: 'Épée ou bouclier', d: 'Choisis une troupe, puis touche la petite épée à côté de son blason : tes hommes lèvent le bouclier. Touche encore, ils repartent à l’attaque à fond. Lève-le juste avant une charge, et les chevaux s’y brisent.', doigt: 'toucher', montre: '#modes', fait: u => u.ecole.geste === 'mode' },
-  { quand: 'apres', t: 'Tous en avant !', d: 'Ce bouton lance la troupe choisie sur l’ennemi. Si tu n’en choisis aucune, toute ton armée part.', montre: '#elan', suite: 'Compris' },
-  { quand: 'apres', t: 'Garde ton calme', d: 'Le sablier arrête presque le temps, pour réfléchir. Le drapeau appelle ta réserve, une seule fois. Va, et montre-toi digne de moi.', montre: '#force .sab_, #force .res_', suite: 'À moi de jouer' },
+  { quand: 'avant', t: 'Lance la bataille', d: 'Regarde-les, là-bas. Quand tu es prêt, touche « Donner le signal » : ils marcheront sur toi.', montre: '#force .signal', fait: u => u.jeu.gbP },
+  { quand: 'apres', t: 'Tire une flèche', d: 'Pour toi, je ralentis le temps. Pose le doigt sur une troupe, tire une flèche jusqu’où elle doit aller, puis lève le doigt.', doigt: 'fleche', fait: u => u.ecole.geste === 0 || u.ecole.geste === 5 },
+  { quand: 'apres', t: 'Attaque', d: 'Tire maintenant la flèche jusque sur un ennemi. Si je lis « Avantage », tu l’emporteras. Si je lis « Danger », évite-le.', doigt: 'viser', fait: u => u.ecole.geste === 5 },
+  { quand: 'apres', t: 'Ensemble', d: 'Pars du sol et entoure plusieurs troupes du doigt. Une seule flèche les enverra toutes.', doigt: 'entourer', fait: u => u.ecole.geste === 'entoure' },
+  { quand: 'apres', t: 'Épée ou bouclier', d: 'À droite, l’épée lance la troupe choisie à l’attaque à fond, le bouclier la met en défense. Lève-le juste avant une charge, et les chevaux s’y brisent.', doigt: 'toucher', montre: '#sel .postures', fait: u => u.ecole.geste === 'mode' },
+  { quand: 'apres', t: 'À toi de mener', d: '« En avant » lance toute l’armée. Le sablier arrête presque le temps, et le drapeau appelle ta réserve, une seule fois. Montre-toi digne de moi.', montre: '#elan, #force .sab_, #force .res_', suite: 'À moi de jouer' },
 ];
 
 export const Ecole = {
@@ -45,10 +46,10 @@ export const Ecole = {
   },
   // la main : posée sur une vraie troupe, elle refait le geste en boucle
   montrerGeste(l) {
-    let M = $('main_'); if (!l.doigt || l.montre && this.sel.size) { M?.remove(); return; } if (!M) { M = document.createElement('div'); M.id = 'main_'; M.innerHTML = '<i></i><svg viewBox="0 0 32 40" aria-hidden="true"><path d="M11 21V6.500a3 3 0 0 1 6 0V16l8.200 1.700a4 4 0 0 1 3.200 4.400l-1 8.400A8 8 0 0 1 19.500 37.500h-3.200a8 8 0 0 1-6.300-3.100l-6.400-8.300a2.700 2.700 0 0 1 4-3.600Z" fill="#fffaf0" stroke="#20120a" stroke-width="2" stroke-linejoin="round"/></svg>'; document.body.append(M); }
+    if (l.montre) for (const e of document.querySelectorAll(l.montre)) if (!e.classList.contains('montre')) e.classList.add('montre'); let M = $('main_'); if (!l.doigt || l.montre && this.sel.size) { M?.remove(); return; } if (!M) { M = document.createElement('div'); M.id = 'main_'; M.innerHTML = '<i></i><svg viewBox="0 0 32 40" aria-hidden="true"><path d="M11 21V6.500a3 3 0 0 1 6 0V16l8.200 1.700a4 4 0 0 1 3.200 4.400l-1 8.400A8 8 0 0 1 19.500 37.500h-3.200a8 8 0 0 1-6.300-3.100l-6.400-8.300a2.700 2.700 0 0 1 4-3.600Z" fill="#fffaf0" stroke="#20120a" stroke-width="2" stroke-linejoin="round"/></svg>'; document.body.append(M); }
     const j = this.jeu, o = this.ecole, t = performance.now() / 1000 % 2.4 / 2.4, V = (b, k = 0, q = 0) => { const [x, z] = b.centre(); return this.ecran(x + k, hauteur(x + k, z + q) + 1, z + q); }, vu = e => e && e[0] > 40 && e[0] < this.W * .76 && e[1] > this.H * .24 && e[1] < this.H * .80, S = [...this.sel].filter(b => b.camp && !b.civ && vit(b)), L = soldats(j).filter(b => !b.T.hero), s = j.grec ? -1 : 1;
     const moi = S[0] && vu(V(S[0])) ? S[0] : L.filter(b => vu(V(b))).sort((a, b) => Math.hypot(a.x - PLAINE.x, a.z - PLAINE.z) - Math.hypot(b.x - PLAINE.x, b.z - PLAINE.z))[0]; let e = null, appui = t > .25 && t < .75;
-    if (moi) { if (l.doigt === 'toucher' || !S.length) { e = V(moi); appui = t > .35 && t < .55; } else if (l.doigt === 'glisser') { const k = Math.min(1, Math.max(0, (t - .3) / .4)); e = V(moi, 14 * k * k * (3 - 2 * k), 0); } else if (l.doigt === 'appuyer') e = V(moi, 4, 28 * s); else { const [x, z] = moi.centre(); e = ennemis(j).map(b => [V(b), Math.hypot(b.x - x, b.z - z)]).filter(q => vu(q[0])).sort((a, b) => a[1] - b[1])[0]?.[0]; appui = t > .35 && t < .55; } }
+    if (moi) { if (l.doigt === 'toucher' || l.doigt === 'glisser' && !S.length) { e = V(moi); appui = t > .35 && t < .55; } else if (l.doigt === 'glisser') { const k = Math.min(1, Math.max(0, (t - .3) / .4)); e = V(moi, 14 * k * k * (3 - 2 * k), 0); } else if (l.doigt === 'fleche') { const k = Math.min(1, Math.max(0, (t - .25) / .45)), d = k * k * (3 - 2 * k); e = V(moi, 6 * d, 26 * s * d); } else if (l.doigt === 'entourer') { const a = -1.6 + 6.28 * Math.min(1, Math.max(0, (t - .22) / .55)), c = V(moi); e = c && [c[0] + Math.cos(a) * this.W * .13, c[1] + Math.sin(a) * this.H * .11]; } else { const [x, z] = moi.centre(); e = ennemis(j).map(b => [V(b), Math.hypot(b.x - x, b.z - z)]).filter(q => vu(q[0])).sort((a, b) => a[1] - b[1])[0]?.[0]; const o_ = V(moi), k = Math.min(1, Math.max(0, (t - .25) / .45)), d = k * k * (3 - 2 * k); if (e && o_) e = [o_[0] + (e[0] - o_[0]) * d, o_[1] + (e[1] - o_[1]) * d]; } } if (l.doigt === 'deux') { const k = Math.min(1, Math.max(0, (t - .25) / .5)); e = [this.W * (.36 + .16 * k * k * (3 - 2 * k)), this.H * .55]; } M.classList.toggle('deux', l.doigt === 'deux');
     M.hidden = !vu(e) || !!this.mode && this.mode !== 'attente'; if (M.hidden) return; M.style.transform = `translate(${e[0].toFixed(1)}px,${e[1].toFixed(1)}px)`; M.classList.toggle('appui', appui); o.t++;
   },
 };

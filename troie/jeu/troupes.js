@@ -22,6 +22,12 @@ void lireOs(float f, int j, float w, inout vec4 a, inout vec4 b, inout vec4 c){
 void osser(inout vec4 a, inout vec4 b, inout vec4 c){
   a = b = c = vec4(0.);
   float m = iAnim.z;
+#ifdef JAMBES
+  // le bassin et les jambes tournent vers le chemin, le buste garde son cap : on marche de côté sans glisser
+  if(iVar.x != 0.){ for(int k=0;k<4;k++){ float w = aPoids[k]; if(w < .003) continue; int j = int(aOs[k]+.5); vec4 u = vec4(0.), v = u, s = u;
+    if(m < .995) lireOs(iAnim.x, j, w*(1.-m), u, v, s); if(m > .005) lireOs(iAnim.y, j, w*m, u, v, s);
+    float t = iVar.x*(j > 13 && j < 22 ? 1. : j == 0 ? .8 : j == 1 ? .4 : j == 2 ? .12 : 0.), co = cos(t), si = sin(t); a += co*u+si*s; b += v; c += co*s-si*u; } return; }
+#endif
   for(int k=0;k<4;k++){ float w = aPoids[k]; if(w < .003) continue; int j = int(aOs[k]+.5);
     if(m < .995) lireOs(iAnim.x, j, w*(1.-m), a, b, c);
     if(m > .005) lireOs(iAnim.y, j, w*m, a, b, c); }
@@ -45,11 +51,12 @@ vec4 oA, oB, oC; osser(oA, oB, oC); mat3 mM = poseMonde(); vec4 pR = vec4(positi
 vRepos = position; vInst = iVar; vEclat = 0.;
 vec3 transformed = mM * (vec3(dot(oA, pR), dot(oB, pR), dot(oC, pR)) * iRot.z) + iPos.xyz;`;
 
-export function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragDecl = '', frag = '', rug = '' } = {}) {
+export function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragDecl = '', frag = '', rug = '', jambes = false } = {}) {
+  const JB = jambes ? '\n#define JAMBES\n' : '';
   mat.onBeforeCompile = s => {
     s.uniforms.uOs = { value: os }; s.uniforms.uT = temps;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uT;\n' + GLSL_OS + sommet)
+      .replace('#include <common>', '#include <common>\nuniform float uT;\n' + JB + GLSL_OS + sommet)
       .replace('#include <beginnormal_vertex>', pos ? pos.normale : GLSL_NORMALE)
       .replace('#include <begin_vertex>', pos ? pos.place : GLSL_POS.replace('PRE_POS', ''));
     s.fragmentShader = s.fragmentShader
@@ -58,15 +65,15 @@ export function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragD
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rug)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.42,.32,.20)*max(vEclat,0.); if(vEclat < 0.) totalEmissiveRadiance += vec3(1.25,.76,.22)*pow(1.-abs(dot(normalize(normal), normalize(vViewPosition))), 2.4)*-vEclat;'); ombrer(s, null, true);
   };
-  mat.customProgramCacheKey = () => frag + sommet + (pos ? 'p' + pos.place.length : '') + rug;
+  mat.customProgramCacheKey = () => frag + sommet + (pos ? 'p' + pos.place.length : '') + rug + JB;
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
   d.onBeforeCompile = s => {
     s.uniforms.uOs = { value: os }; s.uniforms.uT = temps;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uT;\n' + GLSL_OS + sommet)
+      .replace('#include <common>', '#include <common>\nuniform float uT;\n' + JB + GLSL_OS + sommet)
       .replace('#include <begin_vertex>', ombre || GLSL_POS_OMBRE);
   };
-  d.customProgramCacheKey = () => 'ombre' + (ombre ? sommet + ombre.length : '');
+  d.customProgramCacheKey = () => 'ombre' + JB + (ombre ? sommet + ombre.length : '');
   return [mat, d];
 }
 
@@ -346,7 +353,7 @@ export async function chargerSoldats(suivi) {
     const TT = teteDe(nom), MT = TT && matiereTete(nom); let ats = at, idx = [0, 1, 2].map(l => T.lods && l >= T.lods || seul && l ? null : lire(n + '_i' + l)); if (TT) [ats, idx] = poserTete(nom, at, idx);
     geos[nom] = idx.map(I => { if (!I) return null; const g = new THREE.BufferGeometry(); for (const k in ats) g.setAttribute(k, ats[k]); g.setIndex(new THREE.BufferAttribute(I, 1)); return g; });
     matiereDe(n); const CH = CHAIR[n], NY = meta.types[n].rig === 'f' && CH, ST = STYLES[n] || STH[n] || STD, sty = { value: new THREE.Vector4(...ST.slice(0, 4)) }, tm = { value: new THREE.Vector3(...ST[4]) }; const m = new THREE.MeshStandardMaterial({ map, normalMap: rel, roughnessMap: mat, metalnessMap: mat, roughness: 1, metalness: 1, envMapIntensity: ST[3] ? 1.5 : 2.6 });
-    const paire = habiller(m, os[T.rig], {
+    const paire = habiller(m, os[T.rig], { jambes: true,
       pos: NY || TT ? { normale: GLSL_NORMALE, place: GLSL_POS.replace('PRE_POS', (NY ? VENT : '') + (TT ? VIVRE : '')) } : null, ombre: NY ? GLSL_POS_OMBRE.replace('vRepos = position;', VENT + ' vRepos = position;') : null,
       fragDecl: 'uniform vec4 uSty; uniform vec3 uMt; float gM = 0.; float hs(float n){ return fract(sin(n*91.345)*47453.5453); }' + (CH ? '\n' + DECL : MATIERES(T.rig)) + (TT ? DECL_TETE : ''),
       frag: `{ vec4 ma = texture2D(roughnessMap, vRoughnessMapUv); vec3 eq = vec3(vInst.z, floor(vInst.y)/255., fract(vInst.y)); float has = floor(vInst.w); vec3 c = diffuseColor.rgb; float L = dot(c, vec3(.3,.5,.2)); float me = smoothstep(.35,.75,ma.b); gM = me;

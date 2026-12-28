@@ -7,7 +7,7 @@ export const Pencil = {
   // la pointe a toujours raison sur la main posée à côté
   prendrePencil() {
     this.survol_ = null; if (this.touches.size) { this.touches.clear(); clearTimeout(this.long); this.annulerGeste(); this.mode = this.cadre = null; }
-    if (!this.pencil_) { this.pencil_ = true; try { localStorage.setItem('kleos-pencil', '1'); } catch { } document.getElementById('aidePencil').hidden = false; this.dirait('pencil', 'Au Pencil : trace depuis une troupe pour la guider, appuie plus fort pour la faire charger. Couche la pointe pour entourer.'); }
+    if (!this.pencil_) { this.pencil_ = true; try { localStorage.setItem('kleos-pencil', '1'); } catch { } document.getElementById('aidePencil').hidden = false; this.dirait('pencil', 'Au Pencil : trace depuis une troupe pour la guider, appuie plus fort pour la faire charger. Pars du sol pour entourer.'); }
   },
   sentir(p, e) {
     const v = e.pressure || 0; p.pm = Math.min(p.pm ?? 1, v); p.pr = p.pr === undefined ? v : p.pr + (v - p.pr) * .35; const alt = hauteurPencil(e); p.alt = p.alt === undefined ? alt : p.alt + (alt - p.alt) * .3; p.couche = p.alt < COUCHE; this.couche_ = p.couche;
@@ -20,7 +20,7 @@ export const Pencil = {
   appuiFerme(p) {
     if (this.mode !== 'attente' || p.pris || p.pm >= .45 || p.pr < FERME || this.pose || this.trace_ || this.vise || this.viseOeil || Math.hypot(p.x - p.x0, p.y - p.y0) > 9) return false;
     clearTimeout(this.long); p.pris = 1; this.mode = 'appui'; this.ral_ = null; const b = this.mienSous(p.x, p.y, 34, 24);
-    if (b) { const vu = q => { const [x, z] = q.centre(), e = this.ecran(x, 1, z); return e && e[0] > 0 && e[0] < this.W && e[1] > 0 && e[1] < this.H; }; this.choisir(this.miens(b.civ ? 'civ' : b.T.famille).filter(q => q === b || vu(q))); this.voix(b); } else { this.son.jouer('touche'); this.appuiLong(p.x, p.y); }
+    if (b) { const vu = q => { const [x, z] = q.centre(), e = this.ecran(x, 1, z); return e && e[0] > 0 && e[0] < this.W && e[1] > 0 && e[1] < this.H; }; this.choisir(this.miens(b.civ ? 'civ' : b.T.famille).filter(q => q === b || vu(q))); this.voix(b); }
     return true;
   },
   // la pointe s'approche sans toucher : la troupe visée s'éclaire, le bâtiment à poser la suit

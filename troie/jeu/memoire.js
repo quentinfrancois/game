@@ -1,6 +1,6 @@
 // La mémoire du jeu : photographier une partie, la ranger dans l'appareil, la rebâtir à l'identique.
 import { BATIS } from './cite.js'; import { brume } from './brume.js';
-import { hauteur, obstacle, decouvrir } from './monde.js'; import { CHAP } from './chapitre.js';
+import { hauteur, obstacle, decouvrir } from './monde.js'; import { CHAP, ILE } from './chapitre.js';
 
 const CLES = { partie: 'kleos-partie', etape: 'kleos-etape' }, r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 const TITRES = ['La plage de Troie', 'Hector', 'La ruse d’Ulysse', 'Dans le ventre du cheval'], NIV = ['Récit', 'Aventure', 'Épopée'], TITRES2 = ['L’île du Cyclope', 'Polyphème', 'L’épieu d’Ulysse', 'Le géant aveugle'], cle = (k, c = CHAP) => CLES[k] + (c === 2 ? '-2' : ''); // chaque chapitre garde sa partie
@@ -40,7 +40,7 @@ export const Memoire = {
       for (const [arme, x, z, pv, or] of q.tours) { const s = c.pas.filter(s => !s.mort).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0], b = s && this.dresserTour(s, arme, x, z, true); if (b) { b.pv = b.max * pv; if (or) pendant.push(b); } } this.refaire(c);
     }
     for (const T of o.paves || []) { this.paves.push(T); this.rejouerTrait(T, 'net'); }
-    if (o.tissu) { this.recevoirTissu(o.tissu, true); this.tisDebut = o.t > 6; this.eclaircir(); } for (const b of this.batis) this.relierVille(b);
+    if (o.tissu) { this.recevoirTissu(o.tissu, true); this.tisDebut = o.t > 6; this.degagerChamps(); } for (const b of this.batis) this.relierVille(b);
     for (const b of pendant) this.orner(b, true);
     for (const q of o.bats) {
       const b = this.creer(q.t, q.c, q.x, q.z, q.cap, q.N || q.n); while (b.membres.length > q.n) b.membres.pop(); for (const a of b.membres) a.pv = b.T.pv * Math.min(1.5, q.pv); if (q.t === this.ch.hero && q.c) this.heros = b; else if (q.t === 'ulysse' && q.c) this.ulysse = b; if (q.mo) this.prendrePosture?.(b, q.mo, true); if (q.s) { b.spec = q.s; this.teindre(b); } if (b.civ) { this.auto(b); continue; }
@@ -48,6 +48,7 @@ export const Memoire = {
     }
     if (this.heros === undefined || this.heros?.mort) this.heros = null; if (!this.heros && !(this.herosT > 0)) this.herosT = 5; if (this.ch.hero === 'ulysse' && o.acte >= 2) this.ulysse = this.heros; for (const a of o.armees || []) this.reformer?.(a); this.irriguer(); this.recenser(); this.tenirTerres(1.1); this.embellir(this.palier || 0); this.muet_ = false; this.evts.length = 0; if (o.brume) { brume.relire(o.brume); for (const b of this.batis) if (b.camp && b.pret) b.vuB = true; } else this.premierRegard(); this.relireMysteres(o.mys); this.preparerCreatures(o.crea);
     if (o.nomC) this.nommer(o.nomC, true); this.acte = o.acte; if (!this.grec) { const n = this.batis.filter(q => q.genre === 'hutte').length; if (o.acte === 2) { [this.achVu, this.achT] = o.ach || [0, 0]; this.preparerFeu(o.nefs || []); } else this.obj(['Défends Troie', 'Détruis les trois avant-postes achéens'], 3 - n, 3); } else if (o.acte === 0) { const n = this.batis.filter(q => q.genre === 'hutte').length; this.obj(['Tiens la plage', 'Détruis les trois camps alliés de Troie'], 3 - n, 3); } if (this.grec && o.acte === 2) this.objRuse(); if (o.acte === 3) this.obj(['Dans le ventre du cheval', 'Touche le cheval et fais-y monter jusqu’à trois troupes à pied'], this.dedans.length, 3);
+    if (this.debarque && !ILE && !this.tisFige && !this.forts.length && o.acte < 3) this.fonderFort(0, 112, ['caserne', 'archerie']); // une partie d'avant n'avait pas de fort
     this.moulins.forEach(m => m.camp && this.dire('moulin', m)); this.dire('info', 'Te revoilà. Rien n’a bougé.');
   },
 };

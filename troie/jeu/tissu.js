@@ -80,7 +80,7 @@ export const Tissu = {
   // au premier jour, un vrai bourg ; ensuite, une maison ne naît que lorsque les lits viennent à manquer
   manqueLits() { return this.habitants >= this.logements * .86 - 1; },
   // les maisons que d'anciennes parties avaient semées au milieu des champs s'en vont sans bruit
-  eclaircir() { const F = this.batis.filter(b => b.camp && !b.mort && CHAMPS.includes(b.genre)); let n = 0; for (const q of [...this.tissu || []]) if (F.some(b => Math.hypot(b.x - q.x, b.z - q.z) < b.r + Math.max(q.w, q.d) / 2 + 5)) { this.oterTissu(q, true); n++; } return n; },
+  degagerChamps() { const F = this.batis.filter(b => b.camp && !b.mort && CHAMPS.includes(b.genre)); let n = 0; for (const q of [...this.tissu || []]) if (F.some(b => Math.hypot(b.x - q.x, b.z - q.z) < b.r + Math.max(q.w, q.d) / 2 + 5)) { this.oterTissu(q, true); n++; } return n; },
   pousser(muet) {
     if (!muet && !this.manqueLits()) return false;
     for (const c of this.cites || []) { if (c.bati?.mort) continue; const T_ = (this.tissu || []).filter(q => q.c === c.id), N = T_.reduce((s, q) => s + (q.k === 'i' ? q.w * q.d > 70 ? 1 : .55 : .3), 0); if (N >= this.viseVille(c) || c.plein === this.batV) continue; const K = this.carteVille(c), G = R() * 9999 | 0, petit = T_.length % 5 === 4; let L = null, w = 0, d = 0, k = 'i';

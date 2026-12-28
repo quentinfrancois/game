@@ -23,9 +23,9 @@ export const Bride = {
   },
   tournerBride(x, y) {
     const B = this.bride_; if (!B) return; const r = Math.hypot(x - B.x, y - B.y), a = Math.atan2(y - B.y, x - B.x); let d = a - B.a; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; B.a = a; B.fil.push([x, y, 0]); if (B.fil.length > 90) B.fil.shift();
-    if (r > B.r * .38 && r < B.r * 3.1 && Math.abs(d) < 1.2) { if (Math.sign(d) !== Math.sign(B.tour) && Math.abs(B.tour) > .5) B.tour += d * 1.6; else B.tour += d; } B.px = x; B.py = y; if (Math.abs(B.tour) >= TAU) this.boucler(B);
+    if (r > B.r * .38 && r < B.r * 3.1 && Math.abs(d) < 1.2) { if (Math.sign(d) !== Math.sign(B.tour) && Math.abs(B.tour) > .5) B.tour += d * 1.6; else B.tour += d; } B.px = x; B.py = y; if (Math.abs(B.tour) >= TAU) this.tourBride(B);
   },
-  boucler(B) {
+  tourBride(B) {
     B.tour = 0; B.faits++; navigator.vibrate?.(25); this.son.lyre?.(B.faits, 1); this.son.lyre?.(B.faits + 2, .7, .10); for (let i = 0; i < 26; i++) { const t = i / 26 * TAU; B.eclats.push([B.x + Math.cos(t) * B.r, B.y + Math.sin(t) * B.r * .8, Math.cos(t) * 120, Math.sin(t) * 100 - 40, .7 + Math.random() * .4]); }
     const j = this.jeu, n = B.b.crea; if (B.faits >= BOUCLES) { for (let i = 0; i < 5; i++) this.son.lyre?.(i, .9, i * .09); this.fermerBride(); return j.apprivoiser_(n); } j.regimber(B.b); this.jeu.crier(B.b, B.b.membres[0], .8);
   },
