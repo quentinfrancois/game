@@ -14,7 +14,7 @@ const LECONS = [
   { quand: 'avant', t: 'Lance la bataille', d: 'Regarde-les, là-bas. Quand tu es prêt, touche « Donner le signal » : ils marcheront sur toi.', montre: '#force .signal', fait: u => u.jeu.gbP },
   { quand: 'apres', t: 'Fais-les avancer', d: 'Pour toi, je ralentis le temps. Choisis une troupe, laisse le doigt appuyé là où elle doit aller, puis lève-le.', doigt: 'appuyer', fait: u => u.ecole.geste === 0 },
   { quand: 'apres', t: 'Attaque', d: 'Choisis une troupe, puis touche un ennemi. Flèche verte : tu l’emporteras. Flèche rouge : évite-le.', doigt: 'viser', fait: u => u.ecole.geste === 5 },
-  { quand: 'apres', t: 'Épée ou bouclier', d: 'Touche une troupe : l’épée la lance à l’attaque à fond, le bouclier la met en défense. Lève-le juste avant une charge, et les chevaux s’y brisent. Essaie !', doigt: 'toucher', montre: '#modes button', fait: u => u.ecole.geste === 'mode' },
+  { quand: 'apres', t: 'Épée ou bouclier', d: 'Choisis une troupe, puis touche la petite épée à côté de son blason : tes hommes lèvent le bouclier. Touche encore, ils repartent à l’attaque à fond. Lève-le juste avant une charge, et les chevaux s’y brisent.', doigt: 'toucher', montre: '#modes', fait: u => u.ecole.geste === 'mode' },
   { quand: 'apres', t: 'Tous en avant !', d: 'Ce bouton lance la troupe choisie sur l’ennemi. Si tu n’en choisis aucune, toute ton armée part.', montre: '#elan', suite: 'Compris' },
   { quand: 'apres', t: 'Garde ton calme', d: 'Le sablier arrête presque le temps, pour réfléchir. Le drapeau appelle ta réserve, une seule fois. Va, et montre-toi digne de moi.', montre: '#force .sab_, #force .res_', suite: 'À moi de jouer' },
 ];
