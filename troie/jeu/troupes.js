@@ -107,7 +107,7 @@ function matSilhouette(os, trait) {
 varying vec3 vC; void main(){ vec4 oA,oB,oC; osser(oA,oB,oC); mat3 mM = poseMonde(); vec4 pR = vec4(position,1.); vRepos = position; vInst = iVar; vEclat = 0.; vC = iVar.xyz;
  vec3 p = mM*(vec3(dot(oA,pR),dot(oB,pR),dot(oC,pR))*iRot.z)+iPos.xyz; vec3 n = normalize(mM*vec3(dot(oA.xyz,normal),dot(oB.xyz,normal),dot(oC.xyz,normal))+vec3(0.,1e-4,0.));
  vec4 v = viewMatrix*vec4(p,1.); ${trait ? 'v.xyz += (viewMatrix*vec4(n,0.)).xyz*clamp(-v.z*.0021,.028,.16);' : ''} gl_Position = projectionMatrix*v; vec4 w = projectionMatrix*vec4(v.xy, v.z+1.1, 1.); gl_Position.z = w.z/w.w*gl_Position.w; }`,
-    fragmentShader: `varying vec3 vRepos; flat varying vec4 vInst; varying float vEclat; varying vec3 vC; void main(){ gl_FragColor = vec4(${trait ? 'mix(vC, vec3(1.), .45), .55' : 'vC, .16'}); }`,
+    fragmentShader: `varying vec3 vRepos; flat varying vec4 vInst; varying float vEclat; varying vec3 vC; void main(){ float r = step(vC.g, .35); /* l'ennemi reste d'un rouge franc : éclairci, il virait au rose */ gl_FragColor = ${trait ? 'vec4(mix(mix(vC, vec3(1.), .45), vec3(.86,.10,.03), r), mix(.55,.62,r))' : 'vec4(mix(vC, vec3(.74,.03,.01), r), mix(.16,.32,r))'}; }`,
   });
   m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.NotEqualStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; return m;
 }

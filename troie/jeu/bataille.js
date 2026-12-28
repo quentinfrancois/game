@@ -60,7 +60,7 @@ export const TEINTES = [[.50, .46, .38], [.40, .13, .070], [.11, .21, .36], [.22
 export const HOMMES = ['villageois', 'ouvrier', 'villageois', 'ouvrier', 'ancien'], FEMMES = ['villageoise', 'paysanne', 'villageoise', 'matrone', 'paysanne'];
 // instants où les sabots frappent, dans une foulée
 const FOULEE = { walk: [[.02, .34], [.27, .30], [.52, .34], [.77, .30]], trot: [[.05, .62], [.55, .58]], canter: [[.04, .62], [.33, .85], [.55, .66]], gallop: [[.02, .80], [.13, .72], [.40, 1], [.52, .85]] };
-const COUL = { joueur: [.030, .125, .46], ennemi: [.46, .055, .018], amazone: [.27, .055, .20], archerTroyen: [.40, .050, .030] };
+const COUL = { joueur: [.030, .125, .46], ennemi: [.46, .055, .018], amazone: [.42, .034, .012], archerTroyen: [.44, .040, .012] };
 export const dansTroie = (x, z, m = 0) => Math.hypot(x - TROIE.x, z - TROIE.z) < TROIE.r * formeT(Math.atan2(x - TROIE.x, z - TROIE.z)) - 1 + m && !(Math.abs(x) < 4 && z > TROIE.porte[1] - 1);
 const R = Math.random, TAU = Math.PI * 2, angle = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; }, borne = (v, a, b) => v < a ? a : v > b ? b : v;
 
