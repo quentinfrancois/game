@@ -14,7 +14,9 @@ const LIENS = { // bruit demandé : [prises], volume, écart de hauteur, délai 
 const ARMES = { hoplite: 'lourd', garde: 'lourd', dardanien: 'lame', myrmidon: 'lame', archer: 'arc', archerTroyen: 'arc', cavalier: 'cheval', char: 'cheval', charT: 'cheval', amazone: 'lame' }, OUTILS = { bois: 'bois', pierre: 'pierre', or: 'or', nour: 'champ', gibier: 'arc', eau: 'outil' };
 // la voix de chaque bâtiment, choisi puis achevé
 const VOIX_B = { donjon: 'palais', caserne: 'caserne', archerie: 'tir', haras: 'ecuries', forge: 'forge', temple: 'temple', autel: 'temple', tholos: 'temple', marche: 'marche', agora: 'marche', ferme: 'ferme', bergerie: 'ferme', champ: 'ferme', entrepot: 'depot', tour: 'tour', fort: 'fort', avantposte: 'tour', maison: 'maison', theatre: 'theatre', stade: 'stade', ecole: 'biblio', port: 'port', hospice: 'temple', citerne: 'depot', statue: 'merveille', cheval: 'merveille' }, SANS_F = { biblio: 'maison' };
-const SAISON_M = ['printemps', 'ete', 'automne', 'hiver'], BATAILLES = ['bataille2', 'bataille', 'bataille4', 'bataille3'], BOUCLE = ['titre', 'bataille', 'assaut'];
+const SAISON_M = ['printemps', 'ete', 'automne', 'hiver'], BOUCLE = ['titre', 'veille', 'bataille', 'assaut'];
+// les airs de guerre se relaient, d'une bataille à la suivante : une marche et des chœurs pour les grandes batailles, l'urgence quand on est attaqué
+const TOURS = { bataille: ['forge', 'legion', 'hyperion', 'sentinelle'], assaut: ['destin', 'terminus', 'goliath'] };
 export class Son {
   constructor() { this.muet = false; this.der = {}; this.oreille = [0, 0, 40, 0]; this.vMus = .7; this.vFx = .9; this.boucles = {}; this.piste = null; this.calme = 0; this.feu = 0; try { const r = JSON.parse(localStorage.getItem('troie-sons') || '{}'); if (r.m >= 0) this.vMus = r.m; if (r.f >= 0) this.vFx = r.f; } catch { } }
   ouvrir() {
@@ -46,9 +48,12 @@ export class Son {
   lancer(P, f, de = 0, T = 2) { const n = P.n = (P.n || 0) + 1; this.arreter(P); this.charger(f).then(b => { if (P.n !== n || !this.c) return; const c = this.c, s = c.createBufferSource(), t = c.currentTime + .03; s.buffer = b; s.connect(P.g); s.start(t, Math.min(de, b.duration - 1)); P.s = s; P.b = b; P.t = t; P.o = de; P.g.gain.cancelScheduledValues(0); P.g.gain.setValueAtTime(0, t); P.g.gain.setTargetAtTime(1, t, T / 3); }).catch(() => { }); }
   arreter(P) { if (P.s) { try { P.s.stop(); } catch { } P.s.disconnect(); P.s = null; } }
   baisser(P, T) { const t = this.c.currentTime, s = P.s; P.n = (P.n || 0) + 1; P.g.gain.cancelScheduledValues(0); P.g.gain.setValueAtTime(P.g.gain.value, t); P.g.gain.setTargetAtTime(0, t, T / 3.2); setTimeout(() => { if (P.s === s) this.arreter(P); }, T * 1600); }
-  /* quel morceau pour ce moment ? le jour, l'air de la saison alterne avec celui de la cité ; la nuit a ses deux airs ; quatre batailles se relaient */
+  /* quel morceau pour ce moment ? le jour, l'air de la saison alterne avec celui de la cité ; la nuit a ses deux airs ; les airs de guerre se relaient */
+  tour(nom) { const T = this.tours ??= {}; if (T[nom] === undefined) { T[nom] = 0; try { T[nom] = +localStorage.getItem('kleos-air-' + nom) || 0; } catch { } } return TOURS[nom][T[nom] % TOURS[nom].length]; }
+  // le prochain air de guerre est lu d'avance : il part à l'instant du signal
+  preparer(nom) { if (this.c && this.pret_ !== nom) { this.pret_ = nom; this.charger(this.tour(nom)).catch(() => { }); } }
   morceau(nom) {
-    const A = this.enCours ??= {}, S = this.sais ?? 0; if (nom === 'bataille') { this.nBat = (this.nBat ?? (Math.random() * 4 | 0)) + 1; return BATAILLES[this.nBat % 4]; }
+    const A = this.enCours ??= {}, S = this.sais ?? 0; if (TOURS[nom]) { const f = this.tour(nom); this.tours[nom]++; this.pret_ = null; try { localStorage.setItem('kleos-air-' + nom, this.tours[nom] % TOURS[nom].length); } catch { } return f; }
     if (nom !== 'plaine' && nom !== 'nuit') return nom; const a = A[nom]; if (a && a.s === (nom === 'nuit' ? 0 : S) && this.reprise[a.f] > 0) return a.f; const neuf = !a || a.s !== (nom === 'nuit' ? 0 : S), n = neuf ? 0 : a.n + 1, L = nom === 'nuit' ? ['nuit2', 'nuit'] : [SAISON_M[S], 'plaine']; A[nom] = { s: nom === 'nuit' ? 0 : S, n, f: L[n % 2] }; return A[nom].f;
   }
   musique(nom, T = 2.6) {
@@ -74,7 +79,7 @@ export class Son {
     const paix = 1 - Math.min(.8, o.combat * .05), haut = Math.min(1, Math.max(0, (o.dist - 14) / 80)); n('oiseaux', (o.chant ?? 1) * (.05 + .20 * o.foret) * paix * (1 - .45 * haut) * (1 - .7 * o.mer) * (1 - o.nuit)); n('riviere', .42 * o.eau * (1 - .45 * haut)); n('mer', .62 * o.mer * (1 - .4 * haut)); n('grillons', .16 * o.nuit * paix * (1 - .5 * haut)); n('vent', .06 + .18 * haut + .05 * o.mer); n('feu', .62 * o.feu * (1 - .3 * haut));
     // un cheval s'ébroue, un mors tinte
     this.calmeCh = (this.calmeCh ?? 5) - dt; if (this.calmeCh <= 0) { this.calmeCh = 5 + Math.random() * 8; if (o.pasC > .4) { const R = Math.random(); this.echantillon(R < .7 ? 'ebroue' + (1 + (Math.random() * 3 | 0)) : 'mors' + (1 + (Math.random() * 3 | 0)), Math.min(.24, .10 + .05 * o.pasC), .92 + Math.random() * .16, o.panC); } }
-    this.sais = o.saison ?? 0; this.enchainer(); if (o.fin) return; if (o.guerre > .9) { this.feu += dt; this.calme = 0; } else { this.calme += dt; if (this.calme > 7) this.feu = 0; } const v = o.demo ? 'titre' : o.nuit > .5 && this.feu <= 1.2 && !o.assaut ? 'nuit' : o.assaut && this.feu > .6 ? 'assaut' : this.feu > 1.2 ? 'bataille' : this.calme > 7 || this.piste === 'titre' || this.piste === 'nuit' ? 'plaine' : this.piste; if (this.piste === 'assaut' && v === 'bataille' && this.feu < 25) return; if (v && v !== this.piste) this.musique(v, o.demo ? 1 : v === 'plaine' ? 4.5 : 1.8);
+    this.sais = o.saison ?? 0; this.enchainer(); if (o.fin) return; if (o.guerre > .9 || o.menace) { this.feu += dt; this.calme = 0; } else { this.calme += dt; if (this.calme > 7) this.feu = 0; } if (o.gb === 1 && this.piste === 'veille' && this.platines[this.pl].s) this.preparer('bataille'); const v = o.demo ? 'titre' : o.gb ? o.gb === 1 ? 'veille' : 'bataille' : o.nuit > .5 && this.feu <= 1.2 && !o.assaut ? 'nuit' : o.assaut && this.feu > .6 ? 'assaut' : this.feu > 1.2 ? 'bataille' : this.calme > 7 || this.piste === 'titre' || this.piste === 'nuit' ? 'plaine' : this.piste; if (this.piste === 'assaut' && v === 'bataille' && this.feu < 25) return; if (v && v !== this.piste) this.musique(v, o.demo ? 1 : v === 'plaine' ? 4.5 : 1.8);
   }
   // une foulée : terre, pierre ou eau, plus lourde au galop
   sabot(x, z, force, sol) {
