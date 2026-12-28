@@ -126,8 +126,7 @@ function poserOs(c) {
   // armes : elles suivent la main, et se couchent quand la main touche terre
   TENU.forEach(([o, h], i) => { const a = h * 12, b = o * 12, q = c.rel, k = i * 12; for (let u = 0; u < 3; u++) { for (let j = 0; j < 4; j++) LIG[b + u * 4 + j] = LIG[a + u * 4] * q[k + j] + LIG[a + u * 4 + 1] * q[k + 4 + j] + LIG[a + u * 4 + 2] * q[k + 8 + j] + (j === 3 ? LIG[a + u * 4 + 3] : 0); } });
   coucher(B.arme, 0, sol); coucher(B.ecu, 1, sol); if (Math.abs(LIG[B.arc * 12]) + Math.abs(LIG[B.arc * 12 + 5]) > .01) coucher(B.arc, 2, sol);
-  const k0 = c.ligne * L12; for (let i = 0; i < L12; i++) D[k0 + i] = vh(borne(LIG[i], -60, 60)); if (O.table.pret) { const q = O.table.updateRanges[0]; if (q) { const f = Math.max(q.start + q.count, k0 + L12); q.start = Math.min(q.start, k0); q.count = f - q.start; } else O.table.addUpdateRange(k0, L12); O.table.needsUpdate = true; } // un seul envoi pour tous les corps qui tombent
-  else O.table.needsUpdate = true;
+  const k0 = c.ligne * L12; for (let i = 0; i < L12; i++) D[k0 + i] = vh(borne(LIG[i], -60, 60)); if (O.table.pret) { O.table.addUpdateRange(k0, L12); O.table.needsUpdate = true; } else O.table.needsUpdate = true;
 }
 function coucher(b, genre, sol) {
   const k = b * 12, x = LIG[k + 3], z = LIG[k + 11], g = sol(x, z); if (LIG[k + 7] < g + .05) LIG[k + 7] = g + .05; const h = LIG[k + 7] - g; for (let u = 0; u < 3; u++) for (let j = 0; j < 3; j++) rt[j * 3 + u] = LIG[k + u * 4 + j]; let ax, ay, az, cible;
