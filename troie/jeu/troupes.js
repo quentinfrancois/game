@@ -328,10 +328,10 @@ else if(gPo > .5) normal = normalize(mix(nonPerturbedNormal, normal, .5));
 const LUEUR = `
 { float nv = 1.-clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += gPe*diffuseColor.rgb*(vec3(.045,.016,.008)+vec3(.12,.065,.040)*nv*nv) + gEt*diffuseColor.rgb*.22*nv*nv*nv; }`;
 // type (1 métal, 2 cuir ou lin), taille, rugosité, éclat ; puis la zone de l'atlas et la couleur
-const ANAT = [1024, 128, 1280, 512], LIN = [1536, 128, 1664, 512], BRZ = [.593, .269, .061], CUIRASSES = Object.fromEntries([...'hoplite myrmidon dardanien'.split(' ').map(k => [k, [[1, 1, .40, .94], ANAT, BRZ]]), ...'achille hector agamemnon menelas diomede enee patrocle idomenee'.split(' ').map(k => [k, [[1, 1, .40, .94], ANAT, BRZ]]), ...'cavalier garde'.split(' ').map(k => [k, [[2, 1, .84, 0], LIN, [.629, .521, .374]]]), ...['ajax', 'hephaistos'].map(k => [k, [[2, 1.03, .67, 0], [1408, 1536, 1536, 1664], [.129, .052, .018]]])]);
+const ANAT = [1024, 128, 1280, 512], LIN = [1536, 128, 1664, 512], BRZ = [.52, .285, .092], CUIRASSES = Object.fromEntries([...'hoplite myrmidon dardanien cavalier'.split(' ').map(k => [k, [[1, 1, .40, .94], ANAT, BRZ]]), ...'achille hector agamemnon menelas diomede enee patrocle idomenee'.split(' ').map(k => [k, [[1, 1, .40, .94], ANAT, BRZ]]), ...['garde'].map(k => [k, [[2, 1, .84, 0], LIN, [.629, .521, .374]]]), ...['ajax', 'hephaistos'].map(k => [k, [[2, 1.03, .67, 0], [1408, 1536, 1536, 1664], [.129, .052, .018]]])]);
 const CIVILS = new Set(['villageois', 'ouvrier', 'ancien', 'villageoise', 'paysanne', 'matrone']);
 const STYLES = {
-  hoplite: [1.9, 1.12, 0, 0, BZ], myrmidon: [1.5, 1.12, 0, 0, SB], archer: [1.8, 1.15, 0, 0, BZ], cavalier: [1.8, 1.15, 0, 0, BZ], 
+  hoplite: [1.9, .90, 0, 0, BZ], myrmidon: [1.5, .92, 0, 0, SB], archer: [1.8, .94, 0, 0, BZ], cavalier: [1.8, .90, 0, 0, BZ], 
   villageois: [1.6, 1.2, 0, 0, BZ], villageoise: [1.6, 1.25, 0, 0, BZ], ouvrier: [1.6, 1.12, 0, 0, BZ], ancien: [1.6, 1.15, 0, 0, BZ], paysanne: [1.6, 1.2, 0, 0, BZ], matrone: [1.6, 1.25, 0, 0, BZ], cocher: [1.6, 1.15, 0, 0, BZ],
   garde: [1.5, .98, 0, 0, RG], dardanien: [1.5, 1.0, 0, 0, RG], archerTroyen: [1.5, 1.0, 0, 0, RG], amazone: [1.7, 1.18, 0, 0, BZ], cyclope: [1.0, .82, 0, 0, SB],
 };
@@ -364,7 +364,7 @@ export async function chargerSoldats(suivi) {
     });
     const ob = paire[0].onBeforeCompile; paire[0].onBeforeCompile = (s, r) => { ob(s, r); s.uniforms.uSty = sty; s.uniforms.uMt = tm; s.uniforms.uStat = matiereDe(n); { const K = CUIRASSES[n] || [[0, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0]]; s.uniforms.uCui = { value: new THREE.Vector4(...K[0]) }; s.uniforms.uCuiZ = { value: new THREE.Vector4(...K[1]) }; s.uniforms.uCuiC = { value: new THREE.Vector3(...K[2]) }; } s.uniforms.uCol = { value: COLS[nom] || new Float32Array(7) }; s.uniforms.uTonK = { value: TT ? new THREE.Vector3(TT.ton[0] / .431, TT.ton[1] / .184, TT.ton[2] / .078).multiply(MT.uHale.value).multiplyScalar(MT.uTete.value.y) : new THREE.Vector3() }; if (TT) { MT.montrer?.(); for (const k in MT) if (k !== 'montrer') s.uniforms[k] = MT[k]; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aTete, aVie; uniform vec3 uOeil; varying vec4 vTete;').replace('#include <project_vertex>', 'vTete = aTete;\n#include <project_vertex>'); } if (!CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gPe+gPo+gEt > .5) metalnessFactor = 0.; if(gSt > .5) metalnessFactor = gMs;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF + (TT ? RELIEF_TETE : '')).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + LUEUR); if (CH && TT) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF_TETE); if (CH) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(gMe >= 0.) metalnessFactor = gMe;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gE;'); }; mats[nom] = paire; clips[nom] = meta.rigs[T.rig].clips; if (geos[nom][1]) { loin[nom] = await alleger(geos[nom][2] || geos[nom][1], 440); if (loin[nom] !== (geos[nom][2] || geos[nom][1])) matsLoin[nom] = [matLoin(paire[0]), paire[1]]; }
   }
-  return { geos, mats, loin, matsLoin, clips, os, pas: meta.pas, continu: true, capes: { h: cape(os.h, emb), f: cape(os.f, emb) }, rig: n => meta.types[n].rig, visages: VISAGES };
+  return { geos, mats, loin, matsLoin, clips, os, pas: meta.pas, continu: true, capes: { h: cape(os.h, emb), f: cape(os.f, emb), r: cape(os.h, emb, 12, 8), a: cape(os.f, emb, 12, 8) }, rig: n => meta.types[n].rig, visages: VISAGES };
 }
 
 /* ================= LE GIBIER ET LES MOUTONS ================= */
@@ -377,8 +377,8 @@ export async function chargerBetes(suivi) {
 
 /* Capes : un drap accroché aux épaules, qui tombe, ondule et s'envole avec la vitesse.
    iVar.x choisit la coupe : 0 garde, 1 cavalier, 2 héros, 3 pèlerine */
-function cape(os, emb) {
-  const nu = 26, nv = 16, p = [], c = [], n = [], jo = [], we = [], id = [];
+function cape(os, emb, nu = 26, nv = 16) { // les cavaliers portent la même, en moins de mailles
+  const p = [], c = [], n = [], jo = [], we = [], id = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, v = j / nv; p.push(u * .185, 1.515 - .035 * u * u, -.165 + .085 * u * u); c.push(u, v); n.push(0, 0, -1); jo.push(3, 0, 0, 0); we.push(1, 0, 0, 0); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; id.push(a, a + 1, b, a + 1, b + 1, b); }
   const G = new THREE.BufferGeometry(); G.setIndex(id); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); G.setAttribute('aC', new THREE.Float32BufferAttribute(c, 2)); G.setAttribute('aOs', new THREE.Float32BufferAttribute(jo, 4)); G.setAttribute('aPoids', new THREE.Float32BufferAttribute(we, 4));
@@ -405,7 +405,7 @@ vec3 poserDrap(out vec3 nn){ vec4 a,b,c; osser(a,b,c); float e = .04; vec3 q = d
     sommet, pos, ombre: 'mat3 mM = poseMonde(); vec3 nC; vec3 pC = poserDrap(nC); vRepos = position; vInst = iVar; vEclat = 0.; vec3 transformed = mM*pC + iPos.xyz;',
     fragDecl: 'varying vec2 vC; varying float vOmb; uniform sampler2D uEmb; float gB = 0.; float hc(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); } float nc(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hc(i),hc(i+vec2(1,0)),f.x),mix(hc(i+vec2(0,1)),hc(i+vec2(1,1)),f.x),f.y); }',
     frag: `{ int k = int(vInst.x+.5); vec3 eq = vec3(vInst.z, floor(vInst.y)/255., fract(vInst.y)); vec2 q = vC; float aa = max(fwidth(q.x), .004), av = max(fwidth(q.y), .003); float tr = .90+.10*sin(q.x*260.)*sin(q.y*300.)*(1.-smoothstep(.004,.02,aa));
- float usu = .80+.35*nc(q*vec2(5.,7.)+floor(vInst.w)); vec3 c = eq*tr*usu*1.15;
+ float usu = .80+.35*nc(q*vec2(5.,7.)+floor(vInst.w)); vec3 c = eq*tr*usu*(k == 2 ? .66 : 1.15);
  if(k == 4 || k == 5){ float bo = .90-.22*nc(vec2(q.x*7.+floor(vInst.w),1.))-.10*nc(vec2(q.x*19.,4.)); if(q.y > bo || (q.y > .45 && nc(q*vec2(6.,8.)+floor(vInst.w)*3.) > .83)) discard; c = mix(c*.55, vec3(.035,.028,.025), .45+.35*nc(q*9.)); }
  else { float bx = 1.-abs(q.x), by = 1.-q.y; float g = max(1.-smoothstep(.09-aa,.09+aa,bx), 1.-smoothstep(.05-av,.05+av,by)); float g2 = max((1.-smoothstep(.015,.015+aa,abs(bx-.15))), (1.-smoothstep(.007,.007+av,abs(by-.085)))*step(.09,bx)); g = max(g, g2*step(.05,by)*step(.09,bx)); if(k == 3) g *= .6; g = 1.-smoothstep(.032-av,.032+av,by); g = max(g, (1.-smoothstep(.006,.006+av,abs(by-.055)))); gB = g; c *= mix(.40, 1.22, smoothstep(-1.05, .95, -vOmb))*(1.-.18*q.y); c = mix(c, vec3(.52,.32,.09)*mix(.6, 1.1, smoothstep(-1., 1., -vOmb)), g*.85);
   if(k == 1){ vec2 e = vec2(-(q.x)*.95+.5, (q.y-(k == 0 ? .30 : .24))/(k == 2 ? .40 : .46)); float cr = cos(.48), sr = sin(.48); e = mat2(cr,-sr,sr,cr)*(e-.5)+.5; if(all(greaterThan(e, vec2(.02))) && all(lessThan(e, vec2(.98)))){ float m = texture2D(uEmb, e).a; c = mix(c, k == 2 ? vec3(.55,.33,.08) : vec3(.80,.74,.60), m*.92); } } }

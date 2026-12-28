@@ -23,7 +23,7 @@ export const dessinSaison = k => `<svg viewBox="0 0 24 24" fill="currentColor" a
 export const Saisons = {
   get heure() { return (this.cycle || 0) % TOUR; }, get jourN() { return Math.floor((this.cycle || 0) / TOUR); }, get iSaison() { return this.jourN % 4; }, get saison() { return SAISONS[this.iSaison]; },
   // l'heure dorée : les deux dernières minutes du jour, et un peu l'aube
-  get dore() { const h = this.heure; return this.demo || this.acte >= 4 ? 0 : Math.max(li(h, JOUR - 130, JOUR - 45), this.jourN ? .6 * (1 - li(h, 25, 85)) : 0); },
+  get dore() { const h = this.heure; if (this.gb) return .42; return this.demo || this.acte >= 4 ? 0 : Math.max(li(h, JOUR - 130, JOUR - 45), this.jourN ? .6 * (1 - li(h, 25, 85)) : 0); },
   // la part de chaque saison : l'une fond dans l'autre pendant les quarante premières secondes du jour
   poids_() { const p = this.pds_ ??= [1, 0, 0, 0], n = this.iSaison, k = this.jourN ? li(this.heure, 0, 40) : 1; p.fill(0); p[(n + 3) % 4] = 1 - k; p[n] += k; return p; },
   passerTemps(dt) {

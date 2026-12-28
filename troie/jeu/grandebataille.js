@@ -13,7 +13,7 @@ const hommes = L => L.reduce((s, b) => s + b.membres.length, 0), vit = b => !b.m
 export const GrandeBataille = {
   /* ----- deux armées en ligne ----- */
   dresserLignes() {
-    const { x: X, z: Z, r } = PLAINE, s = this.grec ? 1 : -1, n = this.niv, N = LIGNES[this.grec ? 1 : 0], E = LIGNES[this.grec ? 0 : 1]; for (const a of [...this.M.arbres]) if (Math.hypot((a.x - X) / 1.1, a.z - Z) < r + 8) this.effacer(a); { const F = this.M.foret.liste; for (let i = F.length - 1; i >= 0; i--) if (Math.hypot((F[i].x - X) / 1.1, F[i].z - Z) < r) F.splice(i, 1); } this.essarter?.(X, Z, r);
+    const { x: X, z: Z, r } = PLAINE, s = this.grec ? 1 : -1, n = this.niv, N = LIGNES[this.grec ? 1 : 0], E = LIGNES[this.grec ? 0 : 1]; for (const a of [...this.M.arbres]) if (Math.hypot((a.x - X) / 1.1, a.z - Z) < r + 8) this.effacer(a); { const F = this.M.foret.liste; for (let i = F.length - 1; i >= 0; i--) if (Math.hypot((F[i].x - X) / 1.1, F[i].z - Z) < r) F.splice(i, 1); } this.essarter?.(X, Z, r); this.M.prairie?.(X, Z, r + 40);
     this.planE = ['phalange', 'tenaille', 'coin'][R() * 3 | 0]; this.planN = 'phalange'; this.dresserArmee(1, 'phalange', 36); this.heros = this.creer(this.ch.hero, 1, X, Z + s * 25, s > 0 ? Math.PI : 0);
     const D = 34; this.dresserArmee(0, this.planE, D); if (this.grec && n) this.creer('cyclope', 0, X, Z - D - 38, 0); const chef = this.creer(this.grec ? 'hector' : 'achille', 0, X, Z - s * (D - 12), s > 0 ? 0 : Math.PI);
     for (const b of this.bats) { b.poste = [b.x, b.z]; b.dec ??= [b.x - X, 0]; b.ordre = 'garder'; if (!b.camp && !b.haut) { b.fige = true; b.gb = 1; } if (b.camp && !b.civ) b.mode = ''; } this.gbE = this.bats.filter(b => b.gb); if (this.M.ombres) this.M.ombres.sale = 'tout'; this.chef_ = chef; brume.zone?.((x, z) => Math.hypot(x - X, z - Z) < r + 50);
@@ -24,8 +24,10 @@ export const GrandeBataille = {
     if (!this.gb || this.gbP) return; this.gbP = 1; this.t0 = 0; const L = this.gbE.filter(vit); this.menerPlan(L); this.osts = [{ L, but: this.donjon, etat: 'marche', t: 0, x: PLAINE.x, z: PLAINE.z, n0: hommes(L) }]; this.son.jouer('cor'); this.son.jouer('tambour'); this.secousse = .15; this.dire('alerte', `${this.grec ? 'Hector' : 'Achille'} avance ! ${hommes(L)} hommes marchent sur toi.`); this.dire('objectif'); this.obj(['La grande bataille', `Écrase l’armée ${this.grec ? 'd’Hector' : 'd’Achille'}`], 0, 0); this.ouvrirForce(this.gbN[0], this.gbN[1]);
     for (const b of this.bats) if (b.camp && !b.civ) for (const a of b.membres) if (R() < .5) a.cri = .4 + R();
   },
+  // la mêlée soulève la terre : un voile doré monte des rangs qui se battent
+  fumer(dt) { const t = Math.random; for (const b of this.bats) if (b.melee && !b.mort && b.membres.length && t() < dt * 4) { const a = b.membres[t() * b.membres.length | 0]; if (a.y > .1) this.fx.voile(a.x, a.y, a.z, 0, 0, 1.05, .34); } },
   menerBataille(dt) {
-    this.t0 += dt; this.sortie_ = 0; if (this.gbP) this.suivrePlan_(dt); else this.majPlacement(dt); this.traitsDivins(dt); this.foudroyer(dt); this.nour = this.eau = 500; this.faim = 0; const E = this.gbE.filter(vit), N = this.bats.filter(b => b.camp && !b.civ && !b.decor && !b.haut && !b.deroute && vit(b)); if (this.fin) return;
+    this.t0 += dt; this.sortie_ = 0; if (this.gbP) this.suivrePlan_(dt); else this.majPlacement(dt); this.traitsDivins(dt); this.foudroyer(dt); this.nour = this.eau = 500; this.faim = 0; this.fumer(dt); const E = this.gbE.filter(vit), N = this.bats.filter(b => b.camp && !b.civ && !b.decor && !b.haut && !b.deroute && vit(b)); if (this.fin) return;
     if (!this.gbP) { if (this.t > 2 && (this.tues > 0 || E.some(b => { const [x, z] = b.centre(); return N.some(q => { const [u, v] = q.centre(); return Math.hypot(u - x, v - z) < 30; }); }))) this.signal(); return; }
     const n0 = this.gbN, e = hommes(E.filter(b => !b.deroute)), n = hommes(N), s = this.grec ? 1 : -1; if (this.objectif) this.objectif.p = 1 - e / Math.max(1, n0[1]);
     // les réserves : d'abord les leurs, puis les nôtres si la ligne plie
