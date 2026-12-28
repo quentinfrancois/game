@@ -2,24 +2,42 @@
 // Quand la caméra bouge, rien n'est recalculé : plus de tremblement, et les ombres lointaines sont toujours là.
 import * as THREE from '../lib/three.module.min.js';
 
-export const OMB = { uSt: { value: null }, uMs: { value: new THREE.Matrix4() }, uTs: { value: new THREE.Vector2(1, 1) } };
+export const OMB = { uSt: { value: null }, uSd: { value: null }, uMs: { value: new THREE.Matrix4() }, uTs: { value: new THREE.Vector2(1, 1) }, uCo: { value: .002 } };
 // ajoute la lecture des ombres fixes à une matière ; « repos » : position sans le vent, pour que rien ne vacille
-export function ombrer(s, repos) {
+// « corps » : un homme ne reçoit pas l'ombre de ses propres membres. La carte est trop large pour elles : à chaque pas, elles clignotaient sur lui
+// ombreVive : la carte des unités, neuf lectures filtrées par la puce graphique, un bord large de cinq points, égal partout. Il glisse au lieu de sauter
+export function ombrer(s, repos, corps) {
   Object.assign(s.uniforms, OMB);
   s.vertexShader = s.vertexShader.replace('#include <shadowmap_pars_vertex>', '#include <shadowmap_pars_vertex>\n#ifdef USE_SHADOWMAP\nvarying vec3 vOs; uniform mat4 uMs;\n#endif')
     .replace('#include <shadowmap_vertex>', `#ifdef USE_SHADOWMAP\n${repos ? `worldPosition.xyz = ${repos};` : ''}\n#endif\n#include <shadowmap_vertex>\n#ifdef USE_SHADOWMAP\nvOs = (uMs*vec4(worldPosition.xyz+shadowWorldNormal*.20, 1.)).xyz;\n#endif`);
-  s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', THREE.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(', 'float getShadowAncien(') + `
+  s.fragmentShader = (corps ? '#define CORPS\n' : '') + s.fragmentShader.replace('#include <shadowmap_pars_fragment>', THREE.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(', 'float getShadowAncien(') + `
 #ifdef USE_SHADOWMAP
-varying vec3 vOs; uniform highp sampler2DShadow uSt; uniform vec2 uTs;
+varying vec3 vOs; uniform highp sampler2DShadow uSt, uSd; uniform vec2 uTs; uniform float uCo;
 float ombreFixe(){ vec3 c = vOs; if(c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; vec2 t = uTs; float s = texture(uSt, c)*2.; s += texture(uSt, c+vec3(t.x*1.1,t.y*.5,0.)); s += texture(uSt, c+vec3(-t.x*.5,t.y*1.1,0.)); s += texture(uSt, c+vec3(-t.x*1.1,-t.y*.5,0.)); s += texture(uSt, c+vec3(t.x*.5,-t.y*1.1,0.)); return s/6.; }
-float getShadow(sampler2D m, vec2 ta, float inte, float biais, float ray, vec4 co){ float s = ombreFixe(); if(s < .02) return s; vec3 p = co.xyz/co.w; p.z += biais; if(p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1. || p.z > 1.) return s;
-#ifdef LOIN
- return min(s, texture2DCompare(m, p.xy, p.z));
+float ombreVive(vec2 ta, float biais, vec4 co){ float s = ombreFixe(); if(s < .02) return s; vec3 p = co.xyz/co.w; p.z += biais;
+#ifdef CORPS
+ p.z -= uCo;
 #endif
- vec2 g = p.xy*ta-.5, f = fract(g), b = (floor(g)+.5)/ta, t = 1./ta; float d = 0.;
- vec3 l0 = vec3(texture2DCompare(m,b+vec2(0.,-t.y),p.z), texture2DCompare(m,b+vec2(t.x,-t.y),p.z), 0.); float a = texture2DCompare(m,b,p.z), c = texture2DCompare(m,b+vec2(t.x,0.),p.z), e = texture2DCompare(m,b+vec2(0.,t.y),p.z), h = texture2DCompare(m,b+t,p.z), i = texture2DCompare(m,b+vec2(-t.x,0.),p.z), j = texture2DCompare(m,b+vec2(2.*t.x,0.),p.z), k = texture2DCompare(m,b+vec2(0.,2.*t.y),p.z), n = texture2DCompare(m,b+vec2(t.x,2.*t.y),p.z), o = texture2DCompare(m,b+vec2(-t.x,t.y),p.z), q = texture2DCompare(m,b+vec2(2.*t.x,t.y),p.z);
- float r0 = mix(l0.x,l0.y,f.x), r1 = (mix(i,a,f.x)+mix(a,c,f.x)+mix(c,j,f.x))/3., r2 = (mix(o,e,f.x)+mix(e,h,f.x)+mix(h,q,f.x))/3., r3 = mix(k,n,f.x); d = (mix(r0,r1,f.y)+mix(r1,r2,f.y)+mix(r2,r3,f.y))/3.; return min(s, d); }
-#endif`);
+ if(p.x < 0. || p.y < 0. || p.x > 1. || p.y > 1. || p.z > 1.) return s;
+#ifdef LOIN
+ return min(s, texture(uSd, p));
+#else
+ vec2 g = p.xy*ta-.5, f = fract(g), b = floor(g)+.5, t = 1./ta, w0 = 2.-f, w2 = 1.+f; vec2 a0 = (b-2.+1./w0)*t, a1 = (b+.5)*t, a2 = (b+2.+f/w2)*t;
+ float d = w0.y*(w0.x*texture(uSd, vec3(a0.x,a0.y,p.z)) + 2.*texture(uSd, vec3(a1.x,a0.y,p.z)) + w2.x*texture(uSd, vec3(a2.x,a0.y,p.z)))
+  + 2.*(w0.x*texture(uSd, vec3(a0.x,a1.y,p.z)) + 2.*texture(uSd, vec3(a1,p.z)) + w2.x*texture(uSd, vec3(a2.x,a1.y,p.z)))
+  + w2.y*(w0.x*texture(uSd, vec3(a0.x,a2.y,p.z)) + 2.*texture(uSd, vec3(a1.x,a2.y,p.z)) + w2.x*texture(uSd, vec3(a2,p.z)));
+ return min(s, d/25.);
+#endif
+}
+float getShadow(sampler2D m, vec2 ta, float inte, float biais, float ray, vec4 co){ return ombreVive(ta, biais, co); }
+#endif`).replace('#include <lights_fragment_begin>', LUM);
+}
+const LUM = THREE.ShaderChunk.lights_fragment_begin.replace('getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, ', 'ombreVive( directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, ');
+// la carte des unités garde sa profondeur, que la puce graphique sait comparer et adoucir toute seule
+export function poserCarte(r, sol, taille) {
+  const o = sol.shadow; o.mapSize.set(taille, taille); o.map?.dispose(); const d = new THREE.DepthTexture(taille, taille, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
+  o.map = new THREE.WebGLRenderTarget(taille, taille, { depthTexture: d, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); OMB.uSd.value = d;
+  const a = r.getRenderTarget(); r.setRenderTarget(o.map); r.clear(true, true, false); r.setRenderTarget(a); // vide et prête : le reflet peut la lire avant qu'on y dessine
 }
 
 export class OmbresFixes {
@@ -40,8 +58,10 @@ export class OmbresFixes {
   }
 }
 // la petite carte d'ombres des unités suit la caméra par pas entiers, dans l'axe du soleil : elle ne glisse jamais
+// le soleil est bas : vu de lui, le sol est écrasé. La carte prend cette forme, et ses points deviennent presque deux fois plus fins
 const NIV = [18, 24, 32, 43, 57, 76, 100];
-export function calerSoleil(sol, S, x, z, besoin, taille, etat) {
-  let l = etat.l || 0; if (!l || besoin > l || besoin < l * .62) l = etat.l = NIV.find(v => v >= besoin * 1.08) || NIV[NIV.length - 1]; const n = Math.hypot(S.x, S.z), rx = S.z / n, rz = -S.x / n, ux = S.y * rz, uy = S.z * rx - S.x * rz, uz = -S.y * rx, t = 2 * l / taille, a = rx * x + rz * z, b = ux * x + uz * z, da = Math.round(a / t) * t - a, db = Math.round(b / t) * t - b, X = x + rx * da + ux * db, Y = uy * db, Z = z + rz * da + uz * db;
-  sol.target.position.set(X, Y, Z); sol.position.set(X + S.x * 150, Y + S.y * 150, Z + S.z * 150); const o = sol.shadow.camera; if (o.right !== l) { o.left = o.bottom = -l; o.right = o.top = l; o.near = 20; o.far = 290; o.updateProjectionMatrix(); }
+export function calerSoleil(sol, S, x, y, z, besoin, taille, etat) {
+  let l = etat.l || 0; if (!l || besoin > l || besoin < l * .68) l = etat.l = NIV.find(v => v >= besoin * 1.08) || NIV[NIV.length - 1]; OMB.uCo.value = 12 * l / taille / 270;
+  const h = l * S.y + 9, n = Math.hypot(S.x, S.z), rx = S.z / n, rz = -S.x / n, ux = S.y * rz, uy = S.z * rx - S.x * rz, uz = -S.y * rx, t = 2 * l / taille, k = 2 * h / taille, a = rx * x + rz * z, b = ux * x + uy * y + uz * z, da = Math.round(a / t) * t - a, db = Math.round(b / k) * k - b, X = x + rx * da + ux * db, Y = y + uy * db, Z = z + rz * da + uz * db;
+  sol.target.position.set(X, Y, Z); sol.position.set(X + S.x * 150, Y + S.y * 150, Z + S.z * 150); const o = sol.shadow.camera; if (o.right !== l) { o.left = -l; o.right = l; o.bottom = -h; o.top = h; o.near = 20; o.far = 290; o.updateProjectionMatrix(); }
 }
