@@ -1,4 +1,4 @@
-// À l'écran : postures, formations et armées, avec leurs emblèmes.
+// À l'écran : modes, formations et armées, avec leurs emblèmes.
 import { POSTURES, FORMES, fureurDe, DUREE, REPOS, medailleDe, MEDAILLES } from './combat.js';
 import { HEROS } from './heros.js';
 import { TYPES, repartir } from './bataille.js';
@@ -21,7 +21,7 @@ export const Etendards = {
   /* ----- la barre des armées choisies ----- */
   armeeDe(L) { const a = L[0]?.armee; return a && L.every(b => b.armee === a) ? a : null; },
   barrePostures(L) {
-    const W = L.filter(b => !b.civ); if (!W.length || W.length !== L.length) return ''; const m = new Set(W.map(b => b.fougue > 0 ? 'attaque' : b.mode || 'explore')), u = m.size === 1 ? [...m][0] : ''; return `<span class="postures">${Object.entries(POSTURES).map(([k, p]) => `<button data-m="${k}" class="p-${k}${u === k ? ' on' : ''}" aria-pressed="${u === k}" aria-label="${p.nom}" title="${p.nom}">${this.ico(p.ico)}</button>`).join('')}</span>`;
+    const W = L.filter(b => !b.civ); if (!W.length || W.length !== L.length) return ''; const m = new Set(W.map(b => b.fougue > 0 || b.mode !== 'defense' ? 'attaque' : 'defense')), u = m.size === 1 ? [...m][0] : ''; return `<span class="postures">${Object.entries(POSTURES).map(([k, p]) => `<button data-m="${k}" class="p-${k}${u === k ? ' on' : ''}" aria-pressed="${u === k}" aria-label="${p.nom}" title="${p.nom}">${this.ico(p.ico)}</button>`).join('')}</span>`;
   },
   barreArmee(L) { const W = L.filter(b => !b.civ); if (!W.length || W.length !== L.length) return ''; const a = this.armeeDe(L), f = (a?.forme || W[0].forme_) ?? 'ligne'; return (W.length > 1 ? `<button id="forme" aria-label="Formation" title="Formation">${this.ico(FORMES[f]?.ico || 'fLigne')}<span>Rangs</span></button>` : '') + (a || W.some(b => !b.T.hero) ? `<button id="etendard" class="${a ? 'or' : ''}" aria-label="${a ? a.nom : 'Fonder une armée'}" title="${a ? a.nom : 'Fonder une armée'}">${this.ico('etendard')}<span>${a ? 'Étendard' : 'Armée'}</span></button>` : ''); },
   // l'effort se recharge : un cercle se remplit autour de l'attaque
@@ -29,8 +29,8 @@ export const Etendards = {
     const S = $('sel'); if (S.hidden) return; const q = S.querySelector('.p-attaque'); if (!q) return; const L = [...this.sel].filter(b => !b.mort && !b.civ); if (!L.length) return; const f = Math.max(...L.map(b => b.fougue || 0)), s = Math.min(...L.map(b => b.souffle || 0)), v = f > 0 ? f / DUREE : 1 - s / REPOS; if (Math.abs(v - (this.vB ?? -1)) > .01) { this.vB = v; q.style.setProperty('--p', v.toFixed(3)); } q.classList.toggle('repos', !f && s > 0);
   },
   posture(m) {
-    const j = this.jeu, L = [...this.sel].filter(b => !b.mort && !b.civ); if (!L.length) return; if (m === 'attaque') { const P = L.filter(b => !(b.fougue > 0) && !(b.souffle > 0)); if (!P.length) { this.son.jouer('non'); const s = Math.min(...L.map(b => b.souffle || 0)); return this.message(L.some(b => b.fougue > 0) ? 'Ils sont déjà en pleine fureur.' : `Ils reprennent leur souffle : encore ${Math.ceil(s)} s.`); } P.forEach((b, i) => j.prendrePosture(b, m, i > 0)); const t = new Set(P.map(b => fureurDe(b)[0])); if (t.size === 1) { const [n, d] = fureurDe(P[0]); this.message(`${n} ! ${d}.`, 'or'); } else this.message('À l’assaut ! Dix secondes de fureur.', 'or'); if (L.some(b => b.T.famille === 'arc')) this.apprendre(6); }
-    else { L.forEach((b, i) => j.prendrePosture(b, m, i > 0)); if (!this.dits) this.dits = {}; if (!this.dits[m]) { this.dits[m] = 1; this.message(m === 'defense' ? 'Boucliers hauts, lances dressées : ils ne reculeront plus.' : 'Pas léger : ils avancent un tiers plus vite.', 'or'); } } this.dessinerSel();
+    const j = this.jeu, L = [...this.sel].filter(b => !b.mort && !b.civ); if (!L.length) return; if (this.ecole) this.ecole.geste = 'mode'; if (m === 'attaque' && j.gb && !j.gbP) { L.forEach((b, i) => j.prendrePosture(b, m, i > 0)); this.message('Ils attaqueront à ton signal. Garde leur fureur pour le choc !'); } else if (m === 'attaque') { const P = L.filter(b => !(b.fougue > 0) && !(b.souffle > 0)), D = L.filter(b => b.souffle > 0 && b.mode === 'defense'); D.forEach((b, i) => j.prendrePosture(b, m, P.length || i > 0)); if (!P.length && D.length) this.message('Boucliers baissés : ils repartent à l’attaque.'); else if (!P.length) { this.son.jouer('non'); const s = Math.min(...L.map(b => b.souffle || 0)); return this.message(L.some(b => b.fougue > 0) ? 'Ils attaquent déjà à fond.' : `Ils attaquent, mais reprennent leur souffle : encore ${Math.ceil(s)} s avant la fureur.`); } else { P.forEach((b, i) => j.prendrePosture(b, m, i > 0)); const t = new Set(P.map(b => fureurDe(b)[0])); if (t.size === 1) { const [n, d] = fureurDe(P[0]); this.message(`${n} ! ${d}.`, 'or'); } else this.message('Attaque à fond ! Dix secondes de fureur.', 'or'); } if (L.some(b => b.T.famille === 'arc')) this.apprendre(6); }
+    else { L.forEach((b, i) => j.prendrePosture(b, m, i > 0)); if (!this.dits) this.dits = {}; if (!this.dits[m]) { this.dits[m] = 1; this.message('Défense à fond : ils encaissent presque tout, mais ne bougent presque plus.', 'or'); } } this.dessinerSel();
   },
 
   /* ----- fiches ----- */
