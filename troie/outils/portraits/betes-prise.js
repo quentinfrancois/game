@@ -1,0 +1,9 @@
+for(const b of [...j.bats])if(b.membres)j.bats.splice(j.bats.indexOf(b),1);j.corps.length=0;
+const R=window.CR;const L=R??[['lion',.78,.70,1.45,.5],['cerbere',.60,.02,2.1,.4],['pegase',2.45,.75,6.0,1.1]];const out=[];
+const w=t.r.domElement,q=document.createElement('canvas');const prise=()=>{q.width=w.width;q.height=w.height;q.getContext('2d').drawImage(w,0,0);O.push(q.toDataURL('image/png'))};
+for(const [k,h,f,d,a] of L){try{j.bats.length=0;const b=j.creer(k,0,0,0,0);b.paix=true;b.fige=true;b.ordre='garder';const m=b.membres[0];if(k==='pegase')Object.assign(m,{robe:5,nu:true,sansCavalier:true,aile:{o:1,a:1.25,b:.1,ph:0},al:'idle',alA:'idle'});av(.5);const E=m.ech,g=m.y;const units=new Set();for(const x of [...t.rendu.toutes,...t.rendu.crea.toutes])for(const v of Object.values(x))if(v&&v.isObject3D){let p=v;while(p.parent&&p.parent!==t.sc)p=p.parent;units.add(p)}
+const c0=m.cap??0,X=m.x+Math.sin(c0)*f*E,Z=m.z+Math.cos(c0)*f*E,pos=[X+Math.sin(a+c0)*E*d,g+E*(h-.12*d),Z+Math.cos(a+c0)*E*d],vise=[X,g+E*h,Z];const F=t.cam.fov;t.cam.fov=24;t.cam.updateProjectionMatrix();t.r.render=rrr=>{};t.r.render=window.RR;
+const etat=t.sc.children.map(o=>o.visible);const cache=()=>t.sc.children.forEach(o=>{if(!o.isLight&&!units.has(o)&&!(o.type==='Object3D'&&!o.children.length))o.visible=false});
+for(const c of [0,16777215]){const vrai=t.r.render;t.r.render=(s,cam)=>{if(s===t.sc){cache();const bg=s.background,fo=s.fog;s.background=null;s.fog=null;t.r.setClearColor(c,1);vrai.call(t.r,s,cam);s.background=bg;s.fog=fo}else vrai.call(t.r,s,cam)};t.cadrer(pos,vise);prise();t.r.render=vrai}
+t.sc.children.forEach((o,i)=>o.visible=etat[i]);t.cam.fov=F;t.cam.updateProjectionMatrix();out.push([k,+E.toFixed(2),units.size]);j.bats.splice(j.bats.indexOf(b),1);t.r.render=()=>{};}catch(e){out.push([k,e.message,(e.stack||'').split('\n')[1]]);for(const b of [...j.bats])if(b.type===k)j.bats.splice(j.bats.indexOf(b),1);t.r.render=()=>{};}}
+return out;
