@@ -14,6 +14,8 @@ function bord(G, t, r) {
 }
 const perimetre = (G, r) => 4 * (G.hp + G.hl) + TAU * r;
 
+const DEHORS = [1.2, 2.4, 3.6, -.6, -.3, -.02], DEHORS_C = [2.2, 4.4, 6.6, 8.8, -.75, -.6], gene = (x, z, cav) => bloque(x, z) || cav && (bloque(x + 1.1, z) || bloque(x - 1.1, z) || bloque(x, z + 1.1) || bloque(x, z - 1.1));
+
 export const Ronde = {
   // sait-elle entourer celle-ci ? puis : est-elle assez près pour le faire maintenant ?
   saitCerner_(b, c) { return !(b.T.famille === 'arc' || b.T.geant || b.T.creature || b.main || b.haut || b.membres.length < 3 || c.haut || c.cache || c.cerne || c.T.titan || c.T.creature || c.aileC !== undefined || c.cav && c.v > 4.5 && !b.cav); },
@@ -51,7 +53,7 @@ export const Ronde = {
   // où doit être cet homme à cet instant : [x, z, vers où il regarde] ; s'il est loin de sa place, il fait le tour par le dehors
   placeRonde(b, a) {
     const G = this.anneau(b.cerne); if (G.T.t !== this.t) this.reperer_(G, (G.larg || 0) || 2); const r = a.rr || 2, P = perimetre(G, r), t0 = this.fraction_(G.T, a.x, a.z), but = (a.rt || 0) - G.dec, e = tour(but - t0), l = Math.abs(e) * P, pas = b.cav ? 6 : 3.4; let t = but, w = r, fin = true;
-    if (l > pas + 1) { const g = Math.abs(e) > .4 && a.rs ? a.rs : Math.sign(e); a.rs = g; t = t0 + g * pas / P; w = r + (b.cav ? 2.2 : 1.35); fin = false; } else a.rs = 0; const o = bord(G, t, w), Q = this.rQ_ ??= [0, 0, 0, true]; Q[0] = o[0] + G.vx * .4; Q[1] = o[1] + G.vz * .4; Q[2] = o[2]; Q[3] = fin; for (const f of [.6, .3, .02]) { if (!bloque(Q[0], Q[1])) break; const p = bord(G, t, Math.max(.05, w * f)); Q[0] = p[0]; Q[1] = p[1]; } return Q;
+    if (l > pas + 1) { const g = Math.abs(e) > .4 && a.rs ? a.rs : Math.sign(e); a.rs = g; t = t0 + g * pas / P; w = r + (b.cav ? 2.2 : 1.35); fin = false; } else a.rs = 0; const o = bord(G, t, w), Q = this.rQ_ ??= [0, 0, 0, true]; Q[0] = o[0] + G.vx * .4; Q[1] = o[1] + G.vz * .4; Q[2] = o[2]; Q[3] = fin; if (gene(Q[0], Q[1], b.cav)) { /* un rocher tient la place : on passe derrière lui, sinon on se serre contre l'amie */ for (const f of b.cav ? DEHORS_C : DEHORS) { const p = bord(G, t, Math.max(.05, f < 0 ? -w * f : w + f)); Q[0] = p[0]; Q[1] = p[1]; if (!gene(Q[0], Q[1], b.cav)) break; } } return Q;
   },
   // à sa place, on n'en bouge plus tant qu'elle ne s'est pas déplacée ; gêné par les autres, on insiste, on souffle, puis on y retourne
   arriveRonde_(a, d) { const t = this.t; if (a.pl) { if (d < .62 || a.lasT > t) return true; a.pl = false; a.dm = 1e9; a.dT = t; } if (d < .2) { a.dm = 1e9; a.faute = 0; return a.pl = true; } if (d < a.dm - .1) { a.dm = d; a.dT = t; } else if (t - a.dT > 4) { a.pl = true; a.lasT = t + 1.5 + Math.random(); return true; } return false; },
