@@ -18,7 +18,7 @@ if __name__=='__main__':
         r,B=bases(s); r0=lire(f'donnees/{s}/ref_30.c',W,H)
         B0={'natif x4':lire(f'donnees/{s}/nat_30.c',W,H),'67% étiré':agr(f'donnees/{s}/bas_a67_30.c',853,533),'50% étiré':agr(f'donnees/{s}/bas_a50_30.c',640,400)}
         for n in noms:
-            for e in ('a67','a50'):
+            for e in ('a67','a50','m67','m50'):
                 try: B[n+' '+e]=lire(f'sorties/{n}/{s}_{e}_31.c',W,H); B0[n+' '+e]=lire(f'sorties/{n}/{s}_{e}_30.c',W,H)
                 except FileNotFoundError: pass
         for k,v in B.items(): print(f'{s:6} {k:22} psnr {psnr(v,r):6.2f}  ssim {ssim(v,r):.4f}  scint {scint(v,B0[k],r,r0):.2f}')

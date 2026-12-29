@@ -25,20 +25,21 @@ def perte1(p,h,L,V,Js,F):
     return e/L.shape[0]
 perte=lambda p,*a: jax.vmap(perte1,(None,0,0,0,0,0))(p,*a).mean()
 if __name__=='__main__':
-    noms=sys.argv[1].split(','); D=[scene(s,'a50') for s in noms]; p=neuf() if len(sys.argv)<5 else {k:jnp.array(v) for k,v in np.load(sys.argv[4]).items()}; op=optax.chain(optax.clip_by_global_norm(1.),optax.adam(optax.cosine_decay_schedule(4e-3,int(sys.argv[2])*40,.03))); st=op.init(p); rng=np.random.default_rng(0); N=96
+    noms=sys.argv[1].split(','); E=[(s,n) for s in noms for n in ('m50','m65')]; D=[scene(s,n) for s,n in E]; p=neuf() if len(sys.argv)<5 else {k:jnp.array(v) for k,v in np.load(sys.argv[4]).items()}; op=optax.chain(optax.clip_by_global_norm(1.),optax.adam(optax.cosine_decay_schedule(3e-3,int(sys.argv[2])*40,.03))); st=op.init(p); rng=np.random.default_rng(0)
     @jax.jit
     def maj(p,st,*a): v,g=jax.value_and_grad(perte)(p,*a); u,st=op.update(g,st,p); return optax.apply_updates(p,u),st,v
-    t0=time.time()
+    t0=time.time(); CH=[np.abs(F[31].astype(np.float32)-F[30]).mean(-1) for I,F in D]
     for ep in range(int(sys.argv[2])):
-        hs=[np.asarray(derouler(p,S,28)[0]) for S in D]; v=0
+        if ep==0: hs=[None]*len(D)
+        for s in (range(len(D)) if ep==0 else rng.permutation(len(D))[:4]): hs[s]=np.asarray(derouler(p,D[s],28)[0])
+        v=0
         for k in range(40):
             B=[]
             for b in range(6):
-                s=rng.integers(len(D)); I,F=D[s]; 
-                for _ in range(4): # de préférence là où quelque chose bouge
-                    y,x=rng.integers(0,400-N),rng.integers(0,640-N)
-                    if b%2 or I[30][0][y:y+N,x:x+N].std()>28: break
-                z=np.s_[y:y+N,x:x+N]; Z=np.s_[2*y:2*y+2*N,2*x:2*x+2*N]; B.append((hs[s][Z],np.stack([I[i][0][z]/255. for i in range(28,32)]).astype(np.float32),np.stack([I[i][1][z] for i in range(28,32)]),np.stack([I[i][2] for i in range(28,32)]),np.stack([F[i][Z]/255. for i in range(28,32)]).astype(np.float32)))
+                s=2*rng.integers(len(noms))+k%2; I,F=D[s]; h,w=I[0][0].shape[:2]; N,q,Q=(96,1,2) if k%2==0 else (104,13,20)
+                T_=[(rng.integers(0,(h-N)//q)*q,rng.integers(0,(w-N)//q)*q) for _ in range(1 if b%3==0 else 5)] # deux fois sur trois, là où l'image change le plus
+                y,x=max(T_,key=lambda t:CH[s][t[0]//q*Q:t[0]//q*Q+N//q*Q,t[1]//q*Q:t[1]//q*Q+N//q*Q].mean()) if len(T_)>1 else T_[0]
+                z=np.s_[y:y+N,x:x+N]; Z=np.s_[y//q*Q:y//q*Q+N//q*Q,x//q*Q:x//q*Q+N//q*Q]; B.append((hs[s][Z],np.stack([I[i][0][z]/255. for i in range(28,32)]).astype(np.float32),np.stack([I[i][1][z] for i in range(28,32)]),np.stack([I[i][2] for i in range(28,32)]),np.stack([F[i][Z]/255. for i in range(28,32)]).astype(np.float32)))
             p,st,l=maj(p,st,*[np.stack(q) for q in zip(*B)]); v+=float(l)
         print(ep,'perte %.5f'%(v/40),int(time.time()-t0),'s',flush=True); np.savez(sys.argv[3],**p)
-    for s,S in zip(noms,D): print(s,'sans réseau',noter(None,S),'| avec',noter(p,S),flush=True)
+    for s,S in zip(E,D): print(s,'sans réseau',noter(None,S),'| avec',noter(p,S),flush=True)
