@@ -102,16 +102,6 @@ export class Troupe {
   loger() {
     const T = new Float32Array(this.max * this.pas); if (this.t) T.set(this.t); this.t = T; const b = this.tampon = new THREE.InstancedInterleavedBuffer(T, this.pas, 1); b.setUsage(THREE.DynamicDrawUsage);
     for (const [i, k] of ['iPos', 'iRot', 'iAnim', 'iVar', 'iSou'].entries()) if (i * 4 < this.pas) this.geo.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4)); this.geo._maxInstanceCount = undefined;
-    if (Troupe.suivi) { this.av = new Float32Array(this.max * this.pas); this.nAv = 0; const m = this.tamponA = new THREE.InstancedInterleavedBuffer(new Float32Array(this.max * 16), 16, 1); m.setUsage(THREE.DynamicDrawUsage); for (const [i, k] of ['iPosA', 'iRotA', 'iAnimA', 'iSouA'].entries()) this.geo.setAttribute(k, new THREE.InterleavedBufferAttribute(m, 4, i * 4)); }
-  }
-  // l'affineur doit savoir d'où vient chaque point de chaque homme : on retrouve le même homme par sa place, et on garde sa pose d'avant à côté de la nouvelle
-  static suivi = false;
-  suivre() {
-    const { t, pas, av, nAv } = this, m = this.tamponA.array, dt = Math.min(.1, Math.max(0, temps.value - (this.tA ?? temps.value))); this.tA = temps.value; let j = 0; for (let i = 0; i < this.nV; i++) {
-      const o = i * pas, x = t[o], z = t[o + 2]; let k = -1, d = .5; for (let s = 0; s < nAv; s++) { let q = j + s; if (q >= nAv) q -= nAv; const a = x - av[q * pas], b = z - av[q * pas + 2], e = a * a + b * b; if (e < d) { d = e; k = q; } if (s > 10 && k >= 0 || d < 1e-4) break; }
-      const w = i * 16, T = k < 0 ? t : av, q = k < 0 ? o : k * pas; if (k >= 0) j = k + 1; for (let e = 0; e < 11; e++) m[w + e] = T[q + e]; m[w + 7] = T[q + 12]; m[w + 11] = dt; if (pas > 16) for (let e = 0; e < 4; e++) m[w + 12 + e] = T[q + 16 + e];
-    }
-    av.set(t.subarray(0, this.nV * pas)); this.nAv = this.nV; const b = this.tamponA; b.clearUpdateRanges(); b.addUpdateRange(0, this.nV * 16); b.needsUpdate = true;
   }
   vider() { this.n = this.o = 0; }
   // une plus grosse armée que prévu : on fait de la place, personne ne disparaît
@@ -126,7 +116,7 @@ export class Troupe {
   }
   envoyer() {
     this.nV = this.n; if (this.o) { while (this.n + this.o > this.max) this.agrandir(); this.t.set(this.tO.subarray(0, this.o * 16), this.n * 16); this.n += this.o; }
-    this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0 && !this.cache; if (!this.n) return; const b = this.tampon; b.clearUpdateRanges(); b.addUpdateRange(0, this.n * this.pas); b.needsUpdate = true; if (Troupe.suivi) this.suivre();
+    this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0 && !this.cache; if (!this.n) return; const b = this.tampon; b.clearUpdateRanges(); b.addUpdateRange(0, this.n * this.pas); b.needsUpdate = true;
   }
 }
 function poser(t, o, x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3) { t[o] = x; t[o + 1] = y; t[o + 2] = z; t[o + 3] = cap; t[o + 4] = tang; t[o + 5] = roul; t[o + 6] = ech; t[o + 7] = eclat; t[o + 8] = fa; t[o + 9] = fb; t[o + 10] = mel; t[o + 11] = has; t[o + 12] = v0; t[o + 13] = v1; t[o + 14] = v2; t[o + 15] = v3; }
