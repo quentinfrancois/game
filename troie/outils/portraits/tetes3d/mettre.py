@@ -1,12 +1,30 @@
 # mettre.py nom … : range les têtes finies dans donnees/tetes.bin, tetes.json et tetes/*.webp du jeu
 import sys,json,os;sys.path.insert(0,'/tmp/tete3d')
-from peindre import *;import fast_simplification as fs
+from peindre import *;from persos import PERSOS;import fast_simplification as fs
 J='/home/user/game/troie/donnees/'
 def allege(n,cible):
     # la même coque avec moins de triangles, sur la même planche
     import peindre;h=np.load(f'/tmp/tete3d/r/{n}-coque.npz');P_,F_=fs.simplify(h['p'].astype('f4'),h['f'].astype('i4'),target_count=cible);s=f'/tmp/tete3d/r/{n}-coque.npz';d={k:h[k] for k in h.files};d.update(p=P_,f=F_);t=f'/tmp/tete3d/r/{n}~l-coque.npz';np.savez(t,**d);M=nappe(n+'~l');os.remove(t);return M
+def nuque(L):
+    # l'arrière du cou descend jusque sous l'habit : plus de jour entre la tête et le corps
+    p=L['p'];u=np.unique(np.round(p*20000).astype('i8'),axis=0,return_inverse=True)[1].ravel();N=[];A={k:[] for k in('p','n','uv','j','w','v')};o=len(p);f2=[]
+    for F in L['f']:
+        e={};F=np.asarray(F)
+        for f in F:
+            for a,c in((0,1),(1,2),(2,0)):e.setdefault(tuple(sorted((u[f[a]],u[f[c]]))),[]).append((f[a],f[c]))
+        B=[v[0] for v in e.values() if len(v)==1 and p[v[0][0],1]<1.606 and p[v[0][1],1]<1.606 and p[v[0][0],2]<.004 and p[v[0][1],2]<.004 and min(p[v[0][0],1],p[v[0][1],1])>1.503];G=[];M={}
+        def pt(a,k):
+            if (a,k) not in M:
+                q=p[a].copy();t=(.5,1.)[k];y=1.492;q[1]=q[1]+(y-q[1])*t;d=max(p[a,1]-1.52,0);q[0]*=1+t*d*.9;q[2]-=t*t*d*.22;M[a,k]=o+len(A['p']);A['p'].append(q);nn=L['n'][a]*[1,.2,1];A["n"].append(nn/(np.linalg.norm(nn)+1e-9));A['uv'].append(L['uv'][a]);A['j'].append([3,4,5,0] if k else L['j'][a]);A['w'].append([150,105,0,0] if k else L['w'][a]);A['v'].append([0,0,0,0])
+            return M[a,k]
+        for a,c in B:a1,c1,a2,c2=pt(a,0),pt(c,0),pt(a,1),pt(c,1);G+=[(c,a,a1),(c,a1,c1),(c1,a1,a2),(c1,a2,c2)]
+        f2.append(np.concatenate([F,np.array(G,int).reshape(-1,3)]))
+    if not A['p']:return L
+    for k in A:L[k]=np.concatenate([L[k],np.array(A[k])])
+    L['f']=f2;return L
 def empaqueter(n):
     from persos import PERSOS;O=PERSOS[n];z=np.load(f'/tmp/tete3d/r/{n}-tete.npz');lots=[dict(p=z['p'],n=z['n'],uv=z['uv'],j=z['j'],w=z['w'],v=z['v'],f=[z['i0'],z['i1'],z['i2']],c=0)];f=str(z['rig'])=='f';b0=1.44 if f else 1.49
+    if not f:lots[0]=nuque(lots[0])
     from parures import cercle,serrer;ce=cercle(n)
     if not O.get('sans'):
         for l,c in enumerate((None,1500,520)):
@@ -22,7 +40,7 @@ def empaqueter(n):
         N=len(L['p']);R['p'].append(np.round(L['p']/3.2*32767).astype('i2'));R['no'].append(np.c_[np.round(L['n']*127),np.zeros(N)].astype('i1'));t=np.zeros((N,4));t[:,:2]=np.clip(L['uv'],0,1)*65535;t[:,2]=65535 if L['c'] else 32768;t[:,3]=65535 if L['c']==2 else 0;R['t'].append(np.round(t).astype('u2'));R['j'].append(L['j'].astype('u1'));R['w'].append(L['w'].astype('u1'));R['v'].append(np.round(L['v']).astype('i1'))
         for l in range(3):I[l].append(L['f'][l]+N0)
         N0+=N
-    return N0,len(z['p']),{k:np.concatenate(v) for k,v in R.items()},[np.concatenate(i).astype('u2').ravel() for i in I],z
+    return N0,len(lots[0]['p']),{k:np.concatenate(v) for k,v in R.items()},[np.concatenate(i).astype('u2').ravel() for i in I],z
 def mettre(noms,D_=J):
     d=json.load(open(D_+'tetes.json'));b=bytearray(open(D_+'tetes.bin','rb').read());cles=[k for k in d if not k.startswith('H_')];
     if any(k.startswith('H_') for k in d):
@@ -40,7 +58,8 @@ def mettre(noms,D_=J):
     for n in noms:
         N,n0,R,I,z=empaqueter(n);cv=len(N*[0])>n0;d['H_'+n]=dict(rig=str(z['rig']),sc=0,ton=[round(float(x),4) for x in z['ton']],meches=bool(cv),n=N,n0=n0,o=[round(float(x),4) for x in z['o']],**{k:pose(R[k]) for k in('p','no','t','j','w','v')},i=[pose(i) for i in I])
         Image.open(f'/tmp/tete3d/r/{n}-peau.png').save(D_+f'tetes/H_{n}-peau.webp',quality=86,method=6)
-        if cv:mc=np.asarray(Image.open(f'/tmp/tete3d/r/{n}-meches.png')).astype('f4');u8=(nappe(n)['uv']*1023).astype(int);c_=mc[u8[:,1],u8[:,0]];d['H_'+n]['poil']=[round(float(x),4) for x in lin(c_[c_[:,3]>120][:,:3]/255).mean(0)]
+        if cv and PERSOS[n].get('sans'):d['H_'+n]['poil']=[.45,.27,.08]
+        elif cv:mc=np.asarray(Image.open(f'/tmp/tete3d/r/{n}-meches.png')).astype('f4');u8=(nappe(n)['uv']*1023).astype(int);c_=mc[u8[:,1],u8[:,0]];d['H_'+n]['poil']=[round(float(x),4) for x in lin(c_[c_[:,3]>120][:,:3]/255).mean(0)]
         if cv:Image.open(f'/tmp/tete3d/r/{n}-meches.png').save(D_+f'tetes/H_{n}-meches.webp',quality=80,method=6,exact=True)
         rl=D_+f"tetes/{z['base'] if 'base' in z.files else 'm13'}-relief.webp"
         r=np.asarray(Image.open(rl).convert('RGB')).astype('f4');u=np.linspace(0,1,385)[:-1]+1/768;x=np.linspace(0,1,4001);iu=np.interp(u,plier(x,.5,.17,2.1),x);iv=np.interp(u,plier(x,.33,.17,1.2),x);U,V=np.meshgrid(iu,iv);H=r.shape[0];Image.fromarray(np.clip(bil(r,(U*H).ravel(),(V*H).ravel()).reshape(384,384,3),0,255).round().astype('u1')).save(D_+f'tetes/H_{n}-relief.webp',quality=82,method=6);print(n,N,[len(i)//3 for i in I],[os.path.getsize(D_+f'tetes/H_{n}-{q}.webp')//1024 for q in(('peau','relief','meches') if cv else('peau','relief'))],'Ko',flush=True)

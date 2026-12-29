@@ -50,12 +50,38 @@ def parure(n,M):
         g=joindre([bande(n,1.7420,.006,M,.024,0,60,relief=lambda t:1+.55*np.exp(-(t/.11)**2))]);T=np.zeros((ZH,ZW,3));T[:60]=grave(metal(60,ZW,BRONZE,3));x=np.arange(ZW);k=np.exp(-((x-ZW/2)/5)**2);T[:60]=T[:60]*(1+.5*k)[None,:,None];return g,T
     if n=='penthesilee':
         g=joindre([bande(n,1.7300,.012,M,.0095,0,40,bombe=.0025)]);T=np.zeros((ZH,ZW,3));T[:40]=tresse(40,ZW,OR);return g,T
+    if n=='quentin':
+        # une couronne de lauriers d'or, ouverte sur le front
+        h,ti=1.7560,-.014;th,y,r=tour(n,h,ti,None,marge=.0035,ep=.010);L=[bande(n,h,ti,None,.0045,60,50,bombe=.0015)];K=15
+        for sg in(-1,1):
+            for q in range(K):
+                a=sg*(np.pi*.985-(q/(K-1))*np.pi*.875)
+                for d in(1,-1):
+                    A=a-sg*(0 if d>0 else .05);R=np.interp(A,th,r)+.002;Y=np.interp(A,th,y);n_=np.array([np.sin(A),0,np.cos(A)]);tg=np.array([np.cos(A),0,-np.sin(A)])*-sg;dr=tg*.80+np.array([0,d*.52,0])+n_*(.30 if d>0 else .22);dr/=np.linalg.norm(dr);c=n_*R+[0,Y+d*.0015,-.02];no=n_-dr*(n_@dr);no/=np.linalg.norm(no);L.append(feuille(c,dr,no,.040 if d>0 else .035,.0180,60,50))
+        g=joindre(L);T=np.zeros((ZH,ZW,3));f=metal(50,ZW,OR,5,.04);yy=np.linspace(0,1,50)[:,None];f=f*(1-.55*np.exp(-((yy-.5)/.05)**2))[...,None];T[60:110]=f;return g,T
+    if n=='elena':
+        h,ti=1.7270,.022;th,y,r=tour(n,h,ti,None,ep=.010);L=[bande(n,h,ti,M,.0155,0,60,bombe=.0018)];R=r[len(r)//2]+.004;Y=y[len(y)//2];c=np.array([0,Y+.003,R-.02])
+        for a,l in((0,.030),(.55,.025),(-.55,.025),(1.1,.020),(-1.1,.020)):
+            d=np.array([np.sin(a),np.cos(a),.10]);d/=np.linalg.norm(d);no=np.array([0,0,1.])-d*d[2];L.append(feuille(c,d,no/np.linalg.norm(no),l,.0125,60,50))
+        L.append(boule(c+[0,.001,.003],.0058,150,40))
+        # des fils de perles d'or tombent de chaque côté, posés sur les cheveux
+        z=np.load(f'/tmp/tete3d/r/{n}-tete.npz');S=[z['p']];q=serrer(M['p'],(th,y,r,.0155));f=M['i0'];S+=[q,(q[f[:,0]]+q[f[:,1]]+q[f[:,2]])/3,(q[f[:,0]]+q[f[:,1]])/2,(q[f[:,2]]+q[f[:,1]])/2];S=np.concatenate(S)
+        for sg in(-1,1):
+            for m,(a,lo) in enumerate(((.98,.070),(1.14,.085),(1.30,.098),(1.46,.108),(1.62,.112))):
+                A=sg*a;an=np.arctan2(S[:,0],S[:,2]+.02);C=S[np.abs(an-A)<.09];ys=np.linspace(0,1,9);y0=np.interp(A,th,y);rr=np.array([max([np.hypot(*(C[abs(C[:,1]-(y0-t*lo))<.008][:,[0,2]]+[0,.02]).T).max() if (abs(C[:,1]-(y0-t*lo))<.008).any() else 0]) for t in ys]);rr[0]=np.interp(A,th,r);rr=np.maximum(gf(np.maximum.accumulate(rr),1.),.05)+.0025;P=[];U=[]
+                tg=np.array([np.cos(A),0,-np.sin(A)])
+                for t,R_ in zip(ys,rr):
+                    c0=np.array([np.sin(A)*R_,y0-t*lo,np.cos(A)*R_-.02])
+                    for e in(-1,1):P.append(c0+tg*e*.0024);U.append(((ZU+t*ZW*.62)/1024,(ZV+120+(.5+e*.46)*28)/1024))
+                F=[]
+                for w in range(8):F+=[(2*w,2*w+1,2*w+2),(2*w+1,2*w+3,2*w+2)]
+                F=np.array(F);P=np.array(P);n0=np.cross(P[F[0,1]]-P[F[0,0]],P[F[0,2]]-P[F[0,0]]);F=F if n0@[np.sin(A),0,np.cos(A)]>0 else F[:,::-1];L.append((P,F,np.array(U)))
+        g=joindre(L);T=np.zeros((ZH,ZW,3));TU=np.array([.02,.30,.33]);BL=np.array([.02,.07,.26]);b=metal(60,ZW,OR,3);yy,xx=np.mgrid[0:60,0:ZW];ca=((xx%14)>2)&(yy>17)&(yy<43);co=np.where(((xx//14)%3==0)[...,None],BL,TU);b=np.where(ca[...,None],co*(1.1-.5*((xx%14)/14.))[...,None],b);T[:60]=b;T[60:110]=metal(50,ZW,OR,5,.04);yy,xx=np.mgrid[0:28,0:ZW];pe=np.sqrt(np.clip(1-((xx%9-4)/4.6)**2-((yy-14)/13.)**2,0,1));T[120:148]=(.12+1.0*pe)[...,None]*OR;yy,xx=np.mgrid[0:40,0:ZW];T[150:190]=TU*(.6+1.2*np.exp(-((yy-13)/8.)**2-((xx/ZW-.73)/.02)**2))[...,None];return g,T
     return None
-
 def serrer(p,g):
     # les cheveux se tassent sous le bandeau et ressortent autour
     th,y,r,l=g;an=np.arctan2(p[:,0],p[:,2]+.02);yb=np.interp(an,th,y);rb=np.interp(an,th,r);R=np.hypot(p[:,0],p[:,2]+.02);d=np.maximum(np.abs(p[:,1]-yb)-l*.45,0);m=rb-.0015+.0+(d/.022)**1.6*.016;k=np.where((d<.03)&(R>m),m/np.maximum(R,1e-6),1);h=p[:,1]-yb;pl=rb-.0012-np.maximum(h,0)**2*5.5;ok=(h>-l)&(h<.05)&(R>.02);k=np.where(ok&(h>-l*.3),np.maximum(k,np.minimum(pl/np.maximum(R,1e-6),1.35)*1.),k);k=np.where(ok&(h<=l*.6),np.minimum(k,(rb-.0012)/np.maximum(R,1e-6)),k);q=p.copy();q[:,0]*=k;q[:,2]=(p[:,2]+.02)*k-.02;return q
-SERRE=dict(diomede=(1.7420,.006,.024),penthesilee=(1.7300,.012,.0095))
+SERRE=dict(diomede=(1.7420,.006,.024),penthesilee=(1.7300,.012,.0095),elena=(1.7270,.022,.0155))
 def cercle(n):
     if n not in SERRE:return None
     h,t,l=SERRE[n];th,y,r=tour(n,h,t,None,ep=l*.6);return th,y,r,l

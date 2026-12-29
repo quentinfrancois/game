@@ -25,3 +25,4 @@ Dans la bataille, chaque héros porte le visage de son portrait. Python avec med
 - `cheveux.py nom` puis `peindre.py 2 nom` (les deux par `lot.sh`) : une coque sculptée sur la silhouette du portrait, couverte par ses mèches devant et par une chevelure photographique (`chevelures/`, dessinées par RealVisXL avec `serveur.py`, zones par `masques.py`) ailleurs, aux couleurs du portrait.
 - `parures.py` : bandeaux et diadèmes. `apercu.py nom` : un aperçu rapide.
 - `mettre.py nom…` : écrit `donnees/tetes.*` et `donnees/tetes/H_*.webp`. Puis `tasser.mjs`, `versions.mjs`, et changer le `?v=` de `jeu/tetes.js`. `elaguer.py` retire les têtes qui ne servent plus.
+- Eléna et Quentin : leur portrait des menus est une image fournie (sans planche d'yeux, il reste donc fixe) ; leur tête 3D a son propre visage, et leur corps est celui d'Achille et de Penthésilée (`CORPS` dans `jeu/troupes.js`).

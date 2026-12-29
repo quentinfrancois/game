@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { Os } from './chutes.js';
 
-const N = 40, VIE = .15, dh = THREE.DataUtils.fromHalfFloat, ARME = 22 * 12, L12 = 35 * 12, E = new THREE.Euler(), V = new THREE.Vector3(), LONG = { achille: 2.2, hector: 2.2, menelas: 2.1, ajax: 2.4, diomede: 2.1, enee: 2.1, agamemnon: 1.1 };
+const N = 40, VIE = .15, dh = THREE.DataUtils.fromHalfFloat, ARME = 22 * 12, L12 = 35 * 12, E = new THREE.Euler(), V = new THREE.Vector3(), LONG = { achille: 2.2, quentin: 2.2, hector: 2.2, menelas: 2.1, ajax: 2.4, diomede: 2.1, enee: 2.1, agamemnon: 1.1 };
 export class Traine {
   constructor(sc, rouge) {
     const g = this.g = new THREE.BufferGeometry(), ix = []; this.p = new THREE.BufferAttribute(new Float32Array(N * 6), 3); this.a = new THREE.BufferAttribute(new Float32Array(N * 4), 2); for (const k of [this.p, this.a]) k.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.p); g.setAttribute('aA', this.a); for (let i = 0; i < N - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(ix);

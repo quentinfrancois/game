@@ -41,7 +41,7 @@ export const TYPES = {
 };
 // les héros, sur leur char, à cheval ou à pied ; leurs noms et leurs dons viennent de heros.js
 const H_CHAR = { pv: 2000, deg: 84, vit: 12.6, portee: 3.9, cad: .82, cheval: 1 }, H_PIED = { pv: 1750, deg: 74, vit: 6.0, portee: 2.7, cad: .95, contre: 1.6, pique: 1 };
-for (const [k, o] of Object.entries({ achille: { ...H_CHAR, deg: 94 }, agamemnon: H_CHAR, diomede: { ...H_CHAR, vit: 13.4 }, hector: { ...H_CHAR, pv: 3400, deg: 80, vit: 11.6, cad: .95 }, enee: H_CHAR, patrocle: { ...H_CHAR, pv: 3300, deg: 78, vit: 11.6, cad: .95 }, ulysse: { ...H_PIED, portee: 1.9, deg: 70, pique: 0 }, menelas: H_PIED, ajax: { ...H_PIED, pv: 2900, deg: 80, vit: 5.4, echelle: 2.06 }, paris: { pv: 1150, deg: 62, vit: 6.0, portee: 42, cad: 1.5, arc: 1 }, penthesilee: { pv: 1700, deg: 78, vit: 13.2, portee: 3.0, cad: .85, cheval: 1 } })) { const v = HEROS[k].v || {}; TYPES[k] = { nom: HEROS[k].nom, geo: k, n: 1, cout: 0, cmd: 0, hero: 1, famille: o.arc ? 'arc' : 'hero', ...o, pv: Math.round(o.pv * (v.pv || 1)), deg: Math.round(o.deg * (v.force || 1)) }; }
+for (const [k, o] of Object.entries({ achille: { ...H_CHAR, deg: 94 }, quentin: { ...H_CHAR, pv: 2100, deg: 88 }, elena: { pv: 1800, deg: 80, vit: 13.0, portee: 3.0, cad: .85, cheval: 1 }, agamemnon: H_CHAR, diomede: { ...H_CHAR, vit: 13.4 }, hector: { ...H_CHAR, pv: 3400, deg: 80, vit: 11.6, cad: .95 }, enee: H_CHAR, patrocle: { ...H_CHAR, pv: 3300, deg: 78, vit: 11.6, cad: .95 }, ulysse: { ...H_PIED, portee: 1.9, deg: 70, pique: 0 }, menelas: H_PIED, ajax: { ...H_PIED, pv: 2900, deg: 80, vit: 5.4, echelle: 2.06 }, paris: { pv: 1150, deg: 62, vit: 6.0, portee: 42, cad: 1.5, arc: 1 }, penthesilee: { pv: 1700, deg: 78, vit: 13.2, portee: 3.0, cad: .85, cheval: 1 } })) { const v = HEROS[k].v || {}; TYPES[k] = { nom: HEROS[k].nom, geo: k, n: 1, cout: 0, cmd: 0, hero: 1, famille: o.arc ? 'arc' : 'hero', ...o, pv: Math.round(o.pv * (v.pv || 1)), deg: Math.round(o.deg * (v.force || 1)) }; }
 for (const T of Object.values(TYPES)) if (T.geant) T.corps = T.titan || T.geo !== 'cyclope' && T.geo !== 'minotaure' || !T.creature || T.creature === 'minotaure' ? +(T.echelle * .30).toFixed(2) : 1.4; else if (T.portee < 5) T.portee = +(T.portee * 1.14).toFixed(2); // l'allonge suit la taille
 // mouvements de chaque unité ; attaque : [mouvement, durée, instant du coup]
 // les coups viennent de escrime.js
@@ -113,7 +113,7 @@ class Bataillon {
   constructor(jeu, type, camp, x, z, cap = Math.PI, n) {
     this.id = compteur++; this.jeu = jeu; this.type = type; this.T = TYPES[type]; this.camp = camp; this.x = x; this.z = z; this.cap = cap; this.v = 0; this.ordre = 'garder'; this.poste = [x, z]; this.route = []; this.cible = null; this.pense = R() * .3; this.membres = []; this.cav = !!this.T.cheval; this.civ = this.T.famille === 'civ'; this.bonus = 0; this.age = 0; this.trace = []; this.rg = []; this.rcol = 0; this.etroit = 0;
     const N = n || this.T.n; this.N = N; this.mode = ''; this.col = this.colMax; for (let i = 0; i < N; i++) this.membres.push(this.agent(i));
-    const robes = this.T.hero ? [{ achille: 5, agamemnon: 4, diomede: 6, hector: 3, enee: 0, penthesilee: 5 }[type] ?? 1] : type === 'amazone' ? [6, 0, 5, 2, 6] : type === 'charT' ? [4, 3, 1] : [1, 2, 3, 4, 0, 1, 4, 6, 2]; const d = compteur * 3; this.mode = camp && !this.civ ? 'explore' : ''; this.membres.forEach((a, i) => { a.robe = robes[(i + d) % robes.length]; if (this.T.char) { a.ax = a.x - Math.sin(cap) * 2.9; a.az = a.z - Math.cos(cap) * 2.9; a.acap = cap; a.roue = 0; } }); this.forme = true;
+    const robes = this.T.hero ? [{ achille: 5, quentin: 3, elena: 0, agamemnon: 4, diomede: 6, hector: 3, enee: 0, penthesilee: 5 }[type] ?? 1] : type === 'amazone' ? [6, 0, 5, 2, 6] : type === 'charT' ? [4, 3, 1] : [1, 2, 3, 4, 0, 1, 4, 6, 2]; const d = compteur * 3; this.mode = camp && !this.civ ? 'explore' : ''; this.membres.forEach((a, i) => { a.robe = robes[(i + d) % robes.length]; if (this.T.char) { a.ax = a.x - Math.sin(cap) * 2.9; a.az = a.z - Math.cos(cap) * 2.9; a.acap = cap; a.roue = 0; } }); this.forme = true;
   }
   agent(i) { const femme = this.civ && compteur % 2, TI = TEINTES[(compteur * 7 + (compteur >> 3)) % TEINTES.length]; const [ox, oz] = this.place(i, false), c = Math.cos(this.cap), s = Math.sin(this.cap); const x = this.x + ox * c + oz * s, z = this.z - ox * s + oz * c; return { bat: this, camp: this.camp, T: this.T, i, x, z, y: hauteur(x, z), cap: this.cap, v: 0, vx: 0, vz: 0, pv: this.T.pv, etat: 'vif', cible: null, rech: R(), clA: this.cav ? 'selleRepos' : MVT[this.type].repos, clB: this.cav ? 'selleRepos' : MVT[this.type].repos, phA: 0, phB: R(), mx: 1, al: 'idle', alA: 'idle', chA: 0, chB: R(), chM: 1, tang: 0, roul: 0, cabre: 0, eclat: 0, id: compteur * 31 + i * 7, robe: 1, choc: -9, ech: (this.T.echelle || (this.civ ? 1.52 : this.T.char ? (this.T.hero ? 1.62 : 1.42) : this.T.hero ? (this.cav ? 1.50 : 1.92) : this.cav ? 1.30 : 1.46)) * (femme ? .97 : 1) * (.96 + R() * .08), t: 0, ty: 0, hs: 0, geo: this.civ ? (femme ? FEMMES : HOMMES)[(compteur >> 1) % 5] : this.T.geo, teinte: this.civ ? TI : null, charge: 0, jb: 0, rec: false, crt: false, pl: false, dm: 1e9, dT: 0, faute: 0 }; }
   place(i, coin) { // position dans la formation : x latéral, z avant
@@ -185,7 +185,7 @@ export class Jeu {
   /* ----- le cri d'Achille ----- */
   // chaque héros a son don
   sonnerCor() {
-    const h = this.heros; if (this.corT > 0 || !h || !h.membres.length || h.cache) return false; const a = h.membres[0], k = h.type; this.corT = 55; a.veutCabrer = 0; a.cri = 1.6; this.son.jouer('criAchille', a.x, a.z); const C = { ulysse: [.45, .75, 1], ajax: [.6, .9, .4], menelas: [1, .5, .3], enee: [.5, 1, .6], paris: [1, .8, .3], diomede: [.5, .8, 1] }[k] || [1, .74, .28]; this.fx.onde(a.x, a.z, 46, C, 1.6);
+    const h = this.heros; if (this.corT > 0 || !h || !h.membres.length || h.cache) return false; const a = h.membres[0], k = h.type; this.corT = 55; a.veutCabrer = 0; a.cri = 1.6; this.son.jouer('criAchille', a.x, a.z); const C = { ulysse: [.45, .75, 1], ajax: [.6, .9, .4], menelas: [1, .5, .3], enee: [.5, 1, .6], paris: [1, .8, .3], diomede: [.5, .8, 1], elena: [.35, .95, .85] }[k] || [1, .74, .28]; this.fx.onde(a.x, a.z, 46, C, 1.6);
     const amis = (d, f) => { for (const b of this.bats) if (b.camp === h.camp && !b.civ) { const [x, z] = b.centre(); if (Math.hypot(x - a.x, z - a.z) < d) f(b); } }, eux = (d, f) => { for (const b of [...this.bats]) if (b.camp !== h.camp && !b.haut) { const [x, z] = b.centre(); if (Math.hypot(x - a.x, z - a.z) < d) f(b); } };
     if (k === 'ulysse') { eux(34, b => { b.egare = 8; b.cible = null; b.route = []; }); amis(40, b => b.bonus = 10); }
     else if (k === 'agamemnon') amis(90, b => b.bonus = 26);
@@ -195,6 +195,8 @@ export class Jeu {
     else if (k === 'hector') amis(60, b => { b.bonus = 16; b.solide = 12; });
     else if (k === 'paris') { let n = 0; eux(62, b => { for (const m of b.membres) if (n < 26 && R() < .7) { n++; (this.traits ??= []).push({ t: .15 + n * .07, a: m, src: a }); } }); }
     else if (k === 'enee') amis(55, b => { for (const m of b.membres) { m.pv = Math.min(m.T.pv, m.pv + m.T.pv * .5); this.fx.soin(m.x, m.y + 1.2, m.z); } b.bonus = 8; });
+    else if (k === 'quentin') amis(70, b => { b.bonus = 18; b.solide = 10; });
+    else if (k === 'elena') { amis(60, b => { for (const m of b.membres) { m.pv = Math.min(m.T.pv, m.pv + m.T.pv * .4); this.fx.soin(m.x, m.y + 1.2, m.z); } }); eux(30, b => { b.egare = 6; b.cible = null; b.route = []; }); }
     else if (k === 'penthesilee') { amis(60, b => { if (b.cav) b.bonus = 18; }); eux(22, b => b.peur = 2.6); }
     else { amis(60, b => b.bonus = 16); eux(34, b => b.peur = 3.6); }
     return true;
@@ -477,7 +479,7 @@ const V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler()
 const SIL = { joueur: [.20, .50, 1], ennemi: [1, .20, .08], civil: [1, .84, .42] };
 const LOIN = 4700; // au carré : au-delà, les corps les plus légers suffisent
 const ASSISE = .86; // hauteur du fessier dans le modèle debout
-const enSelle = k => /^selle/.test(k); const CAPE = { achille: 1, ulysse: 1, hector: 1, cavalier: 1, amazone: 1 }; // la cape est aux rois et aux cavaliers : l'infanterie se bat sans
+const enSelle = k => /^selle/.test(k); const CAPE = { achille: 1, quentin: 1, elena: 1, ulysse: 1, hector: 1, cavalier: 1, amazone: 1 }; // la cape est aux rois et aux cavaliers : l'infanterie se bat sans
 const SURCHAR = { selleDef: 'charDef', selleRepos: 'charRepos', selleGalop: 'charPret', selleCharge: 'charPret', selleFrappe: 'charFrappe', selleCri: 'cri', selleCor: 'cri' };
 export class Rendu {
   constructor(sc, ch, so, be, Troupe, Silhouette, q, cr) {
