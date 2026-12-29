@@ -51,12 +51,23 @@ vec4 oA, oB, oC; osser(oA, oB, oC); mat3 mM = poseMonde(); vec4 pR = vec4(positi
 vRepos = position; vInst = iVar; vEclat = 0.;
 vec3 transformed = mM * (vec3(dot(oA, pR), dot(oB, pR), dot(oC, pR)) * iRot.z) + iPos.xyz;`;
 
+// le vent passe sur la plaine par nappes : tous les hommes d'un même endroit le prennent en même temps
+const NAPPES = `
+float nappe(vec2 p){ return smoothstep(.10,1.05, .62*sin(uT*.62+p.x*.050+p.y*.032)+.50*sin(uT*.27-p.x*.021+p.y*.055)); }
+vec2 ventDe(){ float c = cos(iPos.w), s = sin(iPos.w); vec2 W = vec2(.80,.60); return vec2(W.x*c-W.y*s, W.x*s+W.y*c); }`;
+/* Tuniques et ptéryges : l'étoffe pend à la ceinture comme un balancier. iSou = phase, élan, balancement de côté, balancement en long.
+   Elle s'évase et claque en courant, traîne quand l'homme part, revient quand il s'arrête, et ne rentre jamais dans les jambes. */
+const JUPE = robe => `{ vec2 zu = uv*2048.; if(iSou.x != 0. && pR.y < 1.02 && ${robe ? '(zu.x > 512. && zu.x < 1024. && zu.y > 1024. && zu.y < 1536. || zu.x > 1024. && zu.x < 1536. && zu.y > 512. && zu.y < 1536.)' : 'zu.x > 1024. && zu.x < 1536. && zu.y > 512. && zu.y < 1536.'}){
+ float L = 1.02-pR.y, k = smoothstep(.02,.16,L), w = iSou.x, ph = iAnim.w*40., g = nappe(iPos.xz), A = min(iSou.y+.30*g, 1.2); vec2 r = pR.xz+vec2(0.,.02); float R = max(length(r), .06); vec2 d = r/R, t = vec2(d.y,-d.x); float an = atan(d.x,d.y), dos = .5-.5*d.y;
+ float f1 = an*4.+ph-w, f2 = an*7.+ph*2.-w*1.7, am = min(L,.42)*k*(.05+.26*A), ev = am*(.55+.32*sin(f1)+.22*sin(f2))+min(L,.5)*k*A*.21*dos, de = am*(1.28*cos(f1)+1.54*cos(f2));
+ vec2 q = (iSou.zw+ventDe()*g*(.10+.05*sin(uT*3.1+ph)))*min(L,.55)*k; float re = dot(q,d); if(re < 0.) q -= d*re*.82; pR.xz += d*ev+q; pR.y += dot(q,q)/max(2.*L,.1)+k*A*(.040*dos*L/.35+.018*sin(w*2.));
+ float co = dot(nR.xz,d) < 0. ? -1. : 1.; nR.xz -= t*(de/R)*co*.8; nR.y -= co*(ev+dot(q,d))/max(L,.12)*.7; nR = normalize(nR); } }`;
 export function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragDecl = '', frag = '', rug = '', jambes = false } = {}) {
   const JB = jambes ? '\n#define JAMBES\n' : '';
   mat.onBeforeCompile = s => {
     s.uniforms.uOs = { value: os }; s.uniforms.uT = temps;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uT;\n' + JB + GLSL_OS + sommet)
+      .replace('#include <common>', '#include <common>\nuniform float uT;\n' + JB + GLSL_OS + NAPPES + sommet)
       .replace('#include <beginnormal_vertex>', pos ? pos.normale : GLSL_NORMALE)
       .replace('#include <begin_vertex>', pos ? pos.place : GLSL_POS.replace('PRE_POS', ''));
     s.fragmentShader = s.fragmentShader
@@ -65,12 +76,12 @@ export function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragD
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rug)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.42,.32,.20)*max(vEclat,0.); if(vEclat < 0.) totalEmissiveRadiance += vec3(1.25,.76,.22)*pow(1.-abs(dot(normalize(normal), normalize(vViewPosition))), 2.4)*-vEclat;'); ombrer(s, null, true);
   };
-  mat.customProgramCacheKey = () => frag + sommet + (pos ? 'p' + pos.place.length : '') + rug + JB;
+  mat.customProgramCacheKey = () => frag + sommet + (pos ? 'p' + pos.place.length + '/' + pos.normale.length : '') + rug + JB;
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
   d.onBeforeCompile = s => {
     s.uniforms.uOs = { value: os }; s.uniforms.uT = temps;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uT;\n' + JB + GLSL_OS + sommet)
+      .replace('#include <common>', '#include <common>\nuniform float uT;\n' + JB + GLSL_OS + NAPPES + sommet)
       .replace('#include <begin_vertex>', ombre || GLSL_POS_OMBRE);
   };
   d.customProgramCacheKey = () => 'ombre' + JB + (ombre ? sommet + ombre.length : '');
@@ -94,7 +105,7 @@ export class Troupe {
   // une plus grosse armée que prévu : on fait de la place, personne ne disparaît
   agrandir() { this.max *= 2; this.loger(); }
   mettre(x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3, s) {
-    if (this.n >= this.max) this.agrandir(); const o = this.n++ * this.pas, t = this.t; poser(t, o, x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3); if (s && this.pas > 16) t.set(s, o + 16);
+    if (this.n >= this.max) this.agrandir(); const o = this.n++ * this.pas, t = this.t; poser(t, o, x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3); if (this.pas > 16) { const q = o + 16; if (s) { t[q] = s[0]; t[q + 1] = s[1]; t[q + 2] = s[2]; t[q + 3] = s[3]; } else t[q] = t[q + 1] = t[q + 2] = t[q + 3] = 0; }
   }
   // une ombre sans corps : l'homme est dessiné ailleurs, plus finement, mais c'est ce corps léger qui porte son ombre
   ombre(x, y, z, cap, tang, roul, ech, eclat, fa, fb, mel, has, v0, v1, v2, v3) {
@@ -364,7 +375,7 @@ export async function chargerSoldats(suivi) {
     geos[nom] = idx.map(I => { if (!I) return null; const g = new THREE.BufferGeometry(); for (const k in ats) g.setAttribute(k, ats[k]); g.setIndex(new THREE.BufferAttribute(I, 1)); return g; });
     matiereDe(n); const CH = CHAIR[n], NY = meta.types[n].rig === 'f' && CH, ST = STYLES[n] || STH[n] || STD, sty = { value: new THREE.Vector4(...ST.slice(0, 4)) }, tm = { value: new THREE.Vector3(...ST[4]) }; const m = new THREE.MeshStandardMaterial({ map, normalMap: rel, roughnessMap: mat, metalnessMap: mat, roughness: 1, metalness: 1, envMapIntensity: ST[3] ? 1.5 : 2.6 });
     const paire = habiller(m, os[T.rig], { jambes: true,
-      pos: NY || TT ? { normale: GLSL_NORMALE, place: GLSL_POS.replace('PRE_POS', (NY ? VENT : '') + (TT ? VIVRE : '')) } : null, ombre: NY ? GLSL_POS_OMBRE.replace('vRepos = position;', VENT + ' vRepos = position;') : null,
+      pos: { normale: 'vec4 pR = vec4(position, 1.); vec3 nR = normal; ' + (NY ? '' : JUPE(T.rig === 'f')) + GLSL_NORMALE.replace(/, normal\)/g, ', nR)'), place: GLSL_POS.replace('vec4 pR = vec4(position, 1.); PRE_POS', (NY ? VENT : '') + (TT ? VIVRE : '')) }, ombre: NY ? GLSL_POS_OMBRE.replace('vRepos = position;', VENT + ' vRepos = position;') : null,
       fragDecl: 'uniform vec4 uSty; uniform vec3 uMt; float gM = 0.; float hs(float n){ return fract(sin(n*91.345)*47453.5453); }' + (CH ? '\n' + DECL : MATIERES(T.rig)) + (TT ? DECL_TETE : ''),
       frag: `{ vec4 ma = texture2D(roughnessMap, vRoughnessMapUv); vec3 eq = vec3(vInst.z, floor(vInst.y)/255., fract(vInst.y)); float has = floor(vInst.w); vec3 c = diffuseColor.rgb; float L = dot(c, vec3(.3,.5,.2)); float me = smoothstep(.35,.75,ma.b); gM = me;
  vec3 acier = c*uMt*uSty.x; vec3 etoffe = c*uSty.y*(.86+.28*hs(has)); vec3 x = mix(etoffe, acier, me); x = mix(x, eq*(L*2.75)*(.85+.3*hs(has+3.)), smoothstep(.25,.7,ma.r));
@@ -400,9 +411,9 @@ vec3 drap(vec4 a, vec4 b, vec4 c, float u, float v){
   vec4 p = vec4(u*(k == 5 ? .26 : .19), 1.525-.045*u*u, -C_Z[k]+.11*u*u, 1.); vec3 P = vec3(dot(a,p),dot(b,p),dot(c,p)); vec3 bas = -vec3(a.y,b.y,c.y), dos = -vec3(a.z,b.z,c.z);
   vec3 A = mix(vec3(u*C_E[k], -1., -.15), vec3(u*C_E[k]*.8, -.30, -1.), el), B = mix(vec3(0.,0.,-.05), vec3(0.,-.34,.10), el);
   float couche = smoothstep(.72,.25,-bas.y); A = mix(A, bas+dos*.06+vec3(u*.12,0.,0.), couche); B *= 1.-couche;
-  vec3 o = L*(A*v + B*v*v); float w = iSou.x; vec3 cote = vec3(a.x,b.x,c.x); o += cote*(iSou.z*L*v*v*.75);
+  vec3 o = L*(A*v + B*v*v); float w = iSou.x; vec3 cote = vec3(a.x,b.x,c.x); o += cote*(iSou.z*L*v*v*.75); float g = nappe(iPos.xz); vec2 vt = ventDe()*g*(1.-couche); o += (cote*vt.x+dos*max(-vt.y,-.15))*L*v*v*(.30+.06*sin(uT*3.3+ph))*(1.-.5*el);
   float pli = (sin(u*10.5+ph+.5*sin(v*2.+ph))*.040+sin(u*19.+ph*2.)*.013)*smoothstep(-.1,.5,v)*(1.-.25*el); gPli = pli/.045; o += dos*(-pli)*(.4+.6*v)*(1.+el); o -= cote*u*.05*v*(1.-el);
-  o.y += v*v*L*((.03+.075*el)*sin(w-v*3.2)+iSou.w*.10)*el; o.z += v*v*L*.030*sin(w*.8-v*2.4+1.); o.x += v*v*L*(.025+.050*el)*sin(w*.66-v*2.2+u*.8+2.);
+  float fo = .4*g+e; float bd = 1.+.45*u*u, cl = v*sqrt(v+.02); o.y += L*el*(cl*bd*((.030+.090*el)*sin(w*1.15-v*6.4+u*.8)+.042*el*sin(w*1.9-v*9.5-u*1.9+1.))+v*v*(iSou.w*.55+.05*el)); o.z += v*v*L*(.026+.030*fo)*sin(w*.8-v*2.4+1.+u*.9); o.x += v*v*L*(.022+.060*fo)*sin(w*.66-v*2.6+u*.8+2.);
   vec3 q = P + o;
   if(mo > .5){ // à cheval : au vent quand il court, posée sur le troussequin et la croupe quand il s'arrête
     float lim = mix(1.06, .92, smoothstep(-.28,-.60,q.z))-.12*u*u; float d = lim-q.y; if(d > -.08 && q.z > -1.05){ float s = d < .08 ? (d+.08)*(d+.08)/.32 : d; q.y += s; q.z -= s*.5; }
