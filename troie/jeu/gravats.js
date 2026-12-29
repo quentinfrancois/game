@@ -36,7 +36,7 @@ class Tas {
     this.n = d.n; this.C = d.C; this.tex = texture(d.n); const [m, o] = matiere(this.tex); this.mat = m; this.ombre = o; const q = this.m = new THREE.Mesh(g, m); q.customDepthMaterial = o; q.position.set(this.x, this.y, this.z); q.castShadow = q.receiveShadow = true; q.userData.mobile = true; q.visible = false; this.G.jeu.sc.add(q); for (const f of this.file) f(); this.file.length = 0;
   }
   // le bâtiment entier laisse la place à ses blocs, au même endroit : l'œil ne voit rien changer
-  montrer() { if (this.vu) return; this.vu = true; const b = this.b, J = this.G.jeu; if (b.suie) this.mat.color.setRGB(.36, .32, .29); this.m.visible = true; if (b.mesh) { J.M.detacher(b.mesh); b.mesh.visible = false; } if (b.parure) { J.M.detacher(b.parure); b.parure.visible = false; } }
+  montrer() { if (this.vu) return; this.vu = true; const b = this.b, J = this.G.jeu; if (b.suie > .45) this.mat.color.setRGB(.36, .32, .29); this.m.visible = true; if (b.mesh) { J.M.detacher(b.mesh); b.mesh.visible = false; } if (b.parure) { J.M.detacher(b.parure); b.parure.visible = false; } }
   envoyer(o) { fil?.postMessage({ id: this.id, ...o }); this.age = 0; this.dort = false; }
   quand(f) { this.m ? f() : this.file.push(f); }
   bouger(e) { if (this.fini || !this.tex) return; this.tex.image.data.set(e.E); this.tex.needsUpdate = true; this.dort = e.dort; this.chocs.push(...e.chocs); }
@@ -72,7 +72,7 @@ export class Gravats {
       if (T.fini) return false; const b = T.b; T.age += dt;
       for (const [x, y, z, f, v, h, a] of T.chocs) { const X = T.x + x, Z = T.z + z, Y = T.y + y; J.fx.boum(X, Y, Z, Math.min(5, 1 + f * a * .25 | 0)); if (this.tS <= 0) { this.tS = .10 + R() * .1; J.son.jouer(a > 2.5 && f > 7 ? 'chute' : 'pierre', X, Z); } if (h < 2.6 && v > 5 && a > .7) { J.secousse = Math.max(J.secousse, Math.min(.35, f * a * .008)); if (hote) J.autour(X, Z, .9 + Math.sqrt(a) * .45, m => { if (!m.T.hero && !m.T.geant && !m.sur) J.blesser(m, 26 + v * 2.4, null, 0, 0); }); } } T.chocs.length = 0;
       if (T.feu > 0) { T.feu -= dt; J.fx.colonne?.(T, T.x, T.y + .8, T.z, 5 + T.r * 1.3, 10 + T.r * 2.2, .85 * Math.min(1, T.feu * .2), [.076, .068, .062], .8); if (R() < dt * 16) { const a = R() * 6.28, q = Math.sqrt(R()) * T.r * .7; J.fx.incendie(T.x + Math.cos(a) * q, T.y + .4, T.z + Math.sin(a) * q, Math.min(1, T.feu * .2)); } }
-      if (!T.mort) { T.calme = (T.calme || 0) + dt; if (b.mort) { T.mort = true; return true; } if (b.mesh && b.mesh.geometry !== T.geo0 || T.perdus && b.pv > b.max * .97) { this.reparer(T); return false; } if (!T.perdus && T.calme > 50 && T.m) { T.oter(); return false; } if (b.suie && T.mat) T.mat.color.setRGB(.36, .32, .29); return true; }
+      if (!T.mort) { T.calme = (T.calme || 0) + dt; if (b.mort) { T.mort = true; return true; } if (b.mesh && b.mesh.geometry !== T.geo0 || T.perdus && b.pv > b.max * .97) { this.reparer(T); return false; } if (!T.perdus && T.calme > 50 && T.m) { T.oter(); return false; } if (b.suie > .45 && T.mat) T.mat.color.setRGB(.36, .32, .29); return true; }
       // les ruines restent un moment, puis s'enfoncent ; plus tôt si l'on rebâtit dessus
       if (!T.vu || !T.dort && T.age < 12) return true; if (!T.part && (T.age > TIENT || debout > MAX || J.batis.some(q => q !== b && !q.trace && Math.hypot(q.x - T.x, q.z - T.z) < (q.r || 3) + T.r * .5 && q.genre !== 'fort' && q.fo !== b))) { T.part = 1e-3; debout--; } if (T.part) { T.part += dt; T.m.position.y = T.y - T.part * T.part * .22; if (T.part > 4.5) { T.oter(); return false; } } return true;
     });

@@ -1,6 +1,7 @@
 # Range les films de sim.py en planches pour le jeu (jeu/volutes.js).
 # python planche.py colonne dossier film.npz            -> colonne.webp, colonne-sens.webp   (32 images de 128 x 256, en boucle)
 # python planche.py nuage dossier a.npz b.npz c.npz d.npz -> nuage.webp, nuage-sens.webp     (4 nuages de 16 images de 256 x 256)
+# python planche.py feu dossier flamme.npz nappe.npz     -> feu.webp, feu-sens.webp         (64 images de 144 x 208 chacun, en boucle ; rouge = éclat, vert = ce qui reste à brûler)
 # image : rouge, vert, bleu = lumière reçue de droite, d'en haut, de gauche ; transparence = matière traversée
 # sens  : rouge, vert = chemin parcouru jusqu'à l'image suivante ; bleu = lumière reçue de face
 import numpy as np, sys
@@ -20,6 +21,18 @@ def etendre(L, A):  # la lumière déborde un peu de la matière : aucun liseré
     P = L * A; S = L.copy() * 0 + (P.sum() / (A.sum() + 1e-6)); 
     for s in (24, 10, 4, 1.5): p, a = gaussian_filter(P, s), gaussian_filter(A, s); k = np.clip(a * 30, 0, 1); S = S * (1 - k) + p / (a + 1e-6) * k
     k = np.clip(A * 12, 0, 1); return S * (1 - k) + L * k
+if genre == 'feu':
+    CL, CH, q, n = 144, 208, 8, 64; P = np.zeros((CH * 16, CL * 8, 3), np.uint8); M = np.zeros((CH // q * 16, CL // q * 8, 3), np.uint8) + 128
+    for s, f in enumerate(films):
+        F = np.load(f)['film']; c = np.quantile(F[:, 0], .995); H = int(F.shape[3] * (.97 if s else .90)); L = F.shape[2]; F = F[..., :H].copy(); F[:, 3] *= np.load(f)['film'].shape[3] / H; m = F.shape[0] - n; G = F[:n].copy()
+        for i in range(m):  # la fin se fond dans le début
+            w = (i + 1) / (m + 1); a, b = F[n + i], F[i]; ea, eb = a[0] * (1 - w), b[0] * w; e = ea + eb; G[i] = (a * ea + b * eb) / (e + 1e-6); G[i][0] = e
+        for k, I in enumerate(G):
+            x = np.abs(np.linspace(-1, 1, L))[:, None]; y = np.linspace(0, 1, H)[None]; A = 1 - np.exp(-I[0] * 1.9 / c * doux((1 - x) / .16) * doux((1 - y) / .22)); X, Y = k % 8 * CL, (k // 8 + s * 8) * CH
+            P[Y:Y + CH, X:X + CL, 0] = (np.clip(grand(A, CL, CH), 0, 1) ** .5 * 255 + .5).astype(np.uint8); P[Y:Y + CH, X:X + CL, 1] = (np.clip(grand(etendre(I[1], A), CL, CH), 0, 1) * 255 + .5).astype(np.uint8)
+            v = [np.clip(etendre(I[i], A) / CHEMIN * .5 + .5, 0, 1) for i in (2, 3)]; M[Y // q:(Y + CH) // q, X // q:(X + CL) // q, :2] = (np.stack([grand(gaussian_filter(e, L / 70), CL // q, CH // q) for e in v], 2).clip(0, 1) * 255 + .5).astype(np.uint8)
+        print(f, F.shape, 'chemin max', float(np.abs(F[:, 2:]).max()), 'haut', [round(float(v), 2) for v in np.quantile(G[:, 0].max(1), .9, axis=0)[::H // 12]])
+    Image.fromarray(P).save(f'{dossier}/feu.webp', quality=84, method=6); Image.fromarray(M).save(f'{dossier}/feu-sens.webp', lossless=True, method=6); sys.exit()
 if genre == 'colonne': CL, CH, COL, LIG = 128, 256, 8, 4; S = np.load(films[0]); CH_ = S['film'].shape[3]; S = [egaliser(boucler(S['film'], 32, int(S['fondu'])))]
 else: CL, CH, COL, LIG = 256, 256, 8, 8; S = [np.load(f)['film'] for f in films]
 q = 8; P = np.zeros((CH * LIG, CL * COL, 4), np.uint8); M = np.zeros((CH // q * LIG, CL // q * COL, 3), np.uint8) + 128; k = 0

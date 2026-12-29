@@ -85,9 +85,9 @@ void main(){ vec4 m = viewMatrix*vec4(aP, 1.); float z = -m.z; if(aS.x <= 0. || 
   colonne(...a) { this.vol.colonne(...a); }
   // une vraie colonne de fumée au-dessus de chaque bâtiment, flaque de feu ou arbre qui brûle
   fumerFeux(L, sols, A) {
-    const NOIR = [.076, .068, .062]; for (const b of L) { const F = foyers(b), m = allumes(b, F) | 0; if (!m) continue; let x = 0, z = 0, y = -99, e = 0; for (let i = 0; i < m; i++) { x += F[i][0] / m; z += F[i][2] / m; y = Math.max(y, F[i][1]); } for (let i = 0; i < m; i++) e = Math.max(e, Math.hypot(F[i][0] - x, F[i][2] - z)); const l = (5.5 + e * 2.3) * (.62 + .38 * b.feu); this.colonne(b, x, y - .4, z, l, l * 2.7, .8 + .9 * b.feu, NOIR, .8); if (e > 2.6 && m > 5) { const q = F[m - 1]; this.colonne(q, q[0], q[1], q[2], l * .66, l * 1.9, .6 + .7 * b.feu, NOIR, .7); } }
-    for (const s of sols) this.colonne(s, s.x, hauteur(s.x, s.z) + .6, s.z, 4 + s.r * 1.7, 8 + s.r * 2.6, .7 * Math.min(1, (s.T - s.t) * .5), NOIR, 1);
-    for (const a of A) if (a.feu > .15) this.colonne(a, a.x, a.y + 3.4 * a.ech, a.z, 7.5 * a.ech, 15 * a.ech, .95 * a.feu, NOIR, .9);
+    const NOIR = [.076, .068, .062]; for (const b of L) { const F = foyers(b), m = allumes(b, F) | 0; if (!m) continue; let x = 0, z = 0, y = -99, e = 0; for (let i = 0; i < m; i++) { x += F[i][0] / m; z += F[i][2] / m; y = Math.max(y, F[i][1]); } for (let i = 0; i < m; i++) e = Math.max(e, Math.hypot(F[i][0] - x, F[i][2] - z)); const l = (5.5 + e * 2.3) * (.62 + .38 * b.feu); this.colonne(b, x, y + .5 + 1.3 * b.feu, z, l, l * 2.7, .8 + .9 * b.feu, NOIR, .8); if (e > 2.6 && m > 5) { const q = F[m - 1]; this.colonne(q, q[0], q[1] + .8 + b.feu, q[2], l * .66, l * 1.9, .6 + .7 * b.feu, NOIR, .7); } }
+    for (const s of sols) this.colonne(s, s.x, hauteur(s.x, s.z) + 1.8, s.z, 4 + s.r * 1.7, 8 + s.r * 2.6, .7 * Math.min(1, (s.T - s.t) * .5), NOIR, 1);
+    for (const a of A) if (a.feu > .15) this.colonne(a, a.x, a.y + 6.2 * a.ech, a.z, 7.5 * a.ech, 15 * a.ech, .95 * a.feu, NOIR, .9);
   }
   fureur(x, y, z) { const r = Math.random; for (let i = 0; i < 2; i++) this.un(x + (r() - .5) * 1.1, y + r() * .9, z + (r() - .5) * 1.1, (r() - .5) * .5, 1.5 + r() * 1.6, (r() - .5) * .5, .55 + r() * .5, .5, .19, .04, 3.2, .80, .10, 1.3); }
   onde(x, z, R, c = [1, .78, .35], T = 1.1) { this.ondes.push({ x, z, R, c, T, t: 0 }); }

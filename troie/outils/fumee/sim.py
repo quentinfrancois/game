@@ -1,15 +1,18 @@
 # La fumée du jeu : de vrais gaz calculés en volume, puis filmés.
-# python sim.py colonne|nuage graine echelle sortie.npz
+# python sim.py colonne|nuage|flamme|nappe graine echelle sortie.npz
 #   colonne : la fumée d'une cheminée, qui monte sans fin (le film boucle)
 #   nuage   : la poussière soulevée d'un coup, qui roule au ras du sol, s'étale et se dissipe
+#   flamme, nappe : le feu, étroit et haut, ou large comme un toit (le film boucle)
 # chaque image garde la lumière reçue de droite, de gauche, d'en haut et de face, la matière traversée, et le mouvement jusqu'à l'image suivante
 import numpy as np, sys, time
 from numba import njit, prange, set_num_threads
 from scipy.fft import dct, idct, dst, idst
 from scipy.ndimage import zoom, map_coordinates, gaussian_filter
 genre, graine, E, sortie = sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), sys.argv[4]; COEURS = int(sys.argv[5]) if len(sys.argv) > 5 else 4; set_num_threads(COEURS)
-AGITE, FIN = [float(v) for v in (sys.argv[6].split(',') if len(sys.argv) > 6 else ('.03', '1') if genre == 'colonne' else ('.22', '.6'))]; rng = np.random.default_rng(graine); f32 = np.float32
+AGITE, FIN = [float(v) for v in (sys.argv[6].split(',') if len(sys.argv) > 6 else ('.03', '1') if genre == 'colonne' else ('.05', '1') if genre in ('flamme', 'nappe') else ('.22', '.6'))]; rng = np.random.default_rng(graine); f32 = np.float32
 if genre == 'colonne': X, Y, Z, NF, PAS, CHAUFFE, FONDU = int(104 * E), int(208 * E), int(104 * E), 32, max(1, round(5 * E)), int(330 * E), 10
+elif genre == 'flamme': X, Y, Z, NF, PAS, CHAUFFE, FONDU = int(84 * E), int(150 * E), int(66 * E), 64, max(1, round(2.2 * E)), int(110 * E), 10
+elif genre == 'nappe': X, Y, Z, NF, PAS, CHAUFFE, FONDU = int(156 * E), int(140 * E), int(62 * E), 64, max(1, round(2.2 * E)), int(110 * E), 10
 else: X, Y, Z, NF, PAS, CHAUFFE, FONDU = int(144 * E), int(72 * E), int(144 * E), 16, 0, 0, 0
 
 @njit(inline='always', fastmath=True)
@@ -78,7 +81,26 @@ def filmer(D, vx, vy, s):  # l'œil regarde selon z ; rend droite, gauche, haut,
 def incline(A, w, n, y0):  # le nuage vu d'un peu haut
     c, s = np.cos(w), np.sin(w); m = n // 2; u, v, p = np.meshgrid(np.linspace(-X * .42, X * .42, n), np.linspace(-X * .42, X * .42, n), np.linspace(-X * .62, X * .62, n), indexing='ij'); return map_coordinates(A, [u + cx - .5, v * c + p * s + y0, -v * s + p * c + cz - .5], order=1, mode='constant', prefilter=False).astype(f32)
 t0 = time.time(); film = []
-if genre == 'colonne':
+if genre in ('flamme', 'nappe'):
+    # D : ce qui reste à brûler. Il part de 1 au foyer et se consume à vitesse constante : les langues gardent un bord net, s'effilent et se détachent
+    rx, rz, n0 = (17 * E, 13 * E, 7) if genre == 'flamme' else (54 * E, 12 * E, 13); r = np.hypot((gx - cx) / rx, (gz - cz) / rz); foyer = np.clip(1.2 - r, 0, 1) ** .6; H = max(3, int(5 * E)); total = CHAUFFE + (NF + FONDU) * PAS; T_B = max(4, int(11 * E)); USE = .0046 / E
+    def tache(): return bruit((X, 1, Z), n0, 3, .6)
+    n1, n2 = tache(), tache(); e_ = lambda g, N: np.clip(1 - np.minimum(g, N - g) / (11 * E), 0, 1) ** 2; bord = (.30 * np.clip(e_(gx, X) + e_(gz, Z) + np.clip(1 - (Y - gy) / (14 * E), 0, 1) ** 2, 0, 1)).astype(f32); V0 = f32(.35); V += V0; pente = np.clip(1 - (np.arange(H) + .5) / H * .55, 0, 1).astype(f32)[None, :, None]
+    for n in range(total):
+        f = (n % T_B) / T_B
+        if n % T_B == 0 and n: n1, n2 = n2, tache()
+        m = np.clip(.62 + .52 * ((1 - f) * n1 + f * n2) / np.sqrt((1 - f) ** 2 + f * f), 0, 1.25); src = (foyer * m * pente).astype(f32); D[:, :H] = np.maximum(D[:, :H], src); feu = np.clip(D * 9, 0, 1); T = np.maximum(T, feu)
+        V[:, 1:-1] += .5 * (T[:, 1:] + T[:, :-1]) * (.068 / E); h = int(60 * E); P2 = int(12 * E)              # l'air brûlant monte vite ; l'air autour le bouscule
+        if n % P2 == 0: b0 = b1 if n else [bruit((X, h, Z), 8, 3, .7) for _ in 'xz']; b1 = [bruit((X, h, Z), 8, 3, .7) for _ in 'xz']
+        f = (n % P2) / P2; m = np.clip(T[:, :h], 0, 1) * (AGITE / E); U[1:, :h] += ((1 - f) * b0[0] + f * b1[0]) * m; W[:, :h, 1:] += ((1 - f) * b0[1] + f * b1[1]) * m
+        V[:, 1:] += (V0 - V[:, 1:]) * bord; U[1:] *= 1 - bord; W[:, :, 1:] *= 1 - bord
+        projeter(U, V, W, (.016 / E * feu * (D > .15)).astype(f32)); U1, V1, W1 = porter(U, U, V, W, FU), porter(V, U, V, W, FV), porter(W, U, V, W, FW); D = porter(D, U, V, W, CEN); T = porter(T, U, V, W, CEN); U, V, W = U1, V1, W1
+        D = np.maximum(D - USE - .003 / E * D, 0); T *= 1 - .055 / E
+        if n >= CHAUFFE and (n - CHAUFFE) % PAS == 0:
+            e = np.clip(D * 7, 0, 1) * np.clip(1.28 - D * .85, .2, 1); o = .075 / E * e; tr = np.exp(-cum(o, 2, 1)); q = o * tr; A = q.sum(2) + 1e-6; vx, vy = .5 * (U[1:] + U[:-1]) * PAS / X, .5 * (V[:, 1:] + V[:, :-1]) * PAS / Y
+            film.append(np.stack([o.sum(2), (q * np.clip(D, 0, 1)).sum(2) / A, (q * vx).sum(2) / A, (q * vy).sum(2) / A]).astype(f32))   # matière lumineuse, reste à brûler, mouvement
+        if n % 40 == 0: print(n, total, round(time.time() - t0), 'v', float(V.max()), 'd', float(D.sum()), flush=True)
+elif genre == 'colonne':
     r = np.hypot(gx - cx, gz - cz) / (13.5 * E); foyer = np.clip(1.25 - r, 0, 1) ** .8 * np.exp(-((gy - 5 * E) / (4.5 * E)) ** 2); total = CHAUFFE + (NF + FONDU) * PAS; n1 = bruit((X, int(14 * E), Z), 9, 3); n2 = bruit((X, int(14 * E), Z), 9, 3); H = int(14 * E)
     for n in range(total):
         P_ = int(14 * E); f = (n % P_) / P_
@@ -105,4 +127,4 @@ else:
         if n in quand:
             i = int(np.argmax(quand == n)); s = (quand[min(NF - 1, i + 1)] - n) / (X * .84); w = .60; c = int(140 * E); y0 = 15 * E; uc, vc, wc = .5 * (U[1:] + U[:-1]), .5 * (V[:, 1:] + V[:, :-1]), .5 * (W[:, :, 1:] + W[:, :, :-1]); A = incline(D, w, c, y0); film.append(filmer(A[:, :, ::-1], incline(uc, w, c, y0)[:, :, ::-1] * s, incline(vc * np.cos(w) - wc * np.sin(w), w, c, y0)[:, :, ::-1] * s, .10 / E))
         if n % 40 == 0: print(n, DUR, round(time.time() - t0), 'v', float(V.max()), 'd', float(D.sum()), flush=True)
-np.savez(sortie, film=np.array(film), fondu=FONDU, nf=NF); print('fini', round(time.time() - t0), np.array(film).shape, 'matière', [round(float(i[4].max()), 2) for i in film][::4])
+np.savez(sortie, film=np.array(film), fondu=FONDU, nf=NF); print('fini', round(time.time() - t0), np.array(film).shape, 'matière', [round(float(i[4 if len(i) > 4 else 0].max()), 2) for i in film][::4])

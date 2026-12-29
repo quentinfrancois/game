@@ -11,10 +11,10 @@ export function foyers(b) {
     for (let t = R() * pas | 0; t < n; t += pas) {
       const i = I ? I.getX(t * 3) : t * 3, j = I ? I.getX(t * 3 + 1) : t * 3 + 1, k = I ? I.getX(t * 3 + 2) : t * 3 + 2; A.fromBufferAttribute(P, i).applyMatrix4(e.matrixWorld); B.fromBufferAttribute(P, j).applyMatrix4(e.matrixWorld); C.fromBufferAttribute(P, k).applyMatrix4(e.matrixWorld);
       N.subVectors(B, A).cross(M.subVectors(C, A)); const s = N.length() * .5; if (s < .01) continue; N.multiplyScalar(.5 / s); const q = aM.getX(i), f = q > 10.55 && q < 11.45, x = (A.x + B.x + C.x) / 3, y = (A.y + B.y + C.y) / 3, z = (A.z + B.z + C.z) / 3, haut = y - y0; if (!f && (Math.abs(N.y) < .30 || haut < 1.3)) continue;
-      const c = Math.sign(N.x * (x - b.x) + N.z * (z - b.z)) || 1, l = Math.hypot(N.x, N.z) || 1, p = Math.min(s, 6) * (f ? 7 : 1) * Math.min(1, .25 + haut * .2); T.push([x, y, z, N.x * c / l, N.z * c / l, f, S += p]);
+      const c = Math.sign(N.x * (x - b.x) + N.z * (z - b.z)) || 1, l = Math.hypot(N.x, N.z) || 1, p = Math.min(s, 6) * (f ? 7 : 1) * Math.min(1, .25 + haut * .2); T.push([x, y, z, N.x * c / l, N.z * c / l, f, S += p, s > .8 && !f ? [A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z] : null]);
     }
   });
-  if (!T.length) return L; const un = () => { const v = R() * S; let a = 0, z = T.length - 1; while (a < z) { const m = a + z >> 1; T[m][6] < v ? a = m + 1 : z = m; } return T[a]; };
+  if (!T.length) return L; const un = () => { const v = R() * S; let a = 0, z = T.length - 1; while (a < z) { const m = a + z >> 1; T[m][6] < v ? a = m + 1 : z = m; } const t = T[a], V = t[7]; if (!V) return t; let u = R(), w = R(); if (u + w > 1) { u = 1 - u; w = 1 - w; } const e = 1 - u - w, q = i => V[i] * e + V[i + 3] * u + V[i + 6] * w; return [q(0), q(1), q(2), t[3], t[4], t[5]]; }; // un grand pan de toit prend feu n'importe où, pas seulement en son milieu
   // bien répartis : parmi quelques points au hasard, on garde le plus loin des autres
   for (let i = 0; i < MAX; i++) { let q = null, d = -1; for (let k = 0; k < 6; k++) { const c = un(); let m = 1e9; for (const o of L) m = Math.min(m, (o[0] - c[0]) ** 2 + (o[1] - c[1]) ** 2 + (o[2] - c[2]) ** 2); if (m > d) { d = m; q = c; } } if (d < .16) break; L.push(q); }
   const o = L.find(q => q[5]) || L[0]; L.sort((a, b) => Math.hypot(a[0] - o[0], a[1] - o[1], a[2] - o[2]) - Math.hypot(b[0] - o[0], b[1] - o[1], b[2] - o[2])); return L;
