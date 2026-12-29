@@ -141,14 +141,15 @@ export const ROBES = [
   { nom: 'alezan',       s: [.17, .050, .012], c: [.60, .215, .060], p: [.20, .065, .018], k: [.55, .27, .10] },
   { nom: 'noir',         s: [.010, .009, .010], c: [.075, .066, .070], p: [.008, .008, .009], k: [.010, .010, .012] },
   { nom: 'bai brun',     s: [.030, .013, .007], c: [.20, .080, .034], p: [.010, .008, .008], k: [.010, .009, .009] },
-  { nom: 'blanc',        s: [.36, .35, .34], c: [.74, .72, .68], p: [.44, .42, .40], k: [.84, .80, .72] },
+  { nom: 'blanc',        s: [.20, .185, .17], c: [.60, .565, .505], p: [.25, .225, .205], k: [.56, .52, .44] },
   { nom: 'isabelle',     s: [.34, .17, .050], c: [.84, .56, .24], p: [.36, .19, .07], k: [.95, .86, .66] },
 ];
 const tabGLSL = k => ROBES.map(r => `vec3(${r[k].map(v => v.toFixed(4)).join(',')})`).join(',');
 
 const ROBE_DECL = `
 const vec3 R_S[7] = vec3[7](${tabGLSL('s')}); const vec3 R_C[7] = vec3[7](${tabGLSL('c')}); const vec3 R_P[7] = vec3[7](${tabGLSL('p')});
-float gCuir = 0., gDrap = 0., gOr = 0.;
+float gCuir = 0., gDrap = 0., gOr = 0., gOeil = 0.;
+float hp(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); } float np(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(hp(i),hp(i+vec3(1,0,0)),f.x),mix(hp(i+vec3(0,1,0)),hp(i+vec3(1,1,0)),f.x),f.y),mix(mix(hp(i+vec3(0,0,1)),hp(i+vec3(1,0,1)),f.x),mix(hp(i+vec3(0,1,1)),hp(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float hh(float n){ return fract(sin(n*91.345)*47453.5453); }`;
 const ROBE_FRAG = `{
   vec3 q = vRepos; float has = floor(vInst.w); int rb = int(vInst.x+.5);
@@ -164,7 +165,14 @@ const ROBE_FRAG = `{
   float ax = dot(q-vec3(0.,2.2,1.10), vec3(0.,-.78,.62));
   if(rb != 5 && hh(has*3.) > .5) robe = mix(robe, vec3(.80,.77,.72), smoothstep(.034,.022,abs(q.x))*smoothstep(1.10,1.16,q.z)*step(1.80,q.y)*step(.07,ax));
   robe = mix(robe, vec3(.10,.075,.05), 1.-smoothstep(.055,.07,q.y));   // sabots
-  if(q.y>1.95 && q.z>1.1 && L<.035) robe = vec3(.01,.007,.006);        // oeil
+  // le poil : des mèches fines couchées dans le sens du corps, et de larges nuances
+  { float fl = max(fwidth(q.y), fwidth(q.z)), pr = 1.-smoothstep(.002,.008,fl); if(pr > .01) robe *= mix(1., .80+.24*np(q*(q.y < .9 ? vec3(150.,26.,150.) : vec3(120.,95.,24.)))+.16*np(q*vec3(11.,11.,7.)), pr); }
+  // la tête : paupières et naseaux sombres, un oeil humide, l'intérieur de la bouche
+  if(q.z > 1.05 && q.y > 1.6){ vec2 uc = fract(vMapUv); vec3 dc = diffuseColor.rgb; float yx = abs(q.x-.0235)-.090, dO = length(vec3(yx*.8, q.y-2.055, (q.z-1.213)*.85));
+    robe *= mix(1., mix(.16, 1., smoothstep(.02,.20,L)), step(.5,uc.x)*step(uc.y,.95)*smoothstep(1.12,1.2,q.z)); robe = mix(robe, vec3(.030,.022,.019), smoothstep(.046,.026,dO)*.9);
+    if(uc.x < .09 && uc.y > .76 && uc.y < .86){ robe = mix(vec3(.050,.022,.009), vec3(.004), smoothstep(.022,.012,length(vec2((q.y-2.055)*1.5, q.z-1.216)))); gOeil = 1.; }
+    else if(uc.x < .12 && uc.y > .13 && uc.y < .385 || uc.x > .46 && uc.x < .556 && uc.y > .475 && uc.y < .535) robe = dc*vec3(.30,.17,.15);
+    else if(uc.x > .88 && uc.y > .67 && uc.y < .881) robe = vec3(.34,.29,.20)*(.5+L); }
   // tapis de selle brodé
   float bas = 1.03 + .10*smoothstep(.05,-.62,q.z);
   float dz = min(q.z+.70, .30-q.z), dy = q.y-bas; float dT = min(dz,dy);
@@ -204,7 +212,7 @@ export async function chargerCheval(suivi) {
   // de près, la selle est un vrai objet : on ne la peint sur la robe que de loin
   const nue = ROBE_FRAG.replace(/  \/\/ tapis de selle brodé[\s\S]*?(?=  diffuseColor\.rgb = robe;)/, '');
   const fab = (nm) => habiller(new THREE.MeshStandardMaterial({ map: robe, normalMap: nm ? relief : null, normalScale: new THREE.Vector2(1.15, 1.15), roughness: .52, metalness: 0 }), os, {
-    fragDecl: ROBE_DECL, frag: nm ? nue : ROBE_FRAG, rug: 'roughnessFactor = gOr>.5 ? .38 : gDrap>.5 ? .92 : gCuir>0. ? .5 : roughnessFactor;',
+    fragDecl: ROBE_DECL, frag: nm ? nue : ROBE_FRAG, rug: 'roughnessFactor = gOeil>.5 ? .07 : gOr>.5 ? .38 : gDrap>.5 ? .92 : gCuir>0. ? .5 : roughnessFactor;',
   });
   return { os, meta, geos, mats: [fab(true), fab(true), fab(false)], crins: crins(P, at, os, meta), selle: await selle(meta, os, base), clips: dl.clips, assise: dl.assise };
 }
@@ -256,13 +264,15 @@ vec3 crin(out vec3 nn){
     float am = L*t*(.045+.115*e); o += am*vec3(c0*.8*sin(w+u*4.6-t*2.), sin(w*1.17+u*5.4-t*2.6+aB.z*2.)+iSou.w, .45*sin(w*.9+u*3.8)); d = normalize(A+2.*B*t); nn = normalize(cross(vec3(0.,0.,1.), d)*-c0+vec3(c0*.35,.55,0.)+vec3(0.,0.,1.)*r0*4.); return r+o; }
   A = mix(vec3(la*.2,.16,.62), vec3(la*.4,.62,-.10), e); B = mix(vec3(0.,-1.12,.02), vec3(0.,-.62,-.55), e); A.x += (u-.5)*.5; o = L*(A*t+B*t*t)+L*t*(.05+.09*e)*vec3(sin(w+u*2.),sin(w*1.2+u),0.); nn = normalize(vec3((u-.5),.5,.8)); return r+o;
 }`;
-  const mats = habiller(new THREE.MeshStandardMaterial({ roughness: .55, side: THREE.DoubleSide }), os, {
+  const mats = habiller(new THREE.MeshStandardMaterial({ roughness: .55, side: THREE.DoubleSide, alphaToCoverage: true }), os, {
     sommet, pos: { normale: 'mat3 mM = poseMonde(); vec3 nC; vec3 pC = crin(nC); vRepos = position; vInst = iVar; vEclat = 0.; vCr = vec3(aA.xy, aB.x+aB.z*.5); vec3 objectNormal = mM*nC;', place: 'vec3 transformed = mM*(pC*iRot.z) + iPos.xyz;' },
     ombre: 'mat3 mM = poseMonde(); vec3 nC; vec3 pC = crin(nC); vRepos = position; vInst = iVar; vEclat = 0.; vCr = vec3(0.); vec3 transformed = mM*(pC*iRot.z) + iPos.xyz;',
     fragDecl: `varying vec3 vCr; const vec3 R_K[7] = vec3[7](${tabGLSL('k')}); float h1(float n){ return fract(sin(n*127.1)*43758.5453); } float n1(float x){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(h1(i),h1(i+1.),f); }`,
     frag: `{ float ty = floor(vCr.z), gr = fract(vCr.z)*40.+ty*17., t = vCr.x, u = vCr.y, F = ty < .5 ? 5. : ty < 1.5 ? 46. : 7.; float net = 1.-smoothstep(.25,.8, fwidth(u*F*3.));
- float bas = ty < .5 ? .80+.20*n1(u*F+gr) : .66+.34*n1(u*F*.55+gr); if(t > bas) discard; float jour = n1(u*F*3.+gr*2.); if(net > .5 && jour < smoothstep(.55,1.15,t/bas)*.75) discard;
- float br = mix(.5, n1(u*F*5.+gr)*.6+n1(u*F*2.+t*1.5+gr)*.4, net); vec3 c = R_K[int(vInst.x+.5)]; diffuseColor.rgb = c*(.50+.78*br)*(.72+.42*t); if(!gl_FrontFacing) diffuseColor.rgb *= .8; }`,
+ // chaque mèche finit en pointe, à sa longueur : les jours s'ouvrent peu à peu vers le bout au lieu de trancher une nappe
+ float x = u*F, on = .06*sin(t*5.+gr+x*.35), m1 = n1(x*.55+gr+on*4.), m2 = n1(x*2.3+gr*1.7+on*7.), m3 = n1(x*6.1+gr*2.3+on*9.); float bas = ty < .5 ? .78+.22*m1 : .56+.30*m1+.14*m2; float s = t/bas, jour = m2*.45+m3*.55, seuil = mix(-.05, .86, smoothstep(.38,1.02,s));
+ float al = mix(step(s, 1.), clamp((jour-seuil)/max(fwidth(jour-seuil), .02)+.5, 0., 1.), net); if(al < .08 || s > 1.04) discard; diffuseColor.a = al;
+ float br = mix(.5, m3*.55+n1(x*13.+gr*3.+on*12.)*.25+m2*.20, net); vec3 c = R_K[int(vInst.x+.5)]; diffuseColor.rgb = c*(.34+1.02*br)*mix(.62, 1.10, smoothstep(0.,.55,t)); if(!gl_FrontFacing) diffuseColor.rgb *= .8; }`,
     rug: 'roughnessFactor = .5;',
   });
   return { geo: G, mats };

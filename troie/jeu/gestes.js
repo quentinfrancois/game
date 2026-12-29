@@ -1,4 +1,5 @@
-// La règle : un doigt pour l'armée, deux doigts pour la carte. Toucher choisit, entourer réunit, tirer une flèche depuis une troupe la met en marche ou l'envoie à l'attaque.
+// La règle : un doigt qui glisse déplace la carte ; un doigt qui reste appuyé prend la troupe. On trace ensuite sans lever : elle y va, ou elle attaque.
+// Une troupe est déjà choisie : l'appui long sur le sol l'y envoie, sur un ennemi elle l'attaque. Aucune ne l'est : l'appui long sur le sol, puis un cercle, en réunit plusieurs. Deux doigts : zoom et rotation. La souris et le Pencil, plus précis, tracent sans attendre.
 import * as THREE from '../lib/three.module.min.js';
 import { hauteur } from './monde.js'; import { brume } from './brume.js'; import { uni } from './nature.js';
 import { dansTroie, ville, repartir, chemin, droit } from './bataille.js';
@@ -25,7 +26,7 @@ void main(){ // vU : distance, travers (-1 à 1), longueur
  vec3 or1 = vec3(1.,.965,.80), or2 = vec3(1.,.80,.36), or3 = vec3(.80,.48,.10);
  { float e0 = e; e /= uK;
   float r = L-d, H = min(8.5, L*.45), k = r/H, pt = k < 1. ? 3.7*k*smoothstep(1., .93, k)+step(.93,k)*smoothstep(.93,1.,k) : 1.; // la pointe, un triangle franc
-  or1 = mix(or1, vec3(1.,.90,.70), uR); or2 = mix(or2, vec3(1.,.44,.20), uR); or3 = mix(or3, vec3(.74,.13,.05), uR);
+  or1 = mix(or1, vec3(1.,.60,.46), uR); or2 = mix(or2, vec3(.98,.13,.07), uR); or3 = mix(or3, vec3(.52,.02,.02), uR);
   float ne = smoothstep(0., min(60., L*.55), d), fil = smoothstep(pt, pt*.45, e)*step(.001,pt), bord = smoothstep(pt+.95, pt*.8, e)*step(.001,k);
   float on = pow(.5+.5*sin(d*.062-uT*5.2), 10.), ec = 0.; // une onde de lumière court vers la pointe
   for(int i=0;i<2;i++){ float l = 17.+float(i)*9., ce = floor(d/l), h = hc(ce+float(i)*57.), v = (h*2.-1.)*3.4, tw = pow(.5+.5*sin(uT*(3.+h*4.)+h*40.), 14.); vec2 q = vec2(d-(ce+.5+(hc(ce+9.)-.5)*.5)*l, vU.y*${LARGE.toFixed(1)}-v); ec += tw*(exp(-dot(q,q)*1.6)+.55*exp(-abs(q.x)*.9-abs(q.y)*7.)+.55*exp(-abs(q.y)*.9-abs(q.x)*7.)); }
@@ -57,8 +58,16 @@ export const Gestes = {
   cibleSous(px, py, x, z) { let c = this.batSous(px, py, 0, 34 * S); if (!c) for (const b of this.jeu.batis) if (!b.camp && !brume.vu(b.x, b.z)) continue; else if (!b.camp && Math.hypot(b.x - x, b.z - z) < b.r + 3) c = b; else if (!b.camp) { const e = this.ecran(b.x, hauteur(b.x, b.z) + b.h * .45, b.z); if (e && Math.hypot(e[0] - px, e[1] - py) < 40) c = b; } return c; },
   // la troupe d'où part la flèche : déjà choisie de préférence, sinon n'importe laquelle des nôtres
   prise(p) { if (this.pose || this.trace_ || this.vise || this.pave_ || this.brosse_ || p.b) return null; let r = null, m = 1; for (const b of this.sel) for (const a of b.membres) { const e = this.ecran(a.x, a.y + 1, a.z), t = (b.civ ? 28 : 40) * S, d = e ? Math.hypot(e[0] - p.x, e[1] - p.y) / t : 9; if (d < m) { m = d; r = b; } } return r || this.mienSous(p.x, p.y, (p.souris ? 22 : 32) * S, (p.souris ? 16 : 24) * S); },
-  // appui long : il ne sert plus qu'à fixer le ralliement d'un bâtiment dont la fiche est ouverte
-  appuiPris(p) { if (this.mode !== 'attente' || !this.ral_ || this.pose || this.vise) return; navigator.vibrate?.(18); this.debutAppui(p); },
+  // appui long : la troupe sous le doigt est prise, on peut lever ou tracer aussitôt ; ailleurs, les troupes choisies s'y rendront ; sans troupe choisie, on pourra entourer ; fiche d'un bâtiment ouverte, on fixe son ralliement
+  appuiPris(p) {
+    if (this.mode !== 'attente' || this.pose || this.vise || this.viseOeil || this.trace_ || this.pave_ || this.brosse_) return; if (this.ral_) { navigator.vibrate?.(18); return this.debutAppui(p); }
+    if (!p.moi && [...this.sel].some(b => !b.mort)) { navigator.vibrate?.(18); this.tenu_ = { x: p.x, y: p.y, t: performance.now(), moi: true }; return this.debutAppui(p); }
+    this.mode = 'tenu'; p.xt = p.x; p.yt = p.y; this.tenu_ = { x: p.x, y: p.y, t: performance.now(), moi: !!p.moi }; this.lacher(); if (!p.moi) return; navigator.vibrate?.(18); if (this.multi) { if (!this.sel.has(p.moi)) this.unir(p.moi, true); } else if (!this.sel.has(p.moi)) this.choisir([p.moi]); this.voix(p.moi);
+  },
+  direTenue() { this.dirait('fleche', 'Troupe choisie. Trace un trait depuis elle, ou laisse le doigt appuyé là où elle doit aller.'); },
+  direTenir() { const n = performance.now(); if (this.ecole || n - (this.dtT ?? -1e9) < 12000) return; this.dtT = n; this.message('Laisse le doigt appuyé sur la troupe pour la choisir.', 'or'); },
+  // un anneau s'ouvre sous le doigt quand l'appui est pris
+  dessinerTenue(x) { const T = this.tenu_; if (!T) return; const k = (performance.now() - T.t) / 380; if (k >= 1) return void (this.tenu_ = null); const e = 1 - (1 - k) ** 3; x.save(); x.globalAlpha = (1 - k) * (T.moi ? 1 : .6); x.beginPath(); x.arc(T.x, T.y, (26 + 40 * e) * S, 0, 6.29); x.lineWidth = 5; x.strokeStyle = 'rgba(60,34,8,.35)'; x.stroke(); x.lineWidth = 2.2; x.strokeStyle = '#ffdf9a'; x.stroke(); x.restore(); },
   /* ----- appui long sur le sol : la place de chacun se dessine sous le doigt ; on lève, ils s'y rendent ----- */
   debutAppui(p) { this.mode = 'sol'; this.lacher(); this.son.jouer('touche'); this.appui_ = { k: 0, F: [], r: 2.6, ral: this.ral_ }; this.ral_ = null; this.placerAppui(p); },
   placerAppui(p) {
@@ -68,7 +77,7 @@ export const Gestes = {
     let sx = 0, sz = 0; for (const b of L) { const [u, v] = b.centre(); sx += u / L.length; sz += v / L.length; } A.F = this.places(L, x, z, Math.atan2(x - sx, z - sz));
   },
   suiteAppui(p) { const A = this.appui_; if (A && Math.hypot(A.e[0] - p.x, A.e[1] - p.y) > 3) this.placerAppui(p); },
-  finAppui(p) { const A = this.appui_; this.appui_ = null; if (!A) return; if (A.ral) return void this.fixerRalliement(A.ral, p.x, p.y); this.ordonner(p.x, p.y); },
+  finAppui(p) { const A = this.appui_; this.appui_ = null; if (!A) return; if (A.ral) return void this.fixerRalliement(A.ral, p.x, p.y); const j = this.jeu; if (j.gb && !j.gbP && !j.fin) { const F = A.F.filter(f => f[0] && !f[0].civ && !f[0].haut); if (F.length) return this.poserEnPlace(F); } this.ordonner(p.x, p.y); },
   fixerRalliement(b, px, py) { const [x, z] = this.sol(px, py); if (Math.hypot(b.x - x, b.z - z) >= 240) return false; this.jeu.rallier(b, [x, z]); this.fx.onde(x, z, 2.6, [.95, .80, .42], .8); this.son.jouer('ordre'); this.message(b.nom + ' : ralliement fixé ici.', 'or'); return true; },
   annulerGeste() { this.appui_ = null; if (this.chemin_) { this.chemin_ = null; this.majRuban(true); } this.lasso_ = null; },
 
@@ -76,7 +85,7 @@ export const Gestes = {
   // toucher une troupe ne choisit qu'elle ; à la souris, Majuscule en ajoute une
   unir(b, plus) { const s = [...this.sel].filter(q => !q.mort); this.choisir(plus && s.every(q => !!q.civ === !!b.civ) ? [...s, b] : [b]); },
   toucherMien(b, plus) {
-    if (plus && this.sel.has(b)) this.basculer(b); else this.unir(b, plus); this.voix(b); this.dirait('fleche', 'Tire une flèche depuis la troupe : au sol elle y va, sur un ennemi elle attaque.');
+    if (plus && this.sel.has(b)) this.basculer(b); else this.unir(b, plus); this.voix(b); this.dirait('fleche', 'Trace un trait depuis la troupe : au sol elle y va, sur un ennemi elle attaque.');
   },
   // toucher le sol ne déplace jamais personne : il libère les troupes choisies
   toucherSol() { this.choisir([]); },
@@ -88,11 +97,8 @@ export const Gestes = {
   finLasso(p) {
     const P = this.lasso_; this.lasso_ = null; if (!P) return; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of P) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } if (Math.hypot(c - a, d - b) < 16 / E) return this.toucher(p.x, p.y, p.souris, p.maj);
     const dans = (x, y) => { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) o = !o; return o || P.some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < 420 / E); };
-    const pris = q => q.membres.some(m => { const e = this.ecran(m.x, m.y + 1, m.z); return e && dans(e[0], e[1]); }); let l = this.miens().filter(pris); if (!l.length) l = this.miens('civ').filter(pris); if (!l.length) return this.direCarte(); navigator.vibrate?.(14); this.choisir(p.maj || this.multi ? [...this.sel, ...l] : l); this.voix(l[0]); this.apprendre(4); if (this.ecole && l.length > 1) this.ecole.geste = 'entoure'; this.dirait('lasso', this.sel.size > 1 ? 'Réunies. Tire une flèche depuis l’une d’elles : toutes partent ensemble.' : 'Choisie. Tire une flèche depuis elle pour l’envoyer.');
+    const pris = q => q.membres.some(m => { const e = this.ecran(m.x, m.y + 1, m.z); return e && dans(e[0], e[1]); }); let l = this.miens().filter(pris); if (!l.length) l = this.miens('civ').filter(pris); if (!l.length) return; navigator.vibrate?.(14); this.choisir(p.maj || this.multi ? [...this.sel, ...l] : l); this.voix(l[0]); this.apprendre(4); if (this.ecole && l.length > 1) this.ecole.geste = 'entoure'; this.dirait('lasso', this.sel.size > 1 ? 'Réunies. Appuie sur l’une d’elles et trace : toutes partent ensemble.' : 'Choisie. Appuie dessus et trace pour l’envoyer.');
   },
-  // un doigt qui n'a rien entouré cherchait sans doute à bouger la carte
-  direCarte() { const n = performance.now(); if (this.deux_ > 2 || n - (this.dcT ?? -1e9) < 9000) return; this.dcT = n; this.message('Pose deux doigts pour déplacer la carte.', 'or'); },
-
   /* ----- tracer : mettre en marche ----- */
   debutChemin(p) {
     if (!this.sel.has(p.moi)) this.choisir([p.moi]); const T = [...this.sel].filter(q => !q.mort), M = T.filter(q => !q.civ), L = M.length ? M : T; if (!L.length) { this.mode = 'glisse'; return; } const [x, z] = p.moi.centre(); this.lacher(); this.mode = 'chemin'; this.chemin_ = { L, civ: !M.length, P: [[x, z]], tF: 0 }; this.suiteChemin(p.x, p.y);
@@ -104,7 +110,9 @@ export const Gestes = {
     P.push([x, z]); if (P.length > 700) P.splice(1, P.length - 700); t.neuf = t.bouge = true;
   },
   // le but et la place de chacun, relus dix fois par seconde pendant le tracé
-  viserChemin(t) { const n = performance.now(); if (!t.bouge || n - t.tF < 95) return; t.tF = n; t.bouge = false; const [x, z] = t.P[t.P.length - 1]; t.cible = t.civ ? null : this.cibleSous(...t.e, x, z); t.F = t.civ || t.cible ? null : this.places(t.L, x, z, this.capFin(t.P)); t.neuf = true; },
+  viserChemin(t) { const n = performance.now(); if (!t.bouge || n - t.tF < 95) return; t.tF = n; t.bouge = false; const [x, z] = t.P[t.P.length - 1]; t.cible = t.civ ? null : this.cibleSous(...t.e, x, z); t.danger = this.perilleux(t.L, t.cible); t.F = t.civ || t.cible ? null : this.places(t.L, x, z, this.capFin(t.P)); t.neuf = true; },
+  // la flèche rougit quand l'ennemi visé bat nos troupes
+  perilleux(L, c) { if (!c?.membres || c.mort) return false; let s = 0, n = 0; for (const b of L) if (!b.civ && !b.mort) { s += this.jeu.duel(b, c); n++; } return n > 0 && s <= -n * .5; },
   capFin(P) { const [x, z] = P[P.length - 1]; let k = P.length - 2; while (k > 0 && Math.hypot(P[k][0] - x, P[k][1] - z) < 7) k--; return k < 0 ? 0 : Math.atan2(x - P[k][0], z - P[k][1]); },
   // la place de chacun à l'arrivée, selon la formation de l'armée
   places(L, x, z, cap) {
@@ -124,7 +132,7 @@ export const Gestes = {
   // le filet d'or sous le doigt ; une fois lâché, il se défait vers sa pointe et rien ne reste au sol
   majRuban(fin) {
     const n = performance.now(), t = this.chemin_, d = this.cam.d; const R = this.ruban ??= new Ruban(this.jeu.sc); if (R.sc !== this.jeu.sc) return; const U = R.U; U.uT.value = n / 1000 % 1000; const or = (x, z, f) => { const r = Math.random; this.fx.un(x + (r() - .5) * f, hauteur(x, z) + .2 + r() * .3, z + (r() - .5) * f, (r() - .5) * .7, .5 + r() * 1.1, (r() - .5) * .7, .5 + r() * .6, -.25, .03 + d * .0009, .008, 3.0, 1.9, .62, .95); };
-    if (t) { this.viserChemin(t); this.fonte_ = null; U.uF.value = 0; U.uR.value += ((t.cible ? 1 : t.charge ? .82 : 0) - U.uR.value) * .2; const ep = this.epaisseur(t); this.ep_ = Math.abs((this.ep_ ?? ep) - ep) > 1 ? ep : (this.ep_ ?? ep) + (ep - (this.ep_ ?? ep)) * .25; U.uK.value = this.ep_; if (t.neuf) { t.neuf = false; const P = t.fin ? [...t.P, t.fin] : t.P; t.T = lisser(P, Math.max(.7, d * .02)); R.tracer([{ P: t.T }], Math.min(.62, Math.max(.11, d * .0072)) * S); if (t.fin && Math.random() < .55) or(...t.fin, d * .022); } if (t.charge && Math.random() < .5) { const q = t.fin || t.P[t.P.length - 1]; this.fx.braise(q[0], hauteur(...q) + .2, q[1], .7); } return; }
+    if (t) { this.viserChemin(t); this.fonte_ = null; U.uF.value = 0; U.uR.value += ((t.danger ? 1 : 0) - U.uR.value) * .3; const ep = this.epaisseur(t); this.ep_ = Math.abs((this.ep_ ?? ep) - ep) > 1 ? ep : (this.ep_ ?? ep) + (ep - (this.ep_ ?? ep)) * .25; U.uK.value = this.ep_; if (t.neuf) { t.neuf = false; const P = t.fin ? [...t.P, t.fin] : t.P; t.T = lisser(P, Math.max(.7, d * .02)); R.tracer([{ P: t.T }], Math.min(.62, Math.max(.11, d * .0072)) * S); if (t.fin && Math.random() < .55) or(...t.fin, d * .022); } if (t.charge && Math.random() < .5) { const q = t.fin || t.P[t.P.length - 1]; this.fx.braise(q[0], hauteur(...q) + .2, q[1], .7); } return; }
     if (fin && R.m[0].visible && !this.fonte_) this.fonte_ = { t0: n, T: this.trait_, k: 0, vif: fin === 'or' }; const f = this.fonte_; if (!f) return R.cacher();
     const k = U.uF.value = Math.min(1, (n - f.t0) / (f.vif ? 620 : 220)); if (f.vif && f.T) { const N = Math.min(46, f.T.length); while (f.k < k * N) { const q = f.T[Math.floor(f.k++ / N * f.T.length)]; or(q[0], q[1], .5); } } if (k >= 1) { this.fonte_ = this.trait_ = null; R.cacher(); }
   },
