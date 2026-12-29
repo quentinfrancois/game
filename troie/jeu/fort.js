@@ -60,12 +60,27 @@ export const Fort = {
   },
   // monter d'un niveau, ou tout droit jusqu'à celui qu'on demande (reprise d'une partie, partie à deux)
   agrandir(f, gratuit, vers = (f.nf || 1) + 1) {
-    if (vers <= (f.nf || 1) || vers > 3 || !gratuit && this.bloqueAgrandir(f)) return false; const N = NIVEAUX[vers]; if (!gratuit) this.payer(N.cout); f.nf = vers; for (const a of this.arbresFort(f, N)) this.abattre(a, true); if (vers > 2) { for (const b of [...this.batis]) if (b.trace?.type === 'rempart') { const [u, v] = versLocal(f, b.x, b.z); if (ecart(u, v, SOL_) < 2) { b.rase = true; this.detruire(b); } } /* la forteresse prend la place du mur qu'elle touche */ const [x, z] = monde(f, 0, -D6 / 2 - RECUL); this.M.preparer(x, z, 34, null, f.y); }
+    if (vers <= (f.nf || 1) || vers > 3 || !gratuit && this.bloqueAgrandir(f)) return false; const N = NIVEAUX[vers]; if (!gratuit) this.payer(N.cout); f.nf = vers; f.pans = null; for (const a of this.arbresFort(f, N)) this.abattre(a, true); if (vers > 2) { for (const b of [...this.batis]) if (b.trace?.type === 'rempart') { const [u, v] = versLocal(f, b.x, b.z); if (ecart(u, v, SOL_) < 2) { b.rase = true; this.detruire(b); } } /* la forteresse prend la place du mur qu'elle touche */ const [x, z] = monde(f, 0, -D6 / 2 - RECUL); this.M.preparer(x, z, 34, null, f.y); }
     for (const [x, z, r] of f.occ) obstacle(x, z, r, -1); this.murer(f); this.M.detacher(f.mesh); f.mesh.geometry = this.geos['fort' + vers] ??= PLANS['fort' + vers]().geo(); this.M.fixer(f.mesh); const k = f.pv / f.max; f.max = N.pv; f.pv = f.max * k; f.h = N.h; f.r = N.r; { const [x, z] = monde(f, 0, N.d - .6); f.porte = [x, z, 1.2]; } majPassages(f.x, f.z, 64); this.nommerFort(f); if (f.pret) this.armerFort(f);
     for (const u of this.bats) for (const a of u.membres) if (!a.sur && bloque(a.x, a.z)) { const [p, q] = pointLibre(a.x, a.z); a.x = p; a.z = q; if (u.membres.length === 1) { u.x = p; u.z = q; } } // personne ne reste pris dans les nouveaux murs
     if (!gratuit) { this.etoiler(f, vers > 2 ? 34 : 29, N.h + 3); this.son.jouer('eclat', f.x, f.z); this.son.jouer('hourra', f.x, f.z); this.dire('info', N.annonce); } return true;
   },
   murer(f) { f.occ = mursFort(f.nf || 1).map(([u, v, r]) => [...monde(f, u, v), r]); for (const [x, z, r] of f.occ) obstacle(x, z, r, 1); },
+  /* ----- le fort cède pan par pan : on perce une brèche là où l'on frappe, le reste tient ----- */
+  pansFort(f) { if (f.pans?.nf === (f.nf || 1)) return f.pans; const { w, d, z0 } = G(f), L = []; for (const v of [d, z0]) for (const u of [-w, -w / 2, 0, w / 2, w]) L.push([u, v]); for (const s of [-1, 1]) L.push([s * w, (d + z0) / 2]); const m = f.max / (L.length * .62), P = f.pans = L.map(([u, v]) => { const [x, z] = monde(f, u, v); return { u, v, x, z, max: m, pv: m * Math.min(1, .25 + f.pv / f.max), mort: false, perdu: 0 }; }); P.nf = f.nf || 1; P.vu = f.pv; return P; },
+  panDe(f, x, z, vivant) { let b = null, m = 1e9; for (const p of this.pansFort(f)) { if (vivant && p.mort) continue; const d = Math.hypot(p.x - x, p.z - z); if (d < m) { m = d; b = p; } } return b; },
+  // un coup sur le fort : le pan le plus proche s'use, s'effrite, puis tombe
+  userPan(f, d, src) {
+    const P = this.pansFort(f), g = this.gravats; g?.preparer(f); if (f.pv > P.vu + 1) { const L = P.filter(p => !p.mort), k = (f.pv - P.vu) / Math.max(1, L.length); for (const p of L) p.pv = Math.min(p.max, p.pv + k); } const p = this.panDe(f, src?.x ?? f.x + (Math.random() - .5) * 40, src?.z ?? f.z + (Math.random() - .5) * 40, true); P.vu = f.pv - d; if (!p) return; p.pv -= d;
+    if (p.pv <= 0) return this.tomberPan(f, p); const u = 1 - p.pv / p.max, n = Math.floor(Math.max(0, u - .2) * 14) - p.perdu; if (n > 1 && g?.effriter(f, P.indexOf(p), n, src)) p.perdu += n;
+  },
+  tomberPan(f, p) {
+    const P = this.pansFort(f), i = P.indexOf(p), ici = (x, z) => this.panDe(f, x, z) === p; if (p.mort) return; p.mort = true; if (!this.gravats?.effriter(f, i, 0, null)) this.fx.boum(p.x, f.y + 2, p.z, 40); this.son.jouer('chute', p.x, p.z); this.secousse = Math.max(this.secousse, .55); if (f.camp) { this.dire('alerte', f.nom + ' : une brèche !'); this.dire('ping', [p.x, p.z]); }
+    f.occ = f.occ.filter(([x, z, r]) => { if (!ici(x, z)) return true; obstacle(x, z, r, -1); return false; }); const ro = f.ronde; if (ro) { ro.P.forEach((q, j) => { if (ici(q[0], q[1])) { q[5] = 0; ro.occ[j] = null; } }); for (const b of this.bats) if (b.ro === ro) for (const a of [...b.membres]) if (a.sur && ici(a.x, a.z)) this.blesser(a, 1e5, null, a.x - f.x, a.z - f.z); }
+    f.armes = f.armes?.filter(a => { if (!ici(a.x, a.z)) return true; if (a.engin) this.sc.remove(a.engin); return false; }); for (const s of [...f.portes || []]) if (ici(s.x, s.z)) { this.sc.remove(s.groupe); if (s.ferme) for (const o of s.seuil) obstacle(...o, -1); f.portes = f.portes.filter(q => q !== s); this.portes = this.portes.filter(q => q !== s); poserPortes(this.portes); } majPassages(p.x, p.z, 20);
+  },
+  // les maçons ont tout relevé
+  releverPans(f) { f.pans = null; for (const [x, z, r] of f.occ) obstacle(x, z, r, -1); this.murer(f); if (f.pret) this.armerFort(f); majPassages(f.x, f.z, 64); for (const u of this.bats) for (const a of u.membres) if (!a.sur && bloque(a.x, a.z)) { const [p, q] = pointLibre(a.x, a.z); a.x = p; a.z = q; } },
   nommerFort(f) { f.nom = G(f).nom; },
   /* ----- ce qui vit sur les murs : machines, portes qui s'ouvrent et se ferment, chemin de ronde ----- */
   armerFort(f) {
