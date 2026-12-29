@@ -12,8 +12,6 @@ hector=dict(image=G+'hector-27.png',cheveux=(40,28,22),iris=(80,52,34),barbe=(.0
 paris=dict(image=G+'paris-27.png',cheveux=(84,56,36),iris=(85,80,60),photo='boucle',coupe=dict(bas=1.600,onde=.8)),
 enee=dict(image=G+'enee-27.png',cheveux=(40,28,22),iris=(80,52,34),barbe=(.004,.004),photo='court',palette='simple',front=1.722,haut=1.828,coupe=dict(crane=1,bas=1.628,oreilles=1,relief=.002,onde=.2,pointe=.5,fin=.03,arriere=.006,ligne=1.77)),
 penthesilee=dict(image=G+'penthesilee-27.png',base='f17',cheveux=(52,34,26),iris=(100,85,50),photo='long',clair=.58,coupe=dict(bas=1.475,onde=.4,relief=.005)))
-PERSOS.update(quentin=dict(image='/tmp/tete3d/nv/quentin-27.png',cheveux=(46,34,28),iris=(92,70,48),barbe=(.009,.013),plat=.8,plat2=.5,nu=1,sans=1),
-elena=dict(image='/tmp/tete3d/nv/elena-27.png',base='f17',cheveux=(58,38,30),iris=(104,96,62),photo='long',clair=1.15,coupe=dict(bas=1.475,onde=.12,relief=.0035,frange=1)))
 CHEV=dict(
 achille='a handsome young greek warrior with shoulder length wavy light brown hair swept back',
 ulysse='a greek man with medium length wavy brown hair, short beard',

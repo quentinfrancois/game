@@ -41,6 +41,21 @@ def empaqueter(n):
         for l in range(3):I[l].append(L['f'][l]+N0)
         N0+=N
     return N0,len(lots[0]['p']),{k:np.concatenate(v) for k,v in R.items()},[np.concatenate(i).astype('u2').ravel() for i in I],z
+def reparer(d,b):
+    # les niveaux de détail lointains ont leurs propres sommets : sans normale, la carte graphique les peint en noir
+    T={'Int16Array':'i2','Int8Array':'i1','Uint16Array':'u2','Uint8Array':'u1'};lire=lambda q:np.frombuffer(b,T[q[2]],q[1],q[0]).copy()
+    for k,e in d.items():
+        if 'no' not in e:continue
+        no=lire(e['no']).reshape(-1,4);p=lire(e['p']).reshape(-1,3).astype(float);nul=(no[:,:3]==0).all(1)
+        if not nul.any():continue
+        u=np.unique(p.astype('i8'),axis=0,return_inverse=True)[1].ravel()
+        for q in e['i']:
+            F=lire(q).reshape(-1,3);S=np.unique(F);S=S[nul[S]]
+            if not len(S):continue
+            fn=np.cross(p[F[:,1]]-p[F[:,0]],p[F[:,2]]-p[F[:,0]]);A=np.zeros((u.max()+1,3))
+            for c in range(3):np.add.at(A,u[F[:,c]],fn)
+            v=A[u[S]];l=np.linalg.norm(v,axis=1,keepdims=True);v=np.where(l>1e-6,v/np.maximum(l,1e-9),[0,0,1.]);no[S,:3]=np.round(v*127).astype('i1');nul[S]=False
+        o,n,_=e['no'];b[o:o+n]=no.tobytes()
 def mettre(noms,D_=J):
     d=json.load(open(D_+'tetes.json'));b=bytearray(open(D_+'tetes.bin','rb').read());cles=[k for k in d if not k.startswith('H_')];
     if any(k.startswith('H_') for k in d):
@@ -63,5 +78,6 @@ def mettre(noms,D_=J):
         if cv:Image.open(f'/tmp/tete3d/r/{n}-meches.png').save(D_+f'tetes/H_{n}-meches.webp',quality=80,method=6,exact=True)
         rl=D_+f"tetes/{z['base'] if 'base' in z.files else 'm13'}-relief.webp"
         r=np.asarray(Image.open(rl).convert('RGB')).astype('f4');u=np.linspace(0,1,385)[:-1]+1/768;x=np.linspace(0,1,4001);iu=np.interp(u,plier(x,.5,.17,2.1),x);iv=np.interp(u,plier(x,.33,.17,1.2),x);U,V=np.meshgrid(iu,iv);H=r.shape[0];Image.fromarray(np.clip(bil(r,(U*H).ravel(),(V*H).ravel()).reshape(384,384,3),0,255).round().astype('u1')).save(D_+f'tetes/H_{n}-relief.webp',quality=82,method=6);print(n,N,[len(i)//3 for i in I],[os.path.getsize(D_+f'tetes/H_{n}-{q}.webp')//1024 for q in(('peau','relief','meches') if cv else('peau','relief'))],'Ko',flush=True)
+    reparer(d,b)
     open(D_+'tetes.bin','wb').write(b);json.dump(d,open(D_+'tetes.json','w'),separators=(',',':'));print('tetes.bin',round(len(b)/1e6,2),'Mo')
 if __name__=='__main__':mettre(sys.argv[1:])

@@ -1,10 +1,12 @@
 // La mémoire du jeu : photographier une partie, la ranger dans l'appareil, la rebâtir à l'identique.
-import { BATIS } from './cite.js'; import { brume } from './brume.js';
+import { BATIS } from './cite.js'; import { brume } from './brume.js'; import { HEROS } from './heros.js';
 import { hauteur, obstacle, decouvrir } from './monde.js'; import { CHAP, ILE } from './chapitre.js';
 
 const CLES = { partie: 'kleos-partie', etape: 'kleos-etape' }, r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 const TITRES = ['La plage de Troie', 'Hector', 'La ruse d’Ulysse', 'Dans le ventre du cheval'], NIV = ['Récit', 'Aventure', 'Épopée'], TITRES2 = ['L’île du Cyclope', 'Polyphème', 'L’épieu d’Ulysse', 'Le géant aveugle'], cle = (k, c = CHAP) => CLES[k] + (c === 2 ? '-2' : ''); // chaque chapitre garde sa partie
-export const lirePartie = (k, c) => { try { const o = JSON.parse(localStorage.getItem(cle(k, c))); return o?.v === 2 ? o : null; } catch { return null; } };
+// un héros retiré du jeu laisse sa place à un autre du même camp
+const relever = (s, o) => { const vus = new Set([o.ch?.hero, ...(o.armees || []).map(a => a.chef)]); for (const h of vus) if (h && !HEROS[h]) { const r = Object.keys(HEROS).find(q => HEROS[q].jouable && HEROS[q].camp === (o.ch.camp ?? 1) && !s.includes(`"${q}"`)) || 'achille'; s = s.replaceAll(`"${h}"`, `"${r}"`); } return JSON.parse(s); };
+export const lirePartie = (k, c) => { try { const s = localStorage.getItem(cle(k, c)), o = JSON.parse(s); return o?.v === 2 ? relever(s, o) : null; } catch { return null; } };
 export const ecrirePartie = (k, o) => { try { localStorage.setItem(cle(k), JSON.stringify(o)); return true; } catch { return false; } };
 export const oublierPartie = (...L) => { for (const k of L.length ? L : Object.keys(CLES)) try { localStorage.removeItem(cle(k)); } catch { } };
 // la partie la plus récente, tous chapitres confondus

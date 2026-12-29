@@ -360,17 +360,16 @@ else if(gPo > .5) normal = normalize(mix(nonPerturbedNormal, normal, .5));
 const LUEUR = `
 { float nv = 1.-clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += gPe*diffuseColor.rgb*(vec3(.045,.016,.008)+vec3(.12,.065,.040)*nv*nv) + gEt*diffuseColor.rgb*.22*nv*nv*nv; }`;
 // type (1 métal, 2 cuir ou lin), taille, rugosité, éclat ; puis la zone de l'atlas et la couleur
-const ANAT = [1024, 128, 1280, 512], LIN = [1536, 128, 1664, 512], BRZ = [.52, .285, .092], CUIRASSES = Object.fromEntries([...'hoplite myrmidon dardanien cavalier'.split(' ').map(k => [k, [[1, 1, .40, .94], ANAT, BRZ]]), ...'achille hector agamemnon menelas diomede enee patrocle idomenee quentin'.split(' ').map(k => [k, [[1, 1, .40, .94], ANAT, BRZ]]), ...['garde'].map(k => [k, [[2, 1, .84, 0], LIN, [.629, .521, .374]]]), ...['ajax', 'hephaistos'].map(k => [k, [[2, 1.03, .67, 0], [1408, 1536, 1536, 1664], [.129, .052, .018]]])]);
+const ANAT = [1024, 128, 1280, 512], LIN = [1536, 128, 1664, 512], BRZ = [.52, .285, .092], CUIRASSES = Object.fromEntries([...'hoplite myrmidon dardanien cavalier'.split(' ').map(k => [k, [[1, 1, .40, .94], ANAT, BRZ]]), ...'achille hector agamemnon menelas diomede enee patrocle idomenee'.split(' ').map(k => [k, [[1, 1, .40, .94], ANAT, BRZ]]), ...['garde'].map(k => [k, [[2, 1, .84, 0], LIN, [.629, .521, .374]]]), ...['ajax', 'hephaistos'].map(k => [k, [[2, 1.03, .67, 0], [1408, 1536, 1536, 1664], [.129, .052, .018]]])]);
 // le cavalier quitte le corselet de lin rayé : même coupe, mais dans la zone du bronze musclé de l'atlas, 512 points à gauche
 const enBronze = U => { for (let i = 0; i < U.length; i += 2) { const x = U[i] / 65535 * 2048, y = U[i + 1] / 65535 * 2048; if (x >= 1536 && x < 1792 && y >= 128 && y < 512) U[i] -= 16384; } return U; };
-const CORPS = { quentin: 'achille', elena: 'penthesilee' };
 const CIVILS = new Set(['villageois', 'ouvrier', 'ancien', 'villageoise', 'paysanne', 'matrone']);
 const STYLES = {
   hoplite: [1.9, .90, 0, 0, BZ], myrmidon: [1.5, .92, 0, 0, SB], archer: [1.8, .94, 0, 0, BZ], cavalier: [1.8, .90, 0, 0, BZ], 
   villageois: [1.6, 1.2, 0, 0, BZ], villageoise: [1.6, 1.25, 0, 0, BZ], ouvrier: [1.6, 1.12, 0, 0, BZ], ancien: [1.6, 1.15, 0, 0, BZ], paysanne: [1.6, 1.2, 0, 0, BZ], matrone: [1.6, 1.25, 0, 0, BZ], cocher: [1.6, 1.15, 0, 0, BZ],
   garde: [1.5, .98, 0, 0, RG], dardanien: [1.5, 1.0, 0, 0, RG], archerTroyen: [1.5, 1.0, 0, 0, RG], amazone: [1.7, 1.18, 0, 0, BZ], cyclope: [1.0, .82, 0, 0, SB],
 };
-const STH = { achille: [2.3, 1.22, 0, 0, DO], quentin: [2.2, 1.18, 0, 0, DO], elena: [2.2, 1.24, 0, 0, DO], agamemnon: [2.1, 1.15, 0, 0, DO], hector: [1.9, 1.10, 0, 0, RG], ares: [1.5, 1.05, 0, 0, SB], hades: [1.2, 1.0, 0, 0, SB], zeus: [2.4, 1.30, 0, 0, DO], hera: [2.2, 1.22, 0, 0, DO], athena: [2.3, 1.22, 0, 0, DO], apollon: [2.3, 1.28, 0, 0, DO] }, STD = [1.9, 1.18, 0, 0, BZ];
+const STH = { achille: [2.3, 1.22, 0, 0, DO], agamemnon: [2.1, 1.15, 0, 0, DO], hector: [1.9, 1.10, 0, 0, RG], ares: [1.5, 1.05, 0, 0, SB], hades: [1.2, 1.0, 0, 0, SB], zeus: [2.4, 1.30, 0, 0, DO], hera: [2.2, 1.22, 0, 0, DO], athena: [2.3, 1.22, 0, 0, DO], apollon: [2.3, 1.28, 0, 0, DO] }, STD = [1.9, 1.18, 0, 0, BZ];
 export async function chargerSoldats(suivi) {
   const base = new URL('../donnees/', import.meta.url); const tl = new THREE.TextureLoader();
   const tex = (f, srgb) => new Promise((ok, ko) => tl.load(new URL(f, base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, ko));
@@ -380,8 +379,6 @@ export async function chargerSoldats(suivi) {
     tex('soldats-couleur.webp', true), tex('soldats-matiere.webp'), tex('soldats-relief.webp'), tex('soleil.png'), chargerTetes(base, suivi),
   ]); const [metaC, binC] = await Promise.all([fetch(new URL('chutes.json', base)).then(r => r.json()), fetch(new URL('chutes.bin', base)).then(r => r.arrayBuffer())]);
   const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = k => { const [q, b] = k in meta.table ? [meta, bin] : [metaH, binH], [o, n, c] = q.table[k]; return new Ty[c](b, o, n); }; Object.assign(meta.types, metaH.types);
-  // Eléna et Quentin empruntent un corps déjà sculpté ; leur tête et leur parure sont à eux
-  for (const n in CORPS) { const c = CORPS[n]; meta.types[n] = { ...meta.types[c] }; for (const q of [meta, metaH]) for (const k of Object.keys(q.table)) if (k.startsWith(c + '_')) q.table[n + k.slice(c.length)] = q.table[k]; }
   const os = {}; for (const r of ['h', 'f']) { const F = lire('os_' + r), G = meta.rigs[r]; const X = metaC[r], L = meta.os * 12, g0 = G.clips.gardeEpee.start * L, lue = i => Float64Array.from(F.subarray(i * L, (i + 1) * L), THREE.DataUtils.fromHalfFloat), E = forger(X.repos, lue(G.clips.gardeEpee.start), G.clips, lue, r === 'h' ? GESTES_G : null), H = new Uint16Array(F.length + (X.images + E.n) * L); H.set(F); H.set(new Uint16Array(binC, X.debut * 2, X.images * L), F.length); H.set(E.H, F.length + X.images * L); for (const k in X.clips) G.clips[k] = { ...X.clips[k], start: X.clips[k].start + G.images }; for (const k in E.clips) G.clips[k] = { ...E.clips[k], start: E.clips[k].start + G.images + X.images }; const n = r === 'h' ? 80 : 20, dl = derouler(H, meta.os, G.clips, null, n); os[r] = dl.os; G.clips = dl.clips; preparerChutes(r, dl.D, dl.clips, dl.os, dl.fin, n, X.repos); } Os.rig = n => meta.types[n]?.rig;
   const geos = {}, mats = {}, clips = {}, loin = {}, matsLoin = {};
   for (const nom of [...Object.keys(meta.types), ...Object.values(VISAGES).flat()]) {

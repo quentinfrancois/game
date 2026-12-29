@@ -7,7 +7,7 @@ const CH = { blond: [.24, .105, .024, .96, .66, .26, 5.], roux: [.15, .036, .010
 const HEROS = (n, cl = 1.30) => ['H_' + n, null, [1, 1, 1], cl];
 export const TETES = {
   // les Achéens
-  achille: HEROS('achille'), quentin: HEROS('quentin'), elena: HEROS('elena'), ulysse: HEROS('ulysse'), agamemnon: HEROS('agamemnon'), menelas: HEROS('menelas'), ajax: HEROS('ajax'), diomede: HEROS('diomede'), patrocle: HEROS('patrocle'), nestor: ['m05', 'blanc'], idomenee: ['sm04', 'noir'], calchas: ['boucle', 'blanc'], helene: ['fp1', 'blond'],
+  achille: HEROS('achille'), ulysse: HEROS('ulysse'), agamemnon: HEROS('agamemnon'), menelas: HEROS('menelas'), ajax: HEROS('ajax'), diomede: HEROS('diomede'), patrocle: HEROS('patrocle'), nestor: ['m05', 'blanc'], idomenee: ['sm04', 'noir'], calchas: ['boucle', 'blanc'], helene: ['fp1', 'blond'],
   // les Troyens
   hector: HEROS('hector'), paris: HEROS('paris'), enee: HEROS('enee'), priam: ['m05', 'blanc'], cassandre: ['f08', 'noir'], penthesilee: HEROS('penthesilee'),
   // les dieux
@@ -59,7 +59,7 @@ function coiffer(n, p, I, ote, N, ey, h) {
   for (let i = 0; i < N; i++) { if (ote[i]) continue; const b = B.get(ra(id[i])); if (b[1] < ey + (bord ? .01 : .05) || Math.abs(b[2] / b[4]) > (bord ? .24 : .10) || (b[5] || 0) > .34 || b[0] < (voile ? .3 : ey - .22)) continue; const an = voile || b[1] - b[0] >= (bord ? .095 : .075) ? 1 : bord || .945, y = p[i * 3 + 1] - ey, w = voile ? Math.max(0, Math.min(1, (y + .42) / .30)) : 1; p[i * 3] *= 1 + (s * an - 1) * w; p[i * 3 + 2] += ((p[i * 3 + 2] - .003) * (prof * an - 1) + zc - .003 + .006 + dz) * w; p[i * 3 + 1] += (dy + Math.max(0, y) * .05 + (voile || bord ? 0 : b[1] - b[0] < .075 ? .004 : b[0] > ey + .02 ? -.010 : 0)) * w; }
 }
 // bandeaux, lauriers et couronnes se resserrent sur les vrais cheveux
-const NUS = new Set('achille quentin elena ulysse menelas diomede patrocle paris penthesilee'.split(' '));
+const NUS = new Set('achille ulysse menelas diomede patrocle paris penthesilee'.split(' '));
 const CERCLES = new Set('nestor calchas cassandre zeus poseidon apollon artemis aphrodite demeter dionysos agamemnon hades hera amazone cocher ouvrier villageoise fille baigneuse ondine naiade dryade oreade charite'.split(' '));
 function resserrer(p, ote, N, q, z, M, ey, te, sc) {
   const B = 28, cz = -.022, tt = new Float32Array(B), ce = new Float32Array(B).fill(9), ha = new Float32Array(B), nb = new Float32Array(B), sect = (x, z) => ((Math.atan2(z - cz, x) / Math.PI / 2 + 1) * B | 0) % B, L = [];
@@ -75,7 +75,7 @@ const rien = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); rien.nee
 const uni = c => { const x = new THREE.DataTexture(new Uint8Array([...c.map(v => 255 * Math.pow(v, 1 / 2.2)), 255]), 1, 1); x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; return x; };
 const tl = new THREE.TextureLoader(), cache = {};
 let T = null, B = null;
-export async function chargerTetes(base, suivi) { [T, B] = await Promise.all([fetch(new URL('tetes.json?v=44', base)).then(r => r.json()), prendre('tetes', suivi)]); T.base = base;
+export async function chargerTetes(base, suivi) { [T, B] = await Promise.all([fetch(new URL('tetes.json?v=46', base)).then(r => r.json()), prendre('tetes', suivi)]); T.base = base;
   // la tête des enfants, un peu plus petite sur leurs épaules
   for (const k in T) if (T[k].rig === 'f' && T[k].p) { const q = lire(T[k].p), te = lire(T[k].t), U = 32767 / 3.2; for (let i = 0, v = 0; i < q.length; i += 3, v++) { const y = q[i + 1] / U; if (te[v * 4 + 2] > 50000 || y > 1.515) continue; const x = q[i] / U, z = q[i + 2] / U + .03, r = Math.hypot(x, z), e = r - .070; if (e <= 0) continue; const f = (.070 + e * .45) / r; q[i] = x * f * U; q[i + 2] = (z * f - .03) * U; q[i + 1] = (y - e * .55) * U; } }
   for (const [k, c] of [['gar', 1.53], ['gar2', 1.53], ['fil', 1.485], ['fil2', 1.485]]) { const q = lire(T[k].p), U = 32767 / 3.2, s = .87; for (let i = 0; i < q.length; i += 3) { const y = q[i + 1] / U, w = Math.max(0, Math.min(1, (y - c + .05) / .06)), f = 1 + (s - 1) * w; q[i] *= f; q[i + 1] = (c + (y - c) * f) * U; q[i + 2] = (-.02 + (q[i + 2] / U + .02) * f) * U; } const o = T[k].o; T[k].o = [o[0] * s, c + (o[1] - c) * s, -.02 + (o[2] + .02) * s]; }
@@ -86,7 +86,7 @@ const defaut = { h: null, f: null };
 async function avancer() { const vite = Object.keys(TETES).filter(k => TETES[k][0].startsWith('H_')); for (const k of vite) await Promise.all([charge_(TETES[k][0] + '-peau', true), charge_(TETES[k][0] + '-meches', true)]); const L = [...new Set(Object.keys(TETES).filter(k => /^(hoplite|myrmidon|archer|cavalier|garde|dardanien|archerTroyen|amazone|cocher|villageois|ouvrier|ancien|villageoise|paysanne|matrone|garcon|fille)/.test(k)).map(k => TETES[k][0]))]; for (const k of L) if (T[k]) { await charge_(k + '-peau', true); await charge_(k + '-relief'); if (T[k].meches) await charge_(k + '-meches', true); } }
 const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = ([o, n, c]) => new Ty[c](B, o, n);
 // une image n'est demandée qu'à la première apparition du personnage
-const charge_ = (nom, srgb) => cache[nom] ??= new Promise(ok => tl.load(new URL('tetes/' + nom + '.webp?v=44', T.base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, () => ok(null)));
+const charge_ = (nom, srgb) => cache[nom] ??= new Promise(ok => tl.load(new URL('tetes/' + nom + '.webp?v=46', T.base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, () => ok(null)));
 function image(u, k, quoi, srgb) { charge_(k + '-' + quoi, srgb).then(t => { if (t) u.value = t; }); }
 export function teteDe(n) { return T && TETES[n] && T[TETES[n][0]] ? T[TETES[n][0]] : null; }
 export function matiereTete(n) {

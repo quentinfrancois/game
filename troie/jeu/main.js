@@ -32,7 +32,7 @@ async function lancer() {
   let r; try { r = new THREE.WebGLRenderer({ canvas: toile, antialias: true, stencil: true, powerPreference: 'high-performance' }); } catch { $('etat').textContent = 'Ce navigateur ne peut pas afficher la 3D. Essaie avec Safari ou Chrome à jour.'; return; }
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.localClippingEnabled = true;
   // la gorge aux colosses d'abord : le reste se charge derrière elle
-  let relance = null; try { relance = JSON.parse(sessionStorage.getItem('kleos-relance')); sessionStorage.removeItem('kleos-relance'); } catch { }
+  let relance = null; try { relance = JSON.parse(sessionStorage.getItem('kleos-relance')); sessionStorage.removeItem('kleos-relance'); } catch { } if (relance?.hero && !HEROS[relance.hero]) relance.hero = 'achille';
   const son = new Son(); try { son.muet = localStorage.getItem('troie-muet') === '1'; } catch { } let regl = () => { }; const livre = new Livre(son); $('ouvrirLivre').onclick = () => livre.ouvrir();
   animer('portraits/');
   const ens = new Ensemble({ photo: p => acc.actif && !acc.lance ? acc.partir({ invite: p }) : null, patience: () => acc.patienter?.(), change: () => { acc.salon?.(); majCode(); }, arrivee: () => son.jouer('pret'), pause: p => pauseHote(p), coupure: t => coupure(t), silence: s => silence(s) }); let majCode = () => { }, pauseHote = () => { }, silence = () => { }, coupure = t => acc.plusieurs(t);

@@ -6,7 +6,7 @@ import { Traine } from './traine.js';
 
 const R = Math.random, S = Math.sin, C = Math.cos, borne = (v, a, b) => v < a ? a : v > b ? b : v, loin = (a, b, x, z) => Math.hypot(a - x, b - z), TAU = Math.PI * 2, angle = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
 // trois coups qui s'enchaînent : [mouvement, quand le suivant peut partir, instant du choc, force] ; le dernier frappe tout autour
-const EPEE = [['epeeA', .48, .21, .95], ['epeeB', .46, .21, 1.1], ['epeeC', .80, .37, 2.05]], LANCE = [['lanceA', .46, .21, 1.0], ['lanceB', .46, .21, 1.15], ['lanceC', .80, .36, 2.05]], LANCIERS = new Set(['achille', 'quentin', 'hector', 'menelas', 'ajax', 'diomede', 'enee']);
+const EPEE = [['epeeA', .48, .21, .95], ['epeeB', .46, .21, 1.1], ['epeeC', .80, .37, 2.05]], LANCE = [['lanceA', .46, .21, 1.0], ['lanceB', .46, .21, 1.15], ['lanceC', .80, .36, 2.05]], LANCIERS = new Set(['achille', 'hector', 'menelas', 'ajax', 'diomede', 'enee']);
 const PAS_ = { epee: { repos: 'repos', garde: 'epeeG', marche: 'marche', course: 'course' }, lance: { repos: 'lanceRepos', garde: 'lanceG', marche: 'lanceMarche', course: 'lanceCourse' }, arc: { repos: 'repos', garde: 'repos', marche: 'marche', course: 'course' } }, FOULEE = { marche: 1.31, course: 2.89, lanceMarche: 1.31, lanceCourse: 2.75 };
 
 export const Incarner = {
