@@ -17,3 +17,11 @@ Code `KwaiVGI/LivePortrait` (MIT) dans `/tmp/dl/lp`, poids `Kijai/LivePortrait_s
 - `ranger.py` : écrit `portraits/*.webp`, `portraits/vif/*.webp` et `portraits/vif/visages.json`. Puis `node troie/outils/versions.mjs`.
 
 `jeu/visages.js` passe d'un état à l'autre. Les bouches ne bougent jamais. Si le format des planches change, changer aussi le `?v=` de `vif/` dans `jeu/visages.js`.
+
+## 4. Les têtes 3D (`tetes3d/`, dossier de travail `/tmp/tete3d`)
+Dans la bataille, chaque héros porte le visage de son portrait. Python avec mediapipe, numpy, scipy, scikit-image, fast-simplification, trimesh, Pillow. Les réglages de chacun sont dans `persos.py` (image, couleurs, barbe, coupe).
+- `reperer.py nom=image` : 478 points du visage et les zones cheveux, peau, habit ; `reperes_base.py m13 f17` : les mêmes points sur les têtes de départ.
+- `visage.py nom` : déforme la tête de départ vers les points du portrait, puis y pose sa peau, sans l'ombre du portrait.
+- `cheveux.py nom` puis `peindre.py 2 nom` (les deux par `lot.sh`) : une coque sculptée sur la silhouette du portrait, couverte par ses mèches devant et par une chevelure photographique (`chevelures/`, dessinées par RealVisXL avec `serveur.py`, zones par `masques.py`) ailleurs, aux couleurs du portrait.
+- `parures.py` : bandeaux et diadèmes. `apercu.py nom` : un aperçu rapide.
+- `mettre.py nom…` : écrit `donnees/tetes.*` et `donnees/tetes/H_*.webp`. Puis `tasser.mjs`, `versions.mjs`, et changer le `?v=` de `jeu/tetes.js`. `elaguer.py` retire les têtes qui ne servent plus.
