@@ -51,7 +51,6 @@ export class Creatures {
   constructor(cr, so, ch, sc) {
     this.cr = cr; this.so = so; this.ch = ch; this.tr = {}; this.sil = {};
     for (const k of ['cerbere', 'lion']) { this.tr[k] = new Troupe(cr.geos[k], matPoil(cr.map, cr.os[k]), 3, sc); this.sil[k] = new Silhouette(cr.geos[k], cr.os[k], 3, sc); }
-    this.tete = new Troupe(cr.geos.taureau, matPoil(cr.map, so.os.h), 3, sc); this.silT = new Silhouette(cr.geos.taureau, so.os.h, 3, sc);
     // les ailes prennent les os du garrot : elles suivent la course sans jamais flotter
     const G = plumes(), P = ch.geos[0].attributes.position.array, J = ch.geos[0].attributes.aOs.array, W = ch.geos[0].attributes.aPoids.array, N = G.attributes.position.count, jo = new Float32Array(N * 4), we = new Float32Array(N * 4); let v = 0, m = 9; for (let i = 0; i < P.length / 3; i++) { const d = P[i * 3] ** 2 + (P[i * 3 + 1] - 1.55) ** 2 + (P[i * 3 + 2] - .12) ** 2; if (d < m) { m = d; v = i; } } for (let i = 0; i < N; i++) for (let q = 0; q < 4; q++) { jo[i * 4 + q] = J[v * 4 + q]; we[i * 4 + q] = W[v * 4 + q]; } G.setAttribute('aOs', new THREE.BufferAttribute(jo, 4)); G.setAttribute('aPoids', new THREE.BufferAttribute(we, 4));
     const place = 'vec3 transformed = mM*(vec3(dot(oA,pR),dot(oB,pR),dot(oC,pR))*iRot.z)+iPos.xyz;';
@@ -59,15 +58,12 @@ export class Creatures {
       fragDecl: 'varying vec4 vPl; varying float vTon; float hb(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }',
       frag: `{ float t = vPl.y, u = vPl.z, f = 1.-smoothstep(.02,.22,fwidth(u)); float bord = .93+.07*sin(t*46.+vPl.w*30.+abs(u)*9.); if(abs(u) > bord || t > 1.-.10*abs(u)*abs(u)) discard; float ra = 1.-smoothstep(.03,.09,abs(u)); float ba = .5+.5*sin((t*2.2-abs(u)*.55)*95.+vPl.w*20.);
  vec3 c = mix(vec3(.93,.90,.86), vec3(.66,.63,.62), clamp(vTon*1.5*smoothstep(.45,1.,t),0.,1.)); c = mix(c, vec3(.80,.74,.66), .35*smoothstep(.35,0.,t)); c *= mix(1., .90+.10*ba, f); c = mix(c, vec3(.74,.66,.54), ra*.55*f); c *= .80+.20*smoothstep(0.,.35,t); diffuseColor.rgb = c; }` }), 3, sc);
-    this.toutes = [...Object.values(this.tr), ...Object.values(this.sil), this.tete, this.silT, this.aile];
+    this.toutes = [...Object.values(this.tr), ...Object.values(this.sil), this.aile];
   }
   vider() { for (const t of this.toutes) t.vider(); }
   envoyer() { for (const t of this.toutes) t.envoyer(); }
   // Cerbère et le lion : un pelage, un squelette, et la silhouette quand un mur les cache
   bete(a, R, S_) { const k = a.T.creature, [f0, f1, mx] = R.paire(this.cr.clips[k], a.clA, a.phA, a.clB, a.phB, a.mx), ec = a.ech; this.tr[k].mettre(a.x, a.y + a.ty, a.z, a.cap, a.tang + (a.pa || 0), a.pr || 0, ec, a.eclat || -(a.bat?.elu || 0), f0, f1, mx, (a.id % 97) / 97, a.clair ?? 1, 0, a.rage || 0, 0); if (S_) this.sil[k].mettre(a.x, a.y + a.ty, a.z, a.cap, a.tang, 0, ec, 0, f0, f1, mx, 0, S_[0], S_[1], S_[2], 0); }
-  // la tête du Minotaure, posée sur l'os de la tête du colosse
-  cornes(a, x, y, z, cap, tang, roul, ec, f0, f1, mx, S_) { this.tete.mettre(x, y, z, cap, tang, roul, ec, a.eclat || -(a.bat?.elu || 0), f0, f1, mx, 0, a.clair ?? 1.15, 0, a.rage || 0, 0); if (S_) this.silT.mettre(x, y, z, cap, tang, roul, ec, 0, f0, f1, mx, 0, S_[0], S_[1], S_[2], 0); }
   ailes(a, x, y, z, cap, tang, roul, ec, fa, fb, mx) { const w = a.aile; this.aile.mettre(x, y, z, cap, tang, roul, ec, a.eclat || -(a.bat?.elu || 0), fa, fb, mx, 0, w.o, w.a, w.b, temps.value); }
 }
 // le corps du Minotaure : celui du colosse, sans sa tête
-export function corpsMinotaure(so) { const L = so.geos.cyclope; if (!L || so.geos.minotaure) return; const sans = g => { if (!g) return g; const I = g.index.array, J = g.attributes.aOs, W = g.attributes.aPoids, P = g.attributes.position, tete = i => { let t = 0; for (let c = 0; c < 4; c++) if (J.getComponent(i, c) === 5) t += W.getComponent(i, c); return t > .45 || P.getY(i) > 1.60 && Math.abs(P.getX(i)) < .17; }, N = []; for (let i = 0; i < I.length; i += 3) if (!(tete(I[i]) || tete(I[i + 1]) || tete(I[i + 2]))) N.push(I[i], I[i + 1], I[i + 2]); const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new THREE.BufferAttribute(I.constructor.from(N), 1)); return h; }; so.geos.minotaure = L.map(sans); so.mats.minotaure = so.mats.cyclope; if (so.loin?.cyclope) { so.loin.minotaure = sans(so.loin.cyclope); so.matsLoin.minotaure = so.matsLoin.cyclope; } so.clips.minotaure = so.clips.cyclope; const r = so.rig; so.rig = n => n === 'minotaure' ? 'h' : r(n); }

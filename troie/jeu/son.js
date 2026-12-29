@@ -91,6 +91,10 @@ export class Son {
   // la danse des nymphes se joue sur cinq cordes d'une vraie harpe
   // la voix des créatures : un souffle au combat, un cri entier pour leur don
   creature(k, f, x, z) { if (k === 'pegase') return this.jouer('hennir', x, z); if (k === 'ailes') return this.jouer('ailes', x, z); this.jouer(f > 1.1 ? { lion: 'lionRugit', cerbere: 'cerbereFeu', minotaure: 'minoCharge' }[k] : { lion: 'lion', cerbere: 'cerbere', minotaure: 'mino' }[k], x, z); }
+  // les géants : un pas que l'on sent dans le ventre, l'air que déplace la massue, et une voix de caverne
+  pasG(x, z, f = 1) { if (!this.c || this.muet) return; const v = this.vol(x, z), p = this.pan(x, z), R = Math.random, t = this.c.currentTime; if (v < .03) return; this.note(t, .55 + .15 * f, 58 - 8 * Math.min(2, f), 24, Math.min(.62, .40 * v * Math.sqrt(f)), 'sine', .012); this.echantillon('eboulis' + (1 + (R() * 3 | 0)), .30 * v, (.50 + R() * .10) / Math.sqrt(Math.max(1, f * .8)), p, .02); this.echantillon('corps' + (1 + (R() * 3 | 0)), .75 * v, .46 + R() * .08, p); }
+  ventG(x, z, E = 10) { if (!this.c || this.muet) return; const v = this.vol(x, z), t = this.c.currentTime, T = .24 * Math.sqrt(E); if (v < .03) return; this.souffle(t, T, 150, 620, .30 * v, .9); this.echantillon('souffle' + (1 + (Math.random() * 3 | 0)), .55 * v, .42 + Math.random() * .06, this.pan(x, z), T * .25); }
+  criG(x, z, E = 10) { if (!this.c || this.muet) return; const v = this.vol(x, z), p = this.pan(x, z), k = Math.sqrt(10 / E); if (v < .03) return; this.echantillon('minoCharge', 1.05 * v, .60 * k, p); this.echantillon('lionRugit', .55 * v, .52 * k, p, .06); this.note(this.c.currentTime, 1.6, 64 * k, 34, .22 * v, 'sine', .25); }
   lyre(i, v = 1, quand = 0) { if (!this.c || this.muet) return; this.echantillon('corde' + (1 + i % 5), .55 * v, i > 4 ? 2 : 1, 0, quand); }
   un_(L) { return L[Math.random() * L.length | 0]; }
   /* ----- les troupes -----

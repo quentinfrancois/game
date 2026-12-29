@@ -5,7 +5,7 @@ import { uni } from './nature.js';
 
 const MAX = 420, borne = (v, a, b) => v < a ? a : v > b ? b : v, E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), QY = new THREE.Quaternion(), HAUT = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3(), O = new THREE.Matrix4(), P = new THREE.Vector3(), T = new THREE.Vector3();
 // rayon du cercle : à pied, à cheval (allongé dans le sens de la marche), en char, géants
-const taille = b => { const l = b.jeu?.loupe || 1; return b.T.titan ? [3.2, 3.2] : b.T.geant ? [2, 2] : b.T.char ? [2.1 * l, 2.9 * l] : b.cav || b.membres[0]?.monte ? [.94 * l, 1.46 * l] : b.T.hero ? [.86 * l, .86 * l] : [.68 * l, .68 * l]; };
+const taille = b => { const l = b.jeu?.loupe || 1; return b.T.corps ? [b.T.corps * 1.15, b.T.corps * 1.15] : b.T.char ? [2.1 * l, 2.9 * l] : b.cav || b.membres[0]?.monte ? [.94 * l, 1.46 * l] : b.T.hero ? [.86 * l, .86 * l] : [.68 * l, .68 * l]; };
 const matiere = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12,
   uniforms: { uN: uni.nuit, uSa: uni.saison },
   vertexShader: 'attribute vec2 aV; varying vec2 vP, vV; varying float vA; void main(){ vP = position.xz*1.16; vV = aV; vec4 w = instanceMatrix*vec4(position*vec3(1.16,1.,1.16),1.), o = instanceMatrix*vec4(0.,0.,0.,1.); vA = dot(normalize(w.xz-o.xz+1e-5), normalize(cameraPosition.xz-o.xz)); gl_Position = projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position*vec3(1.16,1.,1.16),1.); }',

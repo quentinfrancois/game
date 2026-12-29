@@ -138,9 +138,15 @@ const pose = (C, t) => { const p = {}; for (const c in GARDE) p[c] = GARDE[c].ma
 export const avance = (k, t0, t1) => { const K = COUPS[k]?.K; return K ? lire(K, 'r', 0, t1) - lire(K, 'r', 0, t0) : 0; }, duree = k => COUPS[k]?.d || 1;
 // toutes les poses d'un squelette : { D : la table, clips : où trouver chaque coup }
 // films : ce qui est déjà filmé pour ce squelette, et image(i) qui en lit une
-export function forger(repos, T, films, image) {
+// plus : les gestes des géants (gestesgeants.js), sur un cycle de 0 à 1
+const BOUT = 1.05, GROS = .12, massue = (Q, p) => { // la massue ne s'enfonce pas dans la terre ; quand il la traîne, elle la touche tout le temps
+  for (let i = 0; ; i++) { const M = corps(Q, p), y = M[ARME * 12 + 7] + M[ARME * 12 + 6] * BOUT - GROS, e = p.sol ? p.sol - y : p.ras ? (.03 - y) * p.ras : Math.max(0, .02 - y); if (i > 6 || Math.abs(e) < .004 || p.ras && p.ras < 1 && i) return M; p.a[1] = borne(p.a[1] + e / BOUT / Math.max(.35, Math.cos(p.a[1] * D)) / D, -86, 86); } };
+export function forger(repos, T, films, image, plus) {
   const Q = squelette(repos, T), noms = Object.keys(COUPS), gr = Object.keys(GREFFES).filter(k => films[GREFFES[k][0]]), n = noms.reduce((s, k) => s + Math.round(COUPS[k].d * IPS) + (COUPS[k].loop ? 0 : 1), 0) + gr.reduce((s, k) => s + films[GREFFES[k][0]].n, 0), H = new Uint16Array(n * NOS * 12), clips = {}, h = THREE.DataUtils.toHalfFloat; let o = 0;
   for (const k of noms) { const C = COUPS[k], u = Math.round(C.d * IPS), m = u + (C.loop ? 0 : 1); clips[k] = { start: o, n: m, loop: C.loop || 0 }; for (let i = 0; i < m; i++) { const M = corps(Q, pose(C, i / u * C.d)); for (let j = 0; j < M.length; j++) H[(o + i) * NOS * 12 + j] = h(M[j]); } o += m; }
   for (const k of gr) { const [de, p, qui] = GREFFES[k], c = films[de]; clips[k] = { ...c, start: o }; for (let i = 0; i < c.n; i++) { const M = greffer(Q, image(c.start + i), p, qui); for (let j = 0; j < M.length; j++) H[(o + i) * NOS * 12 + j] = h(M[j]); } o += c.n; }
-  return { H, n, clips };
+  if (!plus) return { H, n, clips };
+  const L = Object.entries(plus).map(([k, C]) => [k, C, C.n || 72]), H2 = new Uint16Array((n + L.reduce((s, q) => s + q[2], 0)) * NOS * 12); H2.set(H);
+  for (const [k, C, m] of L) { clips[k] = { start: o, n: m, loop: C.loop || 0 }; for (let i = 0; i < m; i++) { const u = i / (C.loop ? m : m - 1), p = C.f ? C.f(u) : pose(C, u), Z = C.sol; if (Z) p.ras = borne(Math.min(u - Z[0], Z[1] - u) / Z[2], 0, 1); const M = massue(Q, p); for (let j = 0; j < M.length; j++) H2[(o + i) * NOS * 12 + j] = h(M[j]); } o += m; }
+  return { H: H2, n: o, clips };
 }
