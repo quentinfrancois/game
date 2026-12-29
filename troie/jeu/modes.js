@@ -19,7 +19,7 @@ export const Parades = {
   parade_(b, a) { if (!(b.parade > this.t)) return false; if (!b.pareDit) { b.pareDit = 1; const [x, z] = b.centre(); this.fx.onde(x, z, 9, [1, .84, .42], 1); this.son.jouer('bouclier', x, z); this.secousse = Math.max(this.secousse, .3); if (b.camp) this.dire('parade', [x, z]); } for (let i = 0; i < 3; i++) this.fx.eclat(a.x, a.y + 1.1, a.z); return true; },
 };
 
-/* ----- protéger une troupe amie : se placer entre elle et l'ennemi, boucliers levés, et la suivre ----- */
+/* ----- protéger une troupe amie : la rejoindre, l'entourer (ronde.js), boucliers levés, et la suivre ; les archers restent derrière ----- */
 export const Escortes = {
   proteger(L, ami) { if (!ami || ami.mort || ami.civ) return 0; let n = 0; for (const b of L || []) { if (!b || b === ami || b.mort || b.civ || b.haut || !vivant(b)) continue; if (ami.garde === b) ami.garde = null; b.garde = ami; b.gardeT = 0; b.gardeB = 0; if (b.fougue > 0) this.prendrePosture(b, '', true); this.veillerSur(b, true); n++; } return n; },
   // où se tenir : devant l'amie, face à l'ennemi le plus proche ; les suivants couvrent les côtés, les archers restent derrière.
@@ -31,7 +31,9 @@ export const Escortes = {
   },
   veillerSur(b, neuf) {
     const c = b.garde; if (!c) return; if (b.mort || !vivant(b)) { b.garde = null; return; } if (!vivant(c) || c.deroute || c.cache || b.deroute) { b.garde = null; if (b.mode === 'defense') this.prendrePosture(b, '', true); return; } if (neuf) b.gardeOk = false;
-    if (neuf) b.garN = this.t + 3; const [x, z, cap, loin, tient, pres, av, E] = this.placeGarde(b), [u, v] = b.centre(), leve = () => { if (b.mode !== 'defense' && b.T.famille !== 'arc') this.prendrePosture(b, 'defense', !b.camp || !!b.gardeB); b.gardeB = this.t; };
+    // assez près : la troupe entoure l'amie et ne la quitte plus
+    if (this.peutCerner_(b, c)) { if (b.cerne !== c) { this.cerner_(b, c); if (b.camp) { const [x, z] = c.centre(); this.son.jouer('bouclier', x, z); } } if (b.mode !== 'defense') this.prendrePosture(b, 'defense', true); return; } if (b.cerne) this.decerner_(b);
+    if (neuf) b.garN = this.t + 3; let [x, z, cap, loin, tient, pres, av, E] = this.placeGarde(b); if (this.saitCerner_(b, c)) { [x, z, cap] = this.approche_(b, c); if (pres > 5) { tient = false; av = 0; } } const [u, v] = b.centre(), leve = () => { if (b.mode !== 'defense' && b.T.famille !== 'arc') this.prendrePosture(b, 'defense', !b.camp || !!b.gardeB); b.gardeB = this.t; };
     // l'ennemi a passé le rempart et frappe l'amie : on lui tombe dessus, puis on reprend sa garde
     if (E && !tient && loin < 21 && !b.cav && b.T.famille !== 'arc') { if (b.cible !== E && !(b.garT > this.t && !neuf)) { b.garT = this.t + 2.4; if (b.mode === 'defense') this.prendrePosture(b, '', true); b.attaquer(E); b.garde = c; b.gardeOk = false; b.garP = null; } return; }
     if (b.melee && !neuf) return leve(); // au contact, on ne tourne pas le dos : on tient, boucliers levés

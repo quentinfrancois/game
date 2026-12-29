@@ -13,12 +13,14 @@ function separation(p, q) {
 }
 
 export const Fronts = {
-  estBloc(b) { return !b.cav && !b.civ && b.membres.length > 5 && !b.T.geant && !b.T.creature && !b.haut && !b.main && !b.deroute && !b.commando && !(b.peur > 0) && b.ordre !== 'rempart' && b.ordre !== 'defile'; },
+  estBloc(b) { return !b.cav && !b.civ && b.membres.length > 5 && !b.T.geant && !b.T.creature && !b.haut && !b.main && !b.deroute && !b.commando && !b.cerne && !(b.peur > 0) && b.ordre !== 'rempart' && b.ordre !== 'defile'; },
   // le rectangle d'une troupe : son cadre quand elle est posée, ses hommes quand elle marche
   mesurer_(p) {
-    const b = p.b, s = p.s = S(b.cap), c = p.c = C(b.cap); if (!b.marche) { const h = b.prof / 2; p.hp = h; p.hl = (Math.min(b.col, b.membres.length) - 1) * b.ecart / 2; p.x = b.x - s * h; p.z = b.z - c * h; return; }
-    let u = 0, v = 0; for (const a of b.membres) { const dx = a.x - p.x, dz = a.z - p.z; u += (dx * s + dz * c) ** 2; v += (dx * c - dz * s) ** 2; } const n = b.membres.length; p.hp = Math.sqrt(3 * u / n); p.hl = Math.sqrt(3 * v / n);
+    const b = p.b, s = p.s = S(b.cap), c = p.c = C(b.cap); if (!b.marche) { const h = b.prof / 2; p.hp = h; p.hl = (Math.min(b.col, b.membres.length) - 1) * b.ecart / 2; p.x = b.x - s * h; p.z = b.z - c * h; this.elargir_(p); return; }
+    let u = 0, v = 0; for (const a of b.membres) { const dx = a.x - p.x, dz = a.z - p.z; u += (dx * s + dz * c) ** 2; v += (dx * c - dz * s) ** 2; } const n = b.membres.length; p.hp = Math.sqrt(3 * u / n); p.hl = Math.sqrt(3 * v / n); this.elargir_(p);
   },
+  // des amis font cercle autour d'elle : son bloc compte aussi leurs boucliers ; quand elle attaque, l'avant reste libre
+  elargir_(p) { const l = this.largeur_(p.b); p.av = l; if (!l) return; p.hl += l; if (p.b.anneau_.ouvert) { p.av = 0; p.hp += l / 2; p.x -= p.s * l / 2; p.z -= p.c * l / 2; } else p.hp += l; },
   /* ----- à chaque instant : les blocs qui se touchent s'arrêtent, s'écartent et se poussent ----- */
   tenirFronts(L, dt) {
     const B = this.blocs_ ??= []; B.length = 0; for (const p of L) if (this.estBloc(p.b)) { this.mesurer_(p); B.push(p); }
@@ -37,7 +39,7 @@ export const Fronts = {
     if (b.cible === e || b.contact_ > this.t || this.t < (b.passeT_ || 0)) return; if (b.ordre === 'aller') b.reprend = { p: b.poste.slice(), cap: b.capFin }; else if (b.ordre === 'attaquer' && b.cible) b.reprend = { c: b.cible }; b.gr = null; b.puis = null; if (b.ordre === 'aller') b.ordre = 'attaquer'; b.cible = e; b.passe = null; b.route = []; b.suivi = 0; b.recaler(); b.marche = false; b.ranger(b.cap); b.x += S(b.cap) * b.prof / 2; b.z += C(b.cap) * b.prof / 2;
   },
   // l'adversaire est tombé : on reprend l'ordre interrompu
-  reprendre_(b) { const r = b.reprend; b.reprend = null; if (!r) return false; if (r.p) { b.aller(r.p[0], r.p[1], r.cap); return true; } if (r.c && !r.c.mort && r.c.membres?.length) { b.attaquer(r.c); return true; } return false; },
+  reprendre_(b) { const r = b.reprend; b.reprend = null; if (!r) return false; if (r.p) { const g = b.garde; b.aller(r.p[0], r.p[1], r.cap); b.garde = g; return true; } if (r.c && !r.c.mort && r.c.membres?.length) { b.attaquer(r.c); return true; } return false; },
 
   /* ----- les quatre côtés : devant, à droite, derrière, à gauche ; une seule troupe sur chacun ----- */
   tient_(q, c) { return q && !q.mort && q.membres.length > 0 && q.cible === c && !q.deroute && q.ordre !== 'aller'; },
@@ -73,7 +75,7 @@ export const Fronts = {
     if (c.cav && c.membres && !b.gr && b.T.famille !== 'arc' && this.estBloc(b) && b.esp) return this.attendreChevaux_(b, c, dt);
     if (b.gr || !c.membres || b.T.famille === 'arc' || !this.estBloc(b) || !this.estBloc(c) || !b.esp || !c.esp || c.esp.hl === undefined || b.esp.hl === undefined) return false; const T = b.T, q = c.esp, p = b.esp, k = this.coteDe_(b, c), w0 = Math.atan2(p.x - q.x, p.z - q.z), d0 = Math.hypot(p.x - q.x, p.z - q.z);
     if (k < 0) { b.melee = false; b.attente_ = (b.attente_ || 0) + dt; if (d0 > 23) { b.suivi = (b.suivi || 0) - dt; if (b.suivi <= 0) this.suivre(b, c, q.x, q.z, d0); } else { b.route = []; b.cap += borne(ecart(w0 + Math.PI, b.cap), -.7 * dt, .7 * dt); } return true; } b.attente_ = 0;
-    const fixe = b.contact_ > this.t && c.contact_ > this.t && c.cible === b, w = k === 0 && !fixe && this.faceA_(b, c) && Math.abs(ecart(w0, c.cap)) > .7 ? w0 : c.cap + k * QUART, s = S(w), n = C(w), ext = q.hp * Math.abs(s * q.s + n * q.c) + q.hl * Math.abs(s * q.c - n * q.s) + garde(b, c), px = q.x + s * ext, pz = q.z + n * ext, ex = px - b.x, ez = pz - b.z, d = Math.hypot(ex, ez), e = ecart(w + Math.PI, b.cap); b.melee = d < 5 || d0 < 13;
+    const fixe = b.contact_ > this.t && c.contact_ > this.t && c.cible === b, w = k === 0 && !fixe && this.faceA_(b, c) && Math.abs(ecart(w0, c.cap)) > .7 ? w0 : c.cap + k * QUART, s = S(w), n = C(w), ext = q.hp * Math.abs(s * q.s + n * q.c) + q.hl * Math.abs(s * q.c - n * q.s) + garde(b, c) + (p.av || 0), px = q.x + s * ext, pz = q.z + n * ext, ex = px - b.x, ez = pz - b.z, d = Math.hypot(ex, ez), e = ecart(w + Math.PI, b.cap); b.melee = d < 5 || d0 < 13;
     if (d > (b.contact_ > this.t ? 7 : 4.5)) { b.suivi = (b.suivi || 0) - dt; if (b.suivi <= 0) { const tour = Math.abs(ecart(w0, w)) > .85, l = tour ? ext + 9 : ext; this.suivre(b, c, q.x + s * l, q.z + n * l, d); } return true; }
     if (b.marche) { b.route = []; b.marche = false; b.col = b.colMax; } b.route = []; if (Math.abs(e) > .8) { if (!(b.pivT > this.t)) { b.pivT = this.t + 1.6; this.pivoter_(b, w + Math.PI); } } else b.cap += borne(e, -1.1 * dt, 1.1 * dt);
     if (d < 2.2) b.contact_ = this.t + .5; const l = Math.min(d, T.vit * (b.serre ? .3 : .62) * dt) / (d || 1); if (d > .05) this.glisser_(b, ex * l, ez * l); return true;

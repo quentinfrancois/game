@@ -21,4 +21,4 @@ for k in range(4):
         return (t - t.min()) / (t.max() - t.min())
     y, x = np.mgrid[-1:1:N * 1j, -1:1:N * 1j]; w1, w2 = fbm(3, 4), fbm(3, 4); r = np.hypot(x + (w1 - .5) * .55, y + (w2 - .5) * .55); d = np.clip(1.02 - r * 1.18, 0, 1); n = fbm(4, 5); h = np.clip(d * 1.5 + (n - .55) * 1.15 * np.clip(d * 3, 0, 1), 0, 1); al = h ** 1.1 * np.clip((1 - np.maximum(abs(x), abs(y))) * 7, 0, 1)
     hs = gaussian_filter(h, 2.2); gy, gx = np.gradient(hs); l = np.clip(.62 + (gy * 9 - gx * 3), .25, 1.0); q = F[(k // 2) * N:][:N, (k % 2) * N:][:, :N]; q[..., :3] = (l * 255).astype(np.uint8)[..., None]; q[..., 3] = (al * 255).astype(np.uint8)
-Image.fromarray(F).save(sys.argv[1].replace('feu', 'fumee'), quality=80, method=6)
+# donnees/fumee.webp n'est plus écrite ici : elle vient d'outils/poussiere

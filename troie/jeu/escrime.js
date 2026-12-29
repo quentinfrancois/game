@@ -32,17 +32,25 @@ function corps(Q, p) {
   pose(BASSIN, Mb, pb); pieds.forEach((o, i) => { const [ha, ge, ch, pt] = JAMBE[i], { My, Mf, an, bout, han } = o.q, k = U(P(euler(o.f[2] * .65 + p.b[3] * .35, 0, 0).filter((_, j) => j % 3 === 2), [0, 1, 0], .05)), J = plier(han, an, Q.cuisse, Q.mollet, k), n0 = [1, 0, 0], d0 = [0, -1, 0]; pose(ha, repere(J.d, J.n, d0, n0), han); pose(ge, repere(J.f, J.n, d0, n0), J.c); pose(ch, Mf, J.h); pose(pt, My, bout); });
   // le dos se tord petit à petit, du bassin aux épaules
   let q = os(S1, BASSIN, Mb, pb), M = entre(Mb, Mt, .34); pose(S1, M, q); q = os(S2, S1, M, q); M = entre(Mb, Mt, .7); pose(S2, M, q); q = os(S3, S2, M, q); pose(S3, Mt, q); const p3 = q; q = os(COU, S3, Mt, p3); M = entre(Mt, Mh, .45); pose(COU, M, q); pose(TETE, Mh, os(TETE, COU, M, q));
+  bras(Q, O, Mt, p3, p, 3); porter(Q, O); return O;
+}
+// les deux bras, l'arme et le bouclier, depuis des épaules déjà posées ; qui : 1 le bouclier, 2 l'arme, 3 les deux
+function bras(Q, O, Mt, p3, p, qui) {
+  const r = Q.r, pose = (b, M, q) => { const t = V(q, ap(M, r[b])), o = b * 12; for (let i = 0; i < 3; i++) { O[o + i * 4] = M[i * 3]; O[o + i * 4 + 1] = M[i * 3 + 1]; O[o + i * 4 + 2] = M[i * 3 + 2]; O[o + i * 4 + 3] = t[i]; } }, os = (b, pb, M, q) => P(q, ap(M, V(r[b], r[pb])));
   BRAS.forEach(([cl, ha, av, ma, c], i) => {
-    const [az, el, al] = i ? p.m : p.s, but = cap(az, el), Mc = mul(vers(ap(Mt, [c, 0, 0]), but, 22 * D, .20), Mt), pc = os(cl, S3, Mt, p3), pe = os(ha, cl, Mc, pc), J = plier(pe, P(pe, but, al * Q.bras), Q.haut, Q.avant, U(i ? p.cm : p.cs)), d0 = [c, 0, 0], n0 = [0, -c, 0], M0 = repere(J.f, J.n, d0, n0); pose(cl, Mc, pc);
+    if (!(qui & 1 << i)) return; const [az, el, al] = i ? p.m : p.s, but = cap(az, el), Mc = mul(vers(ap(Mt, [c, 0, 0]), but, 22 * D, .20), Mt), pc = os(cl, S3, Mt, p3), pe = os(ha, cl, Mc, pc), J = plier(pe, P(pe, but, al * Q.bras), Q.haut, Q.avant, U(i ? p.cm : p.cs)), d0 = [c, 0, 0], n0 = [0, -c, 0], M0 = repere(J.f, J.n, d0, n0); pose(cl, Mc, pc);
     if (i) { // la main tourne autour de l'avant-bras, puis le poignet casse un peu, puis l'arme joue dans la paume
       const l = cap(...p.a), [ph, force] = autourDe(J.f, ap(M0, Q.lame), l), t = ph * borne(force * 2.2, 0, 1), M1 = mul(autour(J.f, t), M0), Mm = mul(vers(ap(M1, Q.lame), l, 46 * D), M1), Ma = mul(mul(vers(ap(Mm, Q.lame), l), Mm), Q.prise); pose(ha, mul(autour(J.d, t * .12), repere(J.d, J.n, d0, n0)), pe); pose(av, mul(autour(J.f, t * .5), M0), J.c); pose(ma, Mm, J.h); const w = P(P(J.h, ap(Mm, V(Q.paume, r[ma]))), l, p.k[0]), o = ARME * 12; for (let k = 0; k < 3; k++) { O[o + k * 4] = Ma[k * 3]; O[o + k * 4 + 1] = Ma[k * 3 + 1]; O[o + k * 4 + 2] = Ma[k * 3 + 2]; O[o + k * 4 + 3] = w[k]; }
     } else { const nn = cap(...p.n), [t] = autourDe(J.f, ap(M0, Q.face), nn), M1 = mul(autour(J.f, t), M0), M2 = mul(mul(vers(ap(M1, Q.face), nn, 58 * D), M1), Q.sangle), fa = ap(M2, [0, 0, 1]), Me = mul(autour(fa, autourDe(fa, ap(M2, [0, 1, 0]), [0, 1, 0])[0]), M2); // l'emblème reste droit
       pose(ha, repere(J.d, J.n, d0, n0), pe); pose(av, mul(autour(J.f, t * .8), M0), J.c); pose(ma, M1, J.h); let w = P(J.c, ap(M1, V(Q.poignee, r[av]))); const dep = dot(V(J.h, w), fa) + .055, o = ECU * 12; if (dep > 0) w = P(w, fa, dep); // le poing reste derrière le bouclier
       for (let k = 0; k < 3; k++) { O[o + k * 4] = Me[k * 3]; O[o + k * 4 + 1] = Me[k * 3 + 1]; O[o + k * 4 + 2] = Me[k * 3 + 2]; O[o + k * 4 + 3] = w[k]; } }
   });
-  for (const [o, h, rel] of Q.porte) { const a = h * 12, b = o * 12; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) O[b + i * 4 + j] = O[a + i * 4] * rel[j] + O[a + i * 4 + 1] * rel[4 + j] + O[a + i * 4 + 2] * rel[8 + j] + (j === 3 ? O[a + i * 4 + 3] : 0); }
-  return O;
 }
+function porter(Q, O) {
+  for (const [o, h, rel] of Q.porte) { const a = h * 12, b = o * 12; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) O[b + i * 4 + j] = O[a + i * 4] * rel[j] + O[a + i * 4 + 1] * rel[4 + j] + O[a + i * 4 + 2] * rel[8 + j] + (j === 3 ? O[a + i * 4 + 3] : 0); }
+}
+// un geste déjà filmé (la marche, la course, la selle) dont on ne refait que les bras : les jambes et le dos restent ceux du film
+function greffer(Q, F, p, qui) { const O = Float64Array.from(F), o = S3 * 12, M = [0, 1, 2].flatMap(i => [F[o + i * 4], F[o + i * 4 + 1], F[o + i * 4 + 2]]), t = [F[o + 3], F[o + 7], F[o + 11]]; bras(Q, O, M, P(ap(M, Q.r[S3]), t), p, qui); porter(Q, O); return O; }
 // le squelette : ses longueurs, et comment il tient ses armes (lu sur une pose existante)
 function squelette(repos, T) {
   const r = repos, L = (a, b) => lg(V(r[a], r[b])), m = b => [0, 1, 2].flatMap(i => [T[b * 12 + i * 4], T[b * 12 + i * 4 + 1], T[b * 12 + i * 4 + 2]]), t = b => [3, 7, 11].map(i => T[b * 12 + i]), rel = (o, h) => [mul(tr(m(h)), m(o)), ap(tr(m(h)), V(t(o), t(h)))], [prise, paume] = rel(ARME, 13), [sangle, poignee] = rel(ECU, 8);
@@ -98,6 +106,13 @@ COUPS.lanceC = { d: 1.22, K: suite([0, { ...COUPS.lanceB.K[4][1], r: [0], b: [0,
     [1.22, { ...LANCIER, b: [-.02, -.075, .40, -24, 3, 0], g: [.115, .61, 8, 0, 0], d: [-.14, .15, -52, 0, 6], r: [.40] }]), pas: [[.70, .06], [1.0, 0]] };
 // en garde : on respire, on déplace son poids, la pointe cherche une ouverture
 const veiller = (G, da) => ({ d: 2.6, loop: 1, K: [[0, G], [1.3, { ...G, b: [.015, -.095, .02, -21, 4, 0], t: [-18, 9, 1], h: [2, 3], m: [G.m[0] + 4, G.m[1] + 5, G.m[2] + .03], a: [G.a[0] - 5, G.a[1] + da], s: [9, -17, .62] }], [2.6, G]] });
+// le mur : le bouclier monte devant le visage, la lance passe à côté, pointe en avant ; aux derniers rangs, elle passe par-dessus les têtes
+const MUR = { ...GARDE, b: [-.02, -.13, .02, -26, 6, 0], t: [-30, 12, 0], h: [0, 0], g: [.13, .34, 8, 0, 0], d: [-.15, -.34, -48, 0, 10], m: [-74, -12, .58], a: [3, -1], cm: [-.7, -.2, -.8], s: [16, 4, .74], n: [4, 6], cs: [.7, -.75, .1] };
+const souffle = (G, da) => ({ d: 2.6, loop: 1, K: [[0, G], [1.3, { ...G, b: [G.b[0] + .012, G.b[1] - .014, G.b[2] + .012, G.b[3] + 2, G.b[4], 0], m: [G.m[0] + 3, G.m[1] + 2, G.m[2] + .03], a: [G.a[0] - 2, G.a[1] + da], s: [G.s[0] + 1, G.s[1] - 2, G.s[2]] }], [2.6, G]] });
+COUPS.murLance = souffle(MUR, 2); COUPS.murHaut = souffle({ ...MUR, b: [-.02, -.06, 0, -22, 3, 0], t: [-26, 6, 0], g: [.12, .24, 8, 0, 0], d: [-.14, -.27, -50, 0, 6], m: [-66, 4, .60], a: [4, 31] }, 3); COUPS.lanceG2 = souffle({ ...LANCIER, m: [-66, -14, .58], a: [4, 34] }, 4);
+// la lance pointée en marchant, en courant et à cheval : [le film, les bras, qui]
+const EN_AVANT = { m: [-62, -34, .58], a: [3, 1], cm: [-.55, -.3, -.8], k: [0] }, EN_MUR = { m: MUR.m, a: [3, 0], cm: MUR.cm, s: MUR.s, n: MUR.n, cs: MUR.cs, k: [0] };
+const GREFFES = { murMarche: ['defLanceMarche', EN_MUR, 3], lancePointe: ['lanceCourse', EN_AVANT, 2], marchePointe: ['lanceMarche', EN_AVANT, 2], selleGarde: ['selleDef', { m: [-58, -38, .60], a: [4, 1], cm: [-.7, -.2, -.7], k: [0] }, 2] };
 COUPS.epeeG = veiller(GARDE, 9); COUPS.lanceG = veiller(LANCIER, 4);
 // l'esquive : un bond ramassé, tête rentrée derrière le bouclier
 COUPS.bond = { d: .56, K: suite([0, {}],
@@ -122,8 +137,10 @@ const pose = (C, t) => { const p = {}; for (const c in GARDE) p[c] = GARDE[c].ma
 // de combien le corps avance entre deux instants d'un coup, et combien dure ce coup
 export const avance = (k, t0, t1) => { const K = COUPS[k]?.K; return K ? lire(K, 'r', 0, t1) - lire(K, 'r', 0, t0) : 0; }, duree = k => COUPS[k]?.d || 1;
 // toutes les poses d'un squelette : { D : la table, clips : où trouver chaque coup }
-export function forger(repos, T) {
-  const Q = squelette(repos, T), noms = Object.keys(COUPS), n = noms.reduce((s, k) => s + Math.round(COUPS[k].d * IPS) + (COUPS[k].loop ? 0 : 1), 0), H = new Uint16Array(n * NOS * 12), clips = {}, h = THREE.DataUtils.toHalfFloat; let o = 0;
+// films : ce qui est déjà filmé pour ce squelette, et image(i) qui en lit une
+export function forger(repos, T, films, image) {
+  const Q = squelette(repos, T), noms = Object.keys(COUPS), gr = Object.keys(GREFFES).filter(k => films[GREFFES[k][0]]), n = noms.reduce((s, k) => s + Math.round(COUPS[k].d * IPS) + (COUPS[k].loop ? 0 : 1), 0) + gr.reduce((s, k) => s + films[GREFFES[k][0]].n, 0), H = new Uint16Array(n * NOS * 12), clips = {}, h = THREE.DataUtils.toHalfFloat; let o = 0;
   for (const k of noms) { const C = COUPS[k], u = Math.round(C.d * IPS), m = u + (C.loop ? 0 : 1); clips[k] = { start: o, n: m, loop: C.loop || 0 }; for (let i = 0; i < m; i++) { const M = corps(Q, pose(C, i / u * C.d)); for (let j = 0; j < M.length; j++) H[(o + i) * NOS * 12 + j] = h(M[j]); } o += m; }
+  for (const k of gr) { const [de, p, qui] = GREFFES[k], c = films[de]; clips[k] = { ...c, start: o }; for (let i = 0; i < c.n; i++) { const M = greffer(Q, image(c.start + i), p, qui); for (let j = 0; j < M.length; j++) H[(o + i) * NOS * 12 + j] = h(M[j]); } o += c.n; }
   return { H, n, clips };
 }

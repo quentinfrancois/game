@@ -2,16 +2,36 @@
 import * as THREE from '../lib/three.module.min.js';
 import { hauteur } from './monde.js';
 import { temps } from './troupes.js';
+import { uni } from './nature.js';
 
 export class Effets {
   constructor(sc, q) {
     const N = this.N = q.particules; this.i = 0; this.v = new Float32Array(N * 3); this.vie = new Float32Array(N); this.max = new Float32Array(N).fill(1); this.g = new Float32Array(N); this.t0 = new Float32Array(N); this.t1 = new Float32Array(N); this.al = new Float32Array(N);
-    const G = this.geo = new THREE.BufferGeometry(); this.p = new Float32Array(N * 3).fill(-999); this.c = new Float32Array(N * 4); this.s = new Float32Array(N);
-    for (const [k, a, n] of [['position', this.p, 3], ['aC', this.c, 4], ['aS', this.s, 1]]) { const b = new THREE.BufferAttribute(a, n); b.setUsage(THREE.DynamicDrawUsage); G.setAttribute(k, b); }
+    const G = this.geo = new THREE.InstancedBufferGeometry(); G.instanceCount = N; G.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); G.setIndex([0, 1, 2, 2, 1, 3]); this.p = new Float32Array(N * 3).fill(-999); this.c = new Float32Array(N * 4); this.s = new Float32Array(N * 2); this.envoi = [];
+    for (const [k, a, n] of [['aP', this.p, 3], ['aC', this.c, 4], ['aS', this.s, 2]]) { const b = new THREE.InstancedBufferAttribute(a, n); b.setUsage(THREE.DynamicDrawUsage); G.setAttribute(k, b); this.envoi.push(b); }
     this.uE = { value: 800 };
-    // une bouffée est une vraie volute, tournée au hasard et éclairée par le haut ; les petits grains (braises, gouttes, gravier) restent de simples points
-    const volute = new THREE.TextureLoader().load(new URL('../donnees/fumee.webp?v=1', import.meta.url).href); volute.generateMipmaps = true; volute.minFilter = THREE.LinearMipmapLinearFilter;
-    this.pts = new THREE.Points(G, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uE: this.uE, uV: { value: volute } }, vertexShader: 'attribute vec4 aC; attribute float aS; uniform float uE; varying vec4 vC; varying vec4 vR; void main(){ vC = aC; float h = fract(sin(float(gl_VertexID)*12.9898)*43758.5453), a = h*6.283; vR = vec4(cos(a), sin(a), floor(h*4.), smoothstep(.22,.45,aS)*step(aC.a, 1.)); vec4 m = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*m; vec4 av = projectionMatrix*vec4(m.xy, min(-.7, m.z+aS*.75), 1.); if(aS > .3) gl_Position.z = av.z/av.w*gl_Position.w; gl_PointSize = min(260., aS*(1.+.25*vR.w)*uE/max(1.,-m.z)); }', fragmentShader: 'varying vec4 vC; varying vec4 vR; uniform sampler2D uV; void main(){ vec2 q = gl_PointCoord*2.-1.; float r = dot(q,q); if(r > 1.) discard; float d = vC.a > 1. ? 1. : (1.-r)*(1.-r*.4); vec3 c = vC.rgb; float a = vC.a*d; if(vR.w > .01){ vec2 u = vec2(q.x*vR.x-q.y*vR.y, q.x*vR.y+q.y*vR.x)*.70*.5+.5; vec4 t = texture2D(uV, (u+vec2(mod(vR.z,2.), floor(vR.z*.5)))*.5); a = mix(a, vC.a*t.a*1.35*smoothstep(1.,.6,r), vR.w); c *= mix(1., .55+.72*t.r, vR.w); } if(a < .004) discard; gl_FragColor = vec4(c, a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
+    // une bouffée est un petit film : une vraie volute simulée en volume (outils/poussiere), qui roule, s'étale et se déchire. Le soleil l'éclaire du bon côté ; les petits grains (braises, gouttes, gravier) restent de simples points
+    const film = new THREE.TextureLoader().load(new URL('../donnees/fumee.webp?v=2', import.meta.url).href); film.generateMipmaps = true; film.minFilter = THREE.LinearMipmapLinearFilter;
+    this.pts = new THREE.Mesh(G, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uE: this.uE, uV: { value: film }, uSo: uni.soleil, uNu: uni.nuit }, vertexShader: `attribute vec3 aP; attribute vec4 aC; attribute vec2 aS; uniform float uE; uniform vec3 uSo; varying vec4 vC; varying vec2 vU; varying vec3 vS; flat varying vec4 vI; flat varying vec2 vK;
+void main(){
+  float vol = step(.3, aS.x)*step(aC.a, 1.), h = fract(sin(float(gl_InstanceID)*12.9898)*43758.5453), h2 = fract(h*57.31), sombre = step(aC.r, .2)*vol; vec4 m = viewMatrix*vec4(aP, 1.); float z = max(1., -m.z);
+  if(aS.x <= 0. || m.z > -.8){ gl_Position = vec4(2., 2., 2., 1.); return; }
+  float a = (h-.5)*mix(.55, 3.4, sombre), c = cos(a), s = sin(a), sens = h2 < .5 ? -1. : 1.; vec2 q = position.xy, e = q*mix(vec2(1.), mix(vec2(1.12, .84), vec2(1.), sombre), vol); vU = q; vC = aC;
+  m.xy += vec2(e.x*c-e.y*s, e.x*s+e.y*c)*max(aS.x*mix(.5, .74, vol), .55*z/uE); gl_Position = projectionMatrix*m;
+  if(aS.x > .3){ vec4 av = projectionMatrix*vec4(m.xy, min(-.7, m.z+min(aS.x*.4, 1.1)), 1.); gl_Position.z = av.z/av.w*gl_Position.w; }
+  vec3 S = (viewMatrix*vec4(uSo, 0.)).xyz; vS = vec3((S.x*c+S.y*s)*sens, S.y*c-S.x*s, S.z); vC.a *= mix(1., smoothstep(1.5, 6., z), vol);
+  float f = min(aS.y, .999)*15.; vI = vec4(floor(f), min(15., floor(f)+1.), floor(h2*3.999), sens); vK = vec2(fract(f), vol+vol*step(1.01, max(aC.r, aC.g)));
+}`, fragmentShader: `varying vec4 vC; varying vec2 vU; varying vec3 vS; flat varying vec4 vI; flat varying vec2 vK; uniform sampler2D uV; uniform float uNu;
+vec4 image(float i, vec2 u){ return texture2D(uV, vec2(mod(i, 8.)+u.x, 7.-(vI.z*2.+floor(i/8.))+u.y)/8.); }
+void main(){
+  float r = dot(vU, vU); vec3 c = vC.rgb; float a = vC.a;
+  if(vK.y < .5){ if(r > 1.) discard; a *= vC.a > 1. ? 1. : (1.-r)*(1.-r*.4); }
+  else { vec2 u = vec2(vU.x*vI.w, vU.y)*.488+.5; vec4 t = mix(image(vI.x, u), image(vI.y, u), vK.x); float vie = (vI.x+vK.x)/15., use = vie*vie*.40, d = smoothstep(use, use+1.05, t.a); a *= d;
+    if(vK.y < 1.5){ float l = t.r*max(vS.x, 0.)+t.b*max(-vS.x, 0.)+t.g*max(vS.y, 0.)+max(vS.z, 0.)*.62*t.g+max(-vS.z, 0.)*(1.-.72*d); c *= mix(vec3(.44, .43, .44)*(.45+.55*t.g)+vec3(1.02, .88, .68)*l*l*.95, vec3(.20, .24, .34)*(.6+.4*t.g), uNu); } }
+  if(a < .004) discard; gl_FragColor = vec4(c, a);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}` }));
     this.pts.frustumCulled = false; this.pts.renderOrder = 5; sc.add(this.pts);
     // flèches
     const fg = new THREE.BufferGeometry(); const A = [], id = []; const b = (z0, z1, r0, r1) => { const o = A.length / 3; for (const [z, r] of [[z0, r0], [z1, r1]]) for (let k = 0; k < 3; k++) A.push(Math.cos(k * 2.09) * r, Math.sin(k * 2.09) * r, z); for (let k = 0; k < 3; k++) { const a = o + k, c = o + (k + 1) % 3; id.push(a, c, a + 3, c, c + 3, a + 3); } }; b(-.5, .4, .022, .022); b(.4, .56, .05, 0); b(-.52, -.32, .075, .02); fg.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); fg.setIndex(id);
@@ -28,9 +48,11 @@ export class Effets {
   un(x, y, z, vx, vy, vz, vie, g, t0, t1, r, v, b, a) { const i = this.i = (this.i + 1) % this.N, k = i * 3; this.p[k] = x; this.p[k + 1] = y; this.p[k + 2] = z; this.v[k] = vx; this.v[k + 1] = vy; this.v[k + 2] = vz; this.vie[i] = this.max[i] = vie; this.g[i] = g; this.t0[i] = t0; this.t1[i] = t1; const c = i * 4; this.c[c] = r; this.c[c + 1] = v; this.c[c + 2] = b; this.al[i] = a; }
   poussiere(x, y, z, vx, vz, f = 1) { const r = Math.random; this.un(x + (r() - .5) * .6, y + .15, z + (r() - .5) * .6, vx * .18 + (r() - .5) * 1.2, .5 + r() * .9, vz * .18 + (r() - .5) * 1.2, .9 + r() * .8, .3, .5 * f, 2.4 * f, .50, .37, .21, .30 * f); }
   // poussière soulevée par le passage : sa couleur est celle du sol (herbe, pavé, terre, sable, galets)
-  sillage(x, y, z, vx, vz, f = 1, m = 2) { if (this.dor && f > .6 && m !== 1) return this.voile(x, y, z, vx, vz, f > .9 ? 1.2 : .75, f > .9 ? .60 : .36); const r = Math.random, [a, b, c, o] = [[.60, .50, .30, .90], [.50, .48, .44, .55], [.66, .52, .34, 1.1], [.74, .63, .44, 1.15], [.50, .47, .41, .85]][m], n = f > .9 ? 2 : 1; for (let i = 0; i < n; i++) this.un(x + (r() - .5) * .5 * f, y + .08 + .12 * f, z + (r() - .5) * .5 * f, vx * .14 + (r() - .5) * 1.1, .28 + r() * .65 * (.5 + f), vz * .14 + (r() - .5) * 1.1, (.7 + r() * .9) * (.6 + .7 * f), .12, .42 * f, (2.0 + r() * 1.4) * (.25 + f), a, b, c, Math.min(.50, .38 * o * (.60 + .5 * f))); }
+  sillage(x, y, z, vx, vz, f = 1, m = 2) { if (this.dor && f > .6 && m !== 1) return this.voile(x, y, z, vx, vz, f > .9 ? 1.2 : .75, f > .9 ? .60 : .36); const r = Math.random, [a, b, c, o] = [[.60, .43, .24, .80], [.50, .46, .40, .55], [.66, .47, .27, 1.1], [.74, .59, .39, 1.15], [.50, .45, .38, .85]][m], n = f > .9 ? 2 : 1; for (let i = 0; i < n; i++) this.un(x + (r() - .5) * .5 * f, y + .08 + .12 * f, z + (r() - .5) * .5 * f, vx * .14 + (r() - .5) * 1.1, .28 + r() * .65 * (.5 + f), vz * .14 + (r() - .5) * 1.1, (.7 + r() * .9) * (.6 + .7 * f), .12, .42 * f, (2.0 + r() * 1.4) * (.25 + f), a, b, c, Math.min(.42, .30 * o * (.60 + .5 * f))); }
   // la poussière dorée des grandes batailles : un voile large et lent, une seule bouffée là où il y en avait deux
-  voile(x, y, z, vx, vz, f = 1, o = .30) { const r = Math.random, k = .86 + r() * .24; this.un(x + (r() - .5) * .9, y + .25 + .3 * f, z + (r() - .5) * .9, vx * .20 + (r() - .5) * .9, .30 + r() * .50, vz * .20 + (r() - .5) * .9, (1.3 + r() * 1.2) * (.55 + .45 * f), .06, .9 * f, (3.2 + r() * 1.8) * f, .64 * k, .42 * k, .205 * k, o); }
+  voile(x, y, z, vx, vz, f = 1, o = .30) { const r = Math.random, k = .86 + r() * .24; this.un(x + (r() - .5) * .9, y + .30 * f, z + (r() - .5) * .9, vx * .22 + (r() - .5) * .8, .34 + r() * .50, vz * .22 + (r() - .5) * .8, (2.0 + r() * 1.5) * (.55 + .45 * f), .02, 1.1 * f, (4.4 + r() * 2.2) * f, .68 * k, .455 * k, .235 * k, o); }
+  // là où deux troupes se battent, le sol piétiné fume : une brume basse et lente, qui reste entre les jambes
+  brouee(x, y, z) { const r = Math.random, k = .84 + r() * .24; this.un(x + (r() - .5) * 2.4, y + .35, z + (r() - .5) * 2.4, (r() - .5) * 1.3, .22 + r() * .30, (r() - .5) * 1.3, 2.6 + r() * 1.6, .01, 1.6, 4.8 + r() * 2.0, .66 * k, .45 * k, .25 * k, .32); }
   brins(x, y, z, vx, vz) { const r = Math.random; for (let i = 0; i < 3; i++) this.un(x + (r() - .5) * .5, y + .1, z + (r() - .5) * .5, -vx * .08 + (r() - .5) * 2.4, 1.3 + r() * 2.2, -vz * .08 + (r() - .5) * 2.4, .6 + r() * .4, -7, .055, .04, .10 + r() * .06, .20 + r() * .08, .035, 1.2); }
   // empreintes : fers à cheval et semelles, imprimées dans le sol puis effacées peu à peu
   preparerTraces(sc, M, n) {
@@ -67,8 +89,8 @@ export class Effets {
   halo(x, z, r, c, i, haut) { if (i >= 420) return; const e = .6, y = haut ?? hauteur(x, z); haut === undefined ? this.nn.set(hauteur(x - e, z) - hauteur(x + e, z), 2 * e, hauteur(x, z - e) - hauteur(x, z + e)).normalize() : this.nn.set(0, 1, 0); const O = this.O; O.position.set(x, Math.max(y, .02) + .08, z); O.quaternion.setFromUnitVectors(this.up, this.nn); O.scale.set(r, 1, r); O.updateMatrix(); this.halos.setMatrixAt(i, O.matrix); this.halos.setColorAt(i, this.C.setRGB(...c)); }
   finHalos(n) { this.halos.count = Math.min(420, n); if (n) { this.halos.instanceMatrix.needsUpdate = true; this.halos.instanceColor.needsUpdate = true; } }
   maj(dt) {
-    this.volants.length = 0; for (let i = 0; i < this.N; i++) { if (this.vie[i] <= 0) { this.s[i] = 0; continue; } this.vie[i] -= dt; const k = i * 3, t = 1 - Math.max(0, this.vie[i]) / this.max[i]; this.v[k + 1] += this.g[i] * dt; this.p[k] += this.v[k] * dt; this.p[k + 1] += this.v[k + 1] * dt; this.p[k + 2] += this.v[k + 2] * dt; if (this.g[i] >= 0) { this.v[k] *= 1 - dt * 1.5; this.v[k + 2] *= 1 - dt * 1.5; this.v[k + 1] *= 1 - dt * .8; } this.s[i] = this.t0[i] + (this.t1[i] - this.t0[i]) * Math.sqrt(t); this.c[i * 4 + 3] = this.al[i] > 1 ? this.al[i] : this.al[i] * Math.min(1, t * 9) * (1 - t); if (this.vie[i] <= 0) this.s[i] = 0; }
-    for (const k in this.geo.attributes) this.geo.attributes[k].needsUpdate = true; if (this.tV?.length) { this.tV.length = 0; this.tA.needsUpdate = this.tB.needsUpdate = true; }
+    this.volants.length = 0; for (let i = 0; i < this.N; i++) { if (this.vie[i] <= 0) { this.s[i * 2] = 0; continue; } this.vie[i] -= dt; const k = i * 3, t = 1 - Math.max(0, this.vie[i]) / this.max[i]; this.v[k + 1] += this.g[i] * dt; this.p[k] += this.v[k] * dt; this.p[k + 1] += this.v[k + 1] * dt; this.p[k + 2] += this.v[k + 2] * dt; if (this.g[i] >= 0) { this.v[k] *= 1 - dt * 1.5; this.v[k + 2] *= 1 - dt * 1.5; this.v[k + 1] *= 1 - dt * .8; } this.s[i * 2] = this.t0[i] + (this.t1[i] - this.t0[i]) * Math.sqrt(t); this.s[i * 2 + 1] = t; this.c[i * 4 + 3] = this.al[i] > 1 ? this.al[i] : this.al[i] * Math.min(1, t * 9) * (1 - t); if (this.vie[i] <= 0) this.s[i * 2] = 0; }
+    for (const b of this.envoi) b.needsUpdate = true; if (this.tV?.length) { this.tV.length = 0; this.tA.needsUpdate = this.tB.needsUpdate = true; }
     let n = 0, m = 0; const O = this.O, u = new THREE.Vector3(); this.fleches = this.fleches.filter(f => {
       f.t += dt; const t = Math.min(1, f.t / f.T); if (t >= 1 && !f.fin) { f.fin = 1; f.fini?.(); if (f.feu === true) return false; }
       if (f.t > f.T + 2.5) return false; const px = f.a[0] + (f.b[0] - f.a[0]) * t, pz = f.a[2] + (f.b[2] - f.a[2]) * t, y = q => f.a[1] + (f.b[1] - f.a[1]) * q + 4 * f.h * q * (1 - q);
