@@ -8,7 +8,7 @@ const bx = [], bz = [], br = [], bm = [], ba = []; // les corps : centre, rayon,
 export function corpsDe(a, f) {
   const T = a.T, b = a.bat, e = a.ech || 1.4; if (T.char && !a.aile && !a.pied && !a.seul) { const s = S(a.cap), c = C(a.cap), g = e / 1.42; f(a.x + s * .95 * g, a.z + c * .95 * g, 1.02 * g, 7); f(a.x - s * .55 * g, a.z - c * .55 * g, 1.05 * g, 7); if (a.ax !== undefined) f(a.ax, a.az, 1.10 * g, 7); return; }
   if (a.monte || T.cheval && !a.pied) { const s = S(a.cap), c = C(a.cap), g = e / 1.3; f(a.x + s * .82 * g, a.z + c * .82 * g, .56 * g, 3); f(a.x - s * .50 * g, a.z - c * .50 * g, .60 * g, 3); return; }
-  if (T.titan) return f(a.x, a.z, 2.4, 60); if (T.boss) return f(a.x, a.z, 2.5, 60); if (T.geant) return f(a.x, a.z, 1.35, 16); if (T.creature) { const s = S(a.cap), c = C(a.cap); f(a.x + s * .7, a.z + c * .7, .8, 9); f(a.x - s * .6, a.z - c * .6, .8, 9); return; }
+  if (T.corps) { const r = T.corps; if (r < 2) return f(a.x, a.z, r, 16); f(a.x, a.z, 2, 60); const p = Math.min(2, r * .52), n = r > 3.6 ? 9 : 7; for (let i = 0; i < n; i++) { const w = i / n * 6.28319; f(a.x + S(w) * (r - p), a.z + C(w) * (r - p), p, 60); } return; } // plusieurs cercles : la grille ne cherche que de près if (T.creature) { const s = S(a.cap), c = C(a.cap); f(a.x + s * .7, a.z + c * .7, .8, 9); f(a.x - s * .6, a.z - c * .6, .8, 9); return; }
   f(a.x, a.z, b.civ ? .36 : T.hero ? .56 : .47, b.main ? 10 : T.hero ? 3 : b.civ ? .5 : 1);
 }
 export const Bousculade = {
@@ -26,7 +26,7 @@ export const Bousculade = {
     if ((this.desT = (this.desT || 0) - dt) <= 0) { this.desT = .6; this.desserrer(); }
   },
   /* ----- deux troupes ne sont jamais au même endroit : chacune a son terrain, et personne n'en chasse personne ----- */
-  terrain(b) { const n = b.membres.length; return n < 2 ? b.T.geant ? 2.6 : b.cav ? 2 : 1.3 : b.cav ? 1.1 + 1.85 * Math.sqrt(n) : Math.max(.7 + 1.12 * Math.sqrt(n), Math.min(n, b.col) * .92) * (b.ecart / 1.95); },
+  terrain(b) { const n = b.membres.length; return n < 2 ? b.T.corps ? b.T.corps * 1.05 : b.cav ? 2 : 1.3 : b.cav ? 1.1 + 1.85 * Math.sqrt(n) : Math.max(.7 + 1.12 * Math.sqrt(n), Math.min(n, b.col) * .92) * (b.ecart / 1.95); },
   // combien des nôtres serrent déjà cet ennemi : au-delà, on en choisit un autre
   dejaPris(b, e) { let n = 0; for (const q of this.bats) if (q !== b && q.camp === b.camp && q.cible === e && !q.civ && q.T.famille !== 'arc' && q.membres.length > 1) n++; if (!b.cav && b.T.famille !== 'arc' && b.cible !== e && !this.coteLibre(b, e)) return 60; return (e.T.geant ? n * 1.5 : b.cav ? n * 14 : Math.max(0, n - (e.membres.length > 24 ? 1 : 0)) * 7.5) - (b.cible === e ? 4 : 0); },
   // une troupe posée ne marche pas, ou elle se bat : rien ni personne ne la déplace

@@ -148,7 +148,7 @@ const PRONE = 'releveV', DOS = 'releve';
 export const Chutes = {
   // renverser un homme : direction, force, et ce que le coup soulève
   projeter(a, dx, dz, f, o = {}) {
-    if (a.T.geant || a.etat === 'noie' || a.monte || a.T.cheval && !a.seul && !a.pied) return; const l = Math.hypot(dx, dz) || 1, V_ = Math.min(11, Math.max(1.6, l * f * 1.05)), vx = dx / l * V_ + (R() - .5) * .8, vz = dz / l * V_ + (R() - .5) * .8, vy = o.vy ?? .8 + f * .30 + R() * .5, b = (o.bas ? -1 : 1) * Math.min(.7, 5.6 / V_) * (.6 + R() * .6); a.cible = null; if (this.chocs_ && a.bat && this.chocs_.length < 40) this.chocs_.push([a.bat.id, Math.round(a.x * 2) / 2, Math.round(a.z * 2) / 2, +vx.toFixed(1), +vy.toFixed(1), +vz.toFixed(1)]); this.chuter(a, vx, vy, vz, b, (R() - .5) * 2.6);
+    if (a.T.geant || a.etat === 'noie' || a.monte || a.T.cheval && !a.seul && !a.pied) return; const l = Math.hypot(dx, dz) || 1, V_ = Math.min(o.max || 11, Math.max(1.6, l * f * 1.05)), vx = dx / l * V_ + (R() - .5) * .8, vz = dz / l * V_ + (R() - .5) * .8, vy = o.vy ?? .8 + f * .30 + R() * .5, b = (o.bas ? -1 : 1) * Math.min(.7, 5.6 / V_) * (.6 + R() * .6); a.cible = null; if (this.chocs_ && a.bat && this.chocs_.length < 40) this.chocs_.push([a.bat.id, Math.round(a.x * 2) / 2, Math.round(a.z * 2) / 2, +vx.toFixed(1), +vy.toFixed(1), +vz.toFixed(1)]); this.chuter(a, vx, vy, vz, b, (R() - .5) * 2.6);
   },
   chuter(a, vx, vy, vz, bascule, vrille, monte) {
     let c = a.rag; if (c && c.mode === 2) { this.finirChute(a); c = null; }

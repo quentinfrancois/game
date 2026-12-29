@@ -16,7 +16,7 @@ export const TYPES_C = {
   pegase:    { nom: 'Pégase', famille: 'cav', geo: 'cavalier', n: 1, pv: 2600, deg: 120, vit: 13, portee: 4, cad: 2, cheval: 1, echelle: 1.52, creature: 'pegase', pop: 3, cmd: 0, cout: 0 },
   lion:      { nom: 'Le lion de Némée', famille: 'inf', geo: 'cyclope', n: 1, pv: 7800, deg: 130, vit: 9.5, portee: 5.2, cad: 2.1, echelle: 3.3, geant: 1, creature: 'lion', pop: 6, cmd: 0, cout: 0 },
   cerbere:   { nom: 'Cerbère', famille: 'inf', geo: 'cyclope', n: 1, pv: 10500, deg: 120, vit: 8.2, portee: 5.6, cad: 1.9, echelle: 3.9, geant: 1, creature: 'cerbere', pop: 7, cmd: 0, cout: 0 },
-  minotaure: { nom: 'Le Minotaure', famille: 'inf', geo: 'minotaure', n: 1, pv: 11000, deg: 165, vit: 5.6, portee: 5.4, cad: 2.4, echelle: 2.75, geant: 1, creature: 'minotaure', pop: 7, cmd: 0, cout: 0 },
+  minotaure: { nom: 'Le Minotaure', famille: 'inf', geo: 'minotaure', n: 1, pv: 11000, deg: 165, vit: 4.4, portee: 13.5, cad: 1.7, echelle: 9.4, geant: 1, creature: 'minotaure', pop: 7, cmd: 0, cout: 0 },
 };
 // longueur d'une foulée, pour une bête haute d'un mètre
 const FOULEE_C = { lion: { pas: 1.15, course: 2.9 }, cerbere: { pas: 1.5, course: 2.05 } }, GENE = b => 2.2;
@@ -42,7 +42,7 @@ export const Betail = {
   lacherSauvage(c) { const b = this.creer(c.k, 0, c.x, c.z, R() * TAU); b.crea = c.n; b.sauvage = true; b.garnison = false; b.ordre = 'garder'; b.poste = [c.x, c.z]; b.paix = c.k === 'pegase'; b.muet = 1; c.b = b; this.vetir(b); return b; },
   placerAmie(c, x, z, pv = 1) { const b = this.creer(c.k, 1, x, z, 0); b.crea = c.n; b.ordre = 'garder'; b.poste = [b.x, b.z]; b.mode = ''; b.suit = true; b.membres[0].pv = b.T.pv * borne(pv, .1, 1); c.b = b; this.vetir(b); return b; },
   // l'allure de départ de chacune, et sa taille selon l'âge
-  vetir(b) { const a = b.membres[0], c = this.creatures[b.crea], g = this.rangC(c); a.ech = b.T.echelle * (b.sauvage ? 1 : [.94, 1.06, 1.18][g]); a.sou = [R() * 6, 0, 0, 0]; if (b.type === 'pegase') { a.robe = 5; a.nu = true; a.sansCavalier = true; a.aile = { o: 0, a: 0, b: 0, ph: 0 }; a.al = a.alA = 'idle'; } else if (b.type === 'minotaure') a.clA = a.clB = 'geantRepos'; else a.clA = a.clB = 'repos'; },
+  vetir(b) { const a = b.membres[0], c = this.creatures[b.crea], g = this.rangC(c); a.ech = b.T.echelle * (b.sauvage ? 1 : [.94, 1.06, 1.18][g]); a.sou = [R() * 6, 0, 0, 0]; if (b.type === 'pegase') { a.robe = 5; a.nu = true; a.sansCavalier = true; a.aile = { o: 0, a: 0, b: 0, ph: 0 }; a.al = a.alA = 'idle'; } else if (b.type === 'minotaure') a.clA = a.clB = 'gRepos'; else a.clA = a.clB = 'repos'; },
   rangC(c) { const x = c?.xp || 0; return x >= 45 ? 2 : x >= 14 ? 1 : 0; },
   creatureDe(b) { return b?.crea !== undefined ? this.creatures?.[b.crea] : null; },
 
@@ -68,7 +68,7 @@ export const Betail = {
   },
   // blessée à mort, elle rentre dans son repaire ; il faudra la retrouver
   perdreCreature(b) {
-    const c = this.creatureDe(b), a = b.membres[0]; if (!c || !a) return; this.fx.boum(a.x, a.y, a.z, 26); this.fx.onde(a.x, a.z, 16, [.7, .6, 1], 1.6); const i = this.bats.indexOf(b); if (i >= 0) this.bats.splice(i, 1); b.membres.length = 0; b.mort = true; c.b = null; c.etat = 1; c.xp = Math.round((c.xp || 0) * .5); c.att = 80; this.dire('creature', [c.n, 'perdue']);
+    const c = this.creatureDe(b), a = b.membres[0]; if (!c || !a) return; this.fx.boum(a.x, a.y, a.z, 26); this.fx.onde(a.x, a.z, 16, [.7, .6, 1], 1.6); const i = this.bats.indexOf(b); if (i >= 0) this.bats.splice(i, 1); b.membres.length = 0; if (b.type === 'minotaure') { a.acte = null; a.pv = 0; a.etat = 'mort'; a.t = 0; this.corps.push(a); this.abattreG(a); } /* un géant s'abat de tout son long */ b.mort = true; c.b = null; c.etat = 1; c.xp = Math.round((c.xp || 0) * .5); c.att = 80; this.dire('creature', [c.n, 'perdue']);
   },
 
   /* ----- vivre, marcher, frapper ----- */
@@ -76,19 +76,20 @@ export const Betail = {
     const a = b.membres[0]; if (!a) return; if (b.type === 'pegase') return this.menerAile(b, a, dt); const T = b.T, c0 = this.creatureDe(b), av = [a.x, a.z]; a.rech = Math.max(0, a.rech - dt); b.x = a.x; b.z = a.z; a.rage = b.faible > 0 ? 0 : b.cible ? 1 : .25;
     if (!b.bond) this.ecarterC(b, a, dt); if (b.bond) { const k = b.bond; if (b.faible > 0) b.cible = null; k.t += dt; const u = Math.min(1, k.t / k.d); a.x = mel(k.x0, k.x1, u); a.z = mel(k.z0, k.z1, u); a.ty = S(u * Math.PI) * k.h || S(u * Math.PI) * 1.2; a.tang = (k.h ? -.42 : -.16) * C(u * Math.PI); a.y = hauteur(a.x, a.z); if (u >= 1) { b.bond = null; a.ty = a.tang = 0; this.fx.boum(a.x, a.y, a.z, 9); if (k.fin) k.fin(); } this.allureC(b, a, k.h ? 12 : 3, dt, k.h ? 'course' : 0); return; }
     if (b.faible > 0) { b.faible -= dt; b.cible = null; b.egide = 0; b.route = []; const h = this.heros?.membres[0]; if (h && loin(h.x, h.z, a.x, a.z) < 26) a.cap += angle(Math.atan2(h.x - a.x, h.z - a.z) - a.cap) * Math.min(1, dt * 2); if (b.faible <= 0) { b.faible = 0; b.paix = false; a.pv = b.T.pv * .62; this.dire('creature', [b.crea, 'reprise']); } a.v = 0; this.allureC(b, a, 0, dt, 0, .4); return; }
-    if (b.charge_) return this.chargerC(b, a, dt);
+    if (b.charge_) return this.chargerC(b, a, dt); if (a.acte) { this.jouerActe(a, b, dt); b.x = a.x; b.z = a.z; return; }
     let but = null, vit = 0, face = null; const c = b.cible;
     if (b.coup_) { const k = b.coup_; k.t += dt; if (!k.fait && k.t > k.im) { k.fait = true; this.mordre(b, a, k.m); } if (k.t > k.d) b.coup_ = null; face = k.m; }
     else if (c && !c.mort && (!c.membres || c.membres.length)) {
       let m = c, d = 1e9; if (c.membres) for (const q of c.membres) { const l = loin(q.x, q.z, a.x, a.z); if (l < d) { d = l; m = q; } } else d = loin(c.x, c.z, a.x, a.z) - (c.r || 2);
-      if (d < T.portee + (m.T?.geant ? 1.6 : 0)) { face = m; if (a.rech <= 0) this.assener(b, a, m, d); } else if (b.type === 'lion' && d < 15 && a.rech <= 0 && m.T && droit(a.x, a.z, m.x, m.z)) { face = m; this.bondir(b, a, m, d); } else { b.cT = (b.cT || 0) - dt; if (b.cT <= 0 || !b.route.length) { b.cT = .55; b.route = droit(a.x, a.z, m.x, m.z) ? [[m.x, m.z]] : chemin(a.x, a.z, m.x, m.z, b.camp); } but = b.route[0]; vit = T.vit; }
+      if (b.type === 'minotaure' ? d < T.portee * .62 + (m.T?.corps || 0) : d < T.portee + (m.T?.corps || 0)) { face = m; if (a.rech <= 0) { this.assener(b, a, m, d); if (a.acte) return; } } else if (b.type === 'lion' && d < 15 && a.rech <= 0 && m.T && droit(a.x, a.z, m.x, m.z)) { face = m; this.bondir(b, a, m, d); } else { b.cT = (b.cT || 0) - dt; if (b.cT <= 0 || !b.route.length) { b.cT = .55; b.route = droit(a.x, a.z, m.x, m.z) ? [[m.x, m.z]] : chemin(a.x, a.z, m.x, m.z, b.camp); } but = b.route[0]; vit = T.vit; }
     } else if (b.route.length) { but = b.route[0]; vit = b.flane ? T.vit * .26 : T.vit; }
     else { if (b.ordre === 'aller') { b.ordre = 'garder'; b.poste = [a.x, a.z]; } b.flane = false; if (b.sauvage) { b.fT = (b.fT ?? R() * 9) - dt; if (b.fT <= 0) { b.fT = 7 + R() * 10; const t = R() * TAU, r = 3 + R() * 8, x = c0.x + C(t) * r, z = c0.z + S(t) * r; if (!bloque(x, z) && droit(a.x, a.z, x, z)) { b.route = [[x, z]]; b.flane = true; } } } else if (b.suit) this.suivreHeros(b, a, dt); }
     if (!b.sauvage && !c && a.pv < T.pv) a.pv = Math.min(T.pv, a.pv + T.pv * .012 * dt); if (b.sauvage && !c && a.pv < T.pv) a.pv = Math.min(T.pv, a.pv + T.pv * .02 * dt);
+    if (b.type === 'minotaure') { a.tang = a.pr = 0; if (but && loin(but[0], but[1], a.x, a.z) < 3.4 && b.route.length > 1) b.route.shift(); else if (but && b.route.length === 1 && loin(but[0], but[1], a.x, a.z) < 1.8) b.route.shift(); this.marcherG(a, b, but ? but[0] : a.x, but ? but[1] : a.z, .9, vit, face, dt); b.x = a.x; b.z = a.z; b.v = a.v; return; }
     this.avancerC(b, a, but, vit, face, dt); this.allureC(b, a, loin(av[0], av[1], a.x, a.z) / Math.max(dt, .001), dt);
   },
   // on ne traverse pas une créature : les hommes à pied s'écartent d'elle
-  ecarterC(b, a, dt) { const r = a.ech * .52; this.autour(a.x, a.z, r + .6, (q, l) => { if (q === a || q.vole || q.T.geant || q.T.char || q.etat !== 'vif' || q.sur) return; const d = Math.sqrt(l) + .01, k = Math.min(r + .6 - d, dt * 5), x = q.x + (q.x - a.x) / d * k, z = q.z + (q.z - a.z) / d * k; if (!bloque(x, z)) { q.x = x; q.z = z; } }); },
+  ecarterC(b, a, dt) { const r = a.T.corps; this.autour(a.x, a.z, r + .6, (q, l) => { if (q === a || q.vole || q.T.geant || q.T.char || q.etat !== 'vif' || q.sur) return; const d = Math.sqrt(l) + .01, k = Math.min(r + .6 - d, dt * 5), x = q.x + (q.x - a.x) / d * k, z = q.z + (q.z - a.z) / d * k; if (!bloque(x, z)) { q.x = x; q.z = z; } }); },
   // il marche à la hauteur du héros, un peu en retrait
   suivreHeros(b, a, dt) { const h = this.heros, q = vivante(h) && !h.cache && h.membres[0]; if (!q || q.vole) return; b.sT = (b.sT || 0) - dt; const d = loin(q.x, q.z, a.x, a.z); if (b.sT > 0 || d < 13) return; b.sT = .9; const t = q.cap + Math.PI + (b.crea % 2 ? .7 : -.7), x = q.x + S(t) * 7.5, z = q.z + C(t) * 7.5, [u, v] = bloque(x, z) ? [q.x, q.z] : [x, z]; b.route = droit(a.x, a.z, u, v) ? [[u, v]] : chemin(a.x, a.z, u, v, b.camp); b.poste = [u, v]; },
   avancerC(b, a, but, vit, face, dt) {
@@ -100,12 +101,12 @@ export const Betail = {
   pointSur(x, z) { for (let r = 1; r < 14; r++) for (let i = 0; i < 10; i++) { const u = x + C(i / 10 * TAU) * r, v = z + S(i / 10 * TAU) * r; if (!bloque(u, v)) return [u, v]; } return [x, z]; },
   // le bon mouvement, au bon rythme : la patte posée ne glisse pas
   allureC(b, a, v, dt, force, lent = 1) {
-    if (b.type === 'minotaure') { const g = b.coup_ || b.bond?.h ? 0 : v > .4 ? 'geantMarche' : 'geantRepos'; if (g) this.anim(a, g, .3); if (b.coup_) a.phB = Math.min(.999, b.coup_.t / b.coup_.d); else if (a.clB === 'geantMarche') { const p = Math.floor(a.phB * 2 + .2); a.phB += v / (3.4 * a.ech * .62) * dt; if (Math.floor(a.phB * 2 + .2) !== p) { this.pied(a, p & 1); } } else a.phB += dt / 3.4 * lent; if (b.faible > 0) a.tang = .16; else if (!b.charge_) a.tang *= .9; return; }
+    if (b.type === 'minotaure') { a.wG = 0; a.tang = 0; this.animerG(a, v * dt, dt, !!b.charge_); return; }
     const F = FOULEE_C[b.type]; let k = force || (b.coup_ && b.type === 'cerbere' ? 'attaque' : v > (b.type === 'lion' ? 3.2 : .5) ? 'course' : v > .3 && b.type === 'lion' ? 'pas' : a.clB === 'repos2' || a.clB === 'repos' ? a.clB : 'repos');
     if (k.startsWith('repos')) { a.rT = (a.rT ?? 4 + R() * 6) - dt; if (a.rT < 0) { a.rT = 7 + R() * 8; k = k === 'repos' ? 'repos2' : 'repos'; } }
     this.gesteB(a, k, k === 'attaque' ? .16 : .32); if (k === 'attaque') a.phB = Math.min(.999, .18 + b.coup_.t / b.coup_.d * .62); else if (k === 'course' || k === 'pas') { const n = v / (F[k] * a.ech), p = Math.floor(a.phB * 4); a.phB += Math.min(3, n) * dt; if (Math.floor(a.phB * 4) !== p && v > 1) this.fx.sillage(a.x, a.y, a.z, a.vx || 0, a.vz || 0, .5); } else a.phB += dt / (b.type === 'lion' ? 4.2 : k === 'repos' ? 9 : 6.5) * lent;
   },
-  assener(b, a, m, d) { const k = b.type; a.rech = b.T.cad * (.9 + R() * .25); if (k === 'minotaure') { b.coup_ = { t: 0, d: 1.5, im: .72, m }; a.clA = a.clB; a.phA = a.phB; a.clB = 'geantFrappe'; a.phB = 0; a.mx = 0; a.mvt = 6; this.son.jouer('lourd', a.x, a.z); } else if (k === 'cerbere') { b.coup_ = { t: 0, d: 1.25, im: .52, m }; this.crier(b, a, .5); } else this.bondir(b, a, m, d); },
+  assener(b, a, m, d) { const k = b.type; a.rech = b.T.cad * (.9 + R() * .25); if (k === 'minotaure') { const V = m.genre ? null : this.viserG(a); V ? this.choisirG(a, V) : this.agirG(a, m.genre && R() < .6 ? 'gMasse' : 'gBalaie', Math.atan2(m.x - a.x, m.z - a.z), m); } else if (k === 'cerbere') { b.coup_ = { t: 0, d: 1.25, im: .52, m }; this.crier(b, a, .5); } else this.bondir(b, a, m, d); },
   // le lion bondit sur sa proie
   bondir(b, a, m, d) { a.rech = b.T.cad * (.9 + R() * .3); const l = Math.max(0, d - 2.2) + .4, an = Math.atan2(m.x - a.x, m.z - a.z); let x = a.x + S(an) * l, z = a.z + C(an) * l; if (bloque(x, z)) { x = a.x + S(an) * l * .4; z = a.z + C(an) * l * .4; if (bloque(x, z)) { x = a.x; z = a.z; } } a.cap = an; b.bond = { t: 0, d: .42 + l * .022, h: .9 + l * .13, x0: a.x, z0: a.z, x1: x, z1: z, fin: () => this.mordre(b, a, m) }; this.crier(b, a, .4); },
   forceC(b) { return [1, 1.25, 1.55][this.rangC(this.creatureDe(b))] * (b.sauvage ? [.55, .8, 1][this.niv] : 1.15); },
@@ -129,10 +130,10 @@ export const Betail = {
   },
   // le Minotaure fonce droit devant : les rangs volent, les murs cèdent
   chargerC(b, a, dt) {
-    const k = b.charge_; k.t += dt; a.cap = k.cap; a.v = 14; const x = a.x + S(k.cap) * 14 * dt, z = a.z + C(k.cap) * 14 * dt; a.tang = .30; this.allureC(b, a, 11, dt); this.fx.poussiere(a.x, a.y, a.z, 0, 0, 1.2); this.secousse = Math.max(this.secousse, .18);
-    this.autour(a.x + S(k.cap) * 2, a.z + C(k.cap) * 2, 3.4, q => { if (q.camp === b.camp || k.vus.has(q) || q.vole) return; k.vus.add(q); if (!q.bat.cav && !q.T.geant) this.projeter(q, S(k.cap) + (R() - .5), C(k.cap) + (R() - .5), 8); this.blesser(q, b.T.deg * this.forceC(b) * 1.1, a, S(k.cap) * 6, C(k.cap) * 6); if (q.pv <= 0) this.nourrir(b); });
-    const mur = bloque(x + S(k.cap) * 1.6, z + C(k.cap) * 1.6); if (mur) { let m = 1e9, r = null; for (const q of this.batis) if (q.camp !== b.camp && !q.mort) { const d = loin(q.x, q.z, x, z) - (q.r || 2); if (d < m) { m = d; r = q; } } if (r && m < 4) { this.frapperBati(r, b.T.deg * 14, a); this.son.jouer('chute', x, z); this.fx.boum(x, a.y + 2, z, 40); this.secousse = 1; } k.t = 9; } else { a.x = x; a.z = z; a.y = hauteur(x, z); }
-    b.x = a.x; b.z = a.z; if (k.t > 1.9) { b.charge_ = null; b.poste = [a.x, a.z]; b.route = []; a.v = 0; }
+    const k = b.charge_; k.t += dt; a.acte = null; a.cap = k.cap; a.v = mel(a.v || 0, 15, Math.min(1, dt * 1.6)); const x = a.x + S(k.cap) * a.v * dt, z = a.z + C(k.cap) * a.v * dt; a.y += (hauteur(a.x, a.z) - a.y) * Math.min(1, dt * 6); this.allureC(b, a, a.v, dt); this.fx.poussiere(a.x, a.y, a.z, 0, 0, 1.8);
+    this.autour(a.x + S(k.cap) * a.ech * .34, a.z + C(k.cap) * a.ech * .34, a.ech * .40, q => { if (q.camp === b.camp || k.vus.has(q) || q.vole) return; k.vus.add(q); const l = (q.x - a.x) * C(k.cap) - (q.z - a.z) * S(k.cap) > 0 ? 1 : -1; this.emporter(a, q, S(k.cap) + C(k.cap) * l * (.25 + R() * .6), C(k.cap) - S(k.cap) * l * (.25 + R() * .6), 9 + R() * 6, 4 + R() * 6, b.T.deg * this.forceC(b) * .75); });
+    const mur = bloque(x + S(k.cap) * 2.6, z + C(k.cap) * 2.6); if (mur) this.coucherArbres(x + S(k.cap) * 2.6, z + C(k.cap) * 2.6, 3.2, k.cap); if (mur && bloque(x + S(k.cap) * 2.6, z + C(k.cap) * 2.6)) { let m = 1e9, r = null; for (const q of this.batis) if (q.camp !== b.camp && !q.mort) { const d = loin(q.x, q.z, x, z) - (q.r || 2); if (d < m) { m = d; r = q; } } if (r && m < 5) { this.frapperBati(r, b.T.deg * 14, a); this.son.jouer('chute', x, z); this.fx.boum(x, a.y + 2, z, 40); this.secousse = 1; } k.t = 9; } else { a.x = x; a.z = z; a.y = hauteur(x, z); }
+    b.x = a.x; b.z = a.z; if (k.t > 2.8) { b.charge_ = null; b.poste = [a.x, a.z]; b.route = []; a.v = 0; }
   },
   souffleC(b, a, dt) { // trois jets de feu, une gueule chacun
     b.feu_ -= dt; b.fT2 = (b.fT2 || 0) - dt; if (b.fT2 > 0) return; b.fT2 = .09; const f = this.forceC(b); for (const s of [-.42, 0, .42]) { const c = a.cap + s + (R() - .5) * .12, r = 4 + R() * 10, x = a.x + S(c) * r, z = a.z + C(c) * r, y = hauteur(x, z), g = a.ech * .82; for (let i = 0; i < 4; i++) { const v = 13 + R() * 9, e = c + (R() - .5) * .16; this.fx.un(a.x + S(c) * 2.4, a.y + g + (R() - .5) * .3, a.z + C(c) * 2.4, S(e) * v, -2.2 - R() * 2.4, C(e) * v, .50 + R() * .25, 1.5, .55, 1.9 + R(), 3.2, .46, .03, .85); } this.fx.fleche([a.x + S(c) * 2.6, a.y + a.ech * .82, a.z + C(c) * 2.6], [x, y + .4, z], .34, 2, () => { this.fx.boum(x, y, z, 5, true); this.autour(x, z, 2.4, q => { if (q.camp !== b.camp && !q.vole) { this.blesser(q, 26 * f, a, 0, 0); if (q.pv <= 0) this.nourrir(b); } }); for (const q of this.batis) if (q.camp !== b.camp && !q.mort && loin(q.x, q.z, x, z) < (q.r || 2) + 1) { this.frapperBati(q, 34 * f, a); break; } }); }
