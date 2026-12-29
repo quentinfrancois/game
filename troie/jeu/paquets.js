@@ -1,2 +1,2 @@
 // Écrit par outils/tasser.mjs : l'empreinte de chaque paquet, son poids, et le poids une fois déplié.
-export const PAQUETS = {"soldats":["ca7082f5",3537940,10241920],"heros":["e482c1b6",2549810,7361504],"tetes":["00c4cc0b",3992821,10712300],"cheval":["ab4f9e38",218123,372576],"betes":["f4a47654",154594,416868],"creatures":["9a009345",297236,591000],"arbres":["79dbd296",322063,908488],"geants":["a337773e",1290883,2447238]};
+export const PAQUETS = {"soldats":["ca7082f5",3537940,10241920],"heros":["e482c1b6",2549810,7361504],"tetes":["f9a12480",3992422,10712300],"cheval":["ab4f9e38",218123,372576],"betes":["f4a47654",154594,416868],"creatures":["9a009345",297236,591000],"arbres":["79dbd296",322063,908488],"geants":["a337773e",1290883,2447238]};

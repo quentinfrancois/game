@@ -34,7 +34,7 @@ vec3 cheveu(vec3 c){ return uTete.x > .5 ? mix(uChA, uChB, clamp(dot(c, vec3(.3,
 export const VIVRE = `
 { int kV = int(aVie.w + .5); if(kV > 0){ float hV = fract(sin(floor(iVar.w)*12.9898 + dot(iPos.xz, vec2(.0)) + 4.1)*43758.5453), tV = uT + hV*61.; vec3 dV = aVie.xyz*(.024/127.);
  if(kV == 1){ float per = 3.1 + hV*2.4, c = mod(tV, per), n = floor(tV/per), b = smoothstep(0., .08, c)*(1. - smoothstep(.11, .28, c)); float c2 = c - .36; if(fract(n*.61803) > .88) b = max(b, smoothstep(0., .08, c2)*(1. - smoothstep(.11, .28, c2))); pR.xyz += dV*mix(.24 + .05*smoothstep(.1, .8, sin(tV*.43 + hV*9.)), .99, b); }
- else if(kV == 2){ float per = 1.7 + hV*1.3, k = floor(tV/per), f = smoothstep(0., .09, tV - k*per); vec2 a0 = fract(sin(vec2(k - 1., k + 40.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5, a1 = fract(sin(vec2(k, k + 41.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5; vec2 g = mix(a0, a1, f); g *= vec2(.62, .26)*step(.30, abs(g.x) + .12); vec3 cO = vec3(sign(pR.x)*uOeil.x, uOeil.yz), q = pR.xyz - cO; float ca = cos(g.x), sa = sin(g.x), cb = cos(g.y), sb = sin(g.y); q = vec3(ca*q.x + sa*q.z, q.y, -sa*q.x + ca*q.z); q = vec3(q.x, cb*q.y - sb*q.z, sb*q.y + cb*q.z); pR.xyz = cO + q; }
+ else if(kV == 2){ float per = 1.7 + hV*1.3, k = floor(tV/per), f = smoothstep(0., .09, tV - k*per); vec2 a0 = fract(sin(vec2(k - 1., k + 40.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5, a1 = fract(sin(vec2(k, k + 41.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5; vec2 g = mix(a0, a1, f); g *= vec2(.44, .20)*step(.30, abs(g.x) + .12); vec3 cO = vec3(sign(pR.x)*uOeil.x, uOeil.yz), q = pR.xyz - cO; float ca = cos(g.x), sa = sin(g.x), cb = cos(g.y), sb = sin(g.y); q = vec3(ca*q.x + sa*q.z, q.y, -sa*q.x + ca*q.z); q = vec3(q.x, cb*q.y - sb*q.z, sb*q.y + cb*q.z); pR.xyz = cO + q; }
  else if(kV == 5){ float a = aVie.x/127., s = pR.y*14. - tV*2.1; pR.xyz += a*vec3(.0055*sin(s + pR.z*9.) + .003*sin(s*1.9 + 1.3), 0., .0065*sin(s*.8 + pR.x*11.)); }
  else if(kV == 3) pR.xyz += dV*(.16*smoothstep(.55, .95, sin(tV*.23 + hV*12.))); else pR.xyz += dV*(.65*smoothstep(.45, .95, sin(tV*.61 + hV*21.)) - .10); } }`;
 // leur visage garde ses ombres et ses joues roses, mais prend exactement la teinte du corps
@@ -42,7 +42,7 @@ export const POSER_NYMPHE = p => p.replace('mix(vec3(1.06), vec3(.78,.71,.66), p
 export const POSER = `
 if(vTete.z > .3){ vec3 va = uTete.x < -.5 ? uHale : mix(vec3(1.06), vec3(.78,.71,.66), pow(hs(has+7.), 2.))*uHale;
  if(vTete.z > .8){ vec4 h = texture2D(uTMec, vTete.xy); if(h.a < .42) discard; gTe = 2.; float tH = h.g; diffuseColor.rgb = (uTete.x > .5 ? mix(uChA, uChB, tH) : h.rgb)*uTete.y; if(vTete.w > .5 && uTete.x < -.5) gTe = 3.; }
- else { gTe = 1.; vec3 t = texture2D(uTPeau, vTete.xy).rgb; float l = dot(t, vec3(.3,.5,.2)), k = vTete.w*(1.-smoothstep(.05,.20,l)); t = mix(vTete.y > .80 && vTete.x < .36 ? t*1.05 : t*va, cheveu(t), k); t = mix(uTon*va, t, smoothstep(uTete.w, uTete.w+.035, vRepos.y)); diffuseColor.rgb = t*uTete.y; } }`;
+ else { gTe = 1.; vec3 t = texture2D(uTPeau, vTete.xy).rgb; float l = dot(t, vec3(.3,.5,.2)), k = vTete.w*(1.-smoothstep(.05,.20,l)); t = mix(vTete.y > .80 && vTete.x < .36 ? t*(uTete.x < -.5 ? mix(1.05, .58, smoothstep(.12, .45, l)) : 1.05) : t*va, cheveu(t), k); t = mix(uTon*va, t, smoothstep(uTete.w, uTete.w+.035, vRepos.y)); diffuseColor.rgb = t*uTete.y; } }`;
 export const RELIEF_TETE = `
 if(gTe > 1.5) normal = normalize(vNormal); 
 #ifndef LOIN
@@ -75,7 +75,7 @@ const rien = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); rien.nee
 const uni = c => { const x = new THREE.DataTexture(new Uint8Array([...c.map(v => 255 * Math.pow(v, 1 / 2.2)), 255]), 1, 1); x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; return x; };
 const tl = new THREE.TextureLoader(), cache = {};
 let T = null, B = null;
-export async function chargerTetes(base, suivi) { [T, B] = await Promise.all([fetch(new URL('tetes.json?v=46', base)).then(r => r.json()), prendre('tetes', suivi)]); T.base = base;
+export async function chargerTetes(base, suivi) { [T, B] = await Promise.all([fetch(new URL('tetes.json?v=48', base)).then(r => r.json()), prendre('tetes', suivi)]); T.base = base;
   // la tête des enfants, un peu plus petite sur leurs épaules
   for (const k in T) if (T[k].rig === 'f' && T[k].p) { const q = lire(T[k].p), te = lire(T[k].t), U = 32767 / 3.2; for (let i = 0, v = 0; i < q.length; i += 3, v++) { const y = q[i + 1] / U; if (te[v * 4 + 2] > 50000 || y > 1.515) continue; const x = q[i] / U, z = q[i + 2] / U + .03, r = Math.hypot(x, z), e = r - .070; if (e <= 0) continue; const f = (.070 + e * .45) / r; q[i] = x * f * U; q[i + 2] = (z * f - .03) * U; q[i + 1] = (y - e * .55) * U; } }
   for (const [k, c] of [['gar', 1.53], ['gar2', 1.53], ['fil', 1.485], ['fil2', 1.485]]) { const q = lire(T[k].p), U = 32767 / 3.2, s = .87; for (let i = 0; i < q.length; i += 3) { const y = q[i + 1] / U, w = Math.max(0, Math.min(1, (y - c + .05) / .06)), f = 1 + (s - 1) * w; q[i] *= f; q[i + 1] = (c + (y - c) * f) * U; q[i + 2] = (-.02 + (q[i + 2] / U + .02) * f) * U; } const o = T[k].o; T[k].o = [o[0] * s, c + (o[1] - c) * s, -.02 + (o[2] + .02) * s]; }
@@ -86,7 +86,7 @@ const defaut = { h: null, f: null };
 async function avancer() { const vite = Object.keys(TETES).filter(k => TETES[k][0].startsWith('H_')); for (const k of vite) await Promise.all([charge_(TETES[k][0] + '-peau', true), charge_(TETES[k][0] + '-meches', true)]); const L = [...new Set(Object.keys(TETES).filter(k => /^(hoplite|myrmidon|archer|cavalier|garde|dardanien|archerTroyen|amazone|cocher|villageois|ouvrier|ancien|villageoise|paysanne|matrone|garcon|fille)/.test(k)).map(k => TETES[k][0]))]; for (const k of L) if (T[k]) { await charge_(k + '-peau', true); await charge_(k + '-relief'); if (T[k].meches) await charge_(k + '-meches', true); } }
 const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = ([o, n, c]) => new Ty[c](B, o, n);
 // une image n'est demandée qu'à la première apparition du personnage
-const charge_ = (nom, srgb) => cache[nom] ??= new Promise(ok => tl.load(new URL('tetes/' + nom + '.webp?v=46', T.base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, () => ok(null)));
+const charge_ = (nom, srgb) => cache[nom] ??= new Promise(ok => tl.load(new URL('tetes/' + nom + '.webp?v=48', T.base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, () => ok(null)));
 function image(u, k, quoi, srgb) { charge_(k + '-' + quoi, srgb).then(t => { if (t) u.value = t; }); }
 export function teteDe(n) { return T && TETES[n] && T[TETES[n][0]] ? T[TETES[n][0]] : null; }
 export function matiereTete(n) {

@@ -24,4 +24,5 @@ Dans la bataille, chaque héros porte le visage de son portrait. Python avec med
 - `visage.py nom` : déforme la tête de départ vers les points du portrait, puis y pose sa peau, sans l'ombre du portrait.
 - `cheveux.py nom` puis `peindre.py 2 nom` (les deux par `lot.sh`) : une coque sculptée sur la silhouette du portrait, couverte par ses mèches devant et par une chevelure photographique (`chevelures/`, dessinées par RealVisXL avec `serveur.py`, zones par `masques.py`) ailleurs, aux couleurs du portrait.
 - `parures.py` : bandeaux et diadèmes. `apercu.py nom` : un aperçu rapide.
+- `paupieres.py nom…` : après `visage.py`, repeint les paupières en peau (sinon l'œil du portrait y reste peint et paraît quand le héros cligne) et règle leur course jusqu'à la paupière du bas. `nulles.py` vérifie qu'aucun sommet n'est sans normale (sinon : visage noir de loin).
 - `mettre.py nom…` : écrit `donnees/tetes.*` et `donnees/tetes/H_*.webp`. Puis `tasser.mjs`, `versions.mjs`, et changer le `?v=` de `jeu/tetes.js`. `elaguer.py` retire les têtes qui ne servent plus.
