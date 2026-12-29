@@ -79,6 +79,7 @@ export const Combat = {
     else { b.fougue = 0; if (m === 'defense' && b.mode !== 'defense' && !b.cav) { b.cible = null; b.melee = false; this.parer(b); } } b.mode = m; b.col = b.colMax; if (!muet && m !== 'attaque') { const [x, z] = b.centre(); this.son.jouer(m === 'defense' ? 'bouclier' : 'ordre', x, z); } if (!b.cav && b.membres.length > 1 && !b.route.length) { b.recaler(); b.marche = false; b.ranger(b.cap); } return true;
   },
   majPostures(dt) {
+    this.majEscortes(dt);
     for (const b of this.bats) {
       if (b.civ || b.cache) continue; if (b.fougue > 0) { b.fougue -= dt; if (R() < dt * 15 && b.membres.length) { const a = b.membres[R() * b.membres.length | 0]; this.fx.fureur(a.x, a.y + (b.cav ? 1.4 : .9), a.z); } if (b.fougue <= 0) { b.fougue = 0; b.souffle = REPOS; b.mode = this.gb ? '' : 'explore'; if (b.camp) this.dire('postures'); } } else if (b.souffle > 0) { b.souffle -= dt; if (b.souffle <= 0 && b.camp) this.dire('postures'); }
       // en hauteur ou caché sous les arbres, un archer vaut deux archers

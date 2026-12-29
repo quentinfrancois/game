@@ -19,18 +19,36 @@ export const Parades = {
   parade_(b, a) { if (!(b.parade > this.t)) return false; if (!b.pareDit) { b.pareDit = 1; const [x, z] = b.centre(); this.fx.onde(x, z, 9, [1, .84, .42], 1); this.son.jouer('bouclier', x, z); this.secousse = Math.max(this.secousse, .3); if (b.camp) this.dire('parade', [x, z]); } for (let i = 0; i < 3; i++) this.fx.eclat(a.x, a.y + 1.1, a.z); return true; },
 };
 
+/* ----- protéger une troupe amie : se placer entre elle et l'ennemi, boucliers levés, et la suivre ----- */
+export const Escortes = {
+  proteger(L, ami) { if (!ami || ami.mort || ami.civ) return 0; let n = 0; for (const b of L || []) { if (!b || b === ami || b.mort || b.civ || b.haut || !vivant(b)) continue; if (ami.garde === b) ami.garde = null; b.garde = ami; b.gardeT = 0; b.gardeB = 0; if (b.fougue > 0) this.prendrePosture(b, '', true); this.veillerSur(b, true); n++; } return n; },
+  // où se tenir : devant l'amie, face à l'ennemi le plus proche ; les suivants couvrent les côtés, les archers restent derrière.
+  // Rend le lieu, le cap, la distance de l'ennemi, et si la troupe fait déjà rempart là où elle est
+  placeGarde(b) {
+    const c = b.garde, [x, z] = c.centre(), [p, q] = b.centre(); let m = 95 * 95, pres = 1e9, cap = c.cap, E = null; for (const e of this.bats) { if (!!e.camp === !!b.camp || e.cache || e.dort || e.decor || e.deroute || e.haut || !vivant(e)) continue; const [u, v] = e.centre(), d = (u - x) ** 2 + (v - z) ** 2; pres = Math.min(pres, Math.hypot(u - p, v - q) - this.terrain(e) - this.terrain(b)); if (d < m) { m = d; E = e; cap = Math.atan2(u - x, v - z); } }
+    const arc = b.T.famille === 'arc', R_ = this.bats.filter(o => o.garde === c && (o.T.famille === 'arc') === arc).sort((o, w) => o.id - w.id), i = R_.indexOf(b), a = cap + (i ? (i % 2 ? 1 : -1) * Math.min(2.4, .95 * Math.ceil(i / 2)) : 0) + (arc ? Math.PI : 0), s = Math.sin(a), k = Math.cos(a), r = this.terrain(c) + this.terrain(b) + .8, loin = Math.sqrt(m);
+    const av = (p - x) * s + (q - z) * k, la = Math.abs((p - x) * k - (q - z) * s), t = b.gardeOk ? 1.6 : 1; const D = Math.max(r, Math.min(av, 30, loin * .7)); return [x + s * D, z + k * D, arc ? cap : a, loin, av > r * .3 && av < Math.max(r + 12, 34) * t && av < loin + 8 && la < (4 + r * .62) * t, pres, av, E];
+  },
+  veillerSur(b, neuf) {
+    const c = b.garde; if (!c) return; if (b.mort || !vivant(b)) { b.garde = null; return; } if (!vivant(c) || c.deroute || c.cache || b.deroute) { b.garde = null; if (b.mode === 'defense') this.prendrePosture(b, '', true); return; } if (neuf) b.gardeOk = false;
+    if (neuf) b.garN = this.t + 3; const [x, z, cap, loin, tient, pres, av, E] = this.placeGarde(b), [u, v] = b.centre(), leve = () => { if (b.mode !== 'defense' && b.T.famille !== 'arc') this.prendrePosture(b, 'defense', !b.camp || !!b.gardeB); b.gardeB = this.t; };
+    // l'ennemi a passé le rempart et frappe l'amie : on lui tombe dessus, puis on reprend sa garde
+    if (E && !tient && loin < 21 && !b.cav && b.T.famille !== 'arc') { if (b.cible !== E && !(b.garT > this.t && !neuf)) { b.garT = this.t + 2.4; if (b.mode === 'defense') this.prendrePosture(b, '', true); b.attaquer(E); b.garde = c; b.gardeOk = false; b.garP = null; } return; }
+    if (b.melee && !neuf) return leve(); // au contact, on ne tourne pas le dos : on tient, boucliers levés
+    // l'ennemi est sur nous, ou des amis barrent la route : on fait rempart ici
+    if (tient || !neuf && this.t > b.garN && b.T.famille !== 'arc' && av > 0 && (pres < 5 || b.route.length && b.att_ > 2.5)) { b.gardeOk = true; if (b.route.length || b.ordre !== 'garder') { b.ordre = 'garder'; b.route = []; b.cible = null; b.reprend = null; b.gr = null; if (!b.cav) { b.recaler(); b.marche = false; } b.poste = [u, v]; } b.capFin = cap; return leve(); }
+    const [px, pz] = b.garP || [1e9, 0]; if (!neuf && !b.gardeOk && b.route.length && Math.hypot(px - x, pz - z) < 7) return; b.gardeOk = false; if (!neuf && this.t < (b.garT || 0)) return; b.garT = this.t + 1.6;
+    if (b.mode === 'defense') this.prendrePosture(b, '', true); b.garP = [x, z]; b.aller(x, z, cap); b.garde = c;
+  },
+  majEscortes(dt) { for (const b of this.bats) if (b.garde && (b.gardeT = (b.gardeT || 0) - dt) <= 0) { b.gardeT = .45; this.veillerSur(b); } },
+};
+
 /* ----- côté écran ----- */
 export const VueModes = {
-  // rien n'est posé sur les troupes : l'épée et le bouclier sont dans le panneau de droite, toujours à la même place.
-  // Quand une charge arrive, un seul bouton s'allume en bas de l'écran ; il lève les boucliers des troupes menacées
+  // rien n'est posé sur les troupes ni au bas de l'écran : l'épée et le bouclier sont dans le panneau de droite.
+  // Quand une charge arrive sur l'une des nôtres, on l'entend venir
   majModes(dt) {
-    const j = this.jeu, C = document.body.classList, off = j.demo || j.cine || j.fin || this.intro_ || this.inc_ || this.epreuve || C.contains('menu') || C.contains('incarne') || C.contains('nomme') || C.contains('pose'), A = this.alertes_ ??= new Map(); let E = this.parer_;
-    if (off) { A.clear(); if (E) E.hidden = true; return; } this.chT = (this.chT || 0) - dt;
-    if (this.chT <= 0) { this.chT = .12; for (const b of j.bats) { if (!b.camp || b.civ || b.decor || b.cache || b.main) continue; const c = b.mode === 'defense' && !(b.fougue > 0) ? null : j.chargeSur(b), q = A.get(b); if (c && brume.vu(c.x, c.z)) { if (q) { q.v = .5; q.t = c.t; } else { A.set(b, { v: .5, t: c.t }); if (!(j.t - (this.chDit ?? -9) < 3)) { this.chDit = j.t; const [x, z] = b.centre(); this.son.jouer('ordreCheval', x, z); } } } } }
-    let m = 9; for (const [b, q] of A) { q.v -= dt; if (q.v <= 0 || !vivant(b) || b.mode === 'defense' && !(b.fougue > 0)) A.delete(b); else m = Math.min(m, q.t); }
-    if (!A.size) { if (E && !E.hidden) E.hidden = true; return; }
-    if (!E) { E = this.parer_ = document.createElement('button'); E.id = 'parer'; E.className = 'hud'; E.innerHTML = `${this.ico('boucliers')}<span>Boucliers !</span>`; E.setAttribute('aria-label', 'Une charge arrive : lever les boucliers'); const agir = () => { for (const b of [...A.keys()]) this.leverBoucliers(b); this.donne = true; }; E.onpointerdown = v => { v.preventDefault(); v.stopPropagation(); this.son.ouvrir(); agir(); }; E.onclick = v => { if (v.detail === 0) agir(); }; document.body.append(E); }
-    E.hidden = false; E.style.setProperty('--p', borne(m / ALERTE, 0, 1).toFixed(2));
+    const j = this.jeu; if (j.demo || j.cine || j.fin || this.intro_ || (this.chT = (this.chT || 0) - dt) > 0) return; this.chT = .2; if (j.t - (this.chDit ?? -9) < 4) return;
+    for (const b of j.bats) { if (!b.camp || b.civ || b.decor || b.cache || b.main || b.mode === 'defense') continue; const c = j.chargeSur(b); if (c && brume.vu(c.x, c.z)) { this.chDit = j.t; const [x, z] = b.centre(); this.son.jouer('ordreCheval', x, z); return; } }
   },
-  leverBoucliers(b) { this.jeu.prendrePosture(b, 'defense'); if (this.sel.has(b)) this.dessinerSel(); },
 };

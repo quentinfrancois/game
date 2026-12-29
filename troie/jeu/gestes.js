@@ -2,7 +2,7 @@
 // L'appui long ne sert qu'au sol : une troupe est choisie, elle s'y rend (ou attaque l'ennemi touché) ; aucune ne l'est, on entoure pour en réunir plusieurs. Deux doigts : zoom et rotation.
 import * as THREE from '../lib/three.module.min.js';
 import { hauteur } from './monde.js'; import { brume } from './brume.js'; import { uni } from './nature.js';
-import { dansTroie, ville, repartir, chemin, droit } from './bataille.js';
+import { dansTroie, ville, repartir, chemin, droit } from './bataille.js'; import { HEROS } from './heros.js';
 
 const E = document.documentElement.classList.contains('tel') ? .6 : 1, S = 1 / Math.sqrt(E), MAX = 1400;
 const long = P => { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return l; };
@@ -19,14 +19,14 @@ const LARGE = 6; // la lueur déborde du fil : demi-largeur du ruban, en épaiss
 export class Ruban {
   constructor(sc) {
     const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(MAX * 6); this.u = new Float32Array(MAX * 8); this.i = new Uint16Array(MAX * 6); for (const [k, a, n] of [['position', this.p, 3], ['aU', this.u, 4]]) { const b = new THREE.BufferAttribute(a, n); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); } g.setIndex(new THREE.BufferAttribute(this.i, 1)); g.setDrawRange(0, 0);
-    const U = this.U = { uT: { value: 0 }, uF: { value: 0 }, uC: { value: .1 }, uR: { value: 0 }, uK: { value: 1 }, uN: uni.nuit }, mat = (fort, f) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, depthFunc: f, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uA: { value: fort } }, vertexShader: 'attribute vec4 aU; varying vec4 vU; void main(){ vU = aU; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec4 vU; uniform float uA, uT, uF, uC, uR, uK, uN;
+    const U = this.U = { uT: { value: 0 }, uF: { value: 0 }, uC: { value: .1 }, uR: { value: 0 }, uB: { value: 0 }, uK: { value: 1 }, uN: uni.nuit }, mat = (fort, f) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, depthFunc: f, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uA: { value: fort } }, vertexShader: 'attribute vec4 aU; varying vec4 vU; void main(){ vU = aU; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec4 vU; uniform float uA, uT, uF, uC, uR, uB, uK, uN;
 float hc(float x){ return fract(sin(x*127.1)*43758.5453); }
 void main(){ // vU : distance, travers (-1 à 1), longueur
  float d = vU.x/uC, L = vU.z/uC, e = abs(vU.y)*${LARGE.toFixed(1)}, a; vec3 c, lu = vec3(0.);
  vec3 or1 = vec3(1.,.965,.80), or2 = vec3(1.,.80,.36), or3 = vec3(.80,.48,.10);
  { float e0 = e; e /= uK;
   float r = L-d, H = min(8.5, L*.45), k = r/H, pt = k < 1. ? 3.7*k*smoothstep(1., .93, k)+step(.93,k)*smoothstep(.93,1.,k) : 1.; // la pointe, un triangle franc
-  or1 = mix(or1, vec3(1.,.60,.46), uR); or2 = mix(or2, vec3(.98,.13,.07), uR); or3 = mix(or3, vec3(.52,.02,.02), uR);
+  or1 = mix(or1, vec3(1.,.60,.46), uR); or2 = mix(or2, vec3(.98,.13,.07), uR); or3 = mix(or3, vec3(.52,.02,.02), uR); or1 = mix(or1, vec3(.80,.94,1.), uB); or2 = mix(or2, vec3(.26,.62,1.), uB); or3 = mix(or3, vec3(.03,.16,.50), uB);
   float ne = smoothstep(0., min(60., L*.55), d), fil = smoothstep(pt, pt*.45, e)*step(.001,pt), bord = smoothstep(pt+.95, pt*.8, e)*step(.001,k);
   float on = pow(.5+.5*sin(d*.062-uT*5.2), 10.), ec = 0.; // une onde de lumière court vers la pointe
   for(int i=0;i<2;i++){ float l = 17.+float(i)*9., ce = floor(d/l), h = hc(ce+float(i)*57.), v = (h*2.-1.)*3.4, tw = pow(.5+.5*sin(uT*(3.+h*4.)+h*40.), 14.); vec2 q = vec2(d-(ce+.5+(hc(ce+9.)-.5)*.5)*l, vU.y*${LARGE.toFixed(1)}-v); ec += tw*(exp(-dot(q,q)*1.6)+.55*exp(-abs(q.x)*.9-abs(q.y)*7.)+.55*exp(-abs(q.y)*.9-abs(q.x)*7.)); }
@@ -107,7 +107,9 @@ export const Gestes = {
     P.push([x, z]); if (P.length > 700) P.splice(1, P.length - 700); t.neuf = t.bouge = true;
   },
   // le but et la place de chacun, relus dix fois par seconde pendant le tracé
-  viserChemin(t) { const n = performance.now(); if (!t.bouge || n - t.tF < 95) return; t.tF = n; t.bouge = false; const [x, z] = t.P[t.P.length - 1]; t.cible = t.civ ? null : this.cibleSous(...t.e, x, z); t.danger = this.perilleux(t.L, t.cible); t.F = t.civ || t.cible ? null : this.places(t.L, x, z, this.capFin(t.P)); t.neuf = true; },
+  viserChemin(t) { const n = performance.now(); if (!t.bouge || n - t.tF < 95) return; t.tF = n; t.bouge = false; const [x, z] = t.P[t.P.length - 1]; t.cible = t.civ ? null : this.cibleSous(...t.e, x, z); t.danger = this.perilleux(t.L, t.cible); t.ami = t.civ || t.cible ? null : this.amiSous(t, ...t.e); t.F = t.civ || t.cible || t.ami ? null : this.places(t.L, x, z, this.capFin(t.P)); t.neuf = true; },
+  // une flèche qui finit sur une troupe amie : la protéger
+  amiSous(t, px, py) { const b = this.mienSous(px, py, 34 * S, 1); return b && !b.civ && !b.haut && !b.mort && !t.L.includes(b) && t.L.some(q => !q.civ && !q.haut) ? b : null; },
   // la flèche rougit quand l'ennemi visé bat nos troupes
   perilleux(L, c) { if (!c?.membres || c.mort) return false; let s = 0, n = 0; for (const b of L) if (!b.civ && !b.mort) { s += this.jeu.duel(b, c); n++; } return n > 0 && s <= -n * .5; },
   capFin(P) { const [x, z] = P[P.length - 1]; let k = P.length - 2; while (k > 0 && Math.hypot(P[k][0] - x, P[k][1] - z) < 7) k--; return k < 0 ? 0 : Math.atan2(x - P[k][0], z - P[k][1]); },
@@ -119,6 +121,7 @@ export const Gestes = {
   finChemin() {
     const t = this.chemin_; this.chemin_ = null; if (!t) return; this.trait_ = t.T; const L = t.L.filter(b => !b.mort), [px, py] = t.e; if (!L.length) return this.majRuban(true); if (t.civ) { this.donne = true; this.travail(L, px, py); return this.majRuban('or'); }
     if (Math.hypot(px - t.d0[0], py - t.d0[1]) < 18 / E) return this.majRuban(true); // le doigt revenu à son départ renonce
+    { const j = this.jeu, c = !this.cibleSous(px, py, ...t.P[t.P.length - 1]) && this.amiSous(t, px, py), n = c && j.proteger(L, c); if (n) { this.donne = true; if (this.ecole) this.ecole.geste = 'protege'; const [u, v] = c.centre(); this.fx.onde(u, v, 8, [.30, .62, 1], 1); this.son.jouer('bouclier', u, v); { const q = b => b.T.hero ? HEROS[b.type]?.nom || b.T.nom : b.nom || b.T.nom; this.message(n > 1 ? `${n} troupes protègent ${c.T.hero ? q(c) : 'l’alliée : ' + q(c)}.` : `${q(L[0])} : boucliers levés pour protéger ${c.T.hero ? q(c) : 'la troupe alliée'}.`, 'or'); } this.finMulti(); return this.majRuban('or'); } }
     const P = t.P, [x, z] = P[P.length - 1], c = this.cibleSous(px, py, x, z); if (!c && L.some(b => b.T.famille === 'arc') && this.murSous(px, py)) { this.majRuban('or'); return this.ordonner(px, py); } if (this.interdit(L, x, z, c)) return this.majRuban(true);
     const cap = this.capFin(P), F = this.places(L, x, z, cap), R = epurer(lisser(P), 1.3).slice(0, 60), a = v => Math.round(v * 10) / 10; this.jeu.tracerMarche(F.map(f => f[0]), JSON.stringify({ P: R.map(p => p.map(a)), F: F.map(f => [a(f[1]), a(f[2])]), cap: Math.round(cap * 1000) / 1000 }), c || null);
     if (t.charge) { let k = 0; for (const b of L) if (!b.civ && this.jeu.prendrePosture(b, 'attaque', k > 0)) k++; if (k) this.message('Charge !', 'or'); } this.donne = true; const [ex, ez] = c ? c.membres ? c.centre() : [c.x, c.z] : [x, z]; if (!c && F.length > 1) for (const [, u, v] of F.slice(0, 12)) this.fx.onde(u, v, 2.4, t.charge ? [1, .42, .14] : [1, .80, .36], .8); else this.fx.onde(ex, ez, c ? c.membres ? 3.4 : c.r : 3.0, c ? [1, .16, .05] : [1, .80, .36], .8); this.son.jouer(L.some(b => b.cav) ? 'ordreCheval' : 'ordre'); if (c) this.son.jouer('attaque'); this.apprendre(c ? 5 : 0); this.finMulti(); this.majRuban('or');
@@ -130,7 +133,7 @@ export const Gestes = {
   // le filet d'or sous le doigt ; une fois lâché, il se défait vers sa pointe et rien ne reste au sol
   majRuban(fin) {
     const n = performance.now(), t = this.chemin_, d = this.cam.d; const R = this.ruban ??= new Ruban(this.jeu.sc); if (R.sc !== this.jeu.sc) return; const U = R.U; U.uT.value = n / 1000 % 1000; const or = (x, z, f) => { const r = Math.random; this.fx.un(x + (r() - .5) * f, hauteur(x, z) + .2 + r() * .3, z + (r() - .5) * f, (r() - .5) * .7, .5 + r() * 1.1, (r() - .5) * .7, .5 + r() * .6, -.25, .03 + d * .0009, .008, 3.0, 1.9, .62, .95); };
-    if (t) { this.viserChemin(t); this.fonte_ = null; U.uF.value = 0; U.uR.value += ((t.danger ? 1 : 0) - U.uR.value) * .3; const ep = this.epaisseur(t); this.ep_ = Math.abs((this.ep_ ?? ep) - ep) > 1 ? ep : (this.ep_ ?? ep) + (ep - (this.ep_ ?? ep)) * .25; U.uK.value = this.ep_; if (t.neuf) { t.neuf = false; const P = t.fin ? [...t.P, t.fin] : t.P; t.T = lisser(P, Math.max(.7, d * .02)); R.tracer([{ P: t.T }], Math.min(.62, Math.max(.11, d * .0072)) * S); if (t.fin && Math.random() < .55) or(...t.fin, d * .022); } if (t.charge && Math.random() < .5) { const q = t.fin || t.P[t.P.length - 1]; this.fx.braise(q[0], hauteur(...q) + .2, q[1], .7); } return; }
+    if (t) { this.viserChemin(t); this.fonte_ = null; U.uF.value = 0; U.uR.value += ((t.danger ? 1 : 0) - U.uR.value) * .3; U.uB.value += ((t.ami ? 1 : 0) - U.uB.value) * .3; const ep = this.epaisseur(t); this.ep_ = Math.abs((this.ep_ ?? ep) - ep) > 1 ? ep : (this.ep_ ?? ep) + (ep - (this.ep_ ?? ep)) * .25; U.uK.value = this.ep_; if (t.neuf) { t.neuf = false; const P = t.fin ? [...t.P, t.fin] : t.P; t.T = lisser(P, Math.max(.7, d * .02)); R.tracer([{ P: t.T }], Math.min(.62, Math.max(.11, d * .0072)) * S); if (t.fin && Math.random() < .55) or(...t.fin, d * .022); } if (t.charge && Math.random() < .5) { const q = t.fin || t.P[t.P.length - 1]; this.fx.braise(q[0], hauteur(...q) + .2, q[1], .7); } return; }
     if (fin && R.m[0].visible && !this.fonte_) this.fonte_ = { t0: n, T: this.trait_, k: 0, vif: fin === 'or' }; const f = this.fonte_; if (!f) return R.cacher();
     const k = U.uF.value = Math.min(1, (n - f.t0) / (f.vif ? 620 : 220)); if (f.vif && f.T) { const N = Math.min(46, f.T.length); while (f.k < k * N) { const q = f.T[Math.floor(f.k++ / N * f.T.length)]; or(q[0], q[1], .5); } } if (k >= 1) { this.fonte_ = this.trait_ = null; R.cacher(); }
   },
