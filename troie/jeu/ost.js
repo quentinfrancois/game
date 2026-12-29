@@ -36,6 +36,17 @@ export const Ost = {
     const avec = NOMS.map(([t, un, des]) => { const n = L.filter(b => b.type === t).length; return n && (n > 1 && un[0] !== 'd' && t !== 'ajax' ? n + ' ' + des : un); }).filter(Boolean);
     this.dire('alerte', `Une armée ${QUI(this)} se rassemble dans la plaine : ${this.hommes(L)} hommes${avec.length ? ', avec ' + (avec.length > 1 ? avec.slice(0, -1).join(', ') + ' et ' : '') + avec.at(-1) : ''}.`); this.dire('ping', [x, z]); this.son.jouer('cor');
   },
+  // on ne regarde pas brûler la cité : quand l'ennemi y frappe, les troupes au repos accourent, puis reviennent à leur place.
+  // Une troupe en défense, sur un mur ou déjà occupée ne bouge pas, et tout ordre du joueur l'emporte
+  secourir(dt) {
+    if (this.gb || this.demo || this.fin || this.tisFige || (this.secT = (this.secT || 0) - dt) > 0) return; this.secT = .8; const M = this.batis.filter(q => q.camp && !q.mort && q.genre !== 'route' && q.genre !== 'place'), E = [];
+    for (const e of this.bats) { if (e.camp || e.garnison || e.cache || e.dort || e.decor || e.haut || e.deroute || e.sauvage || !e.membres.length) continue; const [x, z] = e.centre(); if (M.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 26)) E.push([e, x, z, (e.T.geant ? 40 : e.membres.length) * 1.35]); }
+    const libre = b => b.camp && !b.civ && !b.T.hero && !b.T.titan && !b.haut && !b.cache && !b.decor && !b.main && !b.garde && !b.commando && !b.deroute && b.membres.length > 2 && b.ordre === 'garder' && !b.melee && !b.cible && !b.route.length && b.mode !== 'defense'; let n = 0;
+    for (const o of E) for (const b of this.bats) if (b.camp && (b.cible === o[0] || b.secours?.e === o[0])) o[3] -= b.membres.length;
+    for (const [e, x, z, q] of E) { let k = q; if (k <= 0) continue; const L = this.bats.filter(libre).map(b => { const [u, v] = b.centre(); return [b, Math.hypot(u - x, v - z), u, v]; }).filter(l => l[1] < 135).sort((a, b) => a[1] - b[1]); for (const [b, , u, v] of L) { if (k <= 0) break; const chez = b.secours?.p || [u, v, b.cap]; b.attaquer(e); b.secours = { e, p: chez }; k -= b.membres.length; n++; } }
+    if (n && !(this.t - (this.secDit ?? -99) < 45)) { this.secDit = this.t; this.dire('info', 'Tes troupes au repos courent défendre ' + this.cite_ + '.'); }
+    for (const b of this.bats) if (b.secours && !b.mort && b.ordre === 'garder' && !b.cible && !b.melee) { const p = b.secours.p; b.secours = null; const [u, v] = b.centre(); if (Math.hypot(u - p[0], v - p[1]) > 5) b.aller(...p); }
+  },
   menerOsts(dt) {
     if (!this.osts?.length || (this.ostT = (this.ostT || 0) - dt) > 0) return; const e = .4; this.ostT = e;
     for (const G of this.osts) {

@@ -49,8 +49,8 @@ export const Quartiers = {
     const poser = (k, x, z, ry, max = 26) => { const q = this.pres(k, x, z, max); return q && this.construire(k, ...q, ry ?? this.orienter(k, ...q), true); };
     this.embellir(0); const m = this.construire('meule', ...P.moulin, 0, true); for (const k of [0, 3, 4, 7]) this.semerChamp(m, k, true);
     // le quartier des armes borde le boulevard ; de l'autre côté du croisement, le peuple
-    const front = P.vz + (g ? -12.6 : 12.6); if (g) { this.fonderFort(0, ILE ? 92 : 112, ['caserne', 'archerie', 'haras']); poser('maison', 28, front); poser('maison', 66, front - .5); poser('entrepot', -75, 234, -.9); poser('entrepot', -88, 200, Math.PI / 2); poser('ecole', -31, 228, Math.PI); poser('maison', 30, 226); poser('maison', 50, 230); poser('maison', -53, 227); poser('maison', 72, 228); poser('statue', 13, 201.5); }
-    else { this.fonderFort(0, -14, ['caserne', 'archerie', 'haras']); poser('maison', 26, front); poser('maison', 58, front + .5); poser('entrepot', -66, -112, .9); poser('entrepot', -82, -88, Math.PI / 2); poser('ecole', -44, -114, 0); poser('maison', 28, -114); poser('maison', 50, -112); poser('maison', -20, -108); poser('statue', 13, -89.5); }
+    const front = P.vz + (g ? -12.6 : 12.6); if (g) { this.fonderFort(['caserne', 'archerie', 'haras']); poser('maison', 28, front); poser('maison', 66, front - .5); poser('entrepot', -75, 234, -.9); poser('entrepot', -88, 200, Math.PI / 2); poser('ecole', -31, 228, Math.PI); poser('maison', 30, 226); poser('maison', 50, 230); poser('maison', -53, 227); poser('maison', 72, 228); poser('statue', 13, 201.5); }
+    else { this.fonderFort(['caserne', 'archerie', 'haras']); poser('maison', 26, front); poser('maison', 58, front + .5); poser('entrepot', -66, -112, .9); poser('entrepot', -82, -88, Math.PI / 2); poser('ecole', -44, -114, 0); poser('maison', 28, -114); poser('maison', 50, -112); poser('maison', -20, -108); poser('statue', 13, -89.5); }
     this.eclaircir(); this.ceindre(); this.embellir(this.palier || 0);
   },
   // les boulevards, le terrain d'exercice et les bornes : refaits à l'identique à chaque reprise
