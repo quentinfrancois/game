@@ -64,31 +64,31 @@ void main(){ ivec2 c = ivec2(gl_FragCoord.xy), m = ivec2(uL)-1; float d = 1.; iv
  o = vec4(w, uZ.y/(d*2.-1.+uZ.x), k); }`;
 
 // 2. le mélange : les neuf points voisins de l'image du moment, pesés selon leur vraie distance, et l'image fine d'avant ramenée à sa place
-const MELE = avis => TETE + `uniform sampler2D uI; ${avis ? 'uniform highp sampler2D uS;' : ''} uniform highp sampler2D uM, uH; uniform vec2 uL, uG; uniform vec2 uJ; uniform float uNeuf, uMax, uSer, uC; uniform vec4 uR;
+const MELE = avis => TETE + `uniform sampler2D uI; ${avis ? 'uniform highp sampler2D uS;' : ''} uniform highp sampler2D uM, uH; uniform vec2 uL, uG; uniform vec2 uJ; uniform float uNeuf, uMax, uSer, uCu; uniform vec4 uR;
 vec3 yc(vec3 c){ return vec3(dot(c, vec3(.25,.5,.25)), dot(c, vec3(.5,0.,-.5)), dot(c, vec3(-.25,.5,-.25))); }
 vec3 rv(vec3 c){ float t = c.x-c.z; return vec3(t+c.y, c.x+c.z, t-c.y); }
-vec4 passe(vec2 u){ // Catmull-Rom en cinq lectures : relire une image avec un simple lissage la rendrait floue à la longue
+vec4 passe(vec2 u, float uC){ // Catmull-Rom en cinq lectures : relire une image avec un simple lissage la rendrait floue à la longue
  vec2 p = u*uG, c = floor(p-.5)+.5, f = p-c, f2 = f*f, f3 = f2*f; vec2 w0 = uC*(2.*f2-f3-f), w1 = (2.-uC)*f3-(3.-uC)*f2+1., w3 = uC*(f3-f2), w2 = 1.-w0-w1-w3, w12 = w1+w2;
  vec2 a = (c-1.)/uG, b = (c+w2/w12)/uG, d = (c+2.)/uG;
  vec4 s = texture(uH, vec2(b.x,a.y))*w12.x*w0.y + texture(uH, vec2(a.x,b.y))*w0.x*w12.y + texture(uH, b)*w12.x*w12.y + texture(uH, vec2(d.x,b.y))*w3.x*w12.y + texture(uH, vec2(b.x,d.y))*w12.x*w3.y;
  return s/(w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y); }
 void main(){
  vec2 pl = vU*uL+uJ; // où tombe ce point fin dans la petite image, décalage compris
- ivec2 c = ivec2(floor(pl)), m = ivec2(uL)-1; vec2 f = pl-vec2(c)-.5; float K = uG.x/uL.x; ${avis ? 'vec4 av = texture(uS, pl/uL); float ser = .55*exp(clamp(av.z, -1.5, 1.5)), ga = 1.6*exp(clamp(av.y, -2., 2.)), co = clamp(1.13/(1.+exp(-av.x-2.)), 0., 1.);' : 'float ser = uSer, ga = uR.x;'}
+ ivec2 c = ivec2(floor(pl)), m = ivec2(uL)-1; vec2 f = pl-vec2(c)-.5; float K = uG.x/uL.x; ${avis ? 'vec4 av = texture(uS, pl/uL); float uC = .5+.5*tanh(av.w), ser = .8*exp(clamp(av.z, -2., 2.)), ga = 1.6*exp(clamp(av.y, -2., 2.)), co = clamp(1.13/(1.+exp(-av.x-2.)), 0., 1.);' : 'float uC = uCu, ser = uSer, ga = uR.x;'}
  vec3 S = vec3(0.), M1 = vec3(0.), M2 = vec3(0.), lo = vec3(9.), hi = vec3(-9.); float W = 0., wm = 0., P = 0.;
  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec3 s = yc(texelFetch(uI, clamp(c+ivec2(x,y), ivec2(0), m), 0).rgb); vec2 d = vec2(x,y)-f; float r = dot(d,d);
   float w = exp(-r*ser*K*K), v = exp(-r*1.4); S += s*w; W += w; M1 += s*v; M2 += s*s*v; P += v; lo = min(lo, s); hi = max(hi, s); wm = max(wm, w); }
  S /= W; M1 /= P; M2 /= P; vec3 e = sqrt(max(M2-M1*M1, 0.));
  vec4 mv = texelFetch(uM, clamp(c, ivec2(0), m), 0); vec2 ua = vU-mv.xy;
  if(uNeuf > .5 || ua.x < 0. || ua.y < 0. || ua.x > 1. || ua.y > 1.){ o = vec4(rv(S), wm); return; }
- vec4 h = passe(ua); vec3 H = yc(max(h.rgb, 0.)); float n = clamp(h.a, 0., uMax);
+ vec4 h = passe(ua, uC); vec3 H = yc(max(h.rgb, 0.)); float n = clamp(h.a, 0., uMax);
  // l'image d'avant ne peut pas sortir de ce que montrent les voisins : c'est ce qui évite les traînées
  vec3 a = max(lo, M1-e*ga)-uR.w, b = min(hi, M1+e*ga)+uR.w, G = clamp(H, a, b); float ec = length((H-G)*vec3(1.,.6,.6)); n *= ${avis ? 'co' : 'clamp(1.-ec*uR.y, .15, 1.)*(1.-uR.z*clamp(length(mv.xy*uG)*.5, 0., 1.))'};
  float t = wm/(n+wm); o = vec4(max(rv(mix(G, S, t)), 0.), min(n+wm, uMax)); }`;
 
 // 3. la dernière touche : un léger piqué, qui ne dépasse jamais les couleurs voisines
-const PIQUE = avis => TETE + `uniform highp sampler2D uI; ${avis ? 'uniform highp sampler2D uS; uniform vec2 uL, uJ;' : 'uniform float uF;'}
-void main(){ ${avis ? 'float uF = 1./(1.+exp(-texture(uS, vU+uJ/uL).w-1.5));' : ''} ivec2 c = ivec2(gl_FragCoord.xy), m = textureSize(uI, 0)-1; vec3 e = texelFetch(uI, c, 0).rgb, b = texelFetch(uI, min(c+ivec2(0,1), m), 0).rgb, d = texelFetch(uI, max(c-ivec2(1,0), ivec2(0)), 0).rgb, f = texelFetch(uI, min(c+ivec2(1,0), m), 0).rgb, h = texelFetch(uI, max(c-ivec2(0,1), ivec2(0)), 0).rgb;
+const PIQUE = TETE + `uniform highp sampler2D uI; uniform float uF;
+void main(){ ivec2 c = ivec2(gl_FragCoord.xy), m = textureSize(uI, 0)-1; vec3 e = texelFetch(uI, c, 0).rgb, b = texelFetch(uI, min(c+ivec2(0,1), m), 0).rgb, d = texelFetch(uI, max(c-ivec2(1,0), ivec2(0)), 0).rgb, f = texelFetch(uI, min(c+ivec2(1,0), m), 0).rgb, h = texelFetch(uI, max(c-ivec2(0,1), ivec2(0)), 0).rgb;
  vec3 mn = min(min(b,d),min(f,h)), mx = max(max(b,d),max(f,h)); vec3 a = min(mn, e)/(4.*mx+1e-4), z = (1.-max(mx, e))/(4.*mn-4.-1e-4); vec3 l = max(-a, z); float k = max(-.1875, min(max(l.r, max(l.g, l.b)), 0.))*uF;
  o = vec4(clamp((k*(b+d+f+h)+e)/(4.*k+1.), 0., 1.), 1.); }`;
 
@@ -109,20 +109,21 @@ const image = (w, h, type, format = THREE.RGBAFormat, filtre = THREE.LinearFilte
 
 export class Affineur {
   constructor(r, poids = null) { // poids : ceux du réseau ; sans eux, des réglages fixes
-    this.r = r; this.poids = poids; this.i = 0; this.neuf = true; this.pique = .85; this.max = 14; this.serre = .55; this.biais = -.6; this.sc = new THREE.Scene(); this.cam = new THREE.Camera();
+    this.r = r; this.poids = poids; this.i = 0; this.neuf = true; this.pique = this.piqueR = .85; this.lissage = 4; // lissage : bords déjà adoucis dans la petite image (0, 2 ou 4), pour ce qui bouge vite
+    this.max = 14; this.serre = .55; this.biais = -.6; this.sc = new THREE.Scene(); this.cam = new THREE.Camera();
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); this.tri = new THREE.Mesh(g); this.tri.frustumCulled = false; this.sc.add(this.tri); this.sc.matrixWorldAutoUpdate = false;
     const mat = (f, u) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'precision highp float; in vec3 position; ' + VERT, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false }), v = value => ({ value });
     this.rejet = new THREE.Vector4(1.6, 6, 0, .004); this.L = new THREE.Vector2(); this.G = new THREE.Vector2(); this.J = new THREE.Vector2(); this.VP = new THREE.Matrix4(); this.VPa = new THREE.Matrix4(); this.IV = new THREE.Matrix4();
     this.mouv = mat(MOUV, { uP: v(null), uV: v(null), uD: v(null), uZ: v(new THREE.Vector2()), uAvant: v(new THREE.Matrix4()), uL: v(this.L), uJ: v(this.J) });
-    this.S = v(null); this.C = v(.5); this.mele = this.fairMele(mat, v, false); this.etire = mat(ETIRE, { uI: v(null) }); this.fin = mat(PIQUE(false), { uI: v(null), uF: v(this.pique) });
-    if (poids) { this.entree = mat(ENTREE, { uI: v(null), uM: v(null), uH: v(null), uL: v(this.L), uG: v(this.G), uJ: v(this.J) }); this.couches = poids.map(([k, b], i) => mat(couche(k, b, i === poids.length - 1), { uA: v(null), uB: v(null) })); this.meleR = this.fairMele(mat, v, true); this.finR = mat(PIQUE(true), { uI: v(null), uS: this.S, uL: v(this.L), uJ: v(this.J) }); }
+    this.S = v(null); this.C = v(.5); this.mele = this.fairMele(mat, v, false); this.etire = mat(ETIRE, { uI: v(null) }); this.fin = mat(PIQUE, { uI: v(null), uF: v(this.pique) });
+    if (poids) { this.entree = mat(ENTREE, { uI: v(null), uM: v(null), uH: v(null), uL: v(this.L), uG: v(this.G), uJ: v(this.J) }); this.couches = poids.map(([k, b], i) => mat(couche(k, b, i === poids.length - 1), { uA: v(null), uB: v(null) })); this.meleR = this.fairMele(mat, v, true); }
   }
-  fairMele(mat, v, avis) { return mat(MELE(avis), { uI: v(null), uM: v(null), uH: v(null), uS: this.S, uL: v(this.L), uG: v(this.G), uJ: v(this.J), uNeuf: v(1), uMax: v(this.max), uSer: v(this.serre), uR: v(this.rejet), uC: this.C }); }
+  fairMele(mat, v, avis) { return mat(MELE(avis), { uI: v(null), uM: v(null), uH: v(null), uS: this.S, uL: v(this.L), uG: v(this.G), uJ: v(this.J), uNeuf: v(1), uMax: v(this.max), uSer: v(this.serre), uR: v(this.rejet), uCu: this.C }); }
   // w, h : la petite image ; W, H : l'écran
   tailler(w, h, W, H) {
-    if (this.L.x === w && this.L.y === h && this.G.x === W && this.G.y === H) return; const ecran = this.G.x !== W || this.G.y !== H; this.L.set(w, h); this.G.set(W, H);
+    if (this.L.x === w && this.L.y === h && this.G.x === W && this.G.y === H && this.rt.samples === this.lissage) return; const ecran = this.G.x !== W || this.G.y !== H; this.L.set(w, h); this.G.set(W, H);
     this.rt?.depthTexture.dispose(); this.rt?.dispose(); this.rm?.dispose(); this.rn?.dispose(); const d = new THREE.DepthTexture(w, h, THREE.UnsignedInt248Type); d.format = THREE.DepthStencilFormat; d.minFilter = d.magFilter = THREE.NearestFilter;
-    this.rt = new THREE.WebGLRenderTarget(w, h, { depthTexture: d, stencilBuffer: true, colorSpace: this.r.outputColorSpace, internalFormat: 'RGBA8', minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, count: 2 }); { const t = this.rt.textures[1]; t.internalFormat = 'RG16F'; t.format = THREE.RGFormat; t.type = THREE.HalfFloatType; t.colorSpace = THREE.NoColorSpace; } this.rt.isXRRenderTarget = true; // marquée comme un écran : mêmes programmes, mêmes couleurs
+    this.rt = new THREE.WebGLRenderTarget(w, h, { depthTexture: d, stencilBuffer: true, colorSpace: this.r.outputColorSpace, internalFormat: 'RGBA8', minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, count: 2, samples: this.lissage }); { const t = this.rt.textures[1]; t.internalFormat = 'RG16F'; t.format = THREE.RGFormat; t.type = THREE.HalfFloatType; t.colorSpace = THREE.NoColorSpace; } this.rt.isXRRenderTarget = true; // marquée comme un écran : mêmes programmes, mêmes couleurs
     [this.rm, this.rn] = [0, 1].map(() => image(w, h, THREE.HalfFloatType, THREE.RGBAFormat, THREE.NearestFilter)); this.vide = true; if (this.poids) { this.r1?.dispose(); this.r2?.dispose(); this.rs?.dispose(); this.r1 = image(w, h, THREE.HalfFloatType, THREE.RGBAFormat, THREE.NearestFilter, 2); this.r2 = image(w, h, THREE.HalfFloatType, THREE.RGBAFormat, THREE.NearestFilter, 2); this.rs = image(w, h, THREE.HalfFloatType); this.S.value = this.rs.texture; }
     if (ecran) { this.ra?.dispose(); this.rb?.dispose(); this.ra = image(W, H, THREE.HalfFloatType); this.rb = image(W, H, THREE.HalfFloatType); this.neuf = true; }
   }
@@ -143,8 +144,8 @@ export class Affineur {
     this.mouv.uniforms.uP.value = prof; this.mouv.uniforms.uV.value = vit; [this.rm, this.rn] = [this.rn, this.rm]; this.mouv.uniforms.uD.value = this.rn.texture; this.mouv.uniforms.uZ.value.set(this.Z[0], this.Z[1]); if (this.neuf || this.vide) this.r.setRenderTarget(this.rn), this.r.clear(true, false, false); this.vide = false; this.mouv.uniforms.uAvant.value.multiplyMatrices(this.neuf ? this.VP : this.VPa, this.IV); this.passe(this.mouv, this.rm);
     const R = this.poids && !this.sansReseau;
     if (R) { const e = this.entree.uniforms; e.uI.value = image; e.uM.value = this.rm.texture; e.uH.value = this.ra.texture; this.passe(this.entree, this.r1); let a = this.r1, b = this.r2; this.couches.forEach((m, i) => { m.uniforms.uA.value = a.textures[0]; m.uniforms.uB.value = a.textures[1]; this.passe(m, i === this.couches.length - 1 ? this.rs : b); [a, b] = [b, a]; }); }
-    const mele = R ? this.meleR : this.mele, fin = R ? this.finR : this.fin, u = mele.uniforms; u.uI.value = image; u.uM.value = this.rm.texture; u.uH.value = this.ra.texture; u.uNeuf.value = this.neuf ? 1 : 0; u.uMax.value = this.max; u.uSer.value = this.serre; this.passe(mele, this.rb);
-    [this.ra, this.rb] = [this.rb, this.ra]; fin.uniforms.uI.value = this.ra.texture; if (!R) fin.uniforms.uF.value = this.pique; this.passe(fin, vers);
+    const mele = R ? this.meleR : this.mele, u = mele.uniforms; u.uI.value = image; u.uM.value = this.rm.texture; u.uH.value = this.ra.texture; u.uNeuf.value = this.neuf ? 1 : 0; u.uMax.value = this.max; u.uSer.value = this.serre; this.passe(mele, this.rb);
+    [this.ra, this.rb] = [this.rb, this.ra]; this.fin.uniforms.uI.value = this.ra.texture; this.fin.uniforms.uF.value = R ? this.piqueR : this.pique; this.passe(this.fin, vers);
     r.setRenderTarget(null); r.shadowMap.autoUpdate = sm; this.VPa.copy(this.VP); this.neuf = false;
   }
   // ce que le jeu dessine sans l'affineur doit garder ses textures d'origine

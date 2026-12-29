@@ -4,7 +4,7 @@ RF=jnp.array([1.6,6.,.004,14.,.55,.5,0.])
 def neuf(c=8,cles=(0,1,2)):
     k=[jax.random.PRNGKey(i) for i in cles]; p={}
     for i,(a,b) in enumerate(((8,c),(c,c))): p[f'k{i}']=jax.random.normal(k[i],(3,3,a,b))*.12; p[f'b{i}']=jnp.full(b,.1)
-    p['k2']=jnp.zeros((3,3,c,4)); p['b2']=jnp.zeros(4); return p
+    p['k2']=jnp.zeros((3,3,c,4)); p['b2']=jnp.zeros(4); p['pq']=jnp.array([1.5]); return p
 pasn=jax.jit(lambda h,l,m,J,n,p: pas(h,l,m,J,n,p,RF))
 def derouler(p,S,jusqua=None):
     I,F=S; h=jnp.zeros((H,W,4)); O={}

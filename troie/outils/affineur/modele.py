@@ -22,21 +22,21 @@ def mouvement(m,av,d,v,loin=None): # comme MOUV ; une fois pour toutes, sur l'im
     return mv.astype(np.float32),occ.astype(np.float32),D1
 def conv(x,k,b): return jax.lax.conv_general_dilated(x[None],k,(1,1),'SAME',dimension_numbers=('NHWC','HWIO','NHWC'))[0]+b
 def reseau(p,x):
-    for i in range(len(p)//2-1): x=jnp.clip(conv(x,p[f'k{i}'],p[f'b{i}']),0,4)
-    i=len(p)//2-1; return conv(x,p[f'k{i}'],p[f'b{i}'])
+    for i in range(2): x=jnp.clip(conv(x,p[f'k{i}'],p[f'b{i}']),0,4)
+    i=2; return conv(x,p[f'k{i}'],p[f'b{i}'])
 FIXE=jnp.array([1.,1.6,.55,1.]) # confiance, marge, finesse du noyau, piqué
 def pas(hist,lr,mv,J,neuf,p,R): # hist (Hp,Wp,4) ; lr (h,w,3) dans 0..1 ; mv en points fins (y,x) ; R = réglages fixes
     Hp,Wp=hist.shape[:2]; h,w=lr.shape[:2]; K=Wp/w; L=yc(lr); occ=mv[...,2]; mv=mv[...,:2]; Y,X=jnp.mgrid[0:Hp,0:Wp]+.5; py=Y/K+J[1]; px=X/K+J[0]; cy=jnp.floor(py).astype(int); cx=jnp.floor(px).astype(int); fy=py-cy-.5; fx=px-cx-.5
     if p is not None:
         y,x=jnp.mgrid[0:h,0:w]+.5; hy=(y-J[1])*K-mv[...,1]; hx=(x-J[0])*K-mv[...,0]; hb=bilin(hist,hy,hx); hc=yc(hb[...,:3]); ent=jnp.concatenate([L[...,:2]*jnp.array([1.,2.]),occ[...,None],(hc-L)*jnp.array([4.,4.,4.]),hb[...,3:]/14,jnp.minimum(jnp.abs(mv).sum(-1,keepdims=True)/8,1)],-1)
-        s=reseau(p,ent); s=bilin(s,py,px); conf=jax.nn.sigmoid(s[...,0]+2)*1.13; g=1.6*jnp.exp(jnp.clip(s[...,1],-2,2)); ser=.55*jnp.exp(jnp.clip(s[...,2],-1.5,1.5)); piq=jax.nn.sigmoid(s[...,3]+1.5)
-    else: conf=jnp.ones((Hp,Wp)); g=jnp.full((Hp,Wp),R[0]); ser=jnp.full((Hp,Wp),R[4]); piq=jnp.ones((Hp,Wp))
+        s=reseau(p,ent); s=bilin(s,py,px); conf=jax.nn.sigmoid(s[...,0]+2)*1.13; g=1.6*jnp.exp(jnp.clip(s[...,1],-2,2)); ser=.8*jnp.exp(jnp.clip(s[...,2],-2.,2.)); cub=.5+.5*jnp.tanh(s[...,3:4]); piq=jax.nn.sigmoid(p['pq'][0])
+    else: conf=jnp.ones((Hp,Wp)); g=jnp.full((Hp,Wp),R[0]); ser=jnp.full((Hp,Wp),R[4]); cub=R[5] if len(R)>5 else .5; piq=.85
     S=0;Wt=0;M1=0;M2=0;P=0;lo=9.;hi=-9.;wm=0.
     for a in(-1,0,1):
         for b in(-1,0,1):
             s=pris(L,cy+a,cx+b); r=(a-fy)**2+(b-fx)**2; k=jnp.exp(-r*ser*K*K); v=jnp.exp(-r*1.4); S=S+s*k[...,None]; Wt=Wt+k; M1=M1+s*v[...,None]; M2=M2+s*s*v[...,None]; P=P+v; lo=jnp.minimum(lo,s); hi=jnp.maximum(hi,s); wm=jnp.maximum(wm,k)
     S=S/(Wt[...,None]+1e-9); M1=M1/P[...,None]; M2=M2/P[...,None]; e=jnp.sqrt(jnp.maximum(M2-M1*M1,1e-8)); mvp=pris(mv,cy,cx); hy=Y-mvp[...,1]; hx=X-mvp[...,0]
-    hh=catmull(hist,hy,hx,R[5] if len(R)>5 else .5); Hc=yc(jnp.maximum(hh[...,:3],0)); n=jnp.clip(hh[...,3],0,R[3]); g=g[...,None]; A=jnp.maximum(lo,M1-e*g)-R[2]; B=jnp.minimum(hi,M1+e*g)+R[2]; G=jnp.clip(Hc,A,B); d=(Hc-G)*jnp.array([1.,.6,.6]); ec=jnp.sqrt((d*d).sum(-1)+1e-10)
+    hh=catmull(hist,hy,hx,cub); Hc=yc(jnp.maximum(hh[...,:3],0)); n=jnp.clip(hh[...,3],0,R[3]); g=g[...,None]; A=jnp.maximum(lo,M1-e*g)-R[2]; B=jnp.minimum(hi,M1+e*g)+R[2]; G=jnp.clip(Hc,A,B); d=(Hc-G)*jnp.array([1.,.6,.6]); ec=jnp.sqrt((d*d).sum(-1)+1e-10)
     n=n*(1-(R[6] if len(R)>6 else 0)*jnp.minimum(jnp.sqrt((mvp**2).sum(-1))/2,1))*(jnp.clip(1-ec*R[1],.15,1) if p is None else jnp.clip(conf,0,1)); hors=(hy<0)|(hx<0)|(hy>Hp)|(hx>Wp)|neuf; n=jnp.where(hors,0,n); t=(wm/(n+wm+1e-9))[...,None]
     return jnp.concatenate([jnp.maximum(rv(G*(1-t)+S*t),0),jnp.minimum(n+wm,R[3])[...,None]],-1),piq
 def piquer(c,f):
