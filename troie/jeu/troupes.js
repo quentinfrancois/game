@@ -134,9 +134,11 @@ varying vec3 vC; void main(){ vec4 oA,oB,oC; osser(oA,oB,oC); mat3 mM = poseMond
   });
   m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.NotEqualStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; return m;
 }
+function lireTrait() { try { return localStorage.getItem('kleos-traits') === '1'; } catch { return false; } }
 export class Silhouette extends Troupe {
   constructor(geo, os, max, scene) { super(geo, [matSilhouette(os, false), null], max, scene, false); this.mesh.receiveShadow = false; this.mesh.renderOrder = 1; this.trait = new THREE.Mesh(this.geo, matSilhouette(os, true)); this.trait.frustumCulled = false; this.trait.renderOrder = 1.5; scene.add(this.trait); }
-  static sans = false; envoyer() { super.envoyer(); if (Silhouette.sans) this.mesh.visible = false; this.trait.visible = this.mesh.visible; }
+  static voir = lireTrait(); // au choix dans la pause, éteintes d'office
+  static sans = false; envoyer() { super.envoyer(); if (Silhouette.sans || !Silhouette.voir) this.mesh.visible = false; this.trait.visible = this.mesh.visible; }
 }
 
 // chaque mouvement reçoit une ligne de plus : la première s'il tourne en boucle, la dernière sinon

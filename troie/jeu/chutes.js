@@ -168,10 +168,10 @@ export const Chutes = {
   reprendreLigne(rig) { let v = null; for (const c of this.rags || []) if (c.rig === rig && c.dort && c.a.etat === 'mort' && (!v || c.a.t > v.a.t)) v = c; if (!v) return undefined; const i = this.corps.indexOf(v.a); if (i >= 0) this.corps.splice(i, 1); v.a.rag = null; this.rags.splice(this.rags.indexOf(v), 1); return v.ligne; },
   finirChute(a) { const c = a.rag; if (!c) return; a.rag = null; c.O.libres.push(c.ligne); const i = this.rags.indexOf(c); if (i >= 0) this.rags.splice(i, 1); },
   // les corps disparus rendent leur ligne
-  trierChutes() { for (const c of [...this.rags || []]) { const a = c.a; if (a.rag !== c) { const i = this.rags.indexOf(c); this.rags.splice(i, 1); c.O.libres.push(c.ligne); } else if (a.pv <= 0 && !this.corps.includes(a)) this.finirChute(a); else if (a.pv > 0 && !(a.bat && a.bat.membres.includes(a))) this.finirChute(a); } },
+  trierChutes() { for (const c of [...this.rags || []]) { const a = c.a; if (a.rag !== c) { const i = this.rags.indexOf(c); this.rags.splice(i, 1); c.O.libres.push(c.ligne); } else if (a.pv <= 0 && !this.corps.includes(a)) this.finirChute(a); else if (a.pv > 0 && !a.culb_ && !(a.bat && a.bat.membres.includes(a))) this.finirChute(a); } },
   // remplace l'ancien vol plané
   envol(a, dt) {
-    const c = a.rag;
+    if (a.culb) return this.culbuter_(a, dt); const c = a.rag;
     if (!c) { if (a.etat === 'vol') a.etat = a.pv > 0 ? 'terre' : 'mort'; if (a.etat !== 'terre') { a.phB = Math.min(.999, a.phB + dt / .9); return; } a.t += dt; if (a.clB === 'mortB') { a.phB = Math.min(.999, a.phB + dt / .8); if (a.t > .6) { a.clB = a.clA = DOS; a.phB = 0; a.mx = 1; } return; } const d = a.clB === PRONE ? 1.25 : 1.15; a.phB += dt / d; if (a.phB >= .97) { a.etat = 'vif'; a.phB = .97; a.v = 0; this.anim(a, this.garde_(a), .2); } return; }
     if (c.mode === 0) { c.mx += dt / .11; if (c.mx >= 1) c.mode = 1; } else if (c.mode === 2) { c.mx += dt / .22; a.phB += dt / 1.25; if (c.mx >= 1) this.finirChute(a); return; }
     if (c.dort) return; if (c.leve) return this.redresser(a, c, dt);

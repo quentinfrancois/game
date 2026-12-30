@@ -3,7 +3,7 @@ import { bloque } from './monde.js';
 import { ecarter, plein } from './empreintes.js';
 import { pointLibre, droit, chemin, longueur } from './bataille.js';
 
-const S = Math.sin, C = Math.cos, borne = (v, a, b) => v < a ? a : v > b ? b : v, TAILLE = 2.6, CLE = 4096;
+const S = Math.sin, C = Math.cos, borne = (v, a, b) => v < a ? a : v > b ? b : v, TAILLE = 2.6, CLE = 4096, SERRE = .30, SERRE_H = .46;
 const bx = [], bz = [], br = [], bm = [], ba = []; // les corps : centre, rayon, masse, à qui
 // de quoi est fait chacun : un homme et son bouclier tiennent dans un cercle, plus large quand il court, un cheval dans trois, un attelage dans trois
 export function corpsDe(a, f) {
@@ -16,19 +16,23 @@ export function corpsDe(a, f) {
 export const Bousculade = {
   bousculer(dt) {
     this.nB = (this.nB || 0) + 1; const G = this.gB ??= new Map(), L_ = this.loupe || 1; G.clear(); let n = 0; const poser = (x, z, r, m) => { bx[n] = x; bz[n] = z; br[n] = r < 1.2 ? r * L_ : r; /* vus de haut, ils sont dessinés plus grands : ils s'écartent d'autant */ bm[n] = m; ba[n] = moi; const k = (Math.floor(x / TAILLE) + 300) * CLE + Math.floor(z / TAILLE) + 300, L = G.get(k); L ? L.push(n) : G.set(k, [n]); n++; }; let moi = null;
-    for (const b of this.bats) { if (b.cache || b.dort || b.fige) continue; const po = !b.civ && !b.main && this.posee(b); for (const a of b.membres) { if (a.etat !== 'vif' || a.sur || a.vole || a.ty > 1.2 || !isFinite(a.x)) continue; a.bpx = a.bpz = 0; a.fixe = a.coup > 0 || po && a.v < 1.3; moi = a; corpsDe(a, poser); } }
+    for (const b of this.bats) { if (b.cache || b.dort || b.fige) continue; const po = !b.civ && !b.main && this.posee(b); for (const a of b.membres) { if (a.etat !== 'vif' && !a.culb || a.sur || a.vole || a.ty > 1.2 || !isFinite(a.x)) continue; a.bpx = a.bpz = a.prx = a.prz = 0; if (a.pr_ > 0) a.pr_ -= dt * .5; a.fixe = a.culb || a.coup > 0 || po && a.v < 1.3; moi = a; corpsDe(a, poser); } }
     for (let i = 0; i < n; i++) {
       const a = ba[i], x = bx[i], z = bz[i], r = br[i], u = Math.floor(x / TAILLE) + 300, v = Math.floor(z / TAILLE) + 300; for (let p = u - 1; p <= u + 1; p++) for (let q = v - 1; q <= v + 1; q++) { const L = G.get(p * CLE + q); if (L) for (const j of L) {
         if (j <= i) continue; const c = ba[j]; if (c === a) continue; let dx = x - bx[j], dz = z - bz[j]; const R = r + br[j] + (a.camp !== c.camp && bm[i] < 9 && bm[j] < 9 ? .24 : 0), d2 = dx * dx + dz * dz; if (d2 >= R * R) continue;
         const cavA = bm[i] >= 3 && a.v > 4.5, cavC = bm[j] >= 3 && c.v > 4.5; if (a.camp !== c.camp && (cavA && bm[j] < 3 || cavC && bm[i] < 3)) continue; // une charge renverse, elle ne pousse pas
         let d = Math.sqrt(d2); if (d < .02) { const w = (a.id * 7 + c.id * 3) % 6.283; dx = S(w); dz = C(w); d = 1; } else { dx /= d; dz /= d; } let e = Math.min(.5, R - (d2 < .0004 ? 0 : d)), w = bm[j] / (bm[i] + bm[j]); if (a.bat !== c.bat && bm[i] < 16 && bm[j] < 16) { if (a.fixe !== c.fixe) w = a.fixe ? 0 : 1; else if (a.fixe) e *= .3; } a.bpx += dx * e * w; a.bpz += dz * e * w; c.bpx -= dx * e * (1 - w); c.bpz -= dz * e * (1 - w);
+        if (e > (bm[i] > 2 || bm[j] > 2 ? SERRE : SERRE_H) && bm[i] < 7 && bm[j] < 7) { const q = this.quiCede_(a, c, bm[i], bm[j]), k = q === a ? 1 : -1; q.pr_ = Math.max(0, q.pr_ || 0) + dt * e / .4; q.prx += dx * k * e; q.prz += dz * k * e; } // trop à l'étroit : à la longue, l'un des deux tombe
       } }
     }
     // les murs, les maisons, les rochers, les troncs : on passe à côté, d'une demi-largeur d'épaules et du bouclier
     const f = Math.min(.55, dt * 14); for (let i = 0; i < n; i++) { const a = ba[i]; if (bm[i] > 9 || a.bat.main || a.sortie || !(this.nB - a.mu_ < 9) && (i + this.nB) % 3 || bloque(a.x, a.z) || plein(a.x, a.z)) continue; /* loin de tout mur, un regard sur trois suffit */ if (bm[i] >= 3 && (bloque(bx[i], bz[i]) || plein(bx[i], bz[i]))) { const u = a.x - bx[i], w = a.z - bz[i], l = Math.hypot(u, w); if (l > .1) { a.mu_ = this.nB; a.bpx += u / l * .5; a.bpz += w / l * .5; } continue; } /* la croupe est entrée dans le mur : elle ressort par où elle est venue */ const e = ecarter(bx[i], bz[i], a.bat.civ ? .32 : bm[i] < 3 ? .52 : br[i] * .82); if (e) { a.mu_ = this.nB; a.bpx += e[0] * 2; a.bpz += e[1] * 2; } }
-    for (let i = 0; i < n; i++) { const a = ba[i]; if (!a.bpx && !a.bpz) continue; let x = a.bpx * f, z = a.bpz * f; a.bpx = a.bpz = 0; const l = Math.hypot(x, z), m = (a.v > 5 ? 9 : 5.5) * dt; if (l > m) { x *= m / l; z *= m / l; } if (l < .0015) continue; const q = a.vx * x + a.vz * z; if (q < 0 && !a.monte && !(a.bat.fougue > 0)) { const k = q / (x * x + z * z); a.vx -= x * k; a.vz -= z * k; } else if (a.monte && a.v > .6) { const k = -(S(a.cap) * x + C(a.cap) * z) / dt; if (k > .4) a.v -= Math.min(a.v * .2, k * .5); } /* arrêté par un corps ou un mur, il cesse de pousser : ses jambes ne courent pas sur place */ const px = a.x, pz = a.z; this.bouger(a, x, z); if (a.ax !== undefined && !a.aile) { a.ax += a.x - px; a.az += a.z - pz; } }
+    for (let i = 0; i < n; i++) { const a = ba[i]; if (!a.bpx && !a.bpz) continue; let x = a.bpx * f, z = a.bpz * f; a.bpx = a.bpz = 0; if (a.culb) continue; if (a.pr_ > .8 && this.trebucher(a, a.prx, a.prz)) continue; const cv = bm[i] > 1 && (a.monte || a.T.cheval && !a.pied), l = Math.hypot(x, z), m = (cv ? 9 : bm[i] > 9 ? 5.5 : a.coup > 0 ? 1.6 : a.vx * x + a.vz * z < 0 ? 2.6 : a.v > 2.6 ? 6.5 : 3.6) * dt; if (l > m) { x *= m / l; z *= m / l; } if (l < .0015) continue;
+      if (cv) { this.deporter_(a, x, z, dt); continue; } const q = a.vx * x + a.vz * z; if (q < 0 && !(a.bat.fougue > 0)) { const k = q / (x * x + z * z); a.vx -= x * k; a.vz -= z * k; } /* arrêté par un corps ou un mur, il cesse de pousser : ses jambes ne courent pas sur place */ this.bouger(a, x, z); }
     if ((this.desT = (this.desT || 0) - dt) <= 0) { this.desT = .6; this.desserrer(); }
   },
+  // de deux corps qui se touchent, lequel perd l'équilibre : l'homme devant le cheval, celui qui bouge plutôt que celui qui tient son rang
+  quiCede_(a, c, ma, mc) { if (a.T.hero || a.culb || a.T.geant) return c; if (c.T.hero || c.culb || c.T.geant) return a; if (ma > 2 !== mc > 2) { const h = ma > 2 ? c : a, v = ma > 2 ? a : c; return h.bat.serre && v.v < 2 ? v : h; } if (a.fixe !== c.fixe) return a.fixe ? c : a; return a.v === c.v ? a.id > c.id ? a : c : a.v > c.v ? a : c; },
   /* ----- deux troupes ne sont jamais au même endroit : chacune a son terrain, et personne n'en chasse personne ----- */
   terrain(b) { const n = b.membres.length; return n < 2 ? b.T.corps ? b.T.corps * 1.05 : b.cav ? 2 : 1.3 : b.cav ? 1.1 + 1.85 * Math.sqrt(n) : Math.max(.7 + 1.12 * Math.sqrt(n), Math.min(n, b.col) * .92) * (b.ecart / 1.95); },
   // combien des nôtres serrent déjà cet ennemi : au-delà, on en choisit un autre
