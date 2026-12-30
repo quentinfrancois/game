@@ -16,7 +16,7 @@ export const resumer = o => { if (!o) return null; const d = new Date(o.quand), 
 
 export const Memoire = {
   // Hector en marche, l'offrande et l'assaut se jouent d'une traite : on garde alors la photo d'avant
-  photographiable() { return !this.demo && !this.gb && !this.fin && [0, 2, 3].includes(this.acte); },
+  photographiable() { return !this.demo && !this.gb && !this.essai && !this.fin && [0, 2, 3].includes(this.acte); },
   photo() {
     if (!this.photographiable()) return null; const o = { v: 2, quand: Date.now(), ch: { ...this.ch }, t: r1(this.t), t0: r1(this.t0), acte: this.acte }; for (const k of ['or', 'bois', 'nour', 'pierre', 'eau', 'gloire', 'vague', 'proch', 'tues', 'pertes', 'faim', 'corT', 'herosT', 'renfort', 'hT', 'ulT', 'escT', 'palier', 'plan', 'cycle', 'mai1', 'campe', 'debarque']) if (typeof this[k] === 'number' && isFinite(this[k])) o[k] = r2(this[k]); o.brume = brume.photo(); o.mys = this.photoMysteres(); o.crea = this.photoCreatures(); if (this.nomC) o.nomC = this.nomC; o.am = { ...this.am }; o.carnet = this.carnet_ || 0; o.dedans = this.dedans || []; o.coupes = this.coupes || []; o.suies = this.photoForet(); o.moulins = this.moulins.map(m => [m.camp, r2(m.prise)]); o.huttes = {}; for (const b of this.batis) if (b.genre === 'hutte') o.huttes[b.peuple] = r2(b.pv / b.max);
     o.donjon = r2(this.donjon.pv / this.donjon.max); o.donjonOr = !!this.donjon.orne; o.gis = [...this.M.mines.map(m => r1(m.or)), ...this.M.carrieres.map(m => r1(m.pierre))];

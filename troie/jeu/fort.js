@@ -112,7 +112,7 @@ export const Fort = {
   },
   // un fort déjà bâti, au pied des remparts, à côté de la porte
   fonderFort(L, desert) {
-    const b = this.lieuFort(0, ILE ? 92 : this.grec ? 126 : -22, true); if (!b) return null; const f = this.construire('fort', ...b, this.faceFort(), true); if (f) L.forEach((g, i) => this.installer(f, i, g, true)); if (f && !desert) this.garnirFort(f, this.grec ? 'archer' : 'archerTroyen'); return f;
+    const b = this.lieuFort(this.essai ? 96 : 0, ILE ? 92 : this.grec ? 126 : -22, true); if (!b) return null; const f = this.construire('fort', ...b, this.faceFort(), true); if (f) L.forEach((g, i) => this.installer(f, i, g, true)); if (f && !desert) this.garnirFort(f, this.grec ? 'archer' : 'archerTroyen'); return f;
   },
   // les troupes qui campent au fort ou devant sa porte
   troupesDe(f) { return this.bats.filter(b => { if (!b.camp || b.civ || b.mort || !b.membres.length || b.cache) return false; const [x, z] = b.centre(); return this.dansFort(f, x, z, 28); }); },
