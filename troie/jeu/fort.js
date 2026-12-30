@@ -1,5 +1,5 @@
 // Le fort : hors de la cité, une enceinte où l'on installe les bâtiments de l'armée et d'où l'on mène ses troupes.
-import { ILE } from './chapitre.js'; import * as THREE from '../lib/three.module.min.js';
+import { graver, effacer, percer } from './empreintes.js'; import { ILE } from './chapitre.js'; import * as THREE from '../lib/three.module.min.js';
 import { BATIS } from './cite.js'; import { TYPES, majPassages, pointLibre, poserPortes } from './bataille.js'; import { PLANS, maille } from './bati.js'; import { HTOUR } from './reseau.js';
 import { fort as plan3D, planFort, emplacement, battantFort, PAS_F, RUE, CH, HT, HK, EC, ECS, KP, KL, PETIT } from './forts.js';
 import { hauteur, sol, bloque, obstacle, cote, fleuve, dansEnceinte, pres_, BX, BZ, TROIE, BASE, MOULINS, PONT, GUES, SOURCES } from './monde.js';
@@ -76,11 +76,11 @@ export const Fort = {
   },
   tomberPan(f, p) {
     const P = this.pansFort(f), i = P.indexOf(p), ici = (x, z) => this.panDe(f, x, z) === p; if (p.mort) return; p.mort = true; if (!this.gravats?.effriter(f, i, 0, null)) this.fx.boum(p.x, f.y + 2, p.z, 40); this.son.jouer('chute', p.x, p.z); this.secousse = Math.max(this.secousse, .55); if (f.camp) { this.dire('alerte', f.nom + ' : une brèche !'); this.dire('ping', [p.x, p.z]); }
-    f.occ = f.occ.filter(([x, z, r]) => { if (!ici(x, z)) return true; obstacle(x, z, r, -1); return false; }); const ro = f.ronde; if (ro) { ro.P.forEach((q, j) => { if (ici(q[0], q[1])) { q[5] = 0; ro.occ[j] = null; } }); for (const b of this.bats) if (b.ro === ro) for (const a of [...b.membres]) if (a.sur && ici(a.x, a.z)) this.blesser(a, 1e5, null, a.x - f.x, a.z - f.z); }
+    f.occ = f.occ.filter(([x, z, r]) => { if (!ici(x, z)) return true; obstacle(x, z, r, -1); return false; }); if (f.mesh) percer(f.mesh, ici); const ro = f.ronde; if (ro) { ro.P.forEach((q, j) => { if (ici(q[0], q[1])) { q[5] = 0; ro.occ[j] = null; } }); for (const b of this.bats) if (b.ro === ro) for (const a of [...b.membres]) if (a.sur && ici(a.x, a.z)) this.blesser(a, 1e5, null, a.x - f.x, a.z - f.z); }
     f.armes = f.armes?.filter(a => { if (!ici(a.x, a.z)) return true; if (a.engin) this.sc.remove(a.engin); return false; }); for (const s of [...f.portes || []]) if (ici(s.x, s.z)) { this.sc.remove(s.groupe); if (s.ferme) for (const o of s.seuil) obstacle(...o, -1); f.portes = f.portes.filter(q => q !== s); this.portes = this.portes.filter(q => q !== s); poserPortes(this.portes); } majPassages(p.x, p.z, 20);
   },
   // les maçons ont tout relevé
-  releverPans(f) { f.pans = null; for (const [x, z, r] of f.occ) obstacle(x, z, r, -1); this.murer(f); if (f.pret) this.armerFort(f); majPassages(f.x, f.z, 64); for (const u of this.bats) for (const a of u.membres) if (!a.sur && bloque(a.x, a.z)) { const [p, q] = pointLibre(a.x, a.z); a.x = p; a.z = q; } },
+  releverPans(f) { f.pans = null; for (const [x, z, r] of f.occ) obstacle(x, z, r, -1); this.murer(f); if (f.mesh) { effacer(f.mesh); graver(f.mesh); } if (f.pret) this.armerFort(f); majPassages(f.x, f.z, 64); for (const u of this.bats) for (const a of u.membres) if (!a.sur && bloque(a.x, a.z)) { const [p, q] = pointLibre(a.x, a.z); a.x = p; a.z = q; } },
   nommerFort(f) { f.nom = G(f).nom; },
   /* ----- ce qui vit sur les murs : machines, portes qui s'ouvrent et se ferment, chemin de ronde ----- */
   armerFort(f) {
