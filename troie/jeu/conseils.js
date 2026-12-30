@@ -1,5 +1,8 @@
 // Les conseils du début de partie, dits par le dieu que le joueur a choisi : chacun a sa façon de parler, la consigne reste la même.
 const DITS = {
+  'Cherche une source': {
+    zeus: 'L’eau ne vient pas aux rois qui attendent. Va la chercher.', poseidon: 'Je l’ai bien cachée. Montre-moi que tu la mérites.', athena: 'Un ruisseau mène toujours à sa source.',
+    apollon: 'Écoute… quelque part, une source chante.', aphrodite: 'Les plus belles se font désirer. Cherche-la !' },
   'L’eau d’abord': {
     zeus: 'Un roi commence par donner à boire aux siens.', poseidon: 'L’eau, c’est mon affaire. Écoute-moi bien.', athena: 'Pense avant de bâtir : sans eau, rien ne tient.',
     apollon: 'Toute belle chanson commence près d’une source.', aphrodite: 'Je suis née de l’écume, mon cœur : l’eau d’abord !' },

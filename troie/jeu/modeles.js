@@ -30,6 +30,37 @@ const frise = (B, y, w, d, n = 9) => { B.boite(0, y, 0, w, .55, d, BLANC, 3); fo
 // galerie à colonnes, ouverte vers +z
 const stoa = (B, x, z, L, P = 3.0, h = 3.2, ry = 0, st = 'dorique') => { B.repere(x, 0, z, ry).boite(0, -.4, 0, L + .8, .75, P + .8, CALC2, 7).boite(0, .35, -P / 2 + .15, L, h, .3, CREPI, 8).boite(0, .36, -P / 2 + .32, L - .1, .8, .06, ROUGE, 3); for (const s of [-1, 1]) B.boite(s * (L / 2 - .15), .35, -.2, .3, h, P - .5, CREPI, 8); { const q = Math.max(2, Math.round(L / 3)); for (let i = 0; i < q; i++) B.fenetre(-L / 2 + (i + .5) * L / q, 1.5, -P / 2 - .04, .9, 1.05, Math.PI, { volets: i % 2 ? BLEU : null, croix: i % 2 === 0 }); } const n = Math.max(3, Math.round(L / 1.9)); for (let i = 0; i <= n; i++) colonne(B, -L / 2 + .25 + i * (L - .5) / n, .35, P / 2 - .15, .19, h, st); B.boite(0, .35 + h, 0, L + .3, .38, P + .3, MARBRE, 3).boite(0, .73 + h, 0, L + .2, .20, P + .2, BLEU, 3); const y = .93 + h; B.repere(0, y, 0, Math.PI / 2).toit(0, 0, 0, P + .2, .95, L, TUILE, .32, BLANC).fin(); for (const s of [-1, 1]) B.fut(s * (L / 2 + .2), y + .85, 0, .16, .30, .4, OR, 3, 6); return B.fin(); };
 
+/* ---------- la prise d'eau ---------- */
+export const CHUTE = [.021, .30, .42]; // l'eau qui court (voir FLOT dans reseau.js)
+const nappe = (B, a, b, c, d, l, w) => { const H = [0, 1, 0], j = B.v(a, H, [0, 0], CHUTE, 5); B.v(b, H, [0, 1], CHUTE, 5); B.v(c, H, [l, 1], CHUTE, 5); B.v(d, H, [l, 0], CHUTE, 5); B.i.push(j, j + 1, j + 2, j, j + 2, j + 3); };
+// un mufle de lion en bronze, la gueule ouverte sur le jet
+const mufle = (B, x, y, z) => { B.repere(x, y, z, 0, Math.PI / 2); for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; B.fut(S(a) * .27, .01, C(a) * .27, .12, .06, .12, BRONZE, 3, 6); } B.fut(0, 0, 0, .27, .22, .17, BRONZE, 3, 12).fut(0, .16, .05, .15, .12, .15, BRONZE, 3, 10).fut(0, .30, .05, .07, .06, .05, NOIRC, 3, 8).fin(); };
+function krene(B) {
+  B.boite(0, -2.4, -.2, 7.2, 2.72, 5.6, PIERRE2, 7, .96).boite(0, .32, -.2, 7.0, .24, 5.4, CALC2, 7).boite(0, .56, -.45, 6.5, .16, 4.7, CALC2, 7);
+  // les murs, et leur plinthe
+  B.boite(0, .72, -2.35, 6.1, 3.15, .55, PIERRE2, 7).boite(0, .72, -2.04, 5.0, .34, .12, MARBRE, 3); for (const s of [-1, 1]) B.boite(s * 2.78, .72, -1.10, .54, 3.15, 2.3, PIERRE2, 7).boite(s * 2.78, .72, .16, .66, .22, .42, MARBRE, 3).boite(s * 2.78, 3.60, .10, .66, .27, .42, MARBRE, 3);
+  B.boite(0, 2.86, -2.05, 5.0, .16, .08, ROUGE, 3).boite(0, 3.10, -2.05, 5.0, .10, .08, BLEU, 3);
+  // le bassin et sa margelle ; l'eau y tombe des trois mufles, déborde au milieu et court dans la rigole
+  B.boite(0, .72, -1.95, 4.96, .92, .20, CALC2, 7).boite(0, .72, -.86, 4.96, .92, .24, CALC2, 7).boite(0, .72, -1.40, 4.96, .60, 1.0, CALC2, 7); for (const s of [-1, 1]) B.boite(s * 1.50, 1.64, -.86, 1.94, .12, .36, MARBRE, 3); B.boite(0, 1.30, -1.40, 4.9, .30, .92, ONDE, 5);
+  nappe(B, [-.44, 1.645, -1.02], [.44, 1.645, -1.02], [.44, 1.645, -.70], [-.44, 1.645, -.70], .4); for (const x of [-1.6, 0, 1.6]) mufle(B, x, 2.38, -2.08);
+  for (const s of [-1, 1]) B.boite(s * .60, .72, .92, .22, .26, 3.24, MARBRE, 3).boite(s * .60, -.9, 3.12, .24, 1.70, 1.2, CALC2, 7); nappe(B, [-.50, .80, -.74], [.50, .80, -.74], [.50, .80, 2.52], [-.50, .80, 2.52], 3.6); B.boite(0, -1.4, 3.02, 1.0, 1.62, 1.0, CALC2, 7); nappe(B, [-.49, .80, 2.52], [.49, .80, 2.52], [.49, .26, 2.98], [-.49, .26, 2.98], .8); nappe(B, [-.49, .26, 2.98], [.49, .26, 2.98], [.47, .23, 3.54], [-.47, .23, 3.54], .6);
+  // quatre colonnes, l'architrave où se grave le nom, le fronton
+  for (const x of [-2.78, -1.12, 1.12, 2.78]) colonne(B, x, .72, 1.44, .25, 3.15, 'dorique');
+  B.boite(0, 3.87, -.45, 6.3, .86, 4.4, MARBRE, 3).boite(0, 4.73, -.45, 6.42, .13, 4.52, BLEU, 3).boite(0, 4.86, -.45, 6.74, .16, 4.84, MARBRE, 3); B.repere(0, 5.02, -.45).toit(0, 0, 0, 6.2, 1.30, 4.3, TUILE, .34, BLANC).fin(); aspis(B, 0, 5.48, 1.74, 0, .34, OR, 0); palmette(B, 0, 6.32, 1.98, 0, .9);
+  amphore(B, 2.75, .56, 2.12, 1.1); amphore(B, 2.15, .56, 2.25, .85, OCRE); amphore(B, -2.65, .56, 2.16, 1.0, OCRE); return B;
+}
+export const ROUE_Z = 4.75; // la roue trempe dans le courant, en avant du quai
+function quaiNoria(B) {
+  B.boite(0, -2.6, -.3, 7.9, 2.95, 5.6, PIERRE2, 7, .95).boite(0, .35, -.3, 7.7, .22, 5.4, CALC2, 7);
+  // la maison du fontainier
+  B.boite(-1.75, .57, -.75, 3.65, .50, 3.65, PIERRE2, 7).boite(-1.75, 1.07, -.75, 3.45, 2.75, 3.45, CREPI, 8).boite(-1.75, 3.82, -.75, 3.65, .16, 3.65, CALC2, 3); B.repere(-1.75, 3.98, -.75).toit(0, 0, 0, 3.45, 1.10, 3.45, TUILE, .34, CREPI).fin(); B.fenetre(-1.75, .60, 1.09, 1.05, 1.90, 0, { g: 1 });
+  // les deux piles de la roue, le chéneau de bois et la cuve
+  for (const s of [-1, 1]) { const x = 1.95 + s * 1.05; B.boite(x, -2.6, ROUE_Z, .50, 4.12, 1.0, PIERRE2, 7, .82).boite(x, 1.52, ROUE_Z, .56, .20, .9, CALC2, 3).boite(x, .18, 3.35, .22, .24, 2.1, BOIS, 1); } for (let i = 0; i < 4; i++) B.boite(1.95, .42, 2.66 + i * .30, 2.44, .07, .24, i % 2 ? BOIS : BOISC, 1);
+  B.boite(2.25, .57, -1.55, 2.5, 1.55, 2.1, CALC2, 7).boite(2.25, 2.12, -2.47, 2.6, .20, .26, MARBRE, 3).boite(2.25, 2.12, -.63, 2.6, .20, .26, MARBRE, 3); for (const s of [-1, 1]) B.boite(2.25 + s * 1.17, 2.12, -1.55, .26, .20, 1.7, MARBRE, 3); B.boite(2.25, 2.06, -1.55, 2.2, .16, 1.8, ONDE, 5);
+  const L = ROUE_Z + .80, zc = ROUE_Z - .15 - L / 2; for (const s of [-1, 1]) { B.boite(1.95 + s * .42, 3.42, zc, .08, .30, L, BOIS, 1); for (const z of [-.30, 2.15]) B.boite(1.95 + s * .42, .57, z, .14, 2.85, .14, BOIS, 1); } B.boite(1.95, 3.38, zc, .90, .08, L, BOISC, 1); nappe(B, [1.57, 3.58, zc + L / 2], [2.33, 3.58, zc + L / 2], [2.33, 3.54, -.95], [1.57, 3.54, -.95], 3.2);
+  amphore(B, -3.5, .57, 1.7, 1.1); amphore(B, -2.95, .57, 1.95, .8, OCRE); return B;
+}
+
 /* ---------- la cité ---------- */
 Object.assign(PLANS, {
   // le mégaron d'Hector : colonnes pourpres, étage peint, terrasse
@@ -71,8 +102,8 @@ Object.assign(PLANS, {
   },
   // fontaine des nymphes
   fontaine(B = new Bati().echelle(1.05)) { B.fut(0, -.6, 0, 3.1, 3.1, .76, CALC2, 7, 20).fut(0, .1, 0, 2.5, 2.45, .62, MARBRE, 3, 20, false).fut(0, .1, 0, 2.1, 2.1, .46, ONDE, 5, 20).fut(0, .72, 0, 2.6, 2.6, .10, MARBRE, 3, 20, false); B.fut(0, .1, 0, .62, .46, 1.0, MARBRE, 3, 12).fut(0, 1.1, 0, .3, 1.25, .34, MARBRE, 3, 16, false).fut(0, 1.34, 0, 1.12, 1.12, .08, ONDE, 5, 16).fut(0, 1.2, 0, .24, .18, .75, MARBRE, 3, 10); statue(B, 0, 1.95, 0, .62, { robe: 1, arme: 'coupe' }); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .78; parterre(B.repere(S(a) * 3.5, 0, C(a) * 3.5, a), 0, 0, 1.6, .6, i % 2 ? LAVANDE : FLEUR); B.fin(); } return B; },
-  // la prise d'eau : un bassin de pierre dans le courant, une roue à godets l'élève
-  captage(B = new Bati().echelle(1.1)) { B.boite(0, -2.4, 0, 6.4, 2.75, 5.0, PIERRE2, 7, .94).boite(0, .35, 0, 6.2, .2, 4.8, CALC2, 3); for (const s of [-1, 1]) B.boite(s * 1.5, .5, 1.9, .55, 2.9, .55, PIERRE2, 7, .8); B.boite(-1.6, .55, -1.2, 2.6, 2.4, 2.2, CREPI, 8); B.repere(-1.6, 2.95, -1.2).toit(0, 0, 0, 2.6, .9, 2.2, TUILE, .35, CREPI).fin(); B.boite(-1.6, .55, -.06, .8, 1.6, .1, BOIS, 1); B.boite(1.7, .55, -1.3, 2.0, 1.4, 1.9, CALC2, 7).boite(1.7, 1.86, -1.3, 1.5, .12, 1.4, ONDE, 5); amphore(B, 2.6, .55, .8, .9); return B; },
+  // la prise d'eau. Sur une source (va 0) : une fontaine à colonnes, trois mufles de bronze, un long bassin qui déborde vers la mare. Au bord du fleuve (va 1) : un quai, la maison du fontainier et la noria qui puise
+  captage(B = new Bati().echelle(1.1), va = 0) { return va ? quaiNoria(B) : krene(B); },
   roue(B = new Bati().echelle(1.1)) { for (const x of [-.55, .55]) { for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; B.repere(x, S(a) * 2.3, C(a) * 2.3, 0, -a).boite(0, -.46, -.07, .10, .92, .14, BOIS, 1).fin(); } for (let k = 0; k < 4; k++) B.repere(x, 0, 0, 0, k * Math.PI / 4).boite(0, -2.3, 0, .09, 4.6, .12, BOISC, 1).fin(); } for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; B.repere(0, S(a) * 2.35, C(a) * 2.35, 0, -a).boite(0, -.05, 0, 1.2, .34, .30, k % 2 ? BOIS : BOISC, 1).fin(); } B.repere(0, 0, 0, 0, 0, Math.PI / 2).fut(0, -1.1, 0, .16, .16, 2.2, BRONZE, 3, 8).fin(); return B; },
   // les alambics de Poséidon : l'eau de mer bout, le sel reste, l'eau douce coule
   dessalement(B = new Bati().echelle(1.1)) { B.boite(0, -1.2, 0, 10.4, 1.4, 8.2, PIERRE2, 7); for (const [x, z] of [[-2.7, -1.4], [.6, -1.9]]) { B.fut(x, .2, z, 1.45, 1.3, 1.1, BRIQUE, 9, 14).fut(x, 1.3, z, 1.25, 1.35, .5, BRONZE, 3, 16).fut(x, 1.8, z, 1.35, .82, .7, BRONZE, 3, 16, false).fut(x, 2.5, z, .82, .20, .5, BRONZE, 3, 16, false).fut(x, 3.0, z, .20, .16, .7, BRONZE, 3, 10); for (const y of [1.36, 1.74]) B.fut(x, y, z, 1.40, 1.40, .07, OR, 3, 16, false); B.boite(x, .25, z + 1.28, .8, .7, .3, FEU, 4); } B.repere(-1.0, 3.55, -1.65, .15, 0, Math.PI / 2).fut(0, -1.8, 0, .13, .13, 3.6, BRONZE, 3, 8).fin(); B.repere(2.0, 3.5, -1.8, 0, 0, -2.2).fut(0, 0, 0, .13, .11, 2.6, BRONZE, 3, 8).fin();

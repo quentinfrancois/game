@@ -1,6 +1,6 @@
 // La cité : maisons, métiers, eau, cultes et fêtes, beauté, incendies et disette. Bien bâtir vaut autant que bien se battre.
 import * as THREE from '../lib/three.module.min.js';
-import { sol, hauteur, cote, coursX, coursP, SOURCES, bloque } from './monde.js';
+import { sol, hauteur, cote, fleuve, coursX, coursP, SOURCES, bloque } from './monde.js';
 import { PLANS, matBati, matDore, matMontee, matBrule, maille } from './bati.js';
 import { foyers, allumes } from './foyers.js';
 import { parure } from './modeles.js';
@@ -8,6 +8,8 @@ import { TYPES, chemin, pointLibre, graines } from './bataille.js';
 import { BATIS } from './cite.js';
 import { TRACES, surRoute } from './reseau.js';
 import { Conduites, Fontaines, couler } from './conduites.js';
+// une source donne sans compter ; la noria du fleuve, deux fois moins
+const debitDe = b => b.genre === 'captage' && b.va ? .75 : BATIS[b.genre].debit;
 
 /* l'eau que boit chaque bâtiment ; à sec, il travaille dix fois moins vite */
 export const BOIT = { maison: .5, ecole: 1, caserne: 1, archerie: .9, haras: 1.2, forge: 1.1, hospice: 1, ferme: 1.2, meule: .8, bergerie: 1, taverne: 1, jardin: .6, stade: .5, theatre: .4, tholos: .4, temple: .5 };
@@ -27,7 +29,7 @@ Object.assign(BATIS, {
   avantposte: { nom: 'Avant-poste', cout: { bois: 90, pierre: 40 }, pv: 1700, temps: 18, r: 7.4, h: 6, forme: [], role: 'Un camp au loin : dépôt, archers de garde, et le don de la terre où il se dresse', loge: 4, depot: 1, tir: 4.2, cat: 'cite' },
   ecole: { nom: 'Académie', cout: { bois: 120, pierre: 70 }, pv: 1700, temps: 26, r: 8.2, h: 7, forme: [], role: 'Forme les habitants au métier de ton choix', cat: 'cite' },
   citerne: { nom: 'Citerne', cout: { pierre: 80, bois: 20 }, pv: 1800, temps: 16, r: 5.2, h: 6, forme: [], role: 'Le cœur de l’eau : le grand aqueduc la remplit, et elle sert toute la cité autour d’elle. Réserve de 250', cuve: 250, point: 1, cat: 'eau', pierre: 1 },
-  captage: { nom: 'Prise d’eau', cout: { bois: 60, pierre: 30 }, pv: 1100, temps: 14, r: 4.4, h: 5, forme: [], role: 'À poser au bord de la rivière ou sur une source', debit: 1.5, cat: 'eau', point: 1 },
+  captage: { nom: 'Prise d’eau', cout: { bois: 60, pierre: 30 }, pv: 1100, temps: 14, r: 4.4, h: 5, forme: [], role: 'Sur une source que tes hommes ont trouvée. Au bord de la rivière, elle donne moitié moins', debit: 1.5, cat: 'eau', point: 1 },
   dessalement: { nom: 'Alambics de Poséidon', cout: { bois: 130, pierre: 90, or: 60 }, pv: 1500, temps: 30, r: 6.6, h: 5, forme: [], role: 'Près du rivage : tire de l’eau douce de la mer', debit: 1.1, cat: 'eau', point: 1 },
   autel: { nom: 'Autel de Zeus', cout: { pierre: 90, or: 30 }, pv: 1500, temps: 18, r: 5.0, h: 5, forme: [], role: 'Culte : le peuple devient solidaire', culte: 1, beau: .8, cat: 'culte', pierre: 1 },
   tholos: { nom: 'Sanctuaire d’Athéna', cout: { pierre: 170, bois: 60, or: 60 }, pv: 2300, temps: 30, r: 6.6, h: 9, forme: [], role: 'Culte : solidarité et faveur des dieux', culte: 1, beau: 1.4, cat: 'culte' },
@@ -79,7 +81,7 @@ export const Polis = {
       const S = src.filter(q => pres(K, q.x, q.z, q.r + 7)), D = res.filter(q => pres(K, q.x, q.z, q.r + 8)); if (S.length && D.length) { for (const s of K) s.eau = true; sens(K, S); for (const q of S) vers.set(q, [...new Set([...(vers.get(q) || []), ...D])]); continue; }
       const d2 = (L, q) => L.length ? Math.min(...L.map(b => Math.hypot(b.x - q[0], b.z - q[1]))) : 0; if (S.length || !D.length) bout(K, 5, q => S.length ? d2(S, q) : -d2(res.length ? res : [this.donjon], q) + 1e4, 'citerne'); if (D.length || !S.length) bout(K, 5, q => D.length ? d2(D, q) : -d2(src.length ? src : res.length ? res : [this.donjon], q) + (src.length ? 1e4 : 2e4 + 2 * d2(res.length ? res : [this.donjon], q)), 'source');
     }
-    for (const q of src) { for (const b of res) if (Math.hypot(b.x - q.x, b.z - q.z) < b.r + q.r + 9) vers.set(q, [...(vers.get(q) || []), b]); const D = vers.get(q); if (!D) continue; q.sert = true; const L = [...new Set(D.map(b => this.citeDe(b.x, b.z) || this.cites?.[0]).filter(Boolean))]; for (const c of L) { c.debit += BATIS[q.genre].debit / L.length; c.src.push(q); } }
+    for (const q of src) { for (const b of res) if (Math.hypot(b.x - q.x, b.z - q.z) < b.r + q.r + 9) vers.set(q, [...(vers.get(q) || []), b]); const D = vers.get(q); if (!D) continue; q.sert = true; const L = [...new Set(D.map(b => this.citeDe(b.x, b.z) || this.cites?.[0]).filter(Boolean))]; for (const c of L) { c.debit += debitDe(q) / L.length; c.src.push(q); } }
     this.M.abreuver?.(res.map(b => [b.x, b.z, b.r + 2.2]), this.eau > 0); const bat = this.batis.filter(b => BOIT[b.genre] && b.camp && !b.fo); this.nRel = this.servir(res, bat); this.conduire(res, bat);
     const neufs = new Set(); for (const [s, a] of avant) if (a !== !!s.eau) { s.trace.sale = true; if (s.eau) neufs.add(s.trace); } for (const c of neufs) if (n0 !== undefined && (c.plein === undefined || !c.pas.some(s => avant.get(s)))) c.plein = 0; const n = this.cites?.filter(c => c.debit > 0).length || 0;
     if (n0 !== undefined && n > n0) { this.eauVueT = this.t + 9; this.dire('info', 'L’aqueduc est relié : la citerne sert toute la cité !'); this.son.jouer('pret'); this.son.jouer('plouf'); } else if (n0 !== undefined && n < n0) this.dire('alerte', 'L’eau n’arrive plus : le grand aqueduc est coupé !'); this.nIrr = n;
@@ -124,7 +126,11 @@ export const Polis = {
   cadence(b) { const sec = this.aSec(b) ? SEC : 1; const c = b.cite || this.cites[0]; return sec * (.85 + .4 * c.note) * (c.or ? 1.3 : 1); },
 
   // une façade regarde toujours la rue ou la place, une prise d'eau regarde le courant
-  orienter(genre, x, z) { if (genre === 'fort') return this.faceFort(); if (genre === 'captage') { const s = SOURCES.find(q => Math.hypot(q[0] - x, q[1] - z) < 10); return s ? Math.atan2(s[0] - x, s[1] - z) : coursX(z) > x ? Math.PI / 2 : -Math.PI / 2; } if (genre === 'dessalement') return Math.PI; let m = 15, r = null; for (let k = 0; k < 24; k++) for (let d = 4; d < m; d += 1.5) { const a = k * .2618; if (surRoute(x + Math.sin(a) * d, z + Math.cos(a) * d)) { m = d; r = a; break; } } if (r === null) { const c = this.citeDe(x, z) || this.cites[0]; r = Math.atan2(c.x - x, c.z - z); } return Math.round(r / (Math.PI / 2)) * Math.PI / 2; },
+  // le fil du courant au plus près d'un point ; une noria se pose toujours à bonne distance, la roue dans l'eau
+  rive_(x, z) { let w = z; for (let i = 0; i < 6; i++) { const P = coursP(w); w -= ((coursX(w) - x) * P + w - z) / (1 + P * P); } return [coursX(w), w]; },
+  auFleuve(x, z) { return fleuve(x, z) < 21 && !SOURCES.some(q => Math.hypot(q[0] - x, q[1] - z) < 11); },
+  calerRive(x, z) { const [a, b] = this.rive_(x, z), d = Math.hypot(x - a, z - b) || 1; return [a + (x - a) / d * 14.8, b + (z - b) / d * 14.8]; },
+  orienter(genre, x, z) { if (genre === 'fort') return this.faceFort(); if (genre === 'captage') { const s = SOURCES.find(q => Math.hypot(q[0] - x, q[1] - z) < 11) || this.rive_(x, z); return Math.atan2(s[0] - x, s[1] - z); } if (genre === 'dessalement') return Math.PI; let m = 15, r = null; for (let k = 0; k < 24; k++) for (let d = 4; d < m; d += 1.5) { const a = k * .2618; if (surRoute(x + Math.sin(a) * d, z + Math.cos(a) * d)) { m = d; r = a; break; } } if (r === null) { const c = this.citeDe(x, z) || this.cites[0]; r = Math.atan2(c.x - x, c.z - z); } return Math.round(r / (Math.PI / 2)) * Math.PI / 2; },
   /* ----- parer d'or un bâtiment ----- */
   prixOr(b) { const D = BATIS[b.genre] || {}; return { or: Math.round((40 + (D.r || 8) * 13) / 10) * 10 }; },
   ornable(b) { return b.pret && !b.orne && !b.fo && b.genre !== 'fort' && !b.tourDe && !b.trace && b.genre !== 'cheval' && b.genre !== 'statue' && b.genre !== 'colosse' && b.genre !== 'jardin' && b.genre !== 'fontaine' && b.genre !== 'champ'; },
@@ -176,5 +182,5 @@ export const Polis = {
   formerMetier(b, spec) { const T = TYPES.villageois; if (!b.pret || this.bloqueMetier(b)) return false; this.payer(T.cout); b.file.push({ type: 'villageois', spec, t: 0 }); return true; },
   bloqueMetier(b) { return this.manque(TYPES.villageois.cout) || (this.habitants + 1 > this.logements ? 'Il manque des logements : bâtis des maisons, serrées' : '') || (b.file.length > 8 ? 'File pleine' : ''); },
   // où puiser à la main : la rive, une source ou une prise d'eau
-  puits(x, z) { let m = 1e9, r = null; for (const s of SOURCES) { const d = Math.hypot(s[0] - x, s[1] - z); if (d < m) { m = d; r = { x: s[0], z: s[1], r: 2.4 }; } } for (const b of this.batis) if (b.camp && b.pret && BATIS[b.genre]?.debit) { const d = Math.hypot(b.x - x, b.z - z); if (d < m) { m = d; r = { x: b.x, z: b.z, r: b.r }; } } for (const s of [-1, 1]) for (const u of [-8, 0, 8]) { const w = coursX(z + u) + s * 13 * Math.sqrt(1 + coursP(z + u) ** 2), d = Math.hypot(u, w - x); if (d < m && !bloque(w, z + u)) { m = d; r = { x: w - s * 2.5, z: z + u, r: 2.5 }; } } return r; },
+  puits(x, z) { let m = 1e9, r = null; SOURCES.forEach((s, i) => { if (!this.sourceVue(i)) return; const d = Math.hypot(s[0] - x, s[1] - z); if (d < m) { m = d; r = { x: s[0], z: s[1], r: 3.9 }; } }); for (const b of this.batis) if (b.camp && b.pret && BATIS[b.genre]?.debit) { const d = Math.hypot(b.x - x, b.z - z); if (d < m) { m = d; r = { x: b.x, z: b.z, r: b.r }; } } for (const s of [-1, 1]) for (const u of [-8, 0, 8]) { const w = coursX(z + u) + s * 13 * Math.sqrt(1 + coursP(z + u) ** 2), d = Math.hypot(u, w - x); if (d < m && !bloque(w, z + u)) { m = d; r = { x: w - s * 2.5, z: z + u, r: 2.5 }; } } return r; },
 };

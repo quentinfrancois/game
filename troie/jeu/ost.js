@@ -1,6 +1,6 @@
 // La grande armée : un assaut sur trois, l'ennemi se rassemble dans la plaine, forme ses rangs, puis marche d'un même pas sur la cité.
 import { brume } from './brume.js'; import { ILE } from './chapitre.js';
-import { separes, repartir } from './bataille.js'; import { SOURCES, hauteur } from './monde.js';
+import { separes, repartir } from './bataille.js'; import { SOURCES, hauteur, coursX, cote } from './monde.js';
 
 const NOMS = [['cyclope', 'un Cyclope', 'Cyclopes'], ['charT', 'des cavaliers', 'cavaliers'], ['char', 'des cavaliers', 'cavaliers'], ['amazone', 'des cavalières', 'cavalières'], ['cavalier', 'des cavaliers', 'cavaliers'], ['ajax', 'Ajax', 'Ajax']];
 const QUI = j => !j.grec ? 'achéenne' : ILE ? 'cicone' : 'troyenne';
@@ -16,9 +16,9 @@ export const Ost = {
   },
   // une source déjà captée : l'aqueduc passe les murs et remplit la citerne
   amenerEau() {
-    const d = this.batis.find(b => b.genre === 'citerne'); if (!d) return; for (const [x, z] of [...SOURCES].sort((a, b) => Math.hypot(a[0] - d.x, a[1] - d.z) - Math.hypot(b[0] - d.x, b[1] - d.z)).slice(0, 3)) {
-      const q = this.pres('captage', x, z, 14); if (!q) continue; const l = Math.hypot(d.x - q[0], d.z - q[1]), ux = (d.x - q[0]) / l, uz = (d.z - q[1]) / l, P = this.tracerEntre('aqueduc', [q[0] + ux * 6.4, q[1] + uz * 6.4], [d.x - ux * (d.r + 3), d.z - uz * (d.r + 3)]); if (!this.passe('aqueduc', P)) continue;
-      this.construire('captage', ...q, this.orienter('captage', ...q), true); this.poserTrace('aqueduc', P, true); this.irriguer(); return;
+    const d = this.batis.find(b => b.genre === 'citerne'); if (!d) return; for (const [x, z] of [...SOURCES].sort((a, b) => Math.hypot(a[0] - d.x, a[1] - d.z) - Math.hypot(b[0] - d.x, b[1] - d.z)).slice(0, 4).concat([-30, 0, 30, -60].map(v => { const z = Math.min(d.z, cote(0) - 60) + v; return [coursX(z) - Math.sign(coursX(z) - d.x) * 15.5, z]; }))) {
+      const i = SOURCES.findIndex(q => q[0] === x && q[1] === z), q = i < 0 ? this.pres('captage', x, z, 14) : this.autourSource(i, d); if (!q) continue; const l = Math.hypot(d.x - q[0], d.z - q[1]), ux = (d.x - q[0]) / l, uz = (d.z - q[1]) / l, P = this.tracerEntre('aqueduc', [q[0] + ux * 6.4, q[1] + uz * 6.4], [d.x - ux * (d.r + 3), d.z - uz * (d.r + 3)]); if (!this.passe('aqueduc', P)) continue;
+      this.construire('captage', ...q, this.orienter('captage', ...q), true); this.poserTrace('aqueduc', this.piliers('aqueduc', P), true); this.irriguer(); return;
     }
   },
   hommes(L) { return L.reduce((s, b) => s + b.membres.length, 0); },
