@@ -1,7 +1,7 @@
 // De vraies têtes humaines sur les corps du jeu : peau photographiée, yeux, mèches, et le même teint sur tout le corps.
 // Chaque personnage reçoit une tête, une couleur de cheveux et, s'il le faut, un hâle.
 import * as THREE from '../lib/three.module.min.js';
-import { prendre } from './donnees.js';
+import { prendre } from './donnees.js'; import { NUQUE } from './regards.js';
 const CH = { blond: [.24, .105, .024, .96, .66, .26, 5.], roux: [.15, .036, .010, .78, .30, .09, 4.5], chatain: [.050, .021, .009, .42, .20, .086, 4.], brun: [.018, .009, .005, .21, .105, .052, 4.], noir: [.007, .006, .006, .052, .041, .037, 4.], gris: [.10, .095, .09, .62, .60, .56, 3.4], blanc: [.30, .29, .27, .95, .92, .86, 3.2] };
 // les héros de la bataille ont la tête de leur portrait : peau, barbe et chevelure en vraies couleurs (outils/portraits/tetes3d)
 const HEROS = (n, cl = 1.30) => ['H_' + n, null, [1, 1, 1], cl];
@@ -33,8 +33,8 @@ vec3 cheveu(vec3 c){ return uTete.x > .5 ? mix(uChA, uChB, clamp(dot(c, vec3(.3,
 // ce qui bouge dans un visage : 1 paupières, 2 yeux, 3 bouche et joues, 4 sourcils ; chacun à son rythme, tiré de son numéro
 export const VIVRE = `
 { int kV = int(aVie.w + .5); if(kV > 0){ float hV = fract(sin(floor(iVar.w)*12.9898 + dot(iPos.xz, vec2(.0)) + 4.1)*43758.5453), tV = uT + hV*61.; vec3 dV = aVie.xyz*(.024/127.);
- if(kV == 1){ float per = 3.1 + hV*2.4, c = mod(tV, per), n = floor(tV/per), b = smoothstep(0., .08, c)*(1. - smoothstep(.11, .28, c)); float c2 = c - .36; if(fract(n*.61803) > .88) b = max(b, smoothstep(0., .08, c2)*(1. - smoothstep(.11, .28, c2))); pR.xyz += dV*mix(.24 + .05*smoothstep(.1, .8, sin(tV*.43 + hV*9.)), .99, b); }
- else if(kV == 2){ float per = 1.7 + hV*1.3, k = floor(tV/per), f = smoothstep(0., .09, tV - k*per); vec2 a0 = fract(sin(vec2(k - 1., k + 40.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5, a1 = fract(sin(vec2(k, k + 41.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5; vec2 g = mix(a0, a1, f); g *= vec2(.44, .20)*step(.30, abs(g.x) + .12); vec3 cO = vec3(sign(pR.x)*uOeil.x, uOeil.yz), q = pR.xyz - cO; float ca = cos(g.x), sa = sin(g.x), cb = cos(g.y), sb = sin(g.y); q = vec3(ca*q.x + sa*q.z, q.y, -sa*q.x + ca*q.z); q = vec3(q.x, cb*q.y - sb*q.z, sb*q.y + cb*q.z); pR.xyz = cO + q; }
+ if(kV == 1){ float per = 3.1 + hV*2.4, c = mod(tV, per), n = floor(tV/per), b = smoothstep(0., .08, c)*(1. - smoothstep(.11, .28, c)); float c2 = c - .36; if(fract(n*.61803) > .88) b = max(b, smoothstep(0., .08, c2)*(1. - smoothstep(.11, .28, c2))); float lR = floor(iReg.w + .5); b = max(b, min(lR/63., 1.)); pR.xyz += dV*mix(.24 + .05*smoothstep(.1, .8, sin(tV*.43 + hV*9.)) + clamp((lR - iReg.w)*.7, -.12, .09), .99, b); }
+ else if(kV == 2){ float per = 1.7 + hV*1.3, k = floor(tV/per), f = smoothstep(0., .09, tV - k*per); vec2 a0 = fract(sin(vec2(k - 1., k + 40.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5, a1 = fract(sin(vec2(k, k + 41.)*vec2(78.23, 39.42) + hV*50.)*9871.3) - .5; vec2 g = mix(a0, a1, f); g = g*vec2(.13, .07) + vec2(iReg.z, floor(iReg.w + .5) - iReg.w); vec3 cO = vec3(sign(pR.x)*uOeil.x, uOeil.yz), q = pR.xyz - cO; float ca = cos(g.x), sa = sin(g.x), cb = cos(g.y), sb = sin(g.y); q = vec3(ca*q.x + sa*q.z, q.y, -sa*q.x + ca*q.z); q = vec3(q.x, cb*q.y - sb*q.z, sb*q.y + cb*q.z); pR.xyz = cO + q; }
  else if(kV == 5){ float a = aVie.x/127., s = pR.y*14. - tV*2.1; pR.xyz += a*vec3(.0055*sin(s + pR.z*9.) + .003*sin(s*1.9 + 1.3), 0., .0065*sin(s*.8 + pR.x*11.)); }
  else if(kV == 3) pR.xyz += dV*(.16*smoothstep(.55, .95, sin(tV*.23 + hV*12.))); else pR.xyz += dV*(.65*smoothstep(.45, .95, sin(tV*.61 + hV*21.)) - .10); } }`;
 // leur visage garde ses ombres et ses joues roses, mais prend exactement la teinte du corps
@@ -91,7 +91,7 @@ function image(u, k, quoi, srgb) { charge_(k + '-' + quoi, srgb).then(t => { if 
 export function teteDe(n) { return T && TETES[n] && T[TETES[n][0]] ? T[TETES[n][0]] : null; }
 export function matiereTete(n) {
   const [k, ch, dore = [1, 1, 1], cl = 1.10] = TETES[n], t = T[k], vrai = k.startsWith('H_'), hale = (vrai ? [1, 1, 1] : t.rig === 'h' ? [.80, .68, .55] : [.92, .82, .71]).map((v, i) => v * dore[i]), c = CH[ch], ton = new THREE.Vector3(...t.ton), u = { uTPeau: { value: vrai ? uni(t.ton) : defaut[t.rig] || vide }, uTRel: { value: plat }, uTMec: { value: t.poil ? uni(t.poil) : rien }, uTon: { value: ton }, uHale: { value: new THREE.Vector3(...hale) }, uChA: { value: new THREE.Vector3(...(c || [0, 0, 0])) }, uChB: { value: new THREE.Vector3(...(c ? c.slice(3) : [0, 0, 0])) }, uTete: { value: new THREE.Vector4(c ? 1 : vrai ? -1 : 0, cl, c ? c[6] : 0, t.rig === 'h' ? 1.515 : 1.462) } }; if (TEINT[n]) u.uHale.value.set(...TEINT[n].map((v, i) => v / (t.ton[i] * cl)));
-  u.uOeil = { value: new THREE.Vector3(...(t.o || [.03, 1.65, .045])) }; u.montrer = () => { u.montrer = null; image(u.uTPeau, k, 'peau', true); image(u.uTRel, k, 'relief'); if (t.meches) image(u.uTMec, k, 'meches', true); }; return u;
+  u.uNuque = { value: new THREE.Vector3(...NUQUE[t.rig]) }; u.uOeil = { value: new THREE.Vector3(...(t.o || [.03, 1.65, .045])) }; u.montrer = () => { u.montrer = null; image(u.uTPeau, k, 'peau', true); image(u.uTRel, k, 'relief'); if (t.meches) image(u.uTMec, k, 'meches', true); }; return u;
 }
 // l'encolure : une courbe lisse autour du cou, ajustée sur le haut de l'étoffe de chaque tunique
 export const COLS = {};
