@@ -1,8 +1,7 @@
-// Les zones tracées au sol pour le pilonnage, et la pastille de posture. La sélection, elle, reste un cercle fin sous chaque homme (etendardor.js).
+// Les zones tracées au sol pour le pilonnage. La sélection, elle, reste un cercle fin sous chaque homme (etendardor.js).
 import * as THREE from '../lib/three.module.min.js';
 import { hauteur } from './monde.js';
 import { uni } from './nature.js';
-import { PATHS as FORMES_ } from './etendards.js';
 
 const K = 64, MAX = 30, S = Math.sin, C = Math.cos, borne = (v, a, b) => v < a ? a : v > b ? b : v, U = Array.from({ length: K }, (_, i) => [S(i / K * 6.28319), C(i / K * 6.28319)]);
 const matiere = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -14, uniforms: { uN: uni.nuit },
@@ -26,10 +25,7 @@ class Contours {
   finir() { this.g.setDrawRange(0, this.n * K * 12); this.m.visible = this.n > 0; if (this.n) for (const a of [this.p, this.c, this.v]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * (K + 1) * 3 * a.itemSize); a.needsUpdate = true; } this.n = 0; }
 }
 
-const BRAISE = [1.0, .43, .16], ROUGE = [.95, .20, .12], PAST = {};
-const FONDS = { attaque: ['#ff7a38', '#a02408'], defense: ['#4f93cf', '#1a4368'], explore: ['#8a9c54', '#3c4a20'] }, SIGNE = { attaque: 'glaives', defense: 'boucliers', explore: 'marcheP' };
-// la même pastille que sur le bouton : même couleur, même signe
-export function pastille(k) { if (PAST[k]) return PAST[k]; const [a, b] = FONDS[k], i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 48 48"><defs><radialGradient id="g" cx="38%" cy="30%" r="70%"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs><circle cx="24" cy="24" r="23.400" fill="#140b06"/><circle cx="24" cy="24" r="22" fill="#ffd98a"/><circle cx="24" cy="24" r="19.800" fill="#140b06"/><circle cx="24" cy="24" r="18.600" fill="url(#g)"/><g transform="translate(24 24) scale(1.020) translate(-12 -12)" fill="#fff3d6">${FORMES_[SIGNE[k]]}</g></svg>`); return PAST[k] = i; }
+const BRAISE = [1.0, .43, .16], ROUGE = [.95, .20, .12];
 
 export const Selection = {
   contours_() { if (this.cont_?.sc === this.jeu.sc) return this.cont_; if (this.cont_) this.cont_.sc.remove(this.cont_.m); return this.cont_ = new Contours(this.jeu.sc); },

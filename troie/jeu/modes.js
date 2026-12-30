@@ -1,4 +1,4 @@
-// Les deux modes, attaque et défense, et l'alerte quand une charge arrive sur une troupe.
+// La parade d'une charge, l'escorte d'une troupe amie, et l'alerte quand des chevaux arrivent. L'attaque et le repli sont dans elans.js.
 import { brume } from './brume.js';
 
 const COURT = 3.6, ALERTE = 4.6, borne = (v, a, b) => v < a ? a : v > b ? b : v, vivant = b => !b.mort && b.membres.length > 0;
@@ -21,7 +21,7 @@ export const Parades = {
 
 /* ----- protéger une troupe amie : la rejoindre, l'entourer (ronde.js), boucliers levés, et la suivre ; les archers restent derrière ----- */
 export const Escortes = {
-  proteger(L, ami) { if (!ami || ami.mort || ami.civ) return 0; let n = 0; for (const b of L || []) { if (!b || b === ami || b.mort || b.civ || b.haut || !vivant(b)) continue; if (ami.garde === b) ami.garde = null; b.garde = ami; b.gardeT = 0; b.gardeB = 0; if (b.fougue > 0) this.prendrePosture(b, '', true); this.veillerSur(b, true); n++; } return n; },
+  proteger(L, ami) { if (!ami || ami.mort || ami.civ) return 0; let n = 0; for (const b of L || []) { if (!b || b === ami || b.mort || b.civ || b.haut || !vivant(b)) continue; if (ami.garde === b) ami.garde = null; b.elanV = b.repli = null; b.repliT = 0; b.garde = ami; b.gardeT = 0; b.gardeB = 0; if (b.fougue > 0) this.prendrePosture(b, '', true); this.veillerSur(b, true); n++; } return n; },
   // où se tenir : devant l'amie, face à l'ennemi le plus proche ; les suivants couvrent les côtés, les archers restent derrière.
   // Rend le lieu, le cap, la distance de l'ennemi, et si la troupe fait déjà rempart là où elle est
   placeGarde(b) {
@@ -47,7 +47,7 @@ export const Escortes = {
 
 /* ----- côté écran ----- */
 export const VueModes = {
-  // rien n'est posé sur les troupes ni au bas de l'écran : l'épée et le bouclier sont dans le panneau de droite.
+  // rien n'est posé sur les troupes ni sur l'écran : la flèche donne l'attaque et la défense.
   // Quand une charge arrive sur l'une des nôtres, on l'entend venir
   majModes(dt) {
     const j = this.jeu; if (j.demo || j.cine || j.fin || this.intro_ || (this.chT = (this.chT || 0) - dt) > 0) return; this.chT = .2; if (j.t - (this.chDit ?? -9) < 4) return;

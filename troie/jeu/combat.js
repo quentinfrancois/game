@@ -1,21 +1,11 @@
-// L'art de la guerre : deux modes par unité, attaque et défense, formations, et armées nommées qui voyagent, campent et gagnent leurs médailles.
+// L'art de la guerre : l'attaque et la défense (la flèche les donne, voir elans.js), les formations, et armées nommées qui voyagent, campent et gagnent leurs médailles.
 import * as THREE from '../lib/three.module.min.js';
 import { hauteur, table, bois, bloque, HAUTEURS, PLANS, matiere } from './monde.js';
 import { maille } from './bati.js';
 import { HEROS } from './heros.js';
 
 const R = Math.random, borne = (v, a, b) => v < a ? a : v > b ? b : v;
-// hors défense, une troupe est toujours à l'attaque ; « explore » (ou rien, en grande bataille) est son pas ordinaire entre deux fureurs
-export const POSTURES = {
-  attaque: { nom: 'Attaque', ico: 'glaives', role: 'Dix secondes de fureur' },
-  defense: { nom: 'Défense', ico: 'boucliers', role: 'Presque invincible, presque immobile' },
-};
-export const DUREE = 10, REPOS = 40;
-// la fureur propre à chaque arme
-export const FUREURS = {
-  hoplite: ['Poussée de la phalange', 'Chaque coup de lance repousse l’ennemi'], myrmidon: ['Rage des fourmis', 'Ils frappent deux fois plus vite'], dardanien: ['Fureur dardanienne', 'Ils frappent deux fois plus vite'], archer: ['Flèches enflammées', 'Elles brûlent tout, même tes propres toits'], cavalier: ['Charge au galop', 'Même les piques ne les arrêtent plus'], char: ['Roues à faux', 'Tout ce qui les frôle est fauché'], hero: ['Aristie', 'Le jour de gloire du héros : rien ne lui résiste'],
-};
-export const fureurDe = b => FUREURS[b.type] || (b.T.hero ? FUREURS.hero : b.T.famille === 'arc' ? FUREURS.archer : b.T.char ? FUREURS.char : b.cav ? FUREURS.cavalier : b.T.pique ? FUREURS.hoplite : FUREURS.myrmidon);
+const DUREE = 10, REPOS = 40, SOUFFLE = 16; // l'ennemi ne s'emporte que de loin en loin ; les nôtres, à chaque flèche, le temps de reprendre leur souffle
 export const FORMES = {
   ligne: { nom: 'Ligne', ico: 'fLigne', role: 'Les archers, derrière, tirent plus fort' },
   triangle: { nom: 'Triangle', ico: 'fTriangle', role: 'Pour attaquer : +20 % de dégâts' },
@@ -75,18 +65,18 @@ export class Armee {
 export const Combat = {
   /* ----- postures ----- */
   prendrePosture(b, m, muet) {
-    if (b.civ || b.mort) return false; const pas = this.gb ? '' : 'explore'; if (m === 'attaque' && (this.gb && !this.gbP || b.souffle > 0 && b.mode === 'defense')) { m = pas; b.parade = 0; } if (m === 'attaque') { if (b.fougue > 0 || b.souffle > 0) return false; b.parade = 0; b.fougue = DUREE; if (!muet) { const [x, z] = b.centre(); this.fx.onde(x, z, 7, [1, .46, .14], .9); this.son.jouer(b.cav ? 'charge' : 'criAchille', x, z); } }
-    else { b.fougue = 0; if (m === 'defense' && b.mode !== 'defense' && !b.cav) { b.cible = null; b.melee = false; this.parer(b); } } b.mode = m; b.col = b.colMax; if (!muet && m !== 'attaque') { const [x, z] = b.centre(); this.son.jouer(m === 'defense' ? 'bouclier' : 'ordre', x, z); } if (!b.cav && b.membres.length > 1 && !b.route.length) { b.recaler(); b.marche = false; b.ranger(b.cap); } return true;
+    if (b.civ || b.mort) return false; const pas = this.gb ? '' : 'explore'; if (m === 'attaque' && (this.gb && !this.gbP || b.souffle > 0 && b.mode === 'defense')) { m = pas; b.parade = 0; } if (m === 'attaque') { if (b.fougue > 0 || b.souffle > 0) return false; b.parade = 0; b.fougue = DUREE; if (!muet) { const [x, z] = b.centre(); this.son.jouer(b.cav ? 'charge' : 'criAchille', x, z); } }
+    else { b.fougue = 0; if (m === 'defense' && b.mode !== 'defense') { this.fermer_(b); if (!b.cav) { b.cible = null; b.melee = false; this.parer(b); } } } b.mode = m; b.col = b.colMax; if (!muet && m !== 'attaque') { const [x, z] = b.centre(); this.son.jouer(m === 'defense' ? 'bouclier' : 'ordre', x, z); } if (!b.cav && b.membres.length > 1 && !b.route.length) { b.recaler(); b.marche = false; b.ranger(b.cap); } return true;
   },
   // l'ennemi approche : les lances s'abaissent, à pied comme à cheval
   pointer_(b, dt) { if ((b.ptT = (b.ptT ?? R() * .3) - dt) > 0) return; b.ptT = .3; if (!b.cav && !b.T.pique && b.type !== 'hoplite' && b.type !== 'menelas' || !b.esp || b.haut) { b.pointe = false; return; } let m = 1e9; for (const p of this.esp_ || []) if (!!p.b.camp !== !!b.camp && !p.b.deroute) m = Math.min(m, Math.hypot(p.x - b.esp.x, p.z - b.esp.z) - p.r); b.pointe = m < (b.cav ? 30 : 21) + (b.pointe ? 5 : 0); },
   majPostures(dt) {
-    this.majEscortes(dt);
+    this.majEscortes(dt); this.majElans(dt);
     for (const b of this.bats) {
-      if (b.civ || b.cache) continue; this.pointer_(b, dt); if (b.melee && R() < dt * 2.6 && b.membres.length) { const a = b.membres[R() * b.membres.length | 0]; if (!a.sur && a.y > .1 && matiere(a.x, a.z) !== 1) this.fx.brouee(a.x, a.y, a.z); } if (b.fougue > 0) { b.fougue -= dt; if (R() < dt * 15 && b.membres.length) { const a = b.membres[R() * b.membres.length | 0]; this.fx.fureur(a.x, a.y + (b.cav ? 1.4 : .9), a.z); } if (b.fougue <= 0) { b.fougue = 0; b.souffle = REPOS; b.mode = this.gb ? '' : 'explore'; if (b.camp) this.dire('postures'); } } else if (b.souffle > 0) { b.souffle -= dt; if (b.souffle <= 0 && b.camp) this.dire('postures'); }
+      if (b.civ || b.cache) continue; this.pointer_(b, dt); if (b.melee && R() < dt * 2.6 && b.membres.length) { const a = b.membres[R() * b.membres.length | 0]; if (!a.sur && a.y > .1 && matiere(a.x, a.z) !== 1) this.fx.brouee(a.x, a.y, a.z); } if (b.fougue > 0) { b.fougue -= dt; if (b.fougue <= 0) { b.fougue = 0; b.souffle = b.camp ? SOUFFLE : REPOS; b.mode = this.gb ? '' : 'explore'; } } else if (b.souffle > 0) b.souffle -= dt;
       // en hauteur ou caché sous les arbres, un archer vaut deux archers
       if (b.T.famille === 'arc') { b.pT = (b.pT || 0) - dt; if (b.pT <= 0) { b.pT = .6; const [x, z] = b.centre(); b.perche = b.haut || HAUTEURS && table(x, z)[0] > .6 ? 'mont' : bois(x, z) > .5 ? 'bois' : ''; } }
-      if (!b.camp && b.melee && !(b.fougue > 0) && !(b.souffle > 0) && this.niv && !b.haut) { b.souffle = 14 + R() * 16; if (R() < [0, .28, .5][this.niv]) { b.souffle = 0; this.prendrePosture(b, 'attaque', true); } }
+      if (!b.camp && b.melee && !(b.fougue > 0) && !(b.souffle > 0) && this.niv && !b.haut) { b.souffle = 14 + R() * 16; if (R() < [0, .28, .5][this.niv]) { b.souffle = 0; this.elancer_(b); } }
     }
     for (const a of [...this.armees || []]) a.maj(dt); if (this.armees) for (const a of this.armees) if (a.tentes && a.tentes.t < 1) { a.tentes.t = Math.min(1, a.tentes.t + dt * 1.4); const k = a.tentes.t; a.tentes.g.scale.set(k, k * k * (3 - 2 * k), k); }
   },

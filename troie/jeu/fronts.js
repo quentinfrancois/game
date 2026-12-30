@@ -78,6 +78,6 @@ export const Fronts = {
     const fixe = b.contact_ > this.t && c.contact_ > this.t && c.cible === b, w = k === 0 && !fixe && this.faceA_(b, c) && Math.abs(ecart(w0, c.cap)) > .7 ? w0 : c.cap + k * QUART, s = S(w), n = C(w), ext = q.hp * Math.abs(s * q.s + n * q.c) + q.hl * Math.abs(s * q.c - n * q.s) + garde(b, c) + (p.av || 0), px = q.x + s * ext, pz = q.z + n * ext, ex = px - b.x, ez = pz - b.z, d = Math.hypot(ex, ez), e = ecart(w + Math.PI, b.cap); b.melee = d < 5 || d0 < 13;
     if (d > (b.contact_ > this.t ? 7 : 4.5)) { b.suivi = (b.suivi || 0) - dt; if (b.suivi <= 0) { const tour = Math.abs(ecart(w0, w)) > .85, l = tour ? ext + 9 : ext; this.suivre(b, c, q.x + s * l, q.z + n * l, d); } return true; }
     if (b.marche) { b.route = []; b.marche = false; b.col = b.colMax; } b.route = []; if (Math.abs(e) > .8) { if (!(b.pivT > this.t)) { b.pivT = this.t + 1.6; this.pivoter_(b, w + Math.PI); } } else b.cap += borne(e, -1.1 * dt, 1.1 * dt);
-    if (d < 2.2) b.contact_ = this.t + .5; const l = Math.min(d, T.vit * (b.serre ? .3 : .62) * dt) / (d || 1); if (d > .05) this.glisser_(b, ex * l, ez * l); return true;
+    if (d < 2.2) { if (b.fougue > 0 && !b.choque) this.heurt_(b, c); b.contact_ = this.t + .5; } const l = Math.min(d, T.vit * (b.serre ? .3 : b.fougue > 0 && !b.choque ? 1.25 : .62) * dt) / (d || 1); if (d > .05) this.glisser_(b, ex * l, ez * l); return true;
   },
 };

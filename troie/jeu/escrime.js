@@ -111,8 +111,8 @@ const MUR = { ...GARDE, b: [-.02, -.13, .02, -26, 6, 0], t: [-30, 12, 0], h: [0,
 const souffle = (G, da) => ({ d: 2.6, loop: 1, K: [[0, G], [1.3, { ...G, b: [G.b[0] + .012, G.b[1] - .014, G.b[2] + .012, G.b[3] + 2, G.b[4], 0], m: [G.m[0] + 3, G.m[1] + 2, G.m[2] + .03], a: [G.a[0] - 2, G.a[1] + da], s: [G.s[0] + 1, G.s[1] - 2, G.s[2]] }], [2.6, G]] });
 COUPS.murLance = souffle(MUR, 2); COUPS.murHaut = souffle({ ...MUR, b: [-.02, -.06, 0, -22, 3, 0], t: [-26, 6, 0], g: [.12, .24, 8, 0, 0], d: [-.14, -.27, -50, 0, 6], m: [-66, 4, .60], a: [4, 31] }, 3); COUPS.lanceG2 = souffle({ ...LANCIER, m: [-66, -14, .58], a: [4, 34] }, 4);
 // la lance pointée en marchant, en courant et à cheval : [le film, les bras, qui]
-const EN_AVANT = { m: [-62, -34, .58], a: [3, 1], cm: [-.55, -.3, -.8], k: [0] }, EN_MUR = { m: MUR.m, a: [3, 0], cm: MUR.cm, s: MUR.s, n: MUR.n, cs: MUR.cs, k: [0] };
-const GREFFES = { murMarche: ['defLanceMarche', EN_MUR, 3], lancePointe: ['lanceCourse', EN_AVANT, 2], marchePointe: ['lanceMarche', EN_AVANT, 2], selleGarde: ['selleDef', { m: [-58, -38, .60], a: [4, 1], cm: [-.7, -.2, -.7], k: [0] }, 2] };
+const EN_AVANT = { m: [-62, -34, .58], a: [3, 1], cm: [-.55, -.3, -.8], k: [0] }, EN_CRI = { m: [-58, 52, .86], a: [2, 66], cm: [-.95, .1, -.35], k: [0] }, EN_MUR = { m: MUR.m, a: [3, 0], cm: MUR.cm, s: MUR.s, n: MUR.n, cs: MUR.cs, k: [0] };
+const GREFFES = { brandirLance: ['lanceCourse', EN_CRI, 2], brandirEpee: ['course', EN_CRI, 2], brandirSprint: ['sprint', EN_CRI, 2], murMarche: ['defLanceMarche', EN_MUR, 3], lancePointe: ['lanceCourse', EN_AVANT, 2], marchePointe: ['lanceMarche', EN_AVANT, 2], selleGarde: ['selleDef', { m: [-58, -38, .60], a: [4, 1], cm: [-.7, -.2, -.7], k: [0] }, 2] };
 COUPS.epeeG = veiller(GARDE, 9); COUPS.lanceG = veiller(LANCIER, 4);
 // l'esquive : un bond ramassé, tête rentrée derrière le bouclier
 COUPS.bond = { d: .56, K: suite([0, {}],

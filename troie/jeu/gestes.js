@@ -82,7 +82,7 @@ export const Gestes = {
   // toucher une troupe ne choisit qu'elle ; à la souris, Majuscule en ajoute une
   unir(b, plus) { const s = [...this.sel].filter(q => !q.mort); this.choisir(plus && s.every(q => !!q.civ === !!b.civ) ? [...s, b] : [b]); },
   toucherMien(b, plus) {
-    if (plus && this.sel.has(b)) this.basculer(b); else this.unir(b, plus); this.voix(b); this.dirait('fleche', 'Glisse depuis la troupe : au sol elle y va, sur un ennemi elle attaque. Ou laisse le doigt appuyé là où elle doit aller.');
+    if (plus && this.sel.has(b)) this.basculer(b); else this.unir(b, plus); this.voix(b); this.dirait('fleche', 'Glisse depuis la troupe : au sol elle y va, sur un ennemi elle charge, et si tu reviens sur elle, elle se replie boucliers levés.');
   },
   // toucher le sol ne déplace jamais personne : il libère les troupes choisies
   toucherSol() { this.choisir([]); },
@@ -98,16 +98,23 @@ export const Gestes = {
   },
   /* ----- tracer : mettre en marche ----- */
   debutChemin(p) {
-    if (!this.sel.has(p.moi)) this.choisir([p.moi]); const T = [...this.sel].filter(q => !q.mort), M = T.filter(q => !q.civ), L = M.length ? M : T; if (!L.length) { this.mode = 'glisse'; return; } const [x, z] = p.moi.centre(); this.lacher(); this.mode = 'chemin'; this.chemin_ = { L, civ: !M.length, P: [[x, z]], tF: 0, d0: [p.x0, p.y0] }; this.suiteChemin(p.x, p.y);
+    if (!this.sel.has(p.moi)) this.choisir([p.moi]); const T = [...this.sel].filter(q => !q.mort), M = T.filter(q => !q.civ), L = M.length ? M : T; if (!L.length) { this.mode = 'glisse'; return; } const [x, z] = p.moi.centre(); this.lacher(); this.mode = 'chemin'; this.chemin_ = { L, moi: p.moi, civ: !M.length, P: [[x, z]], tF: 0, d0: [p.x0, p.y0] }; this.suiteChemin(p.x, p.y);
   },
   suiteChemin(px, py) {
-    const t = this.chemin_; if (!t) return; const [x, z] = this.sol(px, py), P = t.P, q = P[P.length - 1]; t.e = [px, py]; t.fin = [x, z]; t.neuf = true; if (Math.hypot(q[0] - x, q[1] - z) < 1.3) return; t.fin = null;
+    const t = this.chemin_; if (!t) return; this.versSoi(t, px, py); const [x, z] = this.sol(px, py), P = t.P, q = P[P.length - 1]; t.e = [px, py]; t.fin = [x, z]; t.neuf = true; if (Math.hypot(q[0] - x, q[1] - z) < 1.3) return; t.fin = null;
     // revenir sur ses pas efface le trait
     if (P.length > 6) { let k = -1; for (let i = P.length - 4; i > 0 && i > P.length - 60; i--) if (Math.hypot(P[i][0] - x, P[i][1] - z) < 2.2) { const a = P[P.length - 1], b = P[P.length - 3], c = [x - a[0], z - a[1]], o = [a[0] - b[0], a[1] - b[1]]; if (c[0] * o[0] + c[1] * o[1] < 0 && long(P.slice(i)) < 40) k = i; break; } if (k > 0) P.length = k; }
     P.push([x, z]); if (P.length > 700) P.splice(1, P.length - 700); t.neuf = t.bouge = true;
   },
   // le but et la place de chacun, relus dix fois par seconde pendant le tracé
-  viserChemin(t) { const n = performance.now(); if (!t.bouge || n - t.tF < 95) return; t.tF = n; t.bouge = false; const [x, z] = t.P[t.P.length - 1]; t.cible = t.civ ? null : this.cibleSous(...t.e, x, z); t.danger = this.perilleux(t.L, t.cible); t.ami = t.civ || t.cible ? null : this.amiSous(t, ...t.e); t.F = t.civ || t.cible || t.ami ? null : this.places(t.L, x, z, this.capFin(t.P)); t.neuf = true; },
+  viserChemin(t) { const n = performance.now(); if (!t.bouge || n - t.tF < 95) return; t.tF = n; t.bouge = false; const [x, z] = t.P[t.P.length - 1]; t.cible = t.civ ? null : this.cibleSous(...t.e, x, z); t.danger = this.perilleux(t.L, t.cible); t.ami = t.civ || t.cible ? null : this.amiSous(t, ...t.e); if (t.soi) { t.cible = t.ami = null; t.danger = false; } t.F = t.civ || t.cible || t.ami || t.soi ? null : this.places(t.L, x, z, this.capFin(t.P)); t.neuf = true; },
+  // le trait est sorti de la troupe et y revient, ou le doigt revient d'où il est parti : elle se repliera sur elle-même ; un ennemi plus près du doigt l'emporte
+  versSoi(t, px, py) {
+    if (t.civ) return; const pres = b => { let m = 1e9; for (const a of b.membres) { const e = this.ecran(a.x, a.y + (b.cav ? 1.6 : 1) * a.ech, a.z); if (e) m = Math.min(m, Math.hypot(e[0] - px, (e[1] - py) * .9)); } return m; }, d = pres(t.moi), l = Math.hypot(px - t.d0[0], py - t.d0[1]); if (!t.sorti && (d > 36 * S || l > 64 * S)) { const [x, z] = t.moi.centre(), [u, v] = this.sol(px, py); t.sorti = d > 36 * S ? 2 : 1; t.dep = Math.atan2(u - x, v - z); }
+    if (d > 36 * S) t.sorti = 2; let s = t.sorti === 2 && d < 28 * S || !!t.sorti && l < 26 * S; if (s) for (const b of this.jeu.bats) if (!b.camp && !b.cache && !b.decor && pres(b) < d) { s = false; break; } if (s !== !!t.soi) { t.soi = s; t.bouge = t.neuf = true; if (s) { navigator.vibrate?.(12); this.son.jouer('touche'); } }
+  },
+  // la flèche se referme en boucle autour de la troupe
+  boucle_(b, a0) { const [x, z] = b.centre(), r = this.jeu.terrain(b) + 1.5, P = []; for (let i = 0; i <= 44; i++) { const a = a0 + i / 44 * 5.35; P.push([x + Math.sin(a) * r, z + Math.cos(a) * r]); } return P; },
   // une flèche qui finit sur une troupe amie : la protéger
   amiSous(t, px, py) { const b = this.mienSous(px, py, 34 * S, 1); return b && !b.civ && !b.haut && !b.mort && !t.L.includes(b) && t.L.some(q => !q.civ && !q.haut) ? b : null; },
   // la flèche rougit quand l'ennemi visé bat nos troupes
@@ -120,11 +127,14 @@ export const Gestes = {
   },
   finChemin() {
     const t = this.chemin_; this.chemin_ = null; if (!t) return; this.trait_ = t.T; const L = t.L.filter(b => !b.mort), [px, py] = t.e; if (!L.length) return this.majRuban(true); if (t.civ) { this.donne = true; this.travail(L, px, py); return this.majRuban('or'); }
+    if (t.soi) {
+      this.jeu.seReplier(L); this.donne = true; if (this.ecole) this.ecole.geste = 'replie'; navigator.vibrate?.(18); this.dirait('repli', 'Rangs serrés, boucliers levés : flèches et coups ricochent. Trace une route pour les relancer.'); this.finMulti(); return this.majRuban('or');
+    }
     if (Math.hypot(px - t.d0[0], py - t.d0[1]) < 18 / E) return this.majRuban(true); // le doigt revenu à son départ renonce
     { const j = this.jeu, c = !this.cibleSous(px, py, ...t.P[t.P.length - 1]) && this.amiSous(t, px, py), n = c && j.proteger(L, c); if (n) { this.donne = true; if (this.ecole) this.ecole.geste = 'protege'; const [u, v] = c.centre(); this.fx.onde(u, v, 8, [.30, .62, 1], 1); this.son.jouer('bouclier', u, v); { const q = b => b.T.hero ? HEROS[b.type]?.nom || b.T.nom : b.nom || b.T.nom; this.message(n > 1 ? `${n} troupes protègent ${c.T.hero ? q(c) : 'l’alliée : ' + q(c)}.` : `${q(L[0])} : boucliers levés pour protéger ${c.T.hero ? q(c) : 'la troupe alliée'}.`, 'or'); } this.finMulti(); return this.majRuban('or'); } }
     const P = t.P, [x, z] = P[P.length - 1], c = this.cibleSous(px, py, x, z); if (!c && L.some(b => b.T.famille === 'arc') && this.murSous(px, py)) { this.majRuban('or'); return this.ordonner(px, py); } if (this.interdit(L, x, z, c)) return this.majRuban(true);
-    const cap = this.capFin(P), F = this.places(L, x, z, cap), R = epurer(lisser(P), 1.3).slice(0, 60), a = v => Math.round(v * 10) / 10; this.jeu.tracerMarche(F.map(f => f[0]), JSON.stringify({ P: R.map(p => p.map(a)), F: F.map(f => [a(f[1]), a(f[2])]), cap: Math.round(cap * 1000) / 1000 }), c || null);
-    if (t.charge) { let k = 0; for (const b of L) if (!b.civ && this.jeu.prendrePosture(b, 'attaque', k > 0)) k++; if (k) this.message('Charge !', 'or'); } this.donne = true; const [ex, ez] = c ? c.membres ? c.centre() : [c.x, c.z] : [x, z]; if (!c && F.length > 1) for (const [, u, v] of F.slice(0, 12)) this.fx.onde(u, v, 2.4, t.charge ? [1, .42, .14] : [1, .80, .36], .8); else this.fx.onde(ex, ez, c ? c.membres ? 3.4 : c.r : 3.0, c ? [1, .16, .05] : [1, .80, .36], .8); this.son.jouer(L.some(b => b.cav) ? 'ordreCheval' : 'ordre'); if (c) this.son.jouer('attaque'); this.apprendre(c ? 5 : 0); this.finMulti(); this.majRuban('or');
+    const cap = this.capFin(P), F = this.places(L, x, z, cap), R = epurer(lisser(P), 1.3).slice(0, 60), a = v => Math.round(v * 10) / 10; this.jeu.tracerMarche(F.map(f => f[0]), JSON.stringify({ P: R.map(p => p.map(a)), F: F.map(f => [a(f[1]), a(f[2])]), cap: Math.round(cap * 1000) / 1000 }), c || null); this.jeu.lancerElan(L, c || null); if (c) this.dirait('elan', 'Arrivés à portée, ils crieront et chargeront. Laisse-leur de la course : le premier choc est le plus fort.');
+    this.donne = true; const [ex, ez] = c ? c.membres ? c.centre() : [c.x, c.z] : [x, z]; if (!c && F.length > 1) for (const [, u, v] of F.slice(0, 12)) this.fx.onde(u, v, 2.4, [1, .80, .36], .8); else this.fx.onde(ex, ez, c ? c.membres ? 3.4 : c.r : 3.0, c ? [1, .16, .05] : [1, .80, .36], .8); this.son.jouer(L.some(b => b.cav) ? 'ordreCheval' : 'ordre'); if (c) this.son.jouer('attaque'); this.apprendre(c ? 5 : 0); this.finMulti(); this.majRuban('or');
   },
   interdit(L, x, z, c) {
     const j = this.jeu, [cx, cz] = c ? c.membres ? c.centre() : [c.x, c.z] : [x, z], [mx, mz] = L[0].centre(); if (!ville.fermee || dansTroie(cx, cz) === dansTroie(mx, mz) || c?.haut && L.every(b => b.T.famille === 'arc')) return false;
@@ -133,7 +143,7 @@ export const Gestes = {
   // le filet d'or sous le doigt ; une fois lâché, il se défait vers sa pointe et rien ne reste au sol
   majRuban(fin) {
     const n = performance.now(), t = this.chemin_, d = this.cam.d; const R = this.ruban ??= new Ruban(this.jeu.sc); if (R.sc !== this.jeu.sc) return; const U = R.U; U.uT.value = n / 1000 % 1000; const or = (x, z, f) => { const r = Math.random; this.fx.un(x + (r() - .5) * f, hauteur(x, z) + .2 + r() * .3, z + (r() - .5) * f, (r() - .5) * .7, .5 + r() * 1.1, (r() - .5) * .7, .5 + r() * .6, -.25, .03 + d * .0009, .008, 3.0, 1.9, .62, .95); };
-    if (t) { this.viserChemin(t); this.fonte_ = null; U.uF.value = 0; U.uR.value += ((t.danger ? 1 : 0) - U.uR.value) * .3; U.uB.value += ((t.ami ? 1 : 0) - U.uB.value) * .3; const ep = this.epaisseur(t); this.ep_ = Math.abs((this.ep_ ?? ep) - ep) > 1 ? ep : (this.ep_ ?? ep) + (ep - (this.ep_ ?? ep)) * .25; U.uK.value = this.ep_; if (t.neuf) { t.neuf = false; const P = t.fin ? [...t.P, t.fin] : t.P; t.T = lisser(P, Math.max(.7, d * .02)); R.tracer([{ P: t.T }], Math.min(.62, Math.max(.11, d * .0072)) * S); if (t.fin && Math.random() < .55) or(...t.fin, d * .022); } if (t.charge && Math.random() < .5) { const q = t.fin || t.P[t.P.length - 1]; this.fx.braise(q[0], hauteur(...q) + .2, q[1], .7); } return; }
+    if (t) { this.viserChemin(t); this.fonte_ = null; U.uF.value = 0; U.uR.value += ((t.danger ? 1 : 0) - U.uR.value) * .3; U.uB.value += ((t.ami || t.soi ? 1 : 0) - U.uB.value) * .3; if (t.soi) t.neuf = true; const ep = this.epaisseur(t); this.ep_ = Math.abs((this.ep_ ?? ep) - ep) > 1 ? ep : (this.ep_ ?? ep) + (ep - (this.ep_ ?? ep)) * .25; U.uK.value = this.ep_; if (t.neuf) { t.neuf = false; const P = t.fin ? [...t.P, t.fin] : t.P; t.T = t.soi ? this.boucle_(t.moi, t.dep) : lisser(P, Math.max(.7, d * .02)); R.tracer(t.soi ? t.L.filter(b => !b.mort && !b.civ).slice(0, 6).map(b => ({ P: b === t.moi ? t.T : this.boucle_(b, t.dep) })) : [{ P: t.T }], Math.min(.62, Math.max(.11, d * .0072)) * S); if (t.fin && Math.random() < .55) or(...t.fin, d * .022); } if (t.charge && Math.random() < .5) { const q = t.fin || t.P[t.P.length - 1]; this.fx.braise(q[0], hauteur(...q) + .2, q[1], .7); } return; }
     if (fin && R.m[0].visible && !this.fonte_) this.fonte_ = { t0: n, T: this.trait_, k: 0, vif: fin === 'or' }; const f = this.fonte_; if (!f) return R.cacher();
     const k = U.uF.value = Math.min(1, (n - f.t0) / (f.vif ? 620 : 220)); if (f.vif && f.T) { const N = Math.min(46, f.T.length); while (f.k < k * N) { const q = f.T[Math.floor(f.k++ / N * f.T.length)]; or(q[0], q[1], .5); } } if (k >= 1) { this.fonte_ = this.trait_ = null; R.cacher(); }
   },
