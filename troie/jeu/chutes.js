@@ -1,7 +1,7 @@
 // Les chutes : un corps renversé devient un vrai corps. Quinze points pesants (tête, tronc, membres) reliés par les os,
 // l'élan du coup, la pesanteur, le sol qui freine, les voisins qu'on entraîne. Puis l'homme se relève, du dos ou du ventre.
 import * as THREE from '../lib/three.module.min.js';
-import { hauteur, bloque, aLEau } from './monde.js';
+import { hauteur, bloque, aLEau, nappe } from './monde.js';
 
 const R = Math.random, borne = (v, a, b) => v < a ? a : v > b ? b : v, lisse = (t, a, b) => { t = borne((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const G = 11.5, PAS = 1 / 170, N = 15, NOS = 35, L12 = NOS * 12;
@@ -179,7 +179,7 @@ export const Chutes = {
     c.t += dt; const n = Math.min(12, Math.max(1, Math.ceil(dt / (this.rags.length > 40 ? PAS * 1.5 : PAS) - .01))), h = Math.min(dt / n, 1 / 90); c.terrain(); let choc = 0; const avant = c.nSol; for (let i = 0; i < n; i++) { c.pas(h, this); if (c.choc < choc) choc = c.choc; } c.tonus(dt); this.meler(c); this.pietiner(c, dt); c.centre(); c.sale = true;
     // murs, eau
     const eau = aLEau(c.cx, c.cz); if (!eau && bloque(c.cx, c.cz)) { if (!c.dedans) { const ox = a.x, oz = a.z, bx = bloque(c.cx, oz), bz = bloque(ox, c.cz), sx = bx || !bz ? ox - c.cx : 0, sz = bz || !bx ? oz - c.cz : 0; for (let i = 0; i < N; i++) { const k = i * 3; c.p[k] += sx; c.p[k + 2] += sz; if (sx) c.v[k] *= -.25; if (sz) c.v[k + 2] *= -.25; } if (Math.hypot(c.vx, c.vz) > 3 && !(c.mur > this.t - .5)) { c.mur = this.t; this.son.jouer('corps', a.x, a.z); this.fx.poussiere(c.cx, c.cy, c.cz, 0, 0, .8); } c.centre(); } } else c.dedans = false;
-    if (eau) { c.eau = true; if (c.cy < .25) { const x = c.cx, z = c.cz; a.x = x; a.z = z; a.y = 0; this.finirChute(a); a.clB = 'vol'; a.clA = 'vol'; a.phB = R(); a.mx = 1; return this.noyer(a); } } else c.eau = false;
+    if (eau) { c.eau = true; const ny = nappe(c.cx, c.cz); if (c.cy < ny + .25) { const x = c.cx, z = c.cz; a.x = x; a.z = z; a.y = a.nappe = ny; this.finirChute(a); a.clB = 'vol'; a.clA = 'vol'; a.phB = R(); a.mx = 1; return this.noyer(a); } } else c.eau = false;
     a.x = c.x = c.cx; a.z = c.z = c.cz; a.y = c.y = eau ? 0 : hauteur(a.x, a.z); a.vx = c.vx; a.vz = c.vz; a.v = 0; a.ty = 0; a.cap = c.cap;
     if (choc < -2.4 && this.t - c.sonne > .25) { c.sonne = this.t; this.son.jouer('corps', a.x, a.z); for (let i = 0; i < (choc < -4 ? 3 : 2); i++) this.fx.poussiere(a.x + (R() - .5) * .8, a.y, a.z + (R() - .5) * .8, c.vx * .5, c.vz * .5, .9); } else if (c.nSol > 2 && Math.hypot(c.vx, c.vz) > 2.2 && R() < dt * 26) this.fx.poussiere(a.x, a.y, a.z, c.vx * .4, c.vz * .4, .6); // il glisse
     this.entrainer(a, c);

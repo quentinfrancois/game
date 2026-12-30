@@ -19,7 +19,7 @@ export const Essai = {
     const poser = (k, x, z, max = 30) => { const q = this.pres(k, x, z, max); return q && this.construire(k, ...q, this.orienter(k, ...q), true); };
     for (const [k, x, z] of [['temple', -20, 198], ['theatre', 66, 178], ['fontaine', 13, 190], ['jardin', -13, 178], ['tholos', 80, 212], ['taverne', -62, 196], ['autel', 14, 176]]) poser(k, x, z);
     for (const [x, z] of [[44, 206], [84, 196], [-66, 184], [-80, 212], [46, 188], [88, 226], [-84, 226], [30, 244], [-32, 246], [58, 246], [-58, 246]]) poser('maison', x, z);
-    const f = this.forts[0]; if (f) { this.installer(f, 3, 'forge', true); this.installer(f, 4, 'hospice', true); }
+    const f = this.forts[0]; if (f) { this.installer(f, 3, 'forge', true); this.installer(f, 4, 'hospice', true); this.agrandir(f, true, 2); this.relierFort(f); }
     this.bois = this.pierre = this.nour = 2400; this.or = 2000; this.gloire = 100; this.proch = 9e9; this.carnet_ = 99; this.irriguer(); this.recenser();
     for (const b of this.bats.filter(b => b.camp && !b.civ && !b.haut)) this.retirer(b); this.degagerPre_(); this.heros = this.creer(this.ch.hero, 1, 0, 137, Math.PI);
     for (const [t, x, z, n] of [...NOUS, ...DEDANS]) this.creer(t, 1, x, z, Math.PI, n); for (const [t, x, z, n] of MURS) this.garnirMur_(this.creer(t, 1, x, z + 8, Math.PI, n), x, z);
@@ -45,7 +45,7 @@ export const Essai = {
   },
   // une colonne de renfort monte de la plaine, d'un même pas
   colonne_() {
-    const S = this.siege, C = COLONNES[S.k++ % COLONNES.length], x = (R() - .5) * 36, L = C.map(([t, u, v, n], i) => this.lancer_(t, x + u, 6 + v, n, i)); S.reste -= hommes(L); (this.osts ??= []).push({ L, but: this.donjon, etat: 'marche', t: 0, x, z: 6 }); this.son.jouer('cor', x, 6); this.dire('ping', [x, 40]); if (S.k % 2) this.dire('alerte', 'Une autre colonne troyenne monte de la plaine !');
+    const S = this.siege, C = COLONNES[S.k++ % COLONNES.length], x = (R() - .5) * 36, L = C.map(([t, u, v, n], i) => this.lancer_(t, x + u, 6 + v, n, i)); S.reste -= hommes(L); const f = this.forts.find(f => f.douves), v = f && S.k % 2 && L.find(b => b.type === 'garde' || b.type === 'dardanien'); if (v) { v.but = f; v.dec = [0, 0]; v.route = []; } /* une troupe sur deux colonnes s'en prend au fort */ (this.osts ??= []).push({ L: v ? L.filter(b => b !== v) : L, but: this.donjon, etat: 'marche', t: 0, x, z: 6 }); this.son.jouer('cor', x, 6); this.dire('ping', [x, 40]); if (S.k % 2) this.dire('alerte', 'Une autre colonne troyenne monte de la plaine !');
   },
   menerEssai(dt) {
     const S = this.siege; if (!S || this.acte || (S.pT = (S.pT || 0) - dt) > 0) return; S.pT = .5; S.t += .5; this.gloire = Math.max(this.gloire, 40); S.L = S.L.filter(vit);

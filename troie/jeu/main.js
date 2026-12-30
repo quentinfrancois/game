@@ -81,6 +81,7 @@ async function lancer() {
   const oiseaux = new Oiseaux(sc), flocons = new Flocons(sc, doigt ? 420 : 640);
   // le reflet montre le paysage et ceux qui sont tout près ; les rangs lointains, brouillés par les rides, n'y manquent à personne
   const horsEau = [M.fleuve, M.mer, M.eauMares, M.sillages, M.vives.m, M.vives.ch, M.vives.ru, ...M.herbe.tous.map(l => l.e), fx.pts, fx.vol.nuages, fx.vol.colonnes, fx.brandons.fumee, fx.brandons.feu, fx.anneaux, ...Object.values(M.foret.esp).map(E => E.lots[2])], corps = L => L.flatMap(t => [t.mesh, t.trait]).filter(Boolean), sansFoule = [...horsEau, ...corps(rendu.toutes)], sansLoin = [...horsEau, ...corps([rendu.corpsC[3], ...Object.values(rendu.sol).map(s => s[3]), ...Object.values(rendu.sil)])];
+  M.sansReflet = o => { sansFoule.push(o); sansLoin.push(o); }; // les douves, creusées plus tard
   const semis = [M.ancrage.p, ...sc.children.filter(o => o.isInstancedMesh && o.userData.semis)].map(m => new Semis(m));
   // les images changées à la main partent avant tout dessin : envoyées en pleine passe, elles la coupent en deux. Les ombres suivent chaque image : sautées, elles traînent derrière les hommes
   const aEnvoyer = [PIED.uFo.value, brume.carre];

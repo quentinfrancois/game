@@ -2,6 +2,7 @@
 // Rien n'est joué d'avance : c'est la vraie massue, là où l'os la porte à cet instant, qui touche les hommes et leur donne sa vitesse.
 import * as THREE from '../lib/three.module.min.js';
 import { hauteur, matiere } from './monde.js';
+import { pied } from './fort.js';
 import { Os } from './chutes.js';
 import { FOULEE_G } from './gestesgeants.js';
 
@@ -36,7 +37,7 @@ export const Geants = {
     for (let i = 0; i < 9; i++) { const w = (i + R()) / 9 * TAU, r = .13 * E; this.fx.sillage(x + C(w) * r, y, z + S(w) * r, C(w) * 9, S(w) * 9, .75 + .3 * f, m); } for (let i = 0; i < 5; i++) this.fx.motte(x + (R() - .5) * E * .2, y, z + (R() - .5) * E * .2, 0, 0);
     this.coucherArbres(x, z, .16 * E + 1, a.cap); if (a.bat?.paix) return; const r = .10 * E + .7;
     this.autour(x, z, r, (q, l) => { if (q === a || q.camp === a.camp || q.T.geant || q.vole) return; const d = Math.sqrt(l) + .05; this.emporter(a, q, (q.x - x) / d + S(a.cap) * .5, (q.z - z) / d + C(a.cap) * .5, 4.5 + R() * 2.5, 3.4 + R() * 2.6, a.T.deg * .30 * this.forceG(a)); });
-    for (const b of [...this.batis]) if (b.camp !== a.camp && !b.mort && b.genre !== 'donjon' && Math.hypot(b.x - x, b.z - z) < (b.r || 2) + .06 * E) this.frapperBati(b, a.T.deg * 1.1, a);
+    for (const b of [...this.batis]) if (b.camp !== a.camp && !b.mort && b.genre !== 'donjon' && (p => Math.hypot(p.x - x, p.z - z) < (p.r || 2) + .06 * E)(pied(b, x, z))) this.frapperBati(b, a.T.deg * 1.1, a);
   },
   forceG(a) { return a.T.creature ? this.forceC(a.bat) : 1; },
 
@@ -84,13 +85,13 @@ export const Geants = {
     this.coucherArbres(x, z, r1, a.cap); if (A.m?.genre) this.fendre(a, A);
   },
   // contre un mur ou une maison
-  fendre(a, A) { const m = A.m, E = a.ech; if (m.mort) return; const l = Math.hypot(m.x - a.x, m.z - a.z) || 1, d = Math.max(.35 * E, l - (m.r || 2) * .5), x = a.x + (m.x - a.x) / l * d, z = a.z + (m.z - a.z) / l * d; this.fx.boum(x, hauteur(x, z) + 1.5, z, 26 + E); this.son.jouer('chute', x, z); this.trembler(x, z, .34); this.frapperBati(m, a.T.deg * this.forceG(a) * (a.T.boss ? m.genre === 'fort' ? 3.4 : 6.4 : a.T.creature ? 10 : 3.2), { ...a, x, z }); },
+  fendre(a, A) { const m = A.m, E = a.ech; if (m.mort) return; const p = pied(m, a.x, a.z), l = Math.hypot(p.x - a.x, p.z - a.z) || 1, d = Math.max(.35 * E, l - (p.r || 2) * .5), x = a.x + (p.x - a.x) / l * d, z = a.z + (p.z - a.z) / l * d; this.fx.boum(x, hauteur(x, z) + 1.5, z, 26 + E); this.son.jouer('chute', x, z); this.trembler(x, z, .34); this.frapperBati(m, a.T.deg * this.forceG(a) * (a.T.boss ? m.genre === 'fort' ? 3.4 : 6.4 : a.T.creature ? 10 : 3.2), { ...a, x, z }); },
 
   /* ----- vivre et marcher ----- */
   colosse_(a, b, dt) {
     const T = a.T, E = a.ech; a.rech -= dt; a.coup = 0; a.touche = 0; a.tang = a.pr = a.roul = 0; if (a.acte) { this.jouerActe(a, b, dt); return; } a.oeilT = (a.oeilT || 0) - dt; const c = b.egare > 0 || b.paix ? null : b.cible, libre = b.ordre !== 'aller' && !b.fige && !(b.egare > 0) && !b.paix;
-    if (libre && a.rech <= 0 && a.oeilT <= 0) { a.oeilT = .2; const V = this.viserG(a); if (V && (V.n > 1 || !c || c.membres)) return this.choisirG(a, V); if (c?.genre && !c.mort && Math.hypot(c.x - a.x, c.z - a.z) - (c.r || 2) < T.portee * .62) return this.agirG(a, R() < .6 ? 'gMasse' : 'gBalaie', Math.atan2(c.x - a.x, c.z - a.z), c); }
-    let tx = b.x, tz = b.z, arret = .8, face = null; if (c && !c.mort && b.melee) { let m = c, l = 1e9; if (c.membres) for (const q of c.membres) { const d = (q.x - a.x) ** 2 + (q.z - a.z) ** 2; if (d < l) { l = d; m = q; } } face = m; tx = m.x; tz = m.z; arret = (c.membres ? 0 : c.r || 2) + T.portee * .52; }
+    if (libre && a.rech <= 0 && a.oeilT <= 0) { a.oeilT = .2; const V = this.viserG(a); if (V && (V.n > 1 || !c || c.membres)) return this.choisirG(a, V); const p = c?.genre && !c.mort && pied(c, a.x, a.z); if (p && Math.hypot(p.x - a.x, p.z - a.z) - (p.r || 2) < T.portee * .62) return this.agirG(a, R() < .6 ? 'gMasse' : 'gBalaie', Math.atan2(p.x - a.x, p.z - a.z), c); }
+    let tx = b.x, tz = b.z, arret = .8, face = null; if (c && !c.mort && b.melee) { let m = c, l = 1e9; if (c.membres) for (const q of c.membres) { const d = (q.x - a.x) ** 2 + (q.z - a.z) ** 2; if (d < l) { l = d; m = q; } } if (!c.membres) m = pied(c, a.x, a.z); face = m; tx = m.x; tz = m.z; arret = (c.membres ? 0 : m.r || 2) + T.portee * .52; }
     this.marcherG(a, b, tx, tz, arret, T.vit * (b.bonus > 0 ? 1.15 : 1) * this.elan(b), face, dt);
   },
   // il avance là où il regarde ; pour changer de cap, il tourne en piétinant

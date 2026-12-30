@@ -38,7 +38,12 @@ float ecume(float reste, float tissu){ float a = 1.-reste; return (smoothstep(a,
 void main(){
   vec2 p = vW.xz; float fond = ht(p), mouille = 0.;
 #ifdef MARE
+#ifdef DOUVE
+  // les douves : l'eau y tourne lentement autour des murs, et bouillonne sous l'aqueduc (vC : la chute, le sens du flot, la place entre les deux quais)
+  float dRi = -99., me = 0., la = 9., pe = 0., nivo = vW.y; vec2 cc = p-vC.xy, chu = cc, sor = vec2(sin(vC.z),cos(vC.z)); float rc = length(chu);
+#else
   float dRi = -99., me = 0., la = 9., pe = 0., nivo = vN; vec2 cc = p-vC.xy, chu = cc-vec2(sin(vC.z),cos(vC.z))*2.75, sor = vec2(sin(vC.w),cos(vC.w)); float rc = length(chu);
+#endif
 #else
   ${ile ? `float dRi = large(p); if(abs(p.x) > ${LX - 1}. || abs(p.y) > ${LZ - 1}.) fond = -7.; else fond = mix(fond, -7., smoothstep(6.,30.,dRi));` : `float dRi = p.y-rivage(p.x); if(abs(p.x) > ${LX - 1}. || p.y > ${LZ - 1}.) fond = -7.; else fond = mix(fond, -7., smoothstep(${LX - 40}.,${LX - 2}.,abs(p.x))*smoothstep(0.,30.,dRi));`}
   // 0 dans le fleuve, 1 au large : tout ce qui suit passe de l'un à l'autre sans couture
@@ -112,7 +117,11 @@ void main(){
 #ifndef MARE
   hy = .34+.66*hy; F *= mix(1., .60, smoothstep(.55, .08, cv)); // la houle relève le regard : au ras de l'eau, la mer reste bleue
 #endif
-  vec3 azur = mix(vec3(.46,.55,.60), vec3(.17,.31,.47), smoothstep(.10,.75,hy))*(1.-.92*uNu); azur = mix(azur, mix(vec3(1.02,.60,.34), vec3(.36,.35,.46), smoothstep(.12,.72,hy)), uDo*.72*(1.-uNu)); re = mix(re, azur, smoothstep(.12,.55,hy)); if(uReA > .01){ // le reflet date de quelques images : on vise le point où le regard, renvoyé par l'eau, passe à hauteur des arbres et des voiles. L'image d'avant glisse alors sans à-coups quand la caméra bouge
+  vec3 azur = mix(vec3(.46,.55,.60), vec3(.17,.31,.47), smoothstep(.10,.75,hy))*(1.-.92*uNu); azur = mix(azur, mix(vec3(1.02,.60,.34), vec3(.36,.35,.46), smoothstep(.12,.72,hy)), uDo*.72*(1.-uNu)); re = mix(re, azur, smoothstep(.12,.55,hy));
+#ifdef DOUVE
+  re = mix(re, vec3(.34,.29,.21)*mix(1.,.16,uNu)*(.45+.55*nu), (1.-smoothstep(.30,.92,hy))*.62); // entre deux quais, l'eau rase reflète la pierre, pas le ciel
+#endif
+  if(uReA > .01){ // le reflet date de quelques images : on vise le point où le regard, renvoyé par l'eau, passe à hauteur des arbres et des voiles. L'image d'avant glisse alors sans à-coups quand la caméra bouge
  vec4 u = uReM*vec4(vW.xz+(vW.xz-cameraPosition.xz)*(6./max(cameraPosition.y,1.)), 6., 1.).xzyw; vec2 uv = u.xy/u.w+N.xz*vec2(.050,.075)*mix(1.,.45,smoothstep(30.,140.,loin_)); uv = 1.-abs(1.-abs(uv)); vec3 mi = linh(texture2D(uRe, clamp(uv, .002, .998)).rgb);
 #ifndef MARE
     mi = mix(mi, azur, smoothstep(.16,.42,dot(mi, vec3(.33)))*smoothstep(.10,.45,hy)); re = mix(re, mi, uReA);
@@ -124,7 +133,11 @@ void main(){
   /* l'écume */
   float tis;
 #ifdef MARE
-  { vec2 fl = sor*uT*.20+normalize(chu+.001)*-.0; float an = texture2D(uEc, p*.21-fl*.21).r; ec = max(smoothstep(.16,.02,prof)*.34, smoothstep(1.7,.25,rc)*1.05); ec = max(ec, smoothstep(.60,.80,texture2D(uBr, p*.16-fl*.16).g*.6+texture2D(uBr, p*.37-fl*.37).b*.45)*.55*smoothstep(4.6,1.2,rc)); tis = an*.6+texture2D(uEc, p*.47-fl*.60).r*.5; }
+  { vec2 fl = sor*uT*.20+normalize(chu+.001)*-.0; float an = texture2D(uEc, p*.21-fl*.21).r; ec = max(smoothstep(.16,.02,prof)*.34, smoothstep(1.7,.25,rc)*1.05); ec = max(ec, smoothstep(.60,.80,texture2D(uBr, p*.16-fl*.16).g*.6+texture2D(uBr, p*.37-fl*.37).b*.45)*.55*smoothstep(4.6,1.2,rc));
+#ifdef DOUVE
+    { vec2 g2 = sor*uT; float n1 = texture2D(uBr, p*.085-g2*.045).g, n2 = texture2D(uBr, p*.21-g2*.12).b, n3 = texture2D(uBr, p*.034-g2*.020).r; ec = max(ec, smoothstep(.80,1.,abs(vC.w))*(.16+.42*smoothstep(.42,.62,n1))); ec = max(ec, smoothstep(.56,.74,n1*.5+n2*.3+n3*.28)*.46); } // un liseré le long des pierres, de longs fils qui tournent
+#endif
+    tis = an*.6+texture2D(uEc, p*.47-fl*.60).r*.5; }
 #else
   if(me < .5){ vec2 q = vec2(la, p.y); float ti = texture2D(uEc, vec2(q.x*.115, q.y*.052-uT*.125)).r*.62+texture2D(uEc, vec2(q.x*.26+.4, q.y*.13-uT*.34)).r*.48; tis = ti;
     float n1 = texture2D(uBr, vec2(q.x*.055, q.y*.0115-uT*.028)).g, n2 = texture2D(uBr, vec2(q.x*.085+.2, q.y*.17)).r, n3 = texture2D(uBr, vec2(q.x*.19, q.y*.028-uT*.070)).b; float k = 1.-smoothstep(.15,.5,me);
@@ -135,7 +148,7 @@ void main(){
 #endif
   float e_ = ecume(min(ec,1.), min(1.,tis)); vec3 bl = vec3(.80,.84,.82)*nu*jo*(.90+.22*dot(N.xz, -uSo.xz)); c = mix(c, bl, e_*mix(.70,.86,me)); 
   float al = smoothstep(0., mix(.26,.10,smoothstep(.4,.8,me)), prof); al = max(al, e_*smoothstep(0.,.03,prof));
-#ifdef MARE
+#if defined(MARE) && !defined(DOUVE)
   al *= smoothstep(5.4,4.5,length(cc));
 #endif
   gl_FragColor = vec4(c, al);
@@ -149,6 +162,7 @@ void main(){
   const pl = (w, h, x, z) => { const g = new THREE.PlaneGeometry(w, h, 1, 1); g.rotateX(-Math.PI / 2); g.translate(x, NIVEAU, z); return g; }, zc = mer - 38, m = mat({}); // le fleuve et la mer partagent la même matière, bord à bord
   const e = new THREE.Mesh(pl(300, zc + LZ + 60, -130, (zc - LZ - 60) / 2), m); e.renderOrder = 2; e.frustumCulled = false; if (!ile) sc.add(e); M.eau = m; const v = new THREE.Mesh(ile ? pl(3000, 3000, 0, 0) : pl(2600, 1180, 0, zc + 590), m); /* l'île baigne dans une seule nappe */ v.renderOrder = 2; v.frustumCulled = false; sc.add(v); M.mer = v; M.fleuve = e;
   // le bassin des sources : une eau claire, que la chute agite et que le ruisseau emporte. La nappe épouse la berge quand le terrain passe au-dessus
+  M.matDouve = () => { const m = mat({ MARE: 1, DOUVE: 1 }); m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -2; return m; };
   M.mares = L => {
     const P = [], N = [], C = [], I = [], RI = [0, 1, 1.9, 2.7, 3.3, 3.7, 4.1, 4.5, 4.9, 5.4], S = 40, g = new THREE.BufferGeometry(); for (const [x, z, y, am, av] of L) { const j = P.length / 3; RI.forEach((r, q) => { for (let k = 0; k < S; k++) { const a = k / S * 6.28319; P.push(x + Math.sin(a) * r, y, z + Math.cos(a) * r); N.push(y); C.push(x, z, am, av); if (q) { const o = j + (q - 1) * S, e = (k + 1) % S; I.push(o + k, o + S + k, o + S + e, o + k, o + S + e, o + e); } } }); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(N, 1)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); const q = new THREE.Mesh(g, mat({ MARE: 1 })); q.material.polygonOffset = true; q.material.polygonOffsetFactor = q.material.polygonOffsetUnits = -2; q.renderOrder = 2; sc.add(q); M.eauMares = q;

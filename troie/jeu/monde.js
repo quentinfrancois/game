@@ -117,7 +117,10 @@ export function sol(x, z) {
 }
 { const P = PONT; P.y0 = sol(P.x - P.s * P.L, P.z - P.c * P.L); P.y1 = sol(P.x + P.s * P.L, P.z + P.c * P.L); }
 export const tablier = t => mel(PONT.y0, PONT.y1, (t + 1) / 2) + 2.0 * (1 - t * t); // t de -1 à 1 le long du pont
+// les ponts-levis baissés : la hauteur de leur tablier, au mètre près ; et le niveau de l'eau là où elle n'est pas à celui de la mer
+export const TABLIERS = new Map(), NAPPES = new Map(), nappe = (x, z) => NAPPES.size && NAPPES.get((Math.round(z) + LZ) * NX + Math.round(x) + LX) || 0;
 export function hauteur(x, z) {
+  if (TABLIERS.size) { const y = TABLIERS.get((Math.round(z) + LZ) * NX + Math.round(x) + LX); if (y !== undefined) return y; }
   const h = sol(x, z), P = PONT, dx = x - P.x, dz = z - P.z; if (dx > 28 || dx < -28 || dz > 28 || dz < -28) return h;
   const l = dx * P.c - dz * P.s, t = (dx * P.s + dz * P.c) / P.L; return Math.abs(l) < P.l && Math.abs(t) < 1 ? Math.max(h, tablier(t)) : h;
 }
@@ -212,7 +215,8 @@ function ecrire(i, j, P, her, sorte, fl, ha) { const o = (j * PW + i) * 4; for (
 
 // 1 : pierre sous les pieds, 0 : terre ou herbe
 // 0 herbe, 1 pavé, 2 terre, 3 sable, 4 galets
-export const matiere = (x, z) => { if (surface(x, z)) return 1; const o = (Math.min(PH - 1, Math.max(0, Math.floor((z + LZ) / (LZ * 2) * PH))) * PW + Math.min(PW - 1, Math.max(0, Math.floor((x + LX) / (LX * 2) * PW)))) * 4; return W1[o + 1] > 90 ? 3 : W1[o] > 110 ? 4 : W0[o + 2] > 105 ? 2 : 0; };
+export const DALLES = new Set(); // la cour et le quai d'un fort : on n'y laisse pas de traces de pas
+export const matiere = (x, z) => { if (surface(x, z) || DALLES.size && DALLES.has((Math.round(z) + LZ) * NX + Math.round(x) + LX)) return 1; const o = (Math.min(PH - 1, Math.max(0, Math.floor((z + LZ) / (LZ * 2) * PH))) * PW + Math.min(PW - 1, Math.max(0, Math.floor((x + LX) / (LX * 2) * PW)))) * 4; return W1[o + 1] > 90 ? 3 : W1[o] > 110 ? 4 : W0[o + 2] > 105 ? 2 : 0; };
 export const surface = (x, z) => { const P = PONT, dx = x - P.x, dz = z - P.z; if (Math.abs(dx) < 28 && Math.abs(dz) < 28 && Math.abs(dx * P.c - dz * P.s) < P.l && Math.abs(dx * P.s + dz * P.c) < P.L) return 1; const i = Math.floor((x + LX) / (LX * 2) * PW), j = Math.floor((z + LZ) / (LZ * 2) * PH); return DV[j * PW + i] < 90 || W1[(j * PW + i) * 4 + 3] > 120 ? 1 : 0; };
 
 // l'éboulis d'une source, taillé une fois pour toutes : l'eau y connaît son chemin (voir CHUTES dans vives.js). Le bassin est vers +z
@@ -248,6 +252,13 @@ export async function creerMonde(sc, q) {
   M.preparer = (x, z, r, sorte, yF) => { let s = 0, n = 0; for (let j = Math.ceil(z - r); j <= z + r; j++) for (let i = Math.ceil(x - r); i <= x + r; i++) if (Math.hypot(i - x, j - z) <= r) { s += sol(i, j); n++; } const y = yF ?? s / n; if (sorte === 'mesure') return y; const R = r + 5; for (let j = Math.floor(z - R); j <= z + R; j++) for (let i = Math.floor(x - R); i <= x + R; i++) { const a = i + LX, b = j + LZ; if (a < 0 || b < 0 || a >= NX || b >= NZ) continue; const o = b * NX + a; let k = 1 - lisse(Math.hypot(i - x, j - z), r, R); for (const [u, v] of SOURCES) if (Math.abs(u - i) < 7 && Math.abs(v - j) < 7) k *= lisse(Math.hypot(u - i, v - j), 4.3, 5.9); if (k && Math.abs(coursX(j) - i) < 24) k *= lisse(fleuve(i, j), 8.6, 11.4); H[o] = mel(H[o], y, k); }
     tH.needsUpdate = true; for (const [m, X, Z] of D) { if (x + R + 3 < X || x - R - 3 > X + dx || z + R + 3 < Z || z - R - 3 > Z + dz) continue; const g = m.geometry, p = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = p.getZ(i); if (Math.abs(u - x) > R + 3 || Math.abs(v - z) > R + 3) continue; p.setY(i, sol(u, v)); norm(N.array, i * 3, u, v); } p.needsUpdate = N.needsUpdate = true; }
     M.peindreZone(x, z, r); M.vives?.recaler(x, z, R); return y; };
+  // creuser ou remblayer à la forme que l'on veut : fn(x, z) rend [hauteur, force], ou rien ; teinte(x, z) dit où la terre est à nu
+  M.terrasser = (fn, x, z, R, teinte) => {
+    for (let j = Math.floor(z - R); j <= z + R; j++) for (let i = Math.floor(x - R); i <= x + R; i++) { const a = i + LX, b = j + LZ; if (a < 0 || b < 0 || a >= NX || b >= NZ) continue; const q = fn(i, j); if (q && q[1] > 0) H[b * NX + a] = mel(H[b * NX + a], q[0], q[1]); }
+    tH.needsUpdate = true; for (const [m, X, Z] of D) { if (x + R + 3 < X || x - R - 3 > X + dx || z + R + 3 < Z || z - R - 3 > Z + dz) continue; const g = m.geometry, p = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < p.count; i++) { const u = p.getX(i), v = p.getZ(i); if (Math.abs(u - x) > R + 3 || Math.abs(v - z) > R + 3) continue; p.setY(i, sol(u, v)); norm(N.array, i * 3, u, v); } p.needsUpdate = N.needsUpdate = true; }
+    if (teinte) { const i0 = Math.max(0, Math.floor((x - R + LX) / (LX * 2) * PW)), i1 = Math.min(PW, Math.ceil((x + R + LX) / (LX * 2) * PW)), j0 = Math.max(0, Math.floor((z - R + LZ) / (LZ * 2) * PH)), j1 = Math.min(PH, Math.ceil((z + R + LZ) / (LZ * 2) * PH)); for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const X = px2(i), Z = pz2(j), k = teinte(X, Z, (bruit(X * .9, Z * .9) - .5) * 2.4), o = (j * PW + i) * 4; if (!(k > 0)) continue; for (let q = 0; q < 4; q++) { W0[o + q] = W0[o + q] * (1 - k) + (q === 2 ? 255 * k : 0); W1[o + q] *= 1 - k; } VE[o] *= 1 - k; } u0.value.needsUpdate = u1.value.needsUpdate = uv.value.needsUpdate = true; M.herbe?.replanter(x, z, R + 4); }
+    M.vives?.recaler(x, z, R);
+  };
   // la plaine où les armées se rangent : une herbe haute et drue, semée de places sèches, traversée de sentiers usés
   M.prairie = (x, z, r) => {
     const i0 = Math.max(0, Math.floor((x - r - 6 + LX) / (LX * 2) * PW)), i1 = Math.min(PW, Math.ceil((x + r + 6 + LX) / (LX * 2) * PW)), j0 = Math.max(0, Math.floor((z - r - 6 + LZ) / (LZ * 2) * PH)), j1 = Math.min(PH, Math.ceil((z + r + 6 + LZ) / (LZ * 2) * PH));
