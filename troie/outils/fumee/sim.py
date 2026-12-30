@@ -2,7 +2,7 @@
 # python sim.py colonne|nuage|flamme|nappe graine echelle sortie.npz
 #   colonne : la fumée d'une cheminée, qui monte sans fin (le film boucle)
 #   nuage   : la poussière soulevée d'un coup, qui roule au ras du sol, s'étale et se dissipe
-#   flamme, nappe : le feu, étroit et haut, ou large comme un toit (le film boucle)
+#   flamme, nappe : l’ancien feu, étroit ou large. Celui du jeu vient maintenant de outils/feu
 # chaque image garde la lumière reçue de droite, de gauche, d'en haut et de face, la matière traversée, et le mouvement jusqu'à l'image suivante
 import numpy as np, sys, time
 from numba import njit, prange, set_num_threads

@@ -1,7 +1,7 @@
 # Range les films de sim.py en planches pour le jeu (jeu/volutes.js).
 # python planche.py colonne dossier film.npz            -> colonne.webp, colonne-sens.webp   (32 images de 128 x 256, en boucle)
 # python planche.py nuage dossier a.npz b.npz c.npz d.npz -> nuage.webp, nuage-sens.webp     (4 nuages de 16 images de 256 x 256)
-# python planche.py feu dossier flamme.npz nappe.npz     -> feu.webp, feu-sens.webp         (64 images de 144 x 208 chacun, en boucle ; rouge = éclat, vert = ce qui reste à brûler)
+# (planche.py feu : l’ancien feu. Celui du jeu vient maintenant de outils/feu)
 # image : rouge, vert, bleu = lumière reçue de droite, d'en haut, de gauche ; transparence = matière traversée
 # sens  : rouge, vert = chemin parcouru jusqu'à l'image suivante ; bleu = lumière reçue de face
 import numpy as np, sys

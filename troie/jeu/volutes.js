@@ -29,7 +29,7 @@ void main(){ vec4 m = viewMatrix*vec4(iA.xyz, 1.); float z = -m.z, sens = iC.y >
   vec3 S = (viewMatrix*vec4(uSo, 0.)).xyz; vS = vec3((S.x*c+S.y*s)*sens, S.y*c-S.x*s, S.z); vB = iB; vB.a *= smoothstep(1.5, 7., z); float f = clamp(iC.x, 0., 14.999); vI = vec3(floor(f)+v*16., min(15., floor(f)+1.)+v*16., fract(f)); vF = step(1.01, max(iB.r, iB.g)); }`,
       fragmentShader: `varying vec2 vU; flat varying vec4 vB; flat varying vec3 vI, vS; flat varying float vF; ${LIRE(8, 8, (2 * CHEMIN).toFixed(3))}
 void main(){ float face; vec4 t = matiere(vI.x, vI.y, vI.z, vU, face); vec2 bd = smoothstep(vec2(0.), vec2(.13), min(vU, 1.-vU)); float k = t.a*vB.a*bd.x*bd.y, a = 1.-exp(-k); if(a < .005) discard; vec3 c;
-  if(vF > .5){ float h = clamp(k*.75, 0., 1.); c = mix(vec3(.42,.035,.004), vec3(1.,.26,.02), smoothstep(.05,.40,h)); c = mix(c, vec3(1.,.62,.16), smoothstep(.40,1.,h))*(.7+.9*h)*vB.r*.42; } else c = vB.rgb*lumiere(t.rgb, face, vS, 1.-a);
+  if(vF > .5){ float h = clamp(k*.75, 0., 1.); c = mix(vec3(.42,.035,.004), vec3(1.,.26,.02), smoothstep(.05,.40,h)); c = mix(c, vec3(1.,.62,.16), smoothstep(.40,1.,h))*(.7+.9*h)*vB.r*.42; } else { c = vB.rgb*lumiere(t.rgb, face, vS, 1.-a); c += vec3(.80,.15,.01)*step(vB.r, .11)*exp(-mod(vI.x, 16.)*.22)*(.38+.62*uNu)*(.35+.65*t.g); } // la fumée noire qui sort du brasier rougeoie, puis s'éteint en montant
   gl_FragColor = vec4(c, a);${FIN}}` })); this.nuages.frustumCulled = false; this.nuages.renderOrder = 5; sc.add(this.nuages);
     // les colonnes : une par foyer, tant qu'il fume
     this.C = new Map(); this.NC = NC; const V = [], I = [], H = 8; for (let j = 0; j <= H; j++) { V.push(-1, j / H, 0, 1, j / H, 0); if (j < H) { const o = j * 2; I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); } }
