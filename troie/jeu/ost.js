@@ -16,8 +16,9 @@ export const Ost = {
   },
   // une source déjà captée : l'aqueduc passe les murs et remplit la citerne
   amenerEau() {
-    const d = this.batis.find(b => b.genre === 'citerne'); if (!d) return; for (const [x, z] of [...SOURCES].sort((a, b) => Math.hypot(a[0] - d.x, a[1] - d.z) - Math.hypot(b[0] - d.x, b[1] - d.z)).slice(0, 4).concat([-30, 0, 30, -60].map(v => { const z = Math.min(d.z, cote(0) - 60) + v; return [coursX(z) - Math.sign(coursX(z) - d.x) * 15.5, z]; }))) {
-      const i = SOURCES.findIndex(q => q[0] === x && q[1] === z), q = i < 0 ? this.pres('captage', x, z, 14) : this.autourSource(i, d); if (!q) continue; const l = Math.hypot(d.x - q[0], d.z - q[1]), ux = (d.x - q[0]) / l, uz = (d.z - q[1]) / l, P = this.tracerEntre('aqueduc', [q[0] + ux * 6.4, q[1] + uz * 6.4], [d.x - ux * (d.r + 3), d.z - uz * (d.r + 3)]); if (!this.passe('aqueduc', P)) continue;
+    const d = this.batis.find(b => b.genre === 'citerne'); if (!d) return; const gene = P => P.some((p, i) => { const q = P[i + 1] || p; for (let t = 0; t <= 1; t += .04) { const x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t; if (this.forts.some(f => this.dansFort(f, x, z, 16)) || (this.portes || []).some(b => b.genre === 'porte' && Math.hypot(b.x - x, b.z - z) < 13)) return true; } return false; }); // un aqueduc ne passe ni au-dessus du fort ni à travers une porte, s'il y a une autre source
+    for (const libre of [0, 1]) for (const [x, z] of [...SOURCES].sort((a, b) => Math.hypot(a[0] - d.x, a[1] - d.z) - Math.hypot(b[0] - d.x, b[1] - d.z)).slice(0, 4).concat([-30, 0, 30, -60].map(v => { const z = Math.min(d.z, cote(0) - 60) + v; return [coursX(z) - Math.sign(coursX(z) - d.x) * 15.5, z]; }))) {
+      const i = SOURCES.findIndex(q => q[0] === x && q[1] === z), q = i < 0 ? this.pres('captage', x, z, 14) : this.autourSource(i, d); if (!q) continue; const l = Math.hypot(d.x - q[0], d.z - q[1]), ux = (d.x - q[0]) / l, uz = (d.z - q[1]) / l, P = this.tracerEntre('aqueduc', [q[0] + ux * 6.4, q[1] + uz * 6.4], [d.x - ux * (d.r + 3), d.z - uz * (d.r + 3)]); if (!libre && gene(P) || !this.passe('aqueduc', P)) continue;
       this.construire('captage', ...q, this.orienter('captage', ...q), true); this.poserTrace('aqueduc', this.piliers('aqueduc', P), true); this.irriguer(); return;
     }
   },

@@ -8,10 +8,10 @@ const bx = [], bz = [], br = [], bm = [], ba = []; // les corps : centre, rayon,
 // de quoi est fait chacun : un homme et son bouclier tiennent dans un cercle, plus large quand il court, un cheval dans trois, un attelage dans trois
 export function corpsDe(a, f) {
   const T = a.T, b = a.bat, e = a.ech || 1.4; if (T.char && !a.aile && !a.pied && !a.seul) { const s = S(a.cap), c = C(a.cap), g = e / 1.42; f(a.x + s * .95 * g, a.z + c * .95 * g, 1.02 * g, 7); f(a.x - s * .55 * g, a.z - c * .55 * g, 1.05 * g, 7); if (a.ax !== undefined) f(a.ax, a.az, 1.10 * g, 7); return; }
-  if (a.monte || T.cheval && !a.pied) { const s = S(a.cap), c = C(a.cap), g = e / 1.3; f(a.x + s * 1.42 * g, a.z + c * 1.42 * g, .44 * g, 3); const k = a.v > 4 ? .72 * g : .62 * g; f(a.x + s * .42 * g, a.z + c * .42 * g, k, 3); f(a.x - s * .85 * g, a.z - c * .85 * g, k, 3); return; } // poitrail et tête, selle, croupe
+  if (a.monte || T.cheval && !a.pied) { const s = S(a.cap), c = C(a.cap), g = e / 1.3; f(a.x + s * 1.42 * g, a.z + c * 1.42 * g, .44 * g, 3); const k = a.mince ? .5 * g : a.v > 4 ? .72 * g : .62 * g; f(a.x + s * .42 * g, a.z + c * .42 * g, k, 3); f(a.x - s * .85 * g, a.z - c * .85 * g, k, 3); return; } // poitrail et tête, selle, croupe
   if (T.corps) { const r = T.corps; if (r < 2) return f(a.x, a.z, r, 16); f(a.x, a.z, 2, 60); const p = Math.min(2, r * .52), n = r > 3.6 ? 9 : 7; for (let i = 0; i < n; i++) { const w = i / n * 6.28319; f(a.x + S(w) * (r - p), a.z + C(w) * (r - p), p, 60); } return; } // plusieurs cercles : la grille ne cherche que de près
   if (T.creature) { const s = S(a.cap), c = C(a.cap); f(a.x + s * .7, a.z + c * .7, .8, 9); f(a.x - s * .6, a.z - c * .6, .8, 9); return; }
-  f(a.x, a.z, b.civ ? .42 : T.hero ? .78 : T.famille === 'arc' ? .52 : a.v > 2.6 ? .78 : .68, b.main ? 10 : T.hero ? 3 : b.civ ? .5 : 1);
+  f(a.x, a.z, b.civ || a.mince ? .42 : T.hero ? .78 : T.famille === 'arc' ? .52 : a.v > 2.6 ? .78 : .68, b.main ? 10 : T.hero ? 3 : b.civ ? .5 : 1);
 }
 export const Bousculade = {
   bousculer(dt) {

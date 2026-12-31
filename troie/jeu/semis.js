@@ -9,6 +9,10 @@ export class Semis {
     for (let i = 0; i < n; i++) { const o = i * 16; R[i] = this.rayon * Math.sqrt(Math.max(T[o] ** 2 + T[o + 1] ** 2 + T[o + 2] ** 2, T[o + 4] ** 2 + T[o + 5] ** 2 + T[o + 6] ** 2, T[o + 8] ** 2 + T[o + 9] ** 2 + T[o + 10] ** 2)); }
     if (!m.userData.trie) { m.userData.trie = true; m.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.array.length), 16); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } this.vu = null;
   }
+  // les places que l'on déblaie pour bâtir : leurs pierres disparaissent, et leur ombre avec elles
+  oter(dedans) {
+    const T = this.T, F = this.m.userData.fixe?.instanceMatrix, L = []; for (let i = 0; i < this.n; i++) { const o = i * 16; if (!this.R[i] || !dedans(T[o + 12], T[o + 14])) continue; L.push([T[o + 12], T[o + 13], T[o + 14], this.R[i]]); this.R[i] = 0; for (let e = 0; e < 11; e++) { T[o + e] = 0; if (F) F.array[o + e] = 0; } } if (L.length) { this.vu = null; if (F) F.needsUpdate = true; } return L;
+  }
   trier(cam, fr) {
     const m = this.m; if (m.userData.neuf) this.relire(); const E = cam.matrixWorld.elements, V = this.vu; if (V && Math.abs(V[0] - E[12]) + Math.abs(V[1] - E[13]) + Math.abs(V[2] - E[14]) < .02 && Math.abs(V[3] - E[8]) + Math.abs(V[4] - E[9]) + Math.abs(V[5] - E[10]) < .0004) return; this.vu = [E[12], E[13], E[14], E[8], E[9], E[10]];
     const T = this.T, R = this.R, A = m.instanceMatrix.array, P = fr.planes, cx = E[12], cy = E[13], cz = E[14]; let k = 0;
