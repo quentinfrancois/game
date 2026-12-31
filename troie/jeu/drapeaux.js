@@ -111,9 +111,9 @@ export class Drapeaux {
   }
   // un drapeau à dessiner : où, quelle taille, quelle étoffe, de quel côté il regarde, à qui, et ce que le feu en a pris
   mettre(x, y, z, t, rang, type, cap, camp, feu = 0, g = 0, h = 1) { const i = this.n; if (i >= MAX) return; this.n++; this.A.setXYZW(i, x, y, z, t * (.35 + .65 * h)); this.B.setXYZW(i, rang, Math.cos(cap), Math.sin(cap), type); this.C.setXYZW(i, camp, feu, g, 0); this.S[rang].sert = this.tour; }
-  // toutes les étoffes que l'on voit vivent d'un pas ; les autres prennent leur tour, deux par image, pour ne jamais se réveiller figées
+  // toutes les étoffes que l'on voit vivent d'un pas ; les autres prennent leur tour, deux par image, pour ne jamais se réveiller figées. Sur un appareil lent, une étoffe sur deux par image
   finir(r, dt) {
-    this.vetir(); const { S, D, T } = this; let k = 0; T.clearUpdateRanges(); for (let i = 0; i < S.length; i++) { const e = S[i], vu = e.sert === this.tour; if (!vu && (e.lot === 'port' || k >= 2 || (i + this.tour) % 7)) continue; if (!vu) k++; this.air(e, e.u, e.w); e.vivre((vu ? dt : Math.min(.04, dt * 4)) * e.racine, ...this.v); if (!vu) continue; e.ecrire(D, i * NF * 4); T.addUpdateRange(i * NF * 4, NF * 4); }
-    this.tour++; if (T.updateRanges.length) { T.needsUpdate = true; r.initTexture(T); } this.G.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) for (const a of [this.A, this.B, this.C]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
+    this.vetir(); const { S, D, T } = this, t0 = performance.now(); let k = 0; this.demi = this.demi ? this.cout > .8 : this.cout > 2.6; T.clearUpdateRanges(); for (let i = 0; i < S.length; i++) { const e = S[i], vu = e.sert === this.tour; if (!vu && (e.lot === 'port' || k >= 2 || (i + this.tour) % 7)) continue; if (!vu) k++; else { e.du = (e.du || 0) + dt; const hier = e.vu === this.tour - 1; e.vu = this.tour; if (this.demi && hier && (i + this.tour) & 1) continue; } this.air(e, e.u, e.w); e.vivre((vu ? e.du : Math.min(.04, dt * 4)) * e.racine, ...this.v); e.du = 0; if (!vu) continue; e.ecrire(D, i * NF * 4); T.addUpdateRange(i * NF * 4, NF * 4); }
+    this.cout = (this.cout || 0) * .97 + Math.min(12, performance.now() - t0) * .03; this.tour++; if (T.updateRanges.length) { T.needsUpdate = true; r.initTexture(T); } this.G.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) for (const a of [this.A, this.B, this.C]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
   }
 }
