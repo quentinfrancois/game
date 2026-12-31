@@ -25,7 +25,7 @@ export const Essai = {
     this.bois = this.pierre = this.nour = this.fer = 2400; this.or = 900; this.gloire = 100; this.proch = 9e9; this.carnet_ = 99; this.irriguer(); this.recenser();
     for (const b of this.bats.filter(b => b.camp && !b.civ && !b.haut)) this.retirer(b); this.degagerPre_(); this.heros = this.creer(this.ch.hero, 1, 0, 137, Math.PI);
     for (const [t, x, z, n] of [...NOUS, ...DEDANS]) this.creer(t, 1, x, z, Math.PI, n); if (f) this.creer(SORTIE[0], 1, f.x, f.z + 4, f.ry, SORTIE[1]); /* une cavalerie attend dans la cour du fort */ for (const [t, x, z, n] of MURS) this.garnirMur_(this.creer(t, 1, x, z + 8, Math.PI, n), x, z);
-    for (const [t, x, z] of [['soigneur', -30, 148], ['soigneur', 2, 148], ['macon', 26, 168]]) this.creer(t, 1, x, z, Math.PI); // ceux qui soignent et ceux qui réparent sont déjà dehors
+    this.creer('macon', 1, 26, 168, Math.PI); for (let k = 0; k < 2; k++) { const b = this.creer('soigneur', 1, 40, 170, Math.PI), [x, z] = this.abri_(b); for (const a of b.membres) { a.x += x - b.x; a.z += z - b.z; } b.x = x; b.z = z; b.poste = [x, z]; } // les soigneurs attendent devant l'hôpital la fin de la bataille
     this.tour_ = this.dresserH(...TOUR, Math.PI, true);
     // pas de cerfs dans les rues : seules les hardes de la plaine restent
     this.hardes = this.hardes.filter(h => !dansEnceinte(h.x, h.z, 1)); this.betes = this.betes.filter(b => this.hardes.includes(b.h));

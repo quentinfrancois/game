@@ -8,7 +8,7 @@ const DEBOUT = { b: [-.02, -.035, 0, -8, 4, 0], t: [-4, 9, 0], h: [0, 12], g: [.
 
 /* ---------- marcher ---------- */
 // u : 0 le talon gauche se pose, .5 le talon droit. L : la longueur du cycle ; B : la part du temps où un pied porte
-function marche(u, { L, B, haut = .085, buste = 11, coup = 1, traine = 1 }) {
+export function marche(u, { L, B, haut = .085, buste = 11, coup = 1, traine = 1 }) {
   u -= Math.floor(u); const w = TAU * u, pied = (v, x, ou) => { // un pied, sur son propre cycle
     v -= Math.floor(v); const a = L * B * .54, b = -L * B * .46; if (v < B) { const t = v / B, k = lisse(t, .62, 1); return [x, a + (b - a) * t, ou, .055 * (1 - lisse(t, 0, .13)), t < .13 ? -19 * (1 - lisse(t, 0, .13)) : 34 * k]; }
     const t = (v - B) / (1 - B), e = t * t * (3 - 2 * t) * .75 + t * .25; return [x * (1 - .16 * S(t * Math.PI)), b + (a - b) * e, ou, haut * S(Math.PI * Math.pow(t, .8)) + .055 * lisse(t, .72, 1), 34 * (1 - lisse(t, 0, .42)) - 19 * lisse(t, .55, 1)]; };

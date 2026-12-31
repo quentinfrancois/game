@@ -23,6 +23,7 @@ function plier(s, h, a, b, k) { let d = V(h, s), l = lg(d); const m = (a + b) * 
 /* ---------- une pose devient un corps ---------- */
 // b bassin [x, y, z, lacet, inclinaison, roulis] ; t buste [lacet, inclinaison, roulis] ; h tête [lacet, inclinaison]
 // g, d pieds gauche et droit [x, z, ouverture, levé, talon] ; m main de l'arme [azimut, hauteur, allonge] ; a la lame [azimut, hauteur]
+// pm, ps : à la place de m et s, un point exact où poser la main droite, la main gauche
 // s main du bouclier ; n où regarde le bouclier ; cm, cs où pointent les coudes ; k la hampe glisse dans la main ; r avance du corps entier
 function corps(Q, p) {
   const r = Q.r, O = new Float64Array(NOS * 12), pose = (b, M, q) => { const t = V(q, ap(M, r[b])), o = b * 12; for (let i = 0; i < 3; i++) { O[o + i * 4] = M[i * 3]; O[o + i * 4 + 1] = M[i * 3 + 1]; O[o + i * 4 + 2] = M[i * 3 + 2]; O[o + i * 4 + 3] = t[i]; } }, os = (b, pb, M, q) => P(q, ap(M, V(r[b], r[pb])));
@@ -38,7 +39,7 @@ function corps(Q, p) {
 function bras(Q, O, Mt, p3, p, qui) {
   const r = Q.r, pose = (b, M, q) => { const t = V(q, ap(M, r[b])), o = b * 12; for (let i = 0; i < 3; i++) { O[o + i * 4] = M[i * 3]; O[o + i * 4 + 1] = M[i * 3 + 1]; O[o + i * 4 + 2] = M[i * 3 + 2]; O[o + i * 4 + 3] = t[i]; } }, os = (b, pb, M, q) => P(q, ap(M, V(r[b], r[pb])));
   BRAS.forEach(([cl, ha, av, ma, c], i) => {
-    if (!(qui & 1 << i)) return; const [az, el, al] = i ? p.m : p.s, but = cap(az, el), Mc = mul(vers(ap(Mt, [c, 0, 0]), but, 22 * D, .20), Mt), pc = os(cl, S3, Mt, p3), pe = os(ha, cl, Mc, pc), J = plier(pe, P(pe, but, al * Q.bras), Q.haut, Q.avant, U(i ? p.cm : p.cs)), d0 = [c, 0, 0], n0 = [0, -c, 0], M0 = repere(J.f, J.n, d0, n0); pose(cl, Mc, pc);
+    if (!(qui & 1 << i)) return; const vise = i ? p.pm : p.ps, e0 = vise && V(P([0, 0, 0], vise, Q.taille), os(ha, S3, Mt, p3)); let [az, el, al] = i ? p.m : p.s, but = cap(az, el); if (vise) { but = U(e0); al = lg(e0) / Q.bras; } /* pm, ps : un point où poser la main */ const Mc = mul(vers(ap(Mt, [c, 0, 0]), but, 22 * D, .20), Mt), pc = os(cl, S3, Mt, p3), pe = os(ha, cl, Mc, pc), J = plier(pe, vise ? P([0, 0, 0], vise, Q.taille) : P(pe, but, al * Q.bras), Q.haut, Q.avant, U(i ? p.cm : p.cs)), d0 = [c, 0, 0], n0 = [0, -c, 0], M0 = repere(J.f, J.n, d0, n0); pose(cl, Mc, pc);
     if (i) { // la main tourne autour de l'avant-bras, puis le poignet casse un peu, puis l'arme joue dans la paume
       const l = cap(...p.a), [ph, force] = autourDe(J.f, ap(M0, Q.lame), l), t = ph * borne(force * 2.2, 0, 1), M1 = mul(autour(J.f, t), M0), Mm = mul(vers(ap(M1, Q.lame), l, 46 * D), M1), Ma = mul(mul(vers(ap(Mm, Q.lame), l), Mm), Q.prise); pose(ha, mul(autour(J.d, t * .12), repere(J.d, J.n, d0, n0)), pe); pose(av, mul(autour(J.f, t * .5), M0), J.c); pose(ma, Mm, J.h); const w = P(P(J.h, ap(Mm, V(Q.paume, r[ma]))), l, p.k[0]), o = ARME * 12, u = p.sans ? 0 : 1 /* les mains nues */; for (let k = 0; k < 3; k++) { O[o + k * 4] = Ma[k * 3] * u; O[o + k * 4 + 1] = Ma[k * 3 + 1] * u; O[o + k * 4 + 2] = Ma[k * 3 + 2] * u; O[o + k * 4 + 3] = w[k]; }
     } else { const nn = cap(...p.n), [t] = autourDe(J.f, ap(M0, Q.face), nn), M1 = mul(autour(J.f, t), M0), M2 = mul(mul(vers(ap(M1, Q.face), nn, 58 * D), M1), Q.sangle), fa = ap(M2, [0, 0, 1]), Me = mul(autour(fa, autourDe(fa, ap(M2, [0, 1, 0]), [0, 1, 0])[0]), M2); // l'emblème reste droit
