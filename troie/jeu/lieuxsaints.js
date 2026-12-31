@@ -1,23 +1,21 @@
 // Les lieux que cache la brume : le banc du sage, le bassin des nymphes, l'enclos où dort un géant devant son coffre.
 import * as THREE from '../lib/three.module.min.js';
-import { Bati, maille, colonne, aspis, trepied, amphore, CALC, CALC2, PIERRE, PIERRE2, TAILLE, MARBRE, OCRE, BLANC, ROUGE, BLEU, NOIR, NOIR2, BOIS, BOISC, FEU, OR, BRONZE, TERRE } from './bati.js';
+import { Bati, maille, colonne, aspis, vasque, amphore, CALC, CALC2, PIERRE, PIERRE2, TAILLE, MARBRE, OCRE, BLANC, ROUGE, BLEU, NOIR, NOIR2, BOIS, BOISC, FEU, OR, BRONZE, TERRE } from './bati.js';
 
 const S = Math.sin, C = Math.cos, TAU = Math.PI * 2, alea = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 // les places où dansent les nymphes, en arc derrière l'eau : [x, z, cap] dans le repère du lieu
 export const PLACES = [-2, -1, 0, 1, 2].map(k => { const a = k * .44; return [S(a) * 7.3, -C(a) * 6.9 + .3, -a * .55]; });
 export const monde_ = (m, x, z) => { const c = C(m.ry), s = S(m.ry); return [m.x + x * c + z * s, m.z - x * s + z * c]; };
 
-const brasero = (B, x, y, z, s) => trepied(B, x, y, z, s, false).fut(x, y + 1.38 * s, z, .43 * s, .28 * s, .07 * s, FEU, 4, 12);
-const BOUTS = [Math.PI - 1.75, Math.PI + 1.75].map((a, i) => { const X = i ? .95 : -.95; return [S(a) * 4.5 - X * C(a), C(a) * 4.5 + X * S(a)]; });
 function sage(B, m, g) {
   B.fut(0, -1.2, 0, 7.6, 7.4, 1.28, CALC2, 7, 30).fut(0, .08, 0, 6.3, 6.2, .12, MARBRE, 7, 30); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; B.repere(S(a) * 5.3, .2, C(a) * 5.3, a).boite(0, 0, 0, .9, .03, .28, k % 2 ? BLEU : ROUGE, 3).fin(); }
   // l'exèdre : un banc de marbre en demi-cercle, ouvert vers celui qui arrive
-  for (let k = 0; k <= 12; k++) { const a = Math.PI + (k / 12 - .5) * 3.5; B.repere(S(a) * 4.5, .2, C(a) * 4.5, a + Math.PI).boite(0, 0, 0, 1.36, .52, .95, MARBRE, 3).boite(0, .52, .02, 1.40, .10, 1.05, CALC2, 3).boite(0, .60, -.40, 1.50, .92, .24, MARBRE, 3).boite(0, 1.50, -.40, 1.56, .12, .36, CALC2, 3).fin(); if (k === 0 || k === 12) B.repere(S(a) * 4.5, .2, C(a) * 4.5, a + Math.PI).fut(k ? .95 : -.95, 0, 0, .46, .40, 1.5, MARBRE, 3, 14).fut(k ? .95 : -.95, 1.5, 0, .30, .52, .22, OR, 3, 14).fut(k ? .95 : -.95, 1.70, 0, .44, .30, .06, FEU, 4, 12).fin(); }
+  for (let k = 0; k <= 12; k++) { const a = Math.PI + (k / 12 - .5) * 3.5; B.repere(S(a) * 4.5, .2, C(a) * 4.5, a + Math.PI).boite(0, 0, 0, 1.36, .52, .95, MARBRE, 3).boite(0, .52, .02, 1.40, .10, 1.05, CALC2, 3).boite(0, .60, -.40, 1.50, .92, .24, MARBRE, 3).boite(0, 1.50, -.40, 1.56, .12, .36, CALC2, 3).fin(); if (k === 0 || k === 12) B.repere(S(a) * 4.5, .2, C(a) * 4.5, a + Math.PI).fut(k ? .95 : -.95, 0, 0, .46, .40, 1.5, MARBRE, 3, 14).fut(k ? .95 : -.95, 1.5, 0, .30, .52, .22, OR, 3, 14).fin(); }
   // le siège du maître, et ses rouleaux
   B.boite(0, .2, -1.74, 1.7, .56, .92, MARBRE, 3).boite(0, .76, -1.76, 1.6, .10, .86, [ROUGE, OCRE, BLEU][m.n % 3], 6); for (const s of [-1, 1]) B.boite(s * .98, .2, -1.6, .28, 1.0, 1.2, MARBRE, 3).fut(s * .98, 1.18, -1.02, .20, .20, .16, OR, 3, 12); B.boite(0, .2, -2.3, 2.2, 2.1, .30, MARBRE, 3, .92).repere(0, 2.2, -2.3, 0, Math.PI / 2).fut(0, -.16, 0, .52, .52, .32, OR, 3, 20).fin();
   for (const [x, z, s] of [[2.5, -1.2, 1], [2.9, -.3, .8]]) { B.fut(x, .2, z, .34 * s, .34 * s, .70 * s, BOISC, 1, 12); for (let i = 0; i < 6; i++) { const a = i * 1.05; B.repere(x + S(a) * .16 * s, .5 * s + .2, z + C(a) * .16 * s, 0, .12 * C(a), .12 * S(a)).fut(0, 0, 0, .075, .075, .62 * s, BLANC, 3, 8).fin(); } } for (let i = 0; i < 3; i++) B.repere(-2.4 + i * .1, .28, -.6 + i * .34, .6 + i * .3, 0, Math.PI / 2).fut(0, -.4, 0, .08, .08, .8, BLANC, 3, 8).fin();
-  brasero(B, -3.1, .2, 1.6, 1.15); amphore(B, -2.75, .2, -2.35, 1.5, OCRE); amphore(B, -3.3, .2, -1.65, 1.1, TERRE);
-  for (const [x, z, h] of [[-6.2, -3.8, 5.2], [6.2, -3.8, 5.2], [-7.0, .9, 2.2], [7.0, 1.2, 3.1]]) { B.boite(x, -.5, z, 1.3, .72, 1.3, CALC2, 7); if (h > 5) { colonne(B, x, .2, z, .40, h, 'ionique'); if (m.q === 'homere') { B.fut(x, h + .3, z, .20, .26, .5, OR, 3, 10).fut(x, h + .8, z, .20, .05, .2, OR, 3, 10); } else B.fut(x, h + .3, z, .28, .52, .26, OR, 3, 14).fut(x, h + .53, z, .44, .30, .06, FEU, 4, 12); } else B.fut(x, .2, z, .40, .37, h, MARBRE, 3, 16, true, true); }
+  vasque(B, -3.1, .2, 1.6, 1.15); amphore(B, -2.75, .2, -2.35, 1.5, OCRE); amphore(B, -3.3, .2, -1.65, 1.1, TERRE);
+  for (const [x, z, h] of [[-6.2, -3.8, 5.2], [6.2, -3.8, 5.2], [-7.0, .9, 2.2], [7.0, 1.2, 3.1]]) { B.boite(x, -.5, z, 1.3, .72, 1.3, CALC2, 7); if (h > 5) { colonne(B, x, .2, z, .40, h, 'ionique'); B.fut(x, h + .3, z, .20, .26, .5, OR, 3, 10).fut(x, h + .8, z, .20, .05, .2, OR, 3, 10); } else B.fut(x, .2, z, .40, .37, h, MARBRE, 3, 16, true, true); }
 }
 // une corolle à six pétales, sur sa tige, avec deux feuilles
 const asphodele = (B, x, z, h, c, a) => { B.fut(x, -.12, z, .022, .014, h + .12, [.20, .34, .10], 6, 5); for (const s of [0, 2.6]) B.repere(x, -.04, z, a + s, .62).boite(0, 0, 0, .035, h * .62, .012, [.18, .32, .09], 6, .2).fin(); for (let i = 0; i < 6; i++) B.repere(x, h - .01, z, a + i * TAU / 6, 1.12 + .12 * (i % 2)).boite(0, .012, 0, .072, .135, .012, c, 6, .45).fin(); B.fut(x, h - .012, z, .020, .028, .034, [.86, .62, .12], 6, 6); };
@@ -31,7 +29,7 @@ function bassin(B, m, g) {
     for (let i = 0; i < 15; i++) { const t = i / 14, u = t * 2 - 1, gx = x0 + (x1 - x0) * t, gz = z0 + (z1 - z0) * t, gy = y - .15 - 1.15 * (1 - u * u); B.repere(gx, gy, gz + .55, i * 1.3, i * .7).fut(0, -.13, 0, .20, .16, .28, [.17, .30, .09], 6, 6).fin(); if (i % 2) B.fut(gx + .05, gy + .02, gz + .74, .13, .03, .12, i % 4 === 1 ? [.86, .44, .50] : BLANC, 3, 7); } }
   for (let k = 0; k < 34; k++) { const a = g() * TAU, r = 5.5 + g() * 2.6, x = S(a) * r, z = C(a) * r; if (z < -2.5 && Math.abs(x) < 9 || Math.abs(x) < 1.6 && z > 0) continue; asphodele(B, x, z, .34 + g() * .34, [[.90, .50, .60], BLANC, [.92, .80, .36], [.52, .42, .82]][k % 4], g() * 6); }
   for (let k = 0; k < 9; k++) { const a = g() * TAU, r = 1.2 + g() * 2.3; B.fut(S(a) * r, -.235, C(a) * r, .38 + g() * .14, .36, .018, [.12, .24, .08], 6, 11); if (k % 2) nenuphar(B, S(a) * r, -.215, C(a) * r, k % 4 === 1 ? [.94, .60, .70] : [.96, .90, .88], k); }
-  amphore(B, -5.9, -.05, 3.4, 1.7, OCRE); amphore(B, 6.2, -.05, 3.0, 1.4, TERRE); brasero(B, -8.4, -.05, .6, 1.1); brasero(B, 8.4, -.05, .6, 1.1);
+  amphore(B, -5.9, -.05, 3.4, 1.7, OCRE); amphore(B, 6.2, -.05, 3.0, 1.4, TERRE);
 }
 function enclos(B, m, g) {
   const nu = m.q === 'encelade' ? NOIR2 : m.q === 'antee' ? PIERRE : CALC; B.fut(0, -1.6, 0, 12.4, 12.2, 1.66, nu, 7, 34); for (let k = 0; k < 26; k++) { const a = g() * TAU, r = 3 + g() * 8.4; B.repere(S(a) * r, .05, C(a) * r, g() * 3).boite(0, 0, 0, 1.3 + g(), .05 + .05 * g(), 1.1 + g() * .8, k % 3 ? nu : PIERRE2, 7, .95).fin(); }
@@ -52,12 +50,11 @@ function coffre() {
 }
 
 export function lieuxSaints(sc, M, L, { sol, poser, couvrir, arbre }) {
-  M.feuxSaints = []; M.saints = L.map((m, i) => {
+  M.saints = L.map((m, i) => {
     const g = alea(4001 + i * 733), B = new Bati(), y = m.y; B.repere(m.x, y, m.z, m.ry); (m.k === 'sage' ? sage : m.k === 'nymphe' ? bassin : enclos)(B, m, g); B.fin(); const me = maille(B); sc.add(me); const P = (x, z, r) => { const [u, v] = monde_(m, x, z); poser(u, v, r); };
     let c = null; if (m.k === 'sage') { for (let k = 0; k <= 12; k++) { const a = Math.PI + (k / 12 - .5) * 3.5; P(S(a) * 4.6, C(a) * 4.6, .9); } P(0, -1.7, 1.1); for (const [x, z] of [[-6.2, -3.8], [6.2, -3.8], [-7, .9], [7, 1.2]]) P(x, z, .9); }
     else if (m.k === 'nymphe') { P(0, 0, 4.9); for (let k = 0; k < 6; k++) { const a = (k - 2.5) * .46; P(S(a) * 10.4, -C(a) * 9.8, .9); } }
     else { P(0, -7.6, 2.4); P(-1.8, -7.6, 1.8); P(1.8, -7.6, 1.8); for (let k = 0; k < 11; k++) { const a = (k / 11) * TAU + .286; if (C(a) * 13.4 <= 9.5) P(S(a) * 13.4, C(a) * 13.4, 1.2); } c = coffre(); const [u, v] = monde_(m, 0, -7.6); c.position.set(u, y + 1.30, v); c.rotation.y = m.ry; sc.add(c); }
-    if (m.k !== 'titan') for (const [x, z, h] of m.k === 'sage' ? [[-3.1, 1.6, 1.72], ...BOUTS.map(p => [...p, 1.90]), ...(m.q === 'homere' ? [] : [[-6.2, -3.8, 5.72], [6.2, -3.8, 5.72]])] : [[-8.4, .6, 1.75], [8.4, .6, 1.75]]) { const [u, v] = monde_(m, x, z); (M.feuxSaints ??= []).push([u, y + h, v, .75, 1]); } else for (const s of [-1, 1]) { const [u, v] = monde_(m, s * 2.9, -5.9); (M.feuxSaints ??= []).push([u, y + 1.95, v, 1, 1.2]); }
     couvrir(m.x, m.z, 1, y + 3); for (const [x, z, e, s] of m.k === 'sage' ? [[-4.4, -7.6, 'olivier1', 1.25], [4.8, -7.8, 'olivier2', 1.15], [-9.6, -4, 'cypres1', 1], [9.6, -4, 'cypres1', 1.05]] : m.k === 'nymphe' ? [[-13, -6, 'olivier1', 1.2], [13.2, -5.4, 'olivier2', 1.2], [-6.4, -14, 'parasol1', 1], [6.8, -13.6, 'chene1', 1.15], [0, -15, 'cypres1', 1.05]] : m.q === 'antee' ? [[-16.5, -7, 'chene1', 1.35], [16.8, -6, 'chene1', 1.25], [0, -17, 'parasol1', 1.1]] : []) { const [u, v] = monde_(m, x, z); arbre(u, v, e, s); }
     return { mesh: me, coffre: c };
   });

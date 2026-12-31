@@ -5,7 +5,7 @@ import { PLANS } from './bati.js';
 
 export const OUVRAGES = {
   pave: { nom: 'Pavés de marbre', noms: ['Pavés de marbre', 'Mosaïques et filets d’or'], roles: ['Toutes les rues en marbre clair : on y marche plus vite, la cité est plus belle', 'Mosaïques sur les places, filets d’or le long des rues'], cout: [{ pierre: 180, or: 90 }, { pierre: 260, or: 240 }], ouvrage: 1, fini: 'toutes les rues de la cité se transforment.' },
-  murs: { nom: 'Murailles de marbre', noms: ['Murailles de marbre', 'Remparts d’apparat'], roles: ['Marbre, pilastres et frise peinte. Murs et tours : dégâts subis -15 %', 'Boucliers d’or, guirlandes et vasques de feu. Encore -15 %'], cout: [{ pierre: 240, or: 120 }, { pierre: 320, or: 300 }], ouvrage: 1, fini: 'murs, tours et portes font peau neuve.' },
+  murs: { nom: 'Murailles de marbre', noms: ['Murailles de marbre', 'Remparts d’apparat'], roles: ['Marbre, pilastres et frise peinte. Murs et tours : dégâts subis -15 %', 'Boucliers d’or, guirlandes et grands vases. Encore -15 %'], cout: [{ pierre: 240, or: 120 }, { pierre: 320, or: 300 }], ouvrage: 1, fini: 'murs, tours et portes font peau neuve.' },
   aque: { nom: 'Aqueducs de marbre', noms: ['Aqueducs de marbre', 'Aqueducs fleuris d’or'], roles: ['Piles à chapiteaux et arches moulurées : l’eau coule 15 % plus fort', 'Guirlandes, rosaces et palmes d’or. Encore 15 % d’eau'], cout: [{ pierre: 160, or: 80 }, { pierre: 220, or: 220 }], ouvrage: 1, fini: 'l’eau court sous de nouvelles arches.' },
 };
 const LOIN = 240, R = Math.random;

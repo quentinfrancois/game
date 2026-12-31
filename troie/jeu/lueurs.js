@@ -12,20 +12,27 @@ const X0 = -110, Z0 = -228, LX = 220, LZ = 504, NX = 220, NZ = 504, POR = 15;
 export class Lueurs {
   constructor(sc, uE, NB) {
     this.f = new Float32Array(NX * NZ * 4); this.d = new Uint8Array(NX * NZ * 4); this.t = new THREE.DataTexture(this.d, NX, NZ, THREE.RGBAFormat); this.t.magFilter = this.t.minFilter = THREE.LinearFilter; this.U = { uLu: { value: this.t }, uLn: uni.nuit, uLt: temps, uLj: { value: 0 } }; this.n = 0;
-    this.fl = new Flammes(sc, uE, NB); this.n0 = this.nb = 0; this.fixes = []; this.vifs = []; this.cite = [];
+    this.fl = new Flammes(sc, uE, NB); this.n0 = this.nb = 0; this.fixes = []; this.vifs = []; this.cite = []; this.decor = [];
   }
   // feux : [x, y, z, taille, force, incendie]
   poser(L) {
     const { f, d } = this; f.fill(0); L.forEach(([x, y, z, , q, jour]) => { if (!q) return; const i0 = Math.floor((x - X0) / LX * NX), j0 = Math.floor((z - Z0) / LZ * NZ), r = Math.ceil(POR); for (let j = Math.max(0, j0 - r); j <= Math.min(NZ - 1, j0 + r); j++) for (let i = Math.max(0, i0 - r); i <= Math.min(NX - 1, i0 + r); i++) { const c = Math.hypot((i + .5) / NX * LX + X0 - x, (j + .5) / NZ * LZ + Z0 - z), v = q * Math.max(0, 1 / (1 + (c / 4) ** 2) - 1 / (1 + (POR / 4) ** 2)), k = (j * NX + i) * 4; f[k] += v; f[k + 1] += v * y; f[k + 2] += v * ((x * 7.31 + z * 3.77) % 1 + 1) % 1; if (jour) f[k + 3] += v; } });
     for (let k = 0; k < NX * NZ; k++) { const o = k * 4, v = f[o]; d[o] = 255 * (1 - Math.exp(-v * 1.1)); d[o + 1] = v ? Math.max(0, Math.min(255, (f[o + 1] / v + 4) * 5.3)) : 0; d[o + 2] = v ? 255 * f[o + 2] / v : 0; d[o + 3] = 255 * (1 - Math.exp(-f[o + 3] * 1.1)); }
-    this.t.needsUpdate = true; this.fl.vider(); this.fixes = []; for (const [x, y, z, t] of L) if (t && this.fl.n < 160) { this.fl.mettre(x, y - (t > 1.5 ? .34 : .12) * t, z, t * 1.15); this.fl.semer(x, y, z, t * .3, t > 1.5 ? 12 : 2); this.fixes.push(t > 1.5 ? [x, z, .55, 80] : [x, z, .16 + .10 * t, 26]); } this.fl.fixer(); this.fl.envoyer(); this.n0 = this.fl.n;
+    this.t.needsUpdate = true; this.fl.vider(); this.fixes = []; for (const [x, y, z, t] of L) if (t && this.fl.n < 160) { this.fl.mettre(x, y - (t > 1.5 ? .34 : .12) * t, z, t * 1.15, 0, -1, -Lueurs.soir(x, z)); this.fl.semer(x, y, z, t * .3, t > 1.5 ? 12 : 2); this.fixes.push(t > 1.5 ? [x, z, .55, 80] : [x, z, .16 + .10 * t, 26]); } this.fl.fixer(); this.fl.envoyer(); this.n0 = this.fl.n;
   }
-  // les vasques, torches et autels des bâtiments : leur feu est noté dans leur forme (bati.js). M : une chose posée dans le monde
+  // les vasques et les autels des bâtiments : leur feu est noté dans leur forme (bati.js). M : une chose posée dans le monde
   static feuxDe(o, L = []) { const F = o?.geometry?.userData.feux; if (F && o.visible) { o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements, k = Math.hypot(e[0], e[1], e[2]); for (const [x, y, z, t] of F) L.push([e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14], Math.min(2.4, t * k), Math.min(1.5, .5 + t * k * .6)]); } return L; }
   // deux feux au même endroit n'en font qu'un : on garde le plus grand
   static sansDouble(L) { const V = new Map(), O = []; for (const f of L) { const i = Math.round(f[0]), j = Math.round(f[2]); let k = -1; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) k = Math.max(k, V.get((i + a) * 4096 + j + b) ?? -1); if (k >= 0) { if (f[3] > O[k][3] * 1.2) O[k] = f; continue; } V.set(i * 4096 + j, O.length); O.push(f); } return O; }
-  // les feux de la cité et des camps que l'on a vus ; ne change que si l'un d'eux s'allume ou s'éteint
-  recenser(jeu) { let n = 0; const L = []; for (const b of jeu.batis || []) if (b.pret && !b.mort && !b.trace && b.mesh?.visible && b.mesh.geometry.userData.feux && (b.camp || brume.vu(b.x, b.z))) { L.push(b.mesh); n += b.mesh.id * 1.7 + b.mesh.geometry.id * .31 + b.x * .01 + b.z * .003; } for (const m of [jeu.rue_, jeu.bvd_]) if (m) { L.push(m); n += m.id * 2.3; } if (n !== this.nR) { this.nR = n; this.cite = L.flatMap(m => Lueurs.feuxDe(m)); } return n; }
+  // vasques, autels et feux de camp ne brûlent que la nuit. On les allume l'un après l'autre : à quel degré d'obscurité vient le tour de celui-ci
+  static soir(x, z) { const h = Math.sin(x * 7.13 + z * 3.31) * 437.5; return .28 + .22 * (h - Math.floor(h)); }
+  // les feux du décor, de la cité et des camps que l'on a vus (une flamme se verrait à travers le noir) ; ne change que si l'un d'eux s'allume ou s'éteint
+  recenser(jeu) {
+    const nuit = uni.nuit.value, F = []; let n = 0; if (nuit > .28) {
+      const L = [...this.decor]; for (const b of jeu.batis || []) if (b.pret && !b.mort && !b.trace && b.mesh?.visible && b.mesh.geometry?.userData.feux) Lueurs.feuxDe(b.mesh, L); if (jeu.M.bivouac) Lueurs.feuxDe(jeu.M.bivouac, L);
+      for (const f of Lueurs.sansDouble(L)) if (nuit > Lueurs.soir(f[0], f[2]) && brume.vu(f[0], f[2])) { F.push(f); n += f[0] * .7 + f[1] * .13 + f[2] * .01 + f[3]; }
+    } if (n !== this.nR) { this.nR = n; this.cite = F; } return n;
+  }
   // la nuit du sac de Troie : ses maisons sont cousues en une seule pièce, on refait la forme de celle qui brûle pour savoir où sont ses fenêtres et son toit. Le palais s'embrase à mesure qu'il cède
   troie(jeu, M, dt) {
     const I = jeu.incendies || [], T = jeu.acte === 6 && jeu.tourN; if (!I.length && !T) return jeu.brasiers || []; const L = [...(jeu.brasiers || [])];

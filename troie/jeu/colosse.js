@@ -1,7 +1,7 @@
 // Le colosse : un dieu de marbre enfermé dans un bloc de pierre. On l'en dégage au ciseau, on le dore à la feuille, on grave son socle.
 import * as THREE from '../lib/three.module.min.js';
 import { BATIS } from './cite.js';
-import { PLANS, Bati, matBati, trepied, MARBRE, OR, CALC2, BLEU } from './bati.js';
+import { PLANS, Bati, matBati, cratere, MARBRE, OR, CALC2, BLEU } from './bati.js';
 import { hauteur, bloque } from './monde.js';
 import { enGrec } from './nomcite.js';
 
@@ -18,7 +18,7 @@ export const DIEUX_C = {
 BATIS.colosse = { nom: 'Colosse', cout: { pierre: 260, bois: 60, or: 60 }, pv: 5200, temps: 14, r: 7.0, h: 21, forme: [], cat: 'beau', role: 'Un bloc de marbre géant. Tu y sculptes toi-même un dieu, visible au-dessus des toits', beau: 6, pierre: 1 };
 PLANS.colosse = (B = new Bati()) => {
   B.boite(0, -1.6, 0, 13.0, 1.85, 11.0, CALC2, 7).boite(0, .24, 0, 11.8, .34, 9.8, MARBRE, 3).boite(0, .56, 0, 10.7, .30, 8.7, MARBRE, 3).boite(0, .84, 0, 9.3, 2.5, 7.4, MARBRE, 3).boite(0, .84, 0, 9.5, .16, 7.6, OR, 3).boite(0, 3.28, 0, 9.7, .22, 7.8, BLEU, 3).boite(0, 3.48, 0, 10.2, .42, 8.3, MARBRE, 3).boite(0, 3.42, 0, 9.9, .08, 8.0, OR, 3);
-  for (const s of [-1, 1]) { B.boite(0, PAN_.y - PAN_.h / 2 - .12, s * 3.72, PAN_.l + .35, .13, .22, OR, 3).boite(0, PAN_.y + PAN_.h / 2, s * 3.72, PAN_.l + .35, .13, .22, OR, 3); for (const e of [-1, 1]) B.boite(e * (PAN_.l / 2 + .10), PAN_.y - PAN_.h / 2, s * 3.72, .13, PAN_.h, .22, OR, 3); for (const e of [-1, 1]) trepied(B, s * 5.35, .56, e * 4.3, 1.15); } return B;
+  for (const s of [-1, 1]) { B.boite(0, PAN_.y - PAN_.h / 2 - .12, s * 3.72, PAN_.l + .35, .13, .22, OR, 3).boite(0, PAN_.y + PAN_.h / 2, s * 3.72, PAN_.l + .35, .13, .22, OR, 3); for (const e of [-1, 1]) B.boite(e * (PAN_.l / 2 + .10), PAN_.y - PAN_.h / 2, s * 3.72, .13, PAN_.h, .22, OR, 3); for (const e of [-1, 1]) cratere(B, s * 5.35, .56, e * 4.3, 1.15); } return B;
 };
 
 /* ---------- le marbre, et l'or qu'on y pose ---------- */

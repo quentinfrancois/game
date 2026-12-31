@@ -1,6 +1,6 @@
 // La cité a un nom : il se grave dans le marbre d'une arche dressée devant la grande porte, et les hérauts le reprennent.
 import * as THREE from '../lib/three.module.min.js';
-import { Bati, matBati, MARBRE, OR, BLEU, TUILE, FEU } from './bati.js';
+import { Bati, matBati, MARBRE, OR, BLEU, TUILE, vase } from './bati.js';
 import { hauteur, obstacle } from './monde.js';
 import { majPassages } from './bataille.js';
 import { NOMS } from './polis.js';
@@ -19,12 +19,12 @@ function inscrire(x, nom, k) {
   x.fillStyle = 'rgba(255,250,235,.95)'; x.fillText(V, X + 1, Y + 6); x.lineJoin = 'round'; x.lineWidth = 9; x.strokeStyle = 'rgba(70,30,10,.9)'; x.strokeText(V, X, Y - 1); x.fillStyle = 'rgba(40,18,6,.95)'; x.fillText(V, X - 1, Y - 5); const g = x.createLinearGradient(0, Y - s * .8, 0, Y); g.addColorStop(0, '#a8641a'); g.addColorStop(.45, '#f0b94e'); g.addColorStop(.62, '#ffe39a'); g.addColorStop(1, '#c4822a'); x.fillStyle = g; x.fillText(V, X, Y); return [X + x.measureText(V).width - L_ / 2, s];
 }
 const LW = 13.2, LH = LW * H_ / L_;
-function corps() { // quatre colonnes cannelées, un linteau, un fronton bas, deux feux
+function corps() { // quatre colonnes cannelées, un linteau, un fronton bas, deux vases d'or
   const B = new Bati(); B.boite(0, -2.4, 0, 15.6, 2.55, 3.4, MARBRE, 3); B.petit?.(true); B.petit?.(false);
   for (const s of [-1, 1]) { B.boite(s * 5.55, .12, 0, 3.9, .34, 2.5, MARBRE, 3).boite(s * 5.55, .44, 0, 3.6, .26, 2.2, MARBRE, 3); for (const x of [4.55, 6.55]) { B.fut(s * x, .70, 0, .66, .58, .22, MARBRE, 3, 20); for (let i = 0; i < 2; i++) B.fut(s * x, .92 + i * 2.75, 0, .54 - i * .045, .495 - i * .045, 2.75, MARBRE, 3, 18, true, true); B.fut(s * x, 6.42, 0, .44, .74, .34, MARBRE, 3, 20).boite(s * x, 6.76, 0, 1.56, .26, 1.56, MARBRE, 3); } }
   B.boite(0, 7.02, 0, 15.0, 2.0, 1.5, MARBRE, 3).boite(0, 6.98, 0, 15.14, .16, 1.64, OR, 3).boite(0, 9.02, 0, 15.3, .34, 1.8, BLEU, 3); for (let i = 0; i < 15; i++) for (const s of [-1, 1]) B.boite(-7 + i, 9.07, s * .92, .34, .24, .05, i % 2 ? ROUGE : OR, 3);
   B.boite(0, 9.36, 0, 16.0, .26, 2.3, MARBRE, 3).toit(0, 9.62, 0, 15.4, 2.1, 1.7, TUILE, .30, MARBRE); for (const s of [-1, 1]) B.repere(0, 10.32, s * .88, 0, Math.PI / 2 * s).fut(0, 0, 0, .62, .62, .10, OR, 3, 22).fin().repere(0, 10.32, s * .95, 0, Math.PI / 2 * s).fut(0, 0, 0, .44, .30, .10, OR, 3, 22).fin();
-  B.fut(0, 11.75, 0, .20, .30, .3, OR, 3, 10).fut(0, 12.05, 0, .30, .04, 1.0, OR, 3, 10); for (const s of [-1, 1]) { B.fut(s * 7.9, 9.5, 0, .14, .22, .24, OR, 3, 8).fut(s * 7.9, 9.74, 0, .22, .03, .7, OR, 3, 8); B.fut(s * 9.0, -1.6, 1.0, .85, .70, 2.9, MARBRE, 3, 16).fut(s * 9.0, 1.3, 1.0, .70, .86, .22, MARBRE, 3, 16).fut(s * 9.0, 1.52, 1.0, .34, .80, .46, OR, 3, 14).fut(s * 9.0, 1.9, 1.0, .62, .06, .9, FEU, 4, 8); } return B.geo();
+  B.fut(0, 11.75, 0, .20, .30, .3, OR, 3, 10).fut(0, 12.05, 0, .30, .04, 1.0, OR, 3, 10); for (const s of [-1, 1]) { B.fut(s * 7.9, 9.5, 0, .14, .22, .24, OR, 3, 8).fut(s * 7.9, 9.74, 0, .22, .03, .7, OR, 3, 8); B.fut(s * 9.0, -1.6, 1.0, .85, .70, 2.9, MARBRE, 3, 16).fut(s * 9.0, 1.3, 1.0, .70, .86, .22, MARBRE, 3, 16); vase(B, s * 9.0, 1.52, 1.0, 1.9, OR); } return B.geo();
 }
 
 export const NomCite = {

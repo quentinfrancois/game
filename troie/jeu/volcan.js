@@ -1,6 +1,6 @@
 // La montagne de feu et l'antre de Polyphème : cratère, coulées, panache, et la grotte où dort le Cyclope.
 import * as THREE from '../lib/three.module.min.js';
-import { Bati, maille, trepied, amphore, PIERRE, PIERRE2, CALC2, BLANC, RONDIN, BOIS, BOISC, FEU } from './bati.js';
+import { Bati, maille, vasque, amphore, PIERRE, PIERRE2, CALC2, BLANC, RONDIN, BOIS, BOISC, FEU } from './bati.js';
 import { geoRoche, matRoche, uni } from './nature.js';
 import { temps } from './troupes.js';
 import { sol, poser, couvrir, TROIE, CRATERE } from './monde.js';
@@ -48,7 +48,7 @@ export function volcan(sc, M) {
   for (let i = 0; i < 26; i++) { const t = i * 2.4, r = 1.6 + (i % 6) * .8; b.repere(-8.5 + S(t) * r, .10, 13.5 + C(t) * r, t, Math.PI / 2 + .1 * S(i)).fut(0, -.8, 0, .14, .14, 1.6, BLANC, 3, 6).fut(0, .72, 0, .26, .22, .24, BLANC, 3, 7).fut(0, -.92, 0, .22, .26, .24, BLANC, 3, 7).fin(); } for (const [u, v, k] of [[-5.8, 11, 1.2], [-10.6, 15.4, 1.5], [-3.4, 15.6, 1], [5.2, 10.4, 1.1]]) b.fut(u, 0, v, .5 * k, .58 * k, .42 * k, BLANC, 3, 10).fut(u, .42 * k, v, .58 * k, .22 * k, .40 * k, BLANC, 3, 10).fut(u + .2 * k, .28 * k, v + .5 * k, .12 * k, .12 * k, .06, [.03, .025, .02], 3, 8);
   b.repere(10.8, .2, 7.2, .3, .16, -.20).fut(0, 0, 0, .55, 1.15, 9.5, RONDIN, 1, 12).fut(0, 9.4, 0, 1.15, .7, .8, BOISC, 1, 12); for (let i = 0; i < 9; i++) { const t = i * 2.1; b.repere(S(t) * 1.0, 6.2 + (i % 4) * .8, C(t) * 1.0, t, Math.PI / 2 - .3).fut(0, 0, 0, .16, .02, .7, BLANC, 3, 6).fin(); } b.fin();
   for (let i = 0; i < 17; i++) { const t = -.5 + i / 16 * 4.2, r = 8.2; if (i === 8) continue; b.repere(-23 + S(t) * r, -.4, 15 + C(t) * r, t).boite(0, 0, 0, 2.6, 1.9 + .4 * S(i * 3), 1.3, PIERRE, 7, .85).fin(); if (i % 2) b.repere(-23 + S(t) * r, 1.4, 15 + C(t) * r, t, .1 * S(i)).fut(0, 0, 0, .13, .06, 1.9, BOIS, 1, 6).fin(); }
-  for (const s of [-1, 1]) trepied(b, s * 10.5, 0, 22, 2.3); for (const [u, v] of [[6.4, 8.2], [7.6, 8.8]]) amphore(b, u, 0, v, 2.4, CALC2); g.add(maille(b)); sc.add(g);
+  for (const s of [-1, 1]) vasque(b, s * 10.5, 0, 22, 2.3); for (const [u, v] of [[6.4, 8.2], [7.6, 8.8]]) amphore(b, u, 0, v, 2.4, CALC2); g.add(maille(b)); sc.add(g);
   for (const [u, v, r] of [[0, -4, 9], [-13, -2, 9.5], [13, -2, 9.5], [-19.5, 2.6, 4.6], [20, 1.6, 5], [-12, 4.4, 2.4], [12.4, 4.2, 2.6], [9.5, 14.5, 2.6], [10.8, 7.2, 1.4], [-10.5, 22, .9], [10.5, 22, .9]]) poser(X + u, Z + v, r); for (let x = -5; x <= 5; x++) for (const v of [3, 4]) poser(X + x, Z + v, .8);
   for (let i = 0; i < 17; i++) { if (i === 8) continue; const t = -.5 + i / 16 * 4.2; poser(X - 23 + S(t) * 8.2, Z + 15 + C(t) * 8.2, 1.2); } couvrir(X, Z, 17, y + 18);
   // le feu de la montagne
