@@ -25,6 +25,13 @@ export function saisir(rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, u, w, k, ch
   const T = Os[rg].D; B.fill(0); for (const [f, p] of mx < .995 ? [[f0, 1 - mx], [f1, mx]] : [[f1, 1]]) { const i = Math.floor(f), q = f - i, o = i * L12 + ARME; for (let k = 2; k < 12; k += k % 4 === 2 ? 1 : 3) B[k] += p * (q < .001 ? dh(T[o + k]) : mel(dh(T[o + k]), dh(T[o + L12 + k]), q)); }
   D.set(mel(u, B[2], k), mel(1, B[6], k), mel(w, B[10], k)).normalize(); if (chu) D.lerp(S.set(B[2], B[6], B[10]), chu).normalize(); Q.setFromEuler(E.set(tang, cap, roul, 'YXZ')); D.applyQuaternion(Q); V.set(B[3], B[7], B[11]).multiplyScalar(ec).applyQuaternion(Q); V.x += x; V.y += y; V.z += z; return [V, D];
 }
+// la même chose de la main gauche, qui tient aussi le bouclier : la hampe passe entre l'homme et son bouclier, sans toucher ni l'un ni l'autre. Par terre (k), elle tombe vers l'extérieur
+const osDe = (T, b, f0, f1, mx, o) => { o.fill(0); for (const [f, p] of mx < .995 ? [[f0, 1 - mx], [f1, mx]] : [[f1, 1]]) { const i = Math.floor(f), q = f - i, c = (i * 35 + b) * 12; for (let k = 0; k < 12; k++) o[k] += p * (q < .001 ? dh(T[c + k]) : mel(dh(T[c + k]), dh(T[c + L12 + k]), q)); } return o; }, B2 = new Float64Array(12);
+export function saisirGauche(rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, u, w, k) {
+  const { D: T, r } = Os[rg], m = osDe(T, 9, f0, f1, mx, B), e = osDe(T, 23, f0, f1, mx, B2), [a, b, c] = r[9], X = a + .09; V.set(m[0] * X + m[1] * b + m[2] * c + m[3], m[4] * X + m[5] * b + m[6] * c + m[7], m[8] * X + m[9] * b + m[10] * c + m[11]);
+  S.set(e[2], e[6], e[10]).normalize(); const d = (e[3] - V.x) * S.x + (e[7] - V.y) * S.y + (e[11] - V.z) * S.z; if (d < .08) V.addScaledVector(S, d - .08); D.set(u, 1, w).normalize(); const p = D.dot(S); if (Math.abs(p) > .16) D.addScaledVector(S, -(p - Math.sign(p) * .16)).normalize();
+  if (k) D.set(mel(D.x, 1, k), mel(D.y, .05, k), mel(D.z, .4, k)).normalize(); Q.setFromEuler(E.set(tang, cap, roul, 'YXZ')); D.applyQuaternion(Q); V.multiplyScalar(ec).applyQuaternion(Q); V.x += x; V.y += y; V.z += z; return [V, D];
+}
 // sa propre course, lissée, dans t.u et t.w : ce qu'il tient flotte ou brûle derrière lui
 export function courir(t, X, Z) { const h = temps.value, dt = h - t.t; if (dt > 0) { if (dt < .3) { const k = Math.min(1, dt * 7); let u = (X - t.x) / dt, w = (Z - t.z) / dt; const l = Math.hypot(u, w); if (l > 15) { u *= 15 / l; w *= 15 / l; } t.u += (u - t.u) * k; t.w += (w - t.w) * k; } else t.u = t.w = 0; t.t = h; t.x = X; t.z = Z; } }
 
