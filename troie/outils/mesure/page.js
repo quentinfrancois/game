@@ -24,6 +24,7 @@ const envoyer = o => fetch('/resultat', { method: 'POST', body: JSON.stringify(o
   }
   if (P.get('debit')) { // finesse contre netteté : la puce lancée à fond, puis les mêmes réglages en vraie partie
     const css = innerWidth * innerHeight / 1e6, px = new Uint8Array(4), pas = T.jeu.pas, E = [[7, 3.4], [7, 4.8], [7, 6.4], [2, 3.4], [2, 4.8]], poser = ([n, m]) => { F.mettre(n, true); r.setPixelRatio(Math.sqrt(m * (+P.get('part') || 1) / css)); }, nom = ([n, m]) => `finesse ${n}, ${m} M de points`;
+    const O = T.M.ombres, soleil = async (gel, s) => { O.gel = gel; await garder('partie, soleil ' + (gel ? 'arrêté' : 'en marche') + ', ' + s, 6); O.gel = false; }; poser(E[0]); for (const k of [1, 2]) { await soleil(false, k); await soleil(true, k); }
     for (const e of [...E, E[0]]) { poser(e); await garder('partie, ' + nom(e) + (R.phases['partie, ' + nom(e)] ? ' (fin)' : ''), 5); }
     T.stop(); await attendre(.3); T.jeu.pas = () => { }; const lire = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px), lot = k => { for (let i = 0; i < k; i++) { T.pas(1e-6); g.flush(); } lire(); }; R.debit = {};
     for (let t = 0; t < +(P.get('tours') || 3); t++) for (const e of E) { poser(e); lot(6); const a = performance.now(); lot(12); (R.debit[nom(e)] ??= []).push(+((performance.now() - a) / 12).toFixed(2)); await attendre(.1); }
