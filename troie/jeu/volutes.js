@@ -3,8 +3,9 @@
 import * as THREE from '../lib/three.module.min.js';
 import { uni } from './nature.js';
 import { hauteur } from './monde.js';
+import { vent } from './vent.js';
 
-const VENT = [.75, .22], CHEMIN = .16, EN = 330, G = 11; // EN : bouffées des incendies, G par foyer
+const CHEMIN = .16, EN = 330, G = 11; // EN : bouffées des incendies, G par foyer
 const has = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 const planche = (n, mip) => { const t = new THREE.TextureLoader().load(new URL(`../donnees/${n}.webp?v=1`, import.meta.url).href); t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; return t; };
 // ce que les deux films partagent : lire la matière en suivant son mouvement, puis l'éclairer
@@ -34,10 +35,11 @@ void main(){ float face; vec4 t = matiere(vI.x, vI.y, vI.z, vU, face); vec2 bd =
     // les colonnes : une par foyer, tant qu'il fume
     this.C = new Map(); this.NC = NC; const V = [], I = [], H = 8; for (let j = 0; j <= H; j++) { V.push(-1, j / H, 0, 1, j / H, 0); if (j < H) { const o = j * 2; I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); } }
     const [gc, AC] = inst(NC, ['iA', 'iB', 'iC', 'iD'], V, I); this.gC = gc; this.aC = AC;
-    this.colonnes = new THREE.Mesh(gc, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, uV: { value: planche('colonne', true) }, uM: { value: planche('colonne-sens', false) } }, vertexShader: `attribute vec4 iA, iB, iC, iD; uniform vec3 uSo; varying vec2 vU; flat varying vec4 vB, vD; flat varying vec3 vI, vS;
+    this.colonnes = new THREE.Mesh(gc, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, uAirA: vent.U.uAirA, uV: { value: planche('colonne', true) }, uM: { value: planche('colonne-sens', false) } }, vertexShader: `attribute vec4 iA, iB, iC, iD; uniform vec3 uSo; uniform vec2 uAirA[9]; varying vec2 vU; flat varying vec4 vB, vD; flat varying vec3 vI, vS;
 void main(){ float y = position.y, sens = iD.w; vec3 d = cameraPosition-iA.xyz; float l = length(d), p = clamp(d.y/l, 0., .92); vec2 r = normalize(vec2(d.z, -d.x)+vec2(1e-4)); vec3 av = vec3(-r.y, 0., r.x);
-  // vue d'en haut, la colonne se penche un peu en arrière pour ne pas s'écraser ; le vent la couche de plus en plus
-  vec3 q = iA.xyz + vec3(r.x, 0., r.y)*position.x*iA.w*.5 + (vec3(0., 1., 0.)-av*p*.55)*y*iC.w + vec3(${VENT[0]}, 0., ${VENT[1]})*y*y*iC.w*.36; vec4 m = viewMatrix*vec4(q, 1.); m.z += min(2.4, iA.w*.14); gl_Position = projectionMatrix*m; vU = vec2(position.x*sens*.5+.5, y);
+  // vue d'en haut, la colonne se penche un peu en arrière pour ne pas s'écraser ; le vent la couche de plus en plus. Plus la fumée est haute, plus elle est vieille : elle garde la trace du vent qui soufflait quand elle est née, et la colonne se tord quand il tourne
+  float ag = clamp(y*sqrt(iC.w)*.54, 0., 7.99); int ai = int(ag); vec2 ve = mix(uAirA[ai], uAirA[ai+1], fract(ag));
+  vec3 q = iA.xyz + vec3(r.x, 0., r.y)*position.x*iA.w*.5 + (vec3(0., 1., 0.)-av*p*.55)*y*iC.w + vec3(ve.x, 0., ve.y)*y*y*iC.w*.36; vec4 m = viewMatrix*vec4(q, 1.); m.z += min(2.4, iA.w*.14); gl_Position = projectionMatrix*m; vU = vec2(position.x*sens*.5+.5, y);
   vec3 S = (viewMatrix*vec4(uSo, 0.)).xyz; vS = vec3(S.x*sens, S.y, S.z); vB = iB; vB.a *= smoothstep(2., 12., l); float f = mod(iC.x, 32.); vI = vec3(floor(f), mod(floor(f)+1., 32.), fract(f)); vD = vec4(iC.y, iC.z, iD.x, iD.y); }`,
       fragmentShader: `varying vec2 vU; flat varying vec4 vB, vD; flat varying vec3 vI, vS; ${LIRE(8, 4, CHEMIN.toFixed(3))}
 void main(){ float face, y = vU.y; vec4 t = matiere(vI.x, vI.y, vI.z, vU, face); float k = t.a*vB.a*(1.-smoothstep(vD.x-.34, vD.x, y))*smoothstep(vD.y-.30, vD.y, y+.001)*smoothstep(0., .07, y)*smoothstep(0., .12, min(vU.x, 1.-vU.x)), a = 1.-exp(-k); if(a < .005) discard;
@@ -49,15 +51,15 @@ void main(){ float face, y = vU.y; vec4 t = matiere(vI.x, vI.y, vI.z, vU, face);
   colonne(cle, x, y, z, l, h, k, teinte, chaud = 0) { let c = this.C.get(cle); if (!c) { if (this.C.size >= this.NC - (teinte[0] > .3 ? 30 : 0)) return; this.C.set(cle, c = { av: .02, co: 0, ph: Math.random() * 32, pa: 0, gr: Math.random() * 97 | 0, k: 0, l, h, sens: Math.random() < .5 ? -1 : 1 }); } c.x = x; c.y = y; c.z = z; c.lv = l; c.hv = h; c.kv = k; c.r = teinte; c.ch = chaud; c.vu = 0; if (c.co) { c.co = 0; c.av = .02; } }
   get plein() { return this.n_ / this.N; }
   maj(dt) {
-    const { p, v, vie, max } = this, f = Math.exp(-dt * 1.7), fy = Math.exp(-dt * .7); this.tic++; for (let i = 0; i < this.N; i++) { if (vie[i] <= 0) continue; vie[i] -= dt; const j = i * 3, t = 1 - vie[i] / max[i]; v[j + 1] += this.g[i] * dt; p[j] += (v[j] + VENT[0] * t) * dt; p[j + 1] += v[j + 1] * dt; p[j + 2] += (v[j + 2] + VENT[1] * t) * dt; v[j] *= f; v[j + 2] *= f; v[j + 1] *= fy;
+    const { p, v, vie, max } = this, vx = vent.dx * vent.f * .78, vz = vent.dz * vent.f * .78, f = Math.exp(-dt * 1.7), fy = Math.exp(-dt * .7); this.tic++; for (let i = 0; i < this.N; i++) { if (vie[i] <= 0) continue; vie[i] -= dt; const j = i * 3, t = 1 - vie[i] / max[i]; v[j + 1] += this.g[i] * dt; p[j] += (v[j] + vx * t) * dt; p[j + 1] += v[j + 1] * dt; p[j + 2] += (v[j + 2] + vz * t) * dt; v[j] *= f; v[j + 2] *= f; v[j + 1] *= fy;
       if ((i + this.tic) % 6 === 0) { const r = (this.t0[i] + (this.t1[i] - this.t0[i]) * t) * .36, x = p[j], z = p[j + 2]; this.sol[i] = Math.max(hauteur(x, z), hauteur(x + r, z), hauteur(x - r, z), hauteur(x, z + r), hauteur(x, z - r)); } }
     for (const [cle, c] of this.C) { const u = Math.min(1, dt * 1.6); c.vu += dt; c.l += (c.lv - c.l) * u; c.h += (c.hv - c.h) * u; const w = 1.15 * Math.sqrt(c.h) / c.h; c.ph += dt * w / .046; c.pa += dt * w * .8; c.av = Math.min(1.36, c.av + dt * w); if (c.vu > .3) { c.co += dt * w; c.ch *= 1 - Math.min(1, dt * 3); if (c.co > 1.3) this.C.delete(cle); } else c.k += (c.kv - c.k) * u; }
   }
   // la fumée noire d'un incendie : des bouffées qui montent l'une derrière l'autre, gonflent, pâlissent et se couchent dans le vent ; vue d'en haut, elle garde son volume
   panaches() {
-    const nu = uni.nuit.value; let q = this.N; const { p, vie, max, t0, t1, c: T, k, sol, tour, code } = this, fin = this.N + EN; for (const c of this.C.values()) { if (c.r[0] > .2) continue; for (let i = 0; i < G && q < fin; i++) {
-      const b = c.pa + i / G, tr = Math.floor(b), u = b - tr; if (u > c.av || u < c.co) continue; const s = i * 13 + tr * 7 + c.gr, j = q * 3, w = .30 + u, a = has(s) * 6.283, d = c.l * .26 * has(s + .5) * w, h = c.h * Math.pow(u, .86), f = 1 + 1.7 * u + nu * 1.6, o = c.ch * (.16 * Math.max(0, 1 - u * 5) + nu * .62 * Math.max(0, 1 - u * 1.7) ** 2);
-      p[j] = c.x + VENT[0] * u * u * c.h * .48 + Math.sin(a) * d; p[j + 1] = c.y + c.l * .06 + h; p[j + 2] = c.z + VENT[1] * u * u * c.h * .48 + Math.cos(a) * d; max[q] = 1; vie[q] = 1 - u; t0[q] = c.l * (.62 + .2 * has(s + .2)); t1[q] = c.l * (1.75 + .5 * has(s + .7)); T[j] = c.r[0] * f + o; T[j + 1] = c.r[1] * f + o * .26; T[j + 2] = c.r[2] * f + o * .04;
+    const nu = uni.nuit.value; let q = this.N; const { p, vie, max, t0, t1, c: T, k, sol, tour, code } = this, fin = this.N + EN; for (const c of this.C.values()) { if (c.r[0] > .2) continue; const age = Math.sqrt(c.h) / .92; /* secondes du pied au sommet */ for (let i = 0; i < G && q < fin; i++) {
+      const b = c.pa + i / G, tr = Math.floor(b), u = b - tr; if (u > c.av || u < c.co) continue; const s = i * 13 + tr * 7 + c.gr, j = q * 3, w = .30 + u, a = has(s) * 6.283, d = c.l * .26 * has(s + .5) * w, h = c.h * Math.pow(u, .86), [ax, az] = vent.passe(u * age), f = 1 + 1.7 * u + nu * 1.6, o = c.ch * (.16 * Math.max(0, 1 - u * 5) + nu * .62 * Math.max(0, 1 - u * 1.7) ** 2);
+      p[j] = c.x + ax * u * u * c.h * .48 + Math.sin(a) * d; p[j + 1] = c.y + c.l * .06 + h; p[j + 2] = c.z + az * u * u * c.h * .48 + Math.cos(a) * d; max[q] = 1; vie[q] = 1 - u; t0[q] = c.l * (.62 + .2 * has(s + .2)); t1[q] = c.l * (1.75 + .5 * has(s + .7)); T[j] = c.r[0] * f + o; T[j + 1] = c.r[1] * f + o * .26; T[j + 2] = c.r[2] * f + o * .04;
       k[q] = c.k * 1.6 * (1 + 2.2 * Math.max(0, 1 - u * 7)) * Math.min(1, (c.av - u) * 6) * Math.min(1, (u - c.co) * 6 + (c.co ? 0 : 1)); tour[q] = (has(s + .9) - .5) * 1.6; code[q] = has(s + .3) * 8 | 0; sol[q] = c.y - 4; q++; } }
     return q - this.N;
   }

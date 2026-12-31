@@ -17,7 +17,7 @@ export const CADRES = { rien: 'Seul', disque: 'Disque', anneau: 'Anneau', couron
 const TOILE = { droit: { P: [[0, 0], [1500, 0], [1500, 1000], [0, 1000]], c: [750, 500, 345] }, aronde: { P: [[0, 0], [1500, 0], [1190, 500], [1500, 1000], [0, 1000]], c: [630, 500, 345] }, pointe: { P: [[0, 0], [1080, 0], [1500, 500], [1080, 1000], [0, 1000]], c: [660, 500, 345] }, flamme: { P: [[0, 0], [1500, 500], [0, 1000]], c: [475, 500, 232] } };
 export const centreDe = f => TOILE[f]?.c || TOILE.droit.c;
 export const DEFAUT = { v: 1, forme: 'droit', fond: 'azur', second: 'nuit', partage: 'uni', bord: 'grecque', trait: 'or', motif: 'soleil', encre: 'or', cadre: 'rien', l: '', T: [] };
-const ENNEMI = { ...DEFAUT, forme: 'aronde', fond: 'garance', second: 'noir', bord: 'filet', motif: 'cheval', encre: 'or', trait: 'or' };
+export const ENNEMI = { ...DEFAUT, forme: 'aronde', fond: 'garance', second: 'noir', bord: 'filet', motif: 'cheval', encre: 'or', trait: 'or' };
 
 // une fiche venue du stockage ou d'un autre joueur est relue morceau par morceau : rien d'inattendu n'entre dans le jeu
 export function relire(o) {
@@ -80,13 +80,13 @@ export function motifPlat(x, F, sans) {
 // du fil sur du tissu : une ombre dessous, une arête claire en haut, une sombre en bas, et les points de broderie
 const CA = {}, tampon = (k, w, h) => { const c = CA[k + w + 'x' + h] ??= toile(w, h), x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, w, h); return [c, x]; };
 const fil = (() => { let c; return () => { if (c) return c; c = toile(12, 12); const x = c.getContext('2d'); for (let i = -12; i < 24; i += 4) { x.lineWidth = 1.3; x.strokeStyle = 'rgba(20,8,0,.30)'; x.beginPath(); x.moveTo(i, 12); x.lineTo(i + 12, 0); x.stroke(); x.lineWidth = 1; x.strokeStyle = 'rgba(255,250,230,.26)'; x.beginPath(); x.moveTo(i + 1.8, 12); x.lineTo(i + 13.8, 0); x.stroke(); } return c; }; })();
-function broder(x, W, H, dessiner) {
+export function broder(x, W, H, dessiner) {
   const [a, xa] = tampon('a', W, H), [b, xb] = tampon('b', W, H), e = Math.max(.8, H / 420); xa.save(); dessiner(xa); xa.restore(); const teint = c => { xb.setTransform(1, 0, 0, 1, 0, 0); xb.globalCompositeOperation = 'source-over'; xb.clearRect(0, 0, W, H); xb.drawImage(a, 0, 0); xb.globalCompositeOperation = 'source-in'; xb.fillStyle = c; xb.fillRect(0, 0, W, H); };
   x.save(); x.setTransform(1, 0, 0, 1, 0, 0); teint('rgba(14,6,0,.55)'); for (const [u, v, o] of [[2.2, 2.6, .45], [1.2, 3.4, .3], [3.2, 1.4, .3]]) { x.globalAlpha = o; x.drawImage(b, u * e, v * e); } x.globalAlpha = 1; teint('rgba(30,12,0,.8)'); x.drawImage(b, e, e); teint('rgba(255,248,222,.75)'); x.drawImage(b, -e * .8, -e * .8);
   xa.globalCompositeOperation = 'source-atop'; xa.setTransform(1, 0, 0, 1, 0, 0); xa.fillStyle = xa.createPattern(fil(), 'repeat'); xa.fillRect(0, 0, W, H); x.drawImage(a, 0, 0); x.restore();
 }
 const trame = (() => { let c; return () => { if (c) return c; c = toile(8, 8); const x = c.getContext('2d'); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const v = (i + j) & 1; x.fillStyle = v ? `rgba(255,250,235,${.05 + .035 * ((i * 7 + j * 3) % 5) / 4})` : `rgba(10,4,0,${.07 + .05 * ((i * 3 + j * 5) % 5) / 4})`; x.fillRect(i, j, 1, 1); } return c; }; })();
-const tisser = (x, W, H) => { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = x.createPattern(trame(), 'repeat'); x.fillRect(0, 0, W, H); x.restore(); };
+export const tisser = (x, W, H) => { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = x.createPattern(trame(), 'repeat'); x.fillRect(0, 0, W, H); x.restore(); };
 
 /* le drapeau entier, dans W × H (rapport 3:2) ; hors de la forme, rien */
 export function peindreToile(x, W, H, F) {

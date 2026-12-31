@@ -73,7 +73,7 @@ Object.assign(PLANS, {
   // un avant-poste achéen : tentes, râteliers et pieux
   avantposte(B = new Bati().echelle(1.12)) {
     B.repere(-2.4, 0, -.6, .22); tente(B, { w: 4.2, l: 6.2, h: 3.5, c2: BLEU0, n: 6 }); B.fin(); B.repere(2.8, 0, -1.0, -.26); tente(B, { w: 3.8, l: 5.4, h: 3.0, c2: BLEU0, n: 5 }); B.fin(); B.boite(0, 1.0, 4.4, 4.4, .10, .10, BOIS, 1); for (const s of [-1, 1]) B.boite(s * 2.1, 0, 4.4, .12, 1.3, .12, BOIS, 1); for (let i = 0; i < 4; i++) aspis(B, -1.65 + i * 1.1, .78, 4.55, 0, .46, i % 2 ? BRONZE : BLEU0, 0); for (let i = 0; i < 5; i++) B.repere(-1.6 + i * .8, 0, 4.25, 0, -.16).fut(0, 0, 0, .035, .03, 2.7, BOISC, 1, 5).fut(0, 2.7, 0, .06, .01, .34, BRONZE, 3, 5).fin();
-    for (let k = 0; k < 26; k++) { const t = k / 26 * 6.283; if (Math.abs(((t + Math.PI) % 6.283) - Math.PI) < .62) continue; const R0 = 7.0, h = 2.0 + .4 * Math.sin(k * 2.3); B.repere(Math.sin(t) * R0, -.5, Math.cos(t) * R0, t, .16 + .05 * Math.sin(k * 5)).fut(0, 0, 0, .19, .16, h, RONDIN, 1, 6, false).fut(0, h, 0, .16, .02, .4, BOISC, 1, 6, false).fin(); } return B;
+    for (let k = 0; k < 26; k++) { const t = k / 26 * 6.283; if (Math.abs(((t + Math.PI) % 6.283) - Math.PI) < .62) continue; const R0 = 7.0, h = 2.0 + .4 * Math.sin(k * 2.3); B.repere(Math.sin(t) * R0, -.5, Math.cos(t) * R0, t, .16 + .05 * Math.sin(k * 5)).fut(0, 0, 0, .19, .16, h, RONDIN, 1, 6, false).fut(0, h, 0, .16, .02, .4, BOISC, 1, 6, false).fin(); } return B.hampe(0, 0, -4.6, 7.4, 1.05);
   },
   // une demeure : cour, étage, toit de tuiles ou terrasse, jamais deux fois la même
   demeure(B = new Bati().echelle(1.02), v = 0) {

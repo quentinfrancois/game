@@ -3,6 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { uni } from './nature.js';
 import { temps } from './troupes.js';
+import { vent, VENT_GLSL } from './vent.js';
 
 const N = 420, CHEMIN = .12, RANGS = 4, FILMS = [['flamme', 1.30, 2.29], ['nappe', 2.80, .756]]; // nom du film, largeur du cadre pour un feu de taille 1, hauteur pour une largeur de 1
 const film = (n, mip) => Object.assign(new THREE.TextureLoader().load(new URL(`../donnees/feu-${n}.webp?v=1`, import.meta.url).href), { generateMipmaps: mip, minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter });
@@ -16,15 +17,15 @@ const envoi = (a, n) => { a.clearUpdateRanges(); if (n) { a.addUpdateRange(0, n 
 export class Flammes {
   constructor(sc, uE = { value: 800 }, NB = 1200) {
     const opt = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, P = [], I = []; for (let j = 0; j <= RANGS; j++) { P.push(-1, j / RANGS, 0, 1, j / RANGS, 0); if (j < RANGS) { const o = j * 2; I.push(o, o + 1, o + 3, o, o + 3, o + 2); } }
-    this.U = { uT: temps, uN: uni.nuit, uBr: uni.bruit, uE };
+    this.U = { uT: temps, uN: uni.nuit, uBr: uni.bruit, uE, uAirD: vent.U.uAirD, uAirV: vent.U.uAirV };
     // aF : lieu et taille ; aG : graine et ardeur (négative : un feu du soir, qui prend quand la nuit atteint ce degré), puis la vitesse de qui la porte
     this.lots = FILMS.map(([nom, large, haut], k) => {
       const G = new THREE.InstancedBufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setIndex(I); const a = dyn(N, 4), b = dyn(N, 4); G.setAttribute('aF', a); G.setAttribute('aG', b); G.instanceCount = 0;
-      const m = new THREE.Mesh(G, new THREE.ShaderMaterial({ ...opt, uniforms: { ...this.U, uF: { value: film(nom, true) }, uM: { value: film(nom + '-sens', false) } }, vertexShader: `attribute vec4 aF, aG; uniform float uT, uN; varying vec2 vU; flat varying vec4 vI; flat varying float vA;
+      const m = new THREE.Mesh(G, new THREE.ShaderMaterial({ ...opt, uniforms: { ...this.U, uF: { value: film(nom, true) }, uM: { value: film(nom + '-sens', false) } }, vertexShader: `attribute vec4 aF, aG; ${VENT_GLSL} uniform float uT, uN; varying vec2 vU; flat varying vec4 vI; flat varying float vA;
 void main(){ float g = aG.x, g2 = fract(g*17.31), g3 = fract(g*91.7), y = position.y, ar = aG.y < 0. ? smoothstep(-aG.y, .14-aG.y, uN) : aG.y, w = aF.w*(aG.y < 0. ? sqrt(ar) : 1.)*(1.+.50*smoothstep(45., 135., distance(cameraPosition, aF.xyz))), l = w*${large.toFixed(2)}*(.88+.26*g2), h = w*${(large * haut).toFixed(3)}*(.90+.26*g3)*(1.+.07*sin(uT*2.3+g*40.));
   vU = vec2(position.x*(g3 > .5 ? .5 : -.5)+.5, y); vA = ar; float f = uT*(${k ? '27.+6.' : '31.+8.'}*g2)+g*64.; vI = vec4(floor(mod(f, 64.)), mod(floor(f)+1., 64.), fract(f), g);
   // vue de très haut, un peu plus grande que nature, pour que l'on voie ce qui brûle ; debout face à l'œil ; vue d'en haut, la flamme s'allonge et se couche un peu en arrière pour ne pas s'écraser ; le vent la prend par le haut, par bouffées
-  vec3 d = cameraPosition-aF.xyz; vec2 r = normalize(vec2(d.z, -d.x)+vec2(1e-4)); float p = clamp(d.y/length(d), 0., .88), ve = .16+.09*sin(uT*.9+aF.x*.05)+.07*sin(uT*2.3+g*9.); vec3 q = aF.xyz+vec3(r.x, 0., r.y)*position.x*l*.5+vec3(0., (y-.03)*h*(1.+.34*p), 0.)-vec3(-r.y, 0., r.x)*y*h*p*.34+vec3(.75, 0., .22)*ve*y*y*h; q.xz -= aG.zw*(.09/(1.+.05*length(aG.zw)))*y*sqrt(y)*h; vec4 v = viewMatrix*vec4(q, 1.); v.z += w*.40; gl_Position = projectionMatrix*v; }`,
+  vec3 d = cameraPosition-aF.xyz; vec2 r = normalize(vec2(d.z, -d.x)+vec2(1e-4)); float p = clamp(d.y/length(d), 0., .88), ve = .16+.09*sin(uT*.9+aF.x*.05)+.07*sin(uT*2.3+g*9.); vec3 q = aF.xyz+vec3(r.x, 0., r.y)*position.x*l*.5+vec3(0., (y-.03)*h*(1.+.34*p), 0.)-vec3(-r.y, 0., r.x)*y*h*p*.34+vec3(uAirV.x, 0., uAirV.y)*.78*ve*y*y*h; q.xz -= aG.zw*(.09/(1.+.05*length(aG.zw)))*y*sqrt(y)*h; vec4 v = viewMatrix*vec4(q, 1.); v.z += w*.40; gl_Position = projectionMatrix*v; }`,
         fragmentShader: `varying vec2 vU; flat varying vec4 vI; flat varying float vA; uniform float uN, uT; uniform sampler2D uF, uM, uBr; ${CORPS}
 vec2 ou(float i, vec2 u){ return vec2((mod(i, 8.)+u.x)/8., 1.-(floor(i/8.)+1.-u.y)/8.); }
 void main(){ const vec2 b = vec2(.006); vec2 u = vU; float s = vI.w*7.; vec2 e = texture2D(uBr, vec2(u.x*${k ? '.90' : '.45'}+s, u.y*.62-uT*.55)).rg-.5; u = clamp(u+e*vec2(.085, .05)*smoothstep(.05, .7, u.y), b, 1.-b); // chaque flamme danse à sa façon, sinon l'œil reconnaît le film
@@ -40,8 +41,8 @@ void main(){ const vec2 b = vec2(.006); vec2 u = vU; float s = vI.w*7.; vec2 e =
       fragmentShader: 'varying vec2 vU; flat varying float vF; uniform float uN; void main(){ float r = dot(vU, vU); if(r > 1.) discard; float k = (1.-r)*(1.-r); gl_FragColor = vec4(vec3(1.,.36,.07)*k*k*vF*(.17+.26*uN), 1.); }' })); this.halo.renderOrder = 4.1; this.halo.frustumCulled = false; sc.add(this.halo);
     // les braises : chacune connaît son foyer, la carte graphique calcule où elle en est. L'air chaud l'emporte, elle tournoie, file dans le vent et s'éteint
     const B = new THREE.InstancedBufferGeometry(); B.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); B.setIndex([0, 1, 2, 0, 2, 3]); this.e = dyn(NB, 4); B.setAttribute('aE', this.e); B.instanceCount = 0; this.ge = B; this.ne = 0; this.NB = NB;
-    this.braises = new THREE.Mesh(B, new THREE.ShaderMaterial({ ...opt, uniforms: this.U, vertexShader: `attribute vec4 aE; uniform float uT, uE; varying vec2 vU; flat varying vec2 vC; float hz(float n){ return fract(sin(n)*43758.5453); }
-vec3 vole(float a, float v, vec3 al, float s, float R){ float m = (1.-exp(-a*.55))/.55, w = 1.-exp(-a*1.1); return vec3(al.x*R+al.z*w*1.5, v*m, al.y*R+al.x*w*1.5)+vec3(.95, 0., .28)*a*a*.42+vec3(sin(a*3.1+s)+.5*sin(a*7.3+s*2.), .55*sin(a*4.3+s*3.), cos(a*2.7+s*1.7)+.5*cos(a*6.1+s))*.34*min(a, 2.2); }
+    this.braises = new THREE.Mesh(B, new THREE.ShaderMaterial({ ...opt, uniforms: this.U, vertexShader: `attribute vec4 aE; ${VENT_GLSL} uniform float uT, uE; varying vec2 vU; flat varying vec2 vC; float hz(float n){ return fract(sin(n)*43758.5453); }
+vec3 vole(float a, float v, vec3 al, float s, float R){ float m = (1.-exp(-a*.55))/.55, w = 1.-exp(-a*1.1); return vec3(al.x*R+al.z*w*1.5, v*m, al.y*R+al.x*w*1.5)+vec3(uAirV.x, 0., uAirV.y)*a*a*.42+vec3(sin(a*3.1+s)+.5*sin(a*7.3+s*2.), .55*sin(a*4.3+s*3.), cos(a*2.7+s*1.7)+.5*cos(a*6.1+s))*.34*min(a, 2.2); }
 void main(){ float id = float(gl_InstanceID), h0 = hz(id*12.9898+.7), h1 = hz(id*78.233+1.3), R = aE.w, vie = 1.1+2.6*h0*h0+.25*min(R, 4.), q = uT/vie+h1, t = fract(q), a = t*vie, s = id*1.731+mod(floor(q), 97.)*5.13; vec3 al = vec3(hz(s), hz(s+3.7), hz(s+9.1))*2.-1.;
   float v = (2.0+3.4*hz(s+5.3))*(.75+.16*min(R, 4.)); vec3 P = aE.xyz+vole(a, v, al, s, R*.55), O = aE.xyz+vole(a-.045, v, al, s, R*.55); vec4 m = viewMatrix*vec4(P, 1.); vec2 d = m.xy-(viewMatrix*vec4(O, 1.)).xy; float L = length(d); vec2 x = L > 1e-4 ? d/L : vec2(0., 1.);
   float px = -m.z/uE, r = (.011+.020*h1*h1)*(1.-.5*t), e = max(r, .60*px); m.xy += x*position.y*(e+min(L*.6, .30))+vec2(x.y, -x.x)*position.x*e; m.z += .3; gl_Position = projectionMatrix*m; vU = position.xy;

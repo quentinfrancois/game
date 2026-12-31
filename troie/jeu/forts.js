@@ -13,8 +13,7 @@ export const planFort = n => { const rg = n > 6 ? 4 : 3, D = AV + PAS_F * rg + A
 const pierre = nv => nv ? [1.10, 1.05, .95] : [.90, .79, .60], pied = nv => nv ? [.98, .93, .83] : CALC2, lis = nv => nv ? OR : BLANC;
 
 /* ----- une bannière : toile, pointe et soleil d'or ----- */
-const banniere = (B, x, y, z, w, h, c, ry = 0) => { B.repere(x, y, z, ry); B.repere(0, 0, 0, 0, 0, PI / 2).fut(0, -w * .62, 0, .07, .07, w * 1.24, OR, 3, 7).fin(); B.quad([-w / 2, -h, .06], [w / 2, -h, .06], [w / 2, 0, .06], [-w / 2, 0, .06], c, T_).quad([-w / 2, -h, .06], [0, -h - w * .5, .06], [w / 2, -h, .06], [0, -h, .06], c, T_); for (const s of [-1, 1]) B.boite(s * (w / 2 - .06), -h, .08, .09, h, .03, OR, 3); B.repere(0, -h * .42, .08, 0, PI / 2).fut(0, 0, 0, w * .27, w * .27, .05, OR, 3, 16).fut(0, .05, 0, w * .15, w * .13, .03, c, 3, 14).fin(); for (let k = 0; k < 8; k++) { const a = k * PI / 4; B.repere(S(a) * w * .34, -h * .42 + C(a) * w * .34, .09, 0, 0, -a).boite(0, -.02, 0, w * .07, w * .12, .03, OR, 3, .3).fin(); } B.fin(); };
-const fanion = (B, x, y, z, h, c, l = 2.2) => { B.fut(x, y, z, .09, .05, h, BOISC, 1, 7).fut(x, y + h, z, .15, .02, .42, OR, 3, 8); for (let i = 0; i < 5; i++) { const a = i / 5, b = (i + 1) / 5, f = t => .22 * S(t * 7) * t, e = t => .62 * (1 - t * .85); B.quad([x + a * l, y + h - .75 - e(a), z + f(a)], [x + b * l, y + h - .75 - e(b), z + f(b)], [x + b * l, y + h - .75 + e(b), z + f(b)], [x + a * l, y + h - .75 + e(a), z + f(a)], c, T_); } };
+const banniere = (B, x, y, z, w, ry = 0) => { B.repere(x, y, z, ry); B.repere(0, 0, 0, 0, 0, PI / 2).fut(0, -w * .62, 0, .07, .07, w * 1.24, OR, 3, 7).fin(); for (const s of [-1, 1]) B.fut(s * w * .62, -.13, 0, .13, .13, .26, OR, 3, 8); B.drapeau(0, 0, .03, w / 2, 1).fin(); };
 
 /* ----- un mur : base évasée, contreforts, encorbellement, merlons ----- */
 const courtine = (B, x0, z0, x1, z1, nv) => {
@@ -35,8 +34,9 @@ const tour = (B, x, z, r, h, nv, o = {}) => {
   // l'encorbellement et sa couronne
   B.fut(0, h - .9, 0, r * .96, r * 1.20, .95, Q, 7, n, false).fut(0, h + .05, 0, r * 1.22, r * 1.22, 1.0, P, 7, n).fut(0, h + 1.05, 0, r * 1.26, r * 1.26, .18, lis(nv), 3, n).fut(0, h + 1.14, 0, r * 1.10, r * 1.10, .16, [.70, .62, .48], 3, n); const m = Math.round(r * 3.4); for (let i = 0; i < m; i++) { const a = i / m * 2 * PI; B.repere(S(a) * r * 1.16, h + 1.2, C(a) * r * 1.16, a).boite(0, 0, 0, r * 1.16 * 2 * PI / m * .60, 1.05, .74, P, 7).boite(0, 1.03, 0, r * 1.16 * 2 * PI / m * .68, .28, .84, lis(nv), 3, .45).fin(); }
   for (const [a, y] of [[0, h * .34], [.9, h * .78], [-.9, h * .78], [0, h * .80], [PI, h * .5], [2.2, h * .34], [-2.2, h * .34]]) B.fenetre(S(a) * r * 1.02, y, C(a) * r * 1.02, .62, 1.35, a, { g: 5, cadre: nv ? OR : BLANC });
-  if (toit) { const y = h + 1.1, R_ = r * 1.36; for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * 2 * PI; B.fut(S(a) * r * .98, y, C(a) * r * .98, .19, .16, 2.5, nv ? MARBRE : BOIS, nv ? 3 : 1, 9); } B.fut(0, y + 2.45, 0, r * 1.10, r * 1.10, .28, nv ? MARBRE : BOIS, nv ? 3 : 1, n).fut(0, y + 2.55, 0, R_ * 1.02, R_ * 1.05, .20, BOISC, 1, n); B.fut(0, y + 2.75, 0, R_ * 1.05, R_ * .62, r * .62, TUILE, 2, n, false).fut(0, y + 2.75 + r * .62, 0, R_ * .62, R_ * .06, r * 1.35, TUILE, 2, n, false); const s = y + 2.75 + r * 1.97; B.fut(0, s - .15, 0, .22, .42, .35, OR, 3, 12).fut(0, s + .2, 0, .42, .20, .35, OR, 3, 12); fanion(B, 0, s + .5, 0, 2.6, o.c || BLEU, 2.4); }
-  if (drap) banniere(B, 0, h * .53, r * 1.06, r * .52, h * .26, drap); B.fin();
+  if (toit) { const y = h + 1.1, R_ = r * 1.36; for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * 2 * PI; B.fut(S(a) * r * .98, y, C(a) * r * .98, .19, .16, 2.5, nv ? MARBRE : BOIS, nv ? 3 : 1, 9); } B.fut(0, y + 2.45, 0, r * 1.10, r * 1.10, .28, nv ? MARBRE : BOIS, nv ? 3 : 1, n).fut(0, y + 2.55, 0, R_ * 1.02, R_ * 1.05, .20, BOISC, 1, n); B.fut(0, y + 2.75, 0, R_ * 1.05, R_ * .62, r * .62, TUILE, 2, n, false).fut(0, y + 2.75 + r * .62, 0, R_ * .62, R_ * .06, r * 1.35, TUILE, 2, n, false); const s = y + 2.75 + r * 1.97; B.fut(0, s - .15, 0, .22, .42, .35, OR, 3, 12).fut(0, s + .2, 0, .42, .20, .35, OR, 3, 12); B.hampe(0, s + .5, 0, 4.4, 1.35); }
+  else if (o.mat) B.hampe(0, h + 1.2, -r * 1.16, o.mat, 1.0, 2);
+  if (drap) banniere(B, 0, h * .53, r * 1.05, r * .68); B.fin();
 };
 
 /* ----- une arche : le mur au-dessus d'un passage en plein cintre ----- */
@@ -52,19 +52,19 @@ const merlonsX = (B, w, y, z, nv) => { const n = Math.max(2, Math.round(w / 1.8)
 export const EC = 4.4, ECS = 4.3, EP = 3.6, HE = 3.6, HS = 3.0, HP = 2.2; // demi-largeurs des passages (grande porte, porte du fond, petit fort) et naissance de leurs arcs
 export const KZ = 3.4, TP = nv => nv ? 8.8 : 8.6; // de combien le donjon déborde du mur du fond, place des tours de la grande porte
 const grandePorte = (B, nv, eau) => {
-  const P = pierre(nv), yT = 12.4, l = EC + 1.65, H = 2.9, hw = l - .4; arche(B, EC, HE, yT, l, 2.6, P, nv); frise(B, 9.5, l * 2 - .2, 2.72, nv); for (const s of [-1, 1]) tour(B, s * TP(nv), .5, 3.7, nv ? 18.3 : 16.2, nv, { toit: true, drap: s > 0 ? BLEU : ROUGE, c: s > 0 ? BLEU : ROUGE });
+  const P = pierre(nv), yT = 12.4, l = EC + 1.65, H = 2.9, hw = l - .4; arche(B, EC, HE, yT, l, 2.6, P, nv); frise(B, 9.5, l * 2 - .2, 2.72, nv); for (const s of [-1, 1]) tour(B, s * TP(nv), .5, 3.7, nv ? 18.3 : 16.2, nv, { toit: true, drap: 1 });
   B.boite(0, yT, 0, l * 2, .5, 5.8, CALC2, 7); B.mp = 3; B.toit(0, yT + .5, 0, hw * 2, H, 5.2, TUILE, .5, BLEU); B.mp = 1; for (const s of [-1, 1]) { const z = s * 2.72, a = Math.atan2(H, hw); for (const q of [-1, 1]) B.repere(q * (hw / 2 + .1), yT + .55 + H / 2, z, 0, 0, -q * a).boite(0, -.14, 0, Math.hypot(H, hw) + .45, .30, .36, lis(nv), 3).fin(); aspis(B, 0, yT + 1.5, z + s * .1, s > 0 ? 0 : PI, .92, OR, 0); B.fut(0, yT + H + .55, z, .22, .46, .5, OR, 3, 10).fut(0, yT + H + 1.05, z, .46, .04, .55, OR, 3, 10); }
   // un grand bouclier de bronze au-dessus de l'arche, des marches, et deux gardiens de bronze : devant la porte, ou dans la cour quand l'eau entoure les murs
   aspis(B, 0, 8.55, 2.95, 0, .66, BRONZE, 0); for (const s of [-1, 1]) { const x = s * (eau ? 10.6 : 8.2), z = eau ? -5.6 : 7.4; B.boite(x, -.6, z, 2.4, 1.9, 2.4, pied(nv), 7).boite(x, 1.3, z, 2.8, .24, 2.8, lis(nv), 3); B.repere(x, 1.54, z, eau ? PI : 0).echelle(1.32); try { B.modele('athena', nv ? OR : BRONZE, 3); } catch { aspis(B, 0, 1.2, 0, 0, .8, BRONZE, 0); } B.fin(); B.fin(); trepied(B, s * 5.6, 0, 5.3, 1.5); }
 };
 /* ----- la porte du grand fort : la même arche, plus simple, entre deux tours sans toit ----- */
 const porteSimple = (B, nv) => {
-  const P = pierre(nv), yT = 10.9, l = EC + 1.45, x = TP(nv); arche(B, EC, HE, yT, l, 2.4, P, nv); frise(B, 8.75, l * 2 - .8, 2.52, nv); B.boite(0, yT, 0, l * 2 - .6, .3, 5.3, CALC2, 7); for (const s of [-1, 1]) { merlonsX(B, l * 2 - 1.4, yT + .3, s * 2.3, nv); tour(B, s * x, .3, 3.3, 12.6, nv, { drap: s > 0 ? BLEU : ROUGE }); fanion(B, s * x, 13.2, -3.35, 5.9, s > 0 ? BLEU : ROUGE, 2.6); trepied(B, s * 5.6, 0, 5.2, 1.4); }
+  const P = pierre(nv), yT = 10.9, l = EC + 1.45, x = TP(nv); arche(B, EC, HE, yT, l, 2.4, P, nv); frise(B, 8.75, l * 2 - .8, 2.52, nv); B.boite(0, yT, 0, l * 2 - .6, .3, 5.3, CALC2, 7); for (const s of [-1, 1]) { merlonsX(B, l * 2 - 1.4, yT + .3, s * 2.3, nv); tour(B, s * x, .3, 3.3, 12.6, nv, { drap: 1 }); B.hampe(s * x, 13.2, -3.35, 7.4, 1.6); trepied(B, s * 5.6, 0, 5.2, 1.4); }
 };
 /* ----- la porte du fond, entre deux tours carrées ----- */
 const portePetite = (B, nv) => {
   const P = pierre(nv), yT = 9.9; arche(B, ECS, HS, yT, ECS + .3, 2.3, P, nv); frise(B, 8.45, ECS * 2 + .3, 2.42, nv); B.boite(0, yT, 0, ECS * 2 + .7, .3, 5.2, CALC2, 7); for (const s of [-1, 1]) merlonsX(B, ECS * 2 + .2, yT + .3, s * 2.3, nv);
-  for (const s of [-1, 1]) { const x = s * (ECS + 2.2); B.q = .62; B.boite(x, -1.8, 0, 4.3, 5.2, 6.4, pied(nv), 7, .88).boite(x, 3.2, 0, 3.75, 9.2, 5.6, P, 7, .96); B.q = 1; B.boite(x, 3.15, 0, 4.0, .32, 5.9, lis(nv), 3).boite(x, 12.0, 0, 4.2, .9, 6.0, P, 7).boite(x, 12.9, 0, 4.5, .16, 6.3, lis(nv), 3); for (const e of [-1, 1]) { B.repere(x, 0, 0); merlonsX(B, 4.2, 13.0, e * 2.75, nv); B.fin(); B.fenetre(x, 5.0, e * 2.86, .62, 1.35, e > 0 ? 0 : PI, { g: 5, cadre: lis(nv) }).fenetre(x, 8.6, e * 2.84, .72, 1.45, e > 0 ? 0 : PI, { g: 5, cadre: lis(nv) }); } B.repere(x, 14.5, 0, PI / 4); B.fut(0, 0, 0, 3.3, .20, 3.6, TUILE, 2, 4, true, true).fin(); for (const a of [-1, 1]) for (const b of [-1, 1]) B.boite(x + a * 1.55, 13.0, b * 1.55, .26, 1.7, .26, BOIS, 1); B.fut(x, 17.9, 0, .18, .34, .3, OR, 3, 10).fut(x, 18.2, 0, .34, .03, .7, OR, 3, 10); banniere(B, x, 7.9, 2.96, 1.35, 3.0, s > 0 ? ROUGE : BLEU); }
+  for (const s of [-1, 1]) { const x = s * (ECS + 2.2); B.q = .62; B.boite(x, -1.8, 0, 4.3, 5.2, 6.4, pied(nv), 7, .88).boite(x, 3.2, 0, 3.75, 9.2, 5.6, P, 7, .96); B.q = 1; B.boite(x, 3.15, 0, 4.0, .32, 5.9, lis(nv), 3).boite(x, 12.0, 0, 4.2, .9, 6.0, P, 7).boite(x, 12.9, 0, 4.5, .16, 6.3, lis(nv), 3); for (const e of [-1, 1]) { B.repere(x, 0, 0); merlonsX(B, 4.2, 13.0, e * 2.75, nv); B.fin(); B.fenetre(x, 5.0, e * 2.86, .62, 1.35, e > 0 ? 0 : PI, { g: 5, cadre: lis(nv) }).fenetre(x, 8.6, e * 2.84, .72, 1.45, e > 0 ? 0 : PI, { g: 5, cadre: lis(nv) }); } B.repere(x, 14.5, 0, PI / 4); B.fut(0, 0, 0, 3.3, .20, 3.6, TUILE, 2, 4, true, true).fin(); for (const a of [-1, 1]) for (const b of [-1, 1]) B.boite(x + a * 1.55, 13.0, b * 1.55, .26, 1.7, .26, BOIS, 1); B.hampe(x, 17.7, 0, 5.6, 1.35); banniere(B, x, 7.9, 2.96, 1.7); }
 };
 /* ----- la porte du petit fort : un arc bas, deux piles carrées, des merlons ----- */
 const porteBasse = B => {
@@ -81,7 +81,7 @@ const donjon = (B, nv) => {
   for (const s of [-1, 1]) { merlonsX(B, KL * 2 - 2.4, y2, s * (KP + .25), nv); B.repere(0, 0, 0, PI / 2); merlonsX(B, KP * 2 - 2.4, y2, s * (KL + .25), nv); B.fin(); }
   // quatre échauguettes coiffées de tuiles, et le grand étendard
   for (const a of [-1, 1]) for (const b of [-1, 1]) { const x = a * (KL + .1), z = b * (KP + .1), r = 1.75, y = 8.6, t = y2 + 2.6; B.fut(x, y - 2.6, z, .25, r, 2.6, Q, 7, 16, false).fut(x, y, z, r, r * .96, t - y, P, 7, 16, false).fut(x, y1, z, r * 1.08, r * 1.08, .45, lis(nv), 3, 16).fut(x, t, z, r * 1.12, r * 1.12, .3, lis(nv), 3, 16).fut(x, t + .3, z, r * 1.42, r * .84, 1.1, TUILE, 2, 16, false).fut(x, t + 1.4, z, r * .84, .08, 2.6, TUILE, 2, 16, false).fut(x, t + 3.9, z, .16, .30, .28, OR, 3, 9).fut(x, t + 4.18, z, .30, .03, .7, OR, 3, 9); const q = Math.atan2(a, b); for (const yy of [y + 2, y2 + .3]) B.fenetre(x + S(q) * r * 1.0, yy, z + C(q) * r * 1.0, .5, 1.1, q, { g: 5, cadre: lis(nv) }); }
-  banniere(B, 0, 10.4, KP + .5, 1.9, 1.7, BLEU); fanion(B, 0, y2, -KP + 1.6, 9.5, nv ? OR : BLEU, 5.2);
+  for (const s of [-1, 1]) banniere(B, s * 3.95, 10.4, KP + .06, 2.0); B.hampe(0, y2, -KP + 1.6, 9.8, 2.3);
 };
 
 /* ----- des pieux sur leur levée de terre, tout autour ----- */
@@ -99,7 +99,7 @@ const petitFort = () => {
   pan(B, w, z0, -w, z0, H); pan(B, -w, z0, -w, d, H); pan(B, w, d, w, z0, H); pan(B, -w, d, -g, d, H); pan(B, g, d, w, d, H);
   const T = PLANS.t_catapulte_p(0); for (const [x, z] of [[-w, z0], [w, z0], [-w, d], [w, d]]) B.joindre(T, x, 0, z, Math.atan2(x, z), 1.08); B.repere(0, 0, d); porteBasse(B); B.fin(); socles(B, E, 0);
   // deux escaliers le long du mur, des vasques, et les étendards de la porte
-  for (const s of [-1, 1]) { const m = 11, l = 6.6, x0 = s * 14.6; for (let i = 0; i < m; i++) B.boite(x0 - s * (l - (i + .5) * l / m), 0, d - 1.95, l / m + .03, H * (i + 1) / m, 1.5, i % 2 ? CALC2 : CALC, 7); trepied(B, s * 5.6, .12, d + 2.6, 1.3); B.fut(s * 6.3, 0, d + 2.4, .11, .09, 8.4, BOISC, 1, 8).fut(s * 6.3, 8.4, d + 2.4, .14, .02, .6, OR, 3, 8).boite(s * 7.45, 5.6, d + 2.4, 2.2, 2.5, .07, BLEU, 10).boite(s * 7.45, 5.9, d + 2.46, 1.0, 1.0, .05, OR, 3); }
+  for (const s of [-1, 1]) { const m = 11, l = 6.6, x0 = s * 14.6; for (let i = 0; i < m; i++) B.boite(x0 - s * (l - (i + .5) * l / m), 0, d - 1.95, l / m + .03, H * (i + 1) / m, 1.5, i % 2 ? CALC2 : CALC, 7); trepied(B, s * 5.6, .12, d + 2.6, 1.3); B.hampe(s * 6.3, 0, d + 2.4, 9.8, 1.4); for (const e of [-1, 1]) B.hampe(s * (w + 1.08), H + .7, e * 9.5, 6.4, 1.25); }
   B.petit?.(true); for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) amphore(B, s * (10.4 + i * .8), .12, d - 6.0, .9 + .15 * S(i * 3), i % 2 ? TERRE : BRIQUE); B.repere(s * 17.1, .12, z0 + 1.7); B.boite(0, .95, 0, 3.0, .10, .10, BOIS, 1).boite(0, .35, 0, 3.0, .08, .08, BOIS, 1); for (const q of [-1, 1]) B.boite(q * 1.4, 0, 0, .13, 1.1, .13, BOIS, 1); for (let i = 0; i < 6; i++) B.repere(-1.2 + i * .47, 0, -.12, 0, .16).boite(0, 0, 0, .05, 2.4, .05, BOISC, 1).fut(0, 2.4, 0, .08, .004, .4, BRONZE, 3, 5).fin(); B.fin(); } B.petit?.(false); return B;
 };
 
@@ -113,8 +113,9 @@ export const fort = (etape, eau = false) => {
   B.fut(0, .1, 0, 4.4, 4.4, .08, nv ? MARBRE : CALC, 3, 36).fut(0, .18, 0, 3.8, 3.8, .02, BLEU, 3, 36).fut(0, .20, 0, 1.35, 1.3, .03, OR, 3, 24); for (let k = 0; k < 16; k++) { const a = k * PI / 8, l = k % 2 ? 1.25 : 1.95; B.repere(S(a) * (1.5 + l / 2), .20, C(a) * (1.5 + l / 2), a).boite(0, 0, 0, .34, .025, l, OR, 3).fin(); }
   // les murs, coupés aux deux portes
   const g = nv ? KL : ECS + 3.9, c = 2.6, gt = TP(nv) + (nv ? 3.3 : 2.95); courtine(B, w - c, -d, g, -d, nv); courtine(B, -g, -d, -w + c, -d, nv); courtine(B, -w + c, d, -gt, d, nv); courtine(B, gt, d, w - c, d, nv); courtine(B, -w, -d + c, -w, d - c, nv); courtine(B, w, d - c, w, -d + c, nv);
-  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) tour(B, a * w, b * d, nv ? 4.1 : 3.8, HT[etape], nv, { ry: Math.atan2(a, b), drap: a * b > 0 ? BLEU : ROUGE });
-  if (nv) for (const s of [-1, 1]) tour(B, s * (w + FL), zt, 3.5, HT[3] - 1.4, nv, { ry: s * PI / 2, drap: BLEU });
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) tour(B, a * w, b * d, nv ? 4.1 : 3.8, HT[etape], nv, { ry: Math.atan2(a, b), drap: 1 });
+  if (nv) for (const s of [-1, 1]) tour(B, s * (w + FL), zt, 3.5, HT[3] - 1.4, nv, { ry: s * PI / 2, drap: 1, mat: 6.0 }); // les coins portent les catapultes : leurs drapeaux sont sur les murs
+  for (const s of [-1, 1]) for (const e of [-1, 1]) B.hampe(s * (w + 1.5), HM + .5, e * (nv ? 14 : 7.6), 7.3, 1.5);
   B.repere(0, 0, d); (nv ? grandePorte : porteSimple)(B, nv, eau); B.fin(); if (nv) { B.repere(0, 0, -d - KZ); donjon(B, nv); B.fin(); } else { B.repere(0, 0, -d, PI); portePetite(B, nv); B.fin(); }
   // les escaliers du chemin de ronde, contre le mur du fond
   for (const s of [-1, 1]) { const m = 15, [a, b] = ESC; for (let i = 0; i < m; i++) { const y = CH * (i + 1) / m, x = s * (a + (i + .5) * (b - a) / m); B.boite(x, 0, -d + 2.35, (b - a) / m + .03, y, 1.9, i % 2 ? CALC2 : P, 7); } }

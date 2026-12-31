@@ -1,6 +1,6 @@
 // L'été, la forêt brûle : le feu court d'arbre en arbre avec le vent. Les arbres calcinés reverdissent au printemps.
 import { ILE } from './chapitre.js'; import { hauteur, dansEnceinte } from './monde.js';
-import { brume } from './brume.js';
+import { brume } from './brume.js'; import { vent } from './vent.js';
 const R = Math.random, S = Math.sin, C = Math.cos, borne = (v, a, b) => v < a ? a : v > b ? b : v;
 const cle = a => Math.round(a.x * 10) + ',' + Math.round(a.z * 10);
 const COTES = [['au couchant', -1, 0], ['au levant', 1, 0], [ILE ? 'du côté de la montagne' : 'du côté de Troie', 0, -1], ['près du rivage', 0, 1]];
@@ -12,7 +12,7 @@ export const FeuxForet = {
   allumerForet(ou) {
     const D = this.donjon, A = this.M.arbres.filter(a => !a.mort && !a.suie && !(a.feu > 0) && (ou || brume.connu(a.x, a.z)) && !dansEnceinte(a.x, a.z, this.grec ? 1 : 0)); let r = null, m = 0;
     for (let i = 0; i < 60 && A.length; i++) { const a = A[R() * A.length | 0], d = Math.hypot(a.x - (ou?.[0] ?? D.x), a.z - (ou?.[1] ?? D.z)); if (ou ? d > 30 : d < 62 || d > 210) continue; const n = Math.min(12, this.voisins(a, 11).length) * (1.4 - d / 260); if (n > m) { m = n; r = a; } }
-    if (!r || m < 3) return false; const vers = Math.atan2(D.x - r.x, D.z - r.z), v = R() < .45 ? vers + (R() - .5) : R() * 6.28; this.foyer_ = { x: r.x, z: r.z, vent: [S(v), C(v)], n: 0, max: [15, 21, 28][this.niv], nom: 'La forêt' };
+    if (!r || m < 3) return false; this.foyer_ = { x: r.x, z: r.z, n: 0, max: [15, 21, 28][this.niv], nom: 'La forêt' };
     this.enflammer(r); for (const q of this.voisins(r, 7).slice(0, 2)) this.enflammer(q);
     const [nom] = COTES.map(([t, x, z]) => [t, (r.x - D.x) * x + (r.z - D.z) * z]).sort((p, q) => q[1] - p[1])[0]; this.auFeu = true; this.dire('alerte', `Feu de forêt ${nom} ! Appelle les seaux avant que le vent ne le pousse plus loin.`); this.dire('ping', [r.x, r.z]); this.son.jouer('tambour'); return true;
   },
@@ -31,7 +31,7 @@ export const FeuxForet = {
       a.tF += dt; const u = a.tF / a.dF; a.feu = Math.max(.02, borne(a.tF / 5, 0, 1) * borne((1 - u) * 3.2, 0, 1) * (1 - .85 * a.eteint)); a.suie = Math.max(a.suie || 0, Math.min(.98, u * 1.25)); x += a.x; z += a.z; const h = 5.4 * a.ech;
       if (R() < dt * 13 * a.feu) this.fx.incendie(a.x + (R() - .5) * 2.4, a.y + h * (.2 + .6 * R()), a.z + (R() - .5) * 2.4, .9 + .8 * a.feu); if (R() < dt * .16) this.son.jouer('feu', a.x, a.z);
       if (!hote) continue; a.gF -= dt; if (a.gF <= 0) {
-        a.gF = 1.3; if (F && a.feu > .5 && a.eteint < .5) { for (const q of this.voisins(a, 8.5)) { if (q.feu > 0 || q.suie || F.n >= F.max) continue; const d = Math.hypot(q.x - a.x, q.z - a.z), w = ((q.x - a.x) * F.vent[0] + (q.z - a.z) * F.vent[1]) / d; if (R() < (.10 + .13 * w) * (1.35 - F.n / F.max)) this.enflammer(q); } for (const b of this.batis) if (b.camp && !(b.feu > 0) && this.brulable(b) && Math.hypot(b.x - a.x, b.z - a.z) < b.r + 6.5 && R() < .16) this.allumer(b, .1); }
+        a.gF = 1.3; if (F && a.feu > .5 && a.eteint < .5) { for (const q of this.voisins(a, 8.5)) { if (q.feu > 0 || q.suie || F.n >= F.max) continue; const d = Math.hypot(q.x - a.x, q.z - a.z), w = ((q.x - a.x) * vent.dx + (q.z - a.z) * vent.dz) / d * Math.min(1.5, .35 + .65 * vent.f); /* le même vent que les drapeaux */ if (R() < (.10 + .13 * w) * (1.35 - F.n / F.max)) this.enflammer(q); } for (const b of this.batis) if (b.camp && !(b.feu > 0) && this.brulable(b) && Math.hypot(b.x - a.x, b.z - a.z) < b.r + 6.5 && R() < .16) this.allumer(b, .1); }
         this.autour(a.x, a.z, 3.4, m => this.blesser(m, 7, null, 0, 0)); for (const b of this.bats) if (b.civ && b.tache?.src && b.tache.k === 'recolte' && b.tache.type === 'bois' && Math.hypot(b.tache.src.x - a.x, b.tache.src.z - a.z) < 9) { b.tache.src = null; b.phase = 'va'; b.route = []; b.but_ = null; }
       }
     }

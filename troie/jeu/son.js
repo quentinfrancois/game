@@ -1,4 +1,5 @@
 // Bande-son : de vrais enregistrements, secs et sobres. Personne ne parle : des armes, des tambours, des cors, et des cris lancés ensemble.
+import { vent } from './vent.js';
 const base = new URL('../sons/', import.meta.url);
 const N = (n, k) => Array.from({ length: k }, (_, i) => n + (i + 1));
 const LIENS = { // bruit demandé : [prises], volume, écart de hauteur, délai minimal
@@ -83,7 +84,7 @@ export class Son {
     // de près, chaque foulée est jouée une à une ; la nappe de galop ne sert qu'aux grandes chevauchées
     n('galop', Math.min(.42, .085 * Math.pow(Math.max(0, o.galop - 4), .62)), .88 + .14 * Math.min(1, o.vite / 13), o.panC); n('marche', Math.min(.20, .024 * Math.pow(o.marche, .7)), 1.2); n('melee', Math.min(.75, .15 * Math.pow(o.combat, .62)), 1, o.panM);
     // la nature, selon l'endroit que l'on regarde
-    const paix = 1 - Math.min(.8, o.combat * .05), haut = Math.min(1, Math.max(0, (o.dist - 14) / 80)); n('riviere', .44 * o.eau * (1 - .38 * haut), 1, o.panR); n('mer', .58 * o.mer * (1 - .34 * haut)); if (o.onde) { n('source', .62 * o.onde.s * (1 - .3 * haut), 1, o.onde.ps); n('chute', .66 * o.onde.c * (1 - .3 * haut), 1, o.onde.pc); } n('grillons', .07 * o.nuit * paix * (1 - .5 * haut)); n('vent', .06 + .18 * haut + .05 * o.mer); { const b = o.brule || { v: 0, g: 0, p: 0 }, g = Math.max(o.feu, b.g); n('feu', .62 * g * (1 - .3 * haut), 1, o.feu > b.g ? 0 : b.p * .7); n('crepite', .85 * Math.max(b.v, .8 * o.feu) * (1 - .45 * haut), .92 + .14 * g, b.p); }
+    const paix = 1 - Math.min(.8, o.combat * .05), haut = Math.min(1, Math.max(0, (o.dist - 14) / 80)); n('riviere', .44 * o.eau * (1 - .38 * haut), 1, o.panR); n('mer', .58 * o.mer * (1 - .34 * haut)); if (o.onde) { n('source', .62 * o.onde.s * (1 - .3 * haut), 1, o.onde.ps); n('chute', .66 * o.onde.c * (1 - .3 * haut), 1, o.onde.pc); } n('grillons', .07 * o.nuit * paix * (1 - .5 * haut)); n('vent', (.06 + .18 * haut + .05 * o.mer) * (.45 + .6 * vent.f), .88 + .12 * Math.min(2, vent.f)); { const b = o.brule || { v: 0, g: 0, p: 0 }, g = Math.max(o.feu, b.g); n('feu', .62 * g * (1 - .3 * haut), 1, o.feu > b.g ? 0 : b.p * .7); n('crepite', .85 * Math.max(b.v, .8 * o.feu) * (1 - .45 * haut), .92 + .14 * g, b.p); }
     // les oiseaux : de vrais chants, un à la fois, d'ici ou de là, avec de longs silences ; jamais deux fois le même d'affilée
     { const chant = (o.chant ?? 1) * (.30 + .70 * o.foret) * paix * (1 - .5 * haut) * (1 - .75 * o.mer) * (1 - o.nuit); this.oisT = (this.oisT ?? 3) - dt; if (this.oisT <= 0) { this.oisT = 5 + Math.random() * 13 + 9 * (1 - Math.min(1, chant)); if (chant > .08 && this.table?.oiseau1) { const D = this.oisD ??= []; let k; do k = 1 + (Math.random() * 19 | 0); while (D.includes(k)); D.push(k); if (D.length > 9) D.shift(); this.echantillon('oiseau' + k, Math.min(1.3, chant) * (.05 + .10 * Math.random() ** 2), .95 + Math.random() * .09, Math.random() * 1.5 - .75); } } }
     // un cheval s'ébroue, un mors tinte
