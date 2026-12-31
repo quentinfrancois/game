@@ -12,7 +12,7 @@ Il faut `bpy` 5.x, numpy, scipy, opencv-python, pillow, rasterio, OpenEXR, puis 
 5. La peinture, guidée par la profondeur pour ne pas toucher aux formes : `terrain.py 3` refait les montagnes et les côtes par carrés, `decor.py 3` refait chaque lieu à partir de son gros plan.
    Modèles : RealVisXL V5 Lightning dans `/tmp/w/rv`, ControlNet Union SDXL « promax » dans `/tmp/w/cn`.
 6. L'assemblage : `choix.json` dit quelle graine garder pour chaque lieu (`0` : garder le rendu), puis `finir.py base $TROIE/monde/carte.webp`.
-7. Les images des fiches : `epopee.py 11` part de l'ancienne illustration (dans `/tmp/w/anc`, à reprendre dans l'historique de git avant le 31 décembre 2026), en tire la profondeur (Depth Anything V2 Small) et la repeint ; `vignettes.py 1` en crée une sans modèle. `choix_images.json` dit quelle graine garder, `poser.py` les met dans le jeu.
+7. Les images des fiches : `cinema.py 21` les imagine comme des plans de film (essayer plusieurs graines). Quand la composition compte (Troie, Rhodes, Charybde, le Cyclope), `epopee.py 11` repeint l'ancienne illustration (dans `/tmp/w/anc`, à reprendre dans l'historique de git avant le 31 décembre 2026) d'après sa profondeur, tirée par Depth Anything V2 Small. `choix_images.json` dit quelle graine garder, `poser.py` les met dans le jeu.
 8. `ancres.py` écrit `jeu/ancres.js`, `nuages.py` les nuages. Finir par `node troie/outils/versions.mjs`.
 
 À savoir :

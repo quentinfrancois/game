@@ -8,11 +8,12 @@ import { actualiser, motMaj } from './actualiser.js';
 import { DIEUX } from './histoire.js';
 import { CHAP, retenirChapitre } from './chapitre.js';
 
-const $ = i => document.getElementById(i), tete = (k, c = '') => `<img class="tete ${c}" src="portraits/${k}.webp" alt="" draggable="false">`, fine = t => t.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'), image = k => new URL(`../monde/${k}.webp?v=2`, import.meta.url).href;
+const $ = i => document.getElementById(i), tete = (k, c = '') => `<img class="tete ${c}" src="portraits/${k}.webp" alt="" draggable="false">`, fine = t => t.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'), image = k => new URL(`../monde/${k}.webp?v=3`, import.meta.url).href;
 // le nom d'un don en clair, sans le dire deux fois quand la phrase commence par lui
 const gras = (n, t) => t.startsWith(n) ? `<b>${n}</b>${t.slice(n.length)}` : `<b>${n}</b> ${t}`;
-// l'illustration du lieu ; le temps qu'elle arrive, un gros plan de la carte
-const fond = k => { const [x, y] = ANCRES[k], S = 4.6, T = S * 1.125, p = (v, s) => `${Math.min(100, Math.max(0, (v * s - .5) / (s - 1) * 100)).toFixed(1)}%`; return `background-image:url(${image(k)}),url(${image('carte')});background-size:cover,${S * 100}% auto;background-position:50% 45%,${p(x, S)} ${p(y, T)}`; };
+// l'illustration du lieu ; le temps qu'elle arrive, un gros plan de la carte. VISEE : la hauteur à garder quand l'image est coupée (les têtes, surtout)
+const VISEE = { rhodes: 4, lerne: 12, ceto: 12, phlegra: 10, crete: 22, sirenes: 22, midas: 26, chimere: 24, thebes: 34, naxos: 60, cyclope: 88 };
+const fond = k => { const [x, y] = ANCRES[k], S = 4.6, T = S * 1.125, p = (v, s) => `${Math.min(100, Math.max(0, (v * s - .5) / (s - 1) * 100)).toFixed(1)}%`; return `background-image:url(${image(k)}),url(${image('carte')});background-size:cover,${S * 100}% auto;background-position:50% ${VISEE[k] ?? 45}%,${p(x, S)} ${p(y, T)}`; };
 const ORDRE = ['olympe', 'sparte', 'mycenes', 'aulis', 'troie', ...Object.keys(LX).filter(k => !LX[k].route)], CLE = 'kleos-lieux', lireVus = () => { try { return new Set(JSON.parse(localStorage.getItem(CLE) || '[]').filter(k => LX[k])); } catch { return new Set(); } };
 export const orDesLieux = () => lireVus().size * OR_PAR_LIEU;
 

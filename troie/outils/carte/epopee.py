@@ -15,7 +15,7 @@ Q=dict(
 troie='aerial view of the ancient city of Troy, massive weathered limestone walls and square towers, crowded clay houses with terracotta roofs, citadel, giant wooden horse in front of the gate, plain and river',
 athenes='ancient Athens, intact white marble doric temple with tiled roof on a high steep rock, giant bronze statue of Athena with spear and shield, clay houses below, olive trees, bay with wooden sailing ships',
 olympe='divine white marble round temple with a golden dome on a mountain summit above a sea of clouds, golden statues, monumental stairs, snowy peaks',
-mycenes='bronze age citadel of Mycenae, massive cyclopean walls of huge grey stone blocks, monumental stone gate with a carved relief of two lions, palace with tiled roof behind, dry hills, olive trees',
+mycenes='bronze age citadel of Mycenae, massive cyclopean walls of huge grey stone blocks, monumental gate with a triangular stone relief of two standing lions above a huge lintel, royal palace with red columns behind, warriors with spears, dry hills, olive trees',
 thebes='colossal ancient weathered golden bronze sphinx statue with spread wings on a rock in the middle of a walled ancient greek city, stone ramparts, clay houses, dusk',
 sparte='colossal bronze statue of a spartan warrior with crested helmet, red cloak and round shield on a stone pedestal, ancient town with terracotta roofs, temple behind, mountains',
 phthie='colossal bronze statue of Achilles kneeling with spear and round shield in front of an ancient greek palace, stone ramparts, green hills with oak trees',
@@ -33,14 +33,14 @@ amazones='camp of the amazons, tall wooden palisade, red leather tents, bronze e
 midas='ancient palace of king Midas entirely made of gold, golden columns and towers, golden statue on the stairs, clay village around, arid hills, sunset',
 lemnos='volcano with glowing lava flows on an island, forge of Hephaestus with furnace fire in the dark rock, ash, smoke, sea at dusk',
 enfers='the gate of the greek underworld, colossal black stone doorway with a giant skull carved above, pale ghostly blue mist and light, black river, Charon ferryman in a wooden boat, dead trees, dark night',
-lerne='the Hydra of Lerna, monstrous dark scaly reptile with many serpent heads with open jaws and glowing eyes, rising from a misty swamp, reeds, dead trees, dark',
-cyclope='enormous one eyed cyclops giant with a wooden club in front of a dark cave entrance at the foot of a smoking black volcano with lava, storm sky, dusk',
+lerne='the Hydra of Lerna, terrifying dragon like monster with many long scaly necks and fierce reptile heads, rising from a dark misty swamp, wet scales, reeds, dead trees, fog, dramatic light',
+cyclope='enormous muscular one eyed cyclops giant with a single eye in the middle of the forehead, holding a wooden club, walking out of a dark cave at the foot of a smoking black volcano with lava, storm sky, dusk',
 sirenes='three sirens, winged women in white veils standing on jagged sea rocks, stormy sea with white surf, ancient greek ship with oars in the foreground, mist',
 phlegra='colossal stone giant made of cracked rock emerging from the burnt earth, glowing lava cracks, embers and smoke, dark hills, dusk',
 ceto='gigantic sea serpent monster with dark wet scales rising out of the sea in front of a coast with a bronze colossus, water pouring off its body, spray, storm light',
 chimere='the Chimera, monstrous lion with a dark red mane breathing fire, standing on a rock, burning ground, smoke, embers, wild mountains, dusk',
 charybde='gigantic whirlpool in a dark stormy sea seen from above, spiral of white foam, ancient greek wooden ship with a torn sail at the edge')
-R=dict(charybde=(.72,.5),lemnos=(.8,.5),aulis=(.85,.45))
+R=dict(charybde=(.72,.5),lemnos=(.8,.5),aulis=(.88,.4),lerne=(.95,.42),ceto=(.92,.5),chimere=(.92,.45),cyclope=(.62,.6),sirenes=(.9,.5),phlegra=(.88,.55),atlantide=(.88,.5),mycenes=(.92,.4))
 def faire(s,L,g):
     for k in L:
         f=f'/tmp/w/vg/{k}_{g}.jpg'
