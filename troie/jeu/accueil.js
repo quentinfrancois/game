@@ -8,7 +8,7 @@ import { actualiser, motMaj } from './actualiser.js';
 import { DIEUX } from './histoire.js';
 import { CHAP, retenirChapitre } from './chapitre.js';
 
-const $ = i => document.getElementById(i), tete = (k, c = '') => `<img class="tete ${c}" src="portraits/${k}.webp" alt="" draggable="false">`, fine = t => t.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'), image = k => new URL(`../monde/${k}.webp`, import.meta.url).href;
+const $ = i => document.getElementById(i), tete = (k, c = '') => `<img class="tete ${c}" src="portraits/${k}.webp" alt="" draggable="false">`, fine = t => t.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'), image = k => new URL(`../monde/${k}.webp?v=2`, import.meta.url).href;
 // le nom d'un don en clair, sans le dire deux fois quand la phrase commence par lui
 const gras = (n, t) => t.startsWith(n) ? `<b>${n}</b>${t.slice(n.length)}` : `<b>${n}</b> ${t}`;
 // l'illustration du lieu ; le temps qu'elle arrive, un gros plan de la carte
