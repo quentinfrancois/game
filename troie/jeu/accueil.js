@@ -1,4 +1,4 @@
-// L'accueil : deux colosses gardent une gorge, la caméra glisse, et les menus sont du texte posé sur l'image, qui apparaît en fondu.
+// L'accueil : deux colosses gardent une gorge, immobiles tant qu'on ne choisit rien, et les menus sont du texte posé sur l'image, qui apparaît en fondu.
 // On choisit son camp en touchant sa statue, on se prépare sur une seule page, et l'on part. La carte du monde se déplie à la demande.
 import { Atlas } from './atlas.js';
 import { ANCRES } from './ancres.js';
@@ -26,17 +26,17 @@ export class Accueil {
   }
   /* ----- la gorge aux colosses : elle vit sur son propre fil (lancé dès la page) et ne connaît pas les à-coups du chargement ----- */
   async ouvrir(relance) {
-    let deja = 0; try { deja = sessionStorage.getItem('kleos-gorge'); sessionStorage.setItem('kleos-gorge', 1); } catch { } this.leve = relance ? 8 : deja ? 5 : 0; // le lever du soleil en entier la première fois, plus court ensuite
     this.gorge(); $('etape').onclick = $('fiche').onclick = e => this.clic(e); $('retourM').onclick = () => this.retour(); $('monde').classList.toggle('relance', !!relance); let der = performance.now(); this.air_ = setInterval(() => { const t = performance.now(), dt = Math.min(.3, (t - der) / 1000); der = t; this.pas(dt); }, 100);
-    if (relance) { this.etat('depart'); this.annoncer(); } else this.menu(); await Promise.race([this.gorge_, new Promise(ok => setTimeout(ok, 2500))]); return this;
+    if (relance) { this.etat('depart'); this.viser('charge'); this.annoncer(); } else this.menu(); await Promise.race([this.gorge_, new Promise(ok => setTimeout(ok, 2500))]); return this;
   }
   gorge() {
     const G = window.gorge || {}, vu = () => $('monde').classList.add('vu'), secours = async () => { // pas de fil à part sur cet appareil : la même scène, ici
-      const c = $('gorge'), n = c.cloneNode(); c.replaceWith(n); try { const { Canyon } = await import('./canyon.js'), S = new Canyon(n, new URL('../canyon/', import.meta.url).href), L = () => S.taille(innerWidth, innerHeight + (window.BAS || 0), window.gorge?.dpr || 1); L(); await S.ouvrir(); if (!this.actif) return S.fermer(); let der = performance.now(), res = 0; const b = t => { if (!this.actif) return; requestAnimationFrame(b); res += Math.min(100, t - der); der = t; if (res < 30 || this.G?.arret) return; S.pas(Math.min(.1, res / 1000)); res = 0; }; requestAnimationFrame(b); this.G = { taille: L, viser: (a, c) => S.viser(a, c), dormir: v => { this.G.arret = v; }, fermer: () => S.fermer() }; if (this.but_) S.viser(...this.but_); S.avancer(this.leve); } catch (e) { console.error(e); n.classList.add('panne'); } vu(); };
-    this.gorge_ = G.pret ? G.pret.then(ok => { if (!ok) return secours(); const w = G.w, d = m => w.postMessage(m); this.G = { taille: () => d({ t: 'taille', W: innerWidth, H: innerHeight + (window.BAS || 0), dpr: G.dpr }), viser: (but, camp) => d({ t: 'viser', but, camp }), dormir: v => d({ t: 'dormir', v }), fermer: () => d({ t: 'fermer' }) }; this.G.taille(); { const G_ = this.G, battre = t => { if (this.G !== G_ || this.fini_) return; requestAnimationFrame(battre); if (!document.hidden) d({ t: 'tic', h: performance.timeOrigin + t }); }; requestAnimationFrame(battre); } if (this.but_) this.G.viser(...this.but_); if (this.leve) d({ t: 'avancer', s: this.leve }); vu(); }) : secours();
+      const c = $('gorge'), n = c.cloneNode(); c.replaceWith(n); try { const { Canyon } = await import('./canyon.js'), S = new Canyon(n, new URL('../canyon/', import.meta.url).href), L = () => S.taille(innerWidth, innerHeight + (window.BAS || 0), window.gorge?.dpr || 1); L(); await S.ouvrir(); if (!this.actif) return S.fermer(); let der = performance.now(), res = 0; const b = t => { if (!this.actif) return; requestAnimationFrame(b); res += Math.min(100, t - der); der = t; if (res < 30 || this.G?.arret) return; S.pas(Math.min(.1, res / 1000)); res = 0; }; requestAnimationFrame(b); this.G = { taille: L, viser: (a, c) => S.viser(a, c), dormir: v => { this.G.arret = v; }, eveiller: () => S.eveiller(), fermer: () => S.fermer() }; if (this.but_) S.viser(...this.but_); if (this.pret) S.eveiller(); } catch (e) { console.error(e); n.classList.add('panne'); } vu(); };
+    this.gorge_ = G.pret ? G.pret.then(ok => { if (!ok) return secours(); const w = G.w, d = m => w.postMessage(m); this.G = { taille: () => d({ t: 'taille', W: innerWidth, H: innerHeight + (window.BAS || 0), dpr: G.dpr }), viser: (but, camp) => d({ t: 'viser', but, camp }), dormir: v => d({ t: 'dormir', v }), eveiller: () => d({ t: 'eveiller' }), fermer: () => d({ t: 'fermer' }) }; this.G.taille(); { const G_ = this.G, battre = t => { if (this.G !== G_ || this.fini_) return; requestAnimationFrame(battre); if (!document.hidden) d({ t: 'tic', h: performance.timeOrigin + t }); }; requestAnimationFrame(battre); } if (this.but_) this.G.viser(...this.but_); if (this.pret) this.G.eveiller(); vu(); }) : secours();
   }
   viser(but, camp = -1) { this.but_ = [but, camp]; this.G?.viser(but, camp); }
-  pas(dt) { const m = this.A && $('monde').classList.contains('carte'); this.o.son?.ambiance?.({ galop: 0, vite: 0, marche: 0, combat: 0, foret: m ? 0 : .22, eau: m ? 0 : .5, mer: m ? .45 : .10, dist: 60, nuit: 0, feu: 0, pasC: 0, guerre: 0, demo: true, vtrot: 0, trot: 0, panC: 0, panM: 0 }, dt); }
+  // la musique seule, et un oiseau de temps en temps : ni eau ni vent. Sur la carte, la mer se devine
+  pas(dt) { const m = this.A && $('monde').classList.contains('carte'); this.o.son?.ambiance?.({ galop: 0, vite: 0, marche: 0, combat: 0, foret: m ? 0 : .22, eau: 0, air: 0, mer: m ? .16 : 0, dist: 60, nuit: 0, feu: 0, pasC: 0, guerre: 0, demo: true, vtrot: 0, trot: 0, panC: 0, panM: 0 }, dt); }
   taille() { this.G?.taille(); this.A?.taille(); }
   etat(e) { this.etape = e; $('monde').dataset.e = e; $('retourM').hidden = ['attente', 'menu', 'depart'].includes(e); }
 
@@ -68,7 +68,7 @@ export class Accueil {
   fermerLieu() { this.lieu = null; $('fiche').hidden = true; this.A.choisir(null); for (const q of this.lab) q.e.classList.remove('on'); this.etat('carte'); }
   suivant(s) { const i = ORDRE.indexOf(this.lieu); this.ouvrirLieu(ORDRE[(i + s + ORDRE.length) % ORDRE.length]); }
   // le jeu est prêt : si l'on attendait déjà, on part aussitôt
-  prete() { this.pret = true; $('chargement').classList.add('fini'); let sal = 0; try { sal = sessionStorage.getItem('kleos-salon'); sessionStorage.removeItem('kleos-salon'); } catch { } if (this.attend) this.voguer(this.attend); else if (sal && this.etape === 'menu') this.plusieurs(); }
+  prete() { this.pret = true; this.G?.eveiller(); $('chargement').classList.add('fini'); let sal = 0; try { sal = sessionStorage.getItem('kleos-salon'); sessionStorage.removeItem('kleos-salon'); } catch { } if (this.attend) this.voguer(this.attend); else if (sal && this.etape === 'menu') this.plusieurs(); }
 
   /* ----- les menus : du texte sur l'image, qui apparaît en fondu, toujours de la même façon ----- */
   poser(cl, h, meme) {
@@ -102,11 +102,11 @@ export class Accueil {
    
     const chap = o?.invite || o?.mode === 'essai' ? 1 : o?.reprise ? this.o.ens?.mode ? 1 : this.o.sauvegarde?.()?.chap || 1 : this.ch.chap || 1, autre = chap !== CHAP; retenirChapitre(chap); if (chap === 2 && !o) { this.ch.depart = 'cite'; this.ch.camp = 1; } try { localStorage.setItem('kleos-choix', JSON.stringify(this.ch)); } catch { } this.lance = true; this.plier(); this.etat('depart'); this.cacher(); this.o.son?.jouer?.('cor');
     if (autre) { try { sessionStorage.setItem('kleos-relance', JSON.stringify({ ...(o || this.ch), chap })); } catch { } this.annoncer(); return setTimeout(() => location.reload(), 500); }
-    o ||= { ...this.ch }; if (this.pret) this.voguer(o); else { this.attend = o; this.viser('camp'); this.annoncer(); }
+    o ||= { ...this.ch }; if (this.pret) this.voguer(o); else { this.attend = o; this.viser('charge'); this.annoncer(); }
   }
   // le jeu charge encore : on le dit, sur la même image
   annoncer() { $('chargement').classList.add('seul'); }
-  voguer(o) { this.attend = null; $('chargement').classList.add('fini'); this.viser('partir'); setTimeout(() => { $('voile').classList.add('plein'); requestAnimationFrame(() => setTimeout(() => this.ok(o), 1000)); }, 900); } // le voile d'abord, le jeu ensuite : jamais l'un sans l'autre
+  voguer(o, avant = 1400) { this.attend = null; $('chargement').classList.add('fini'); this.viser('partir'); setTimeout(() => { $('voile').classList.add('plein'); requestAnimationFrame(() => setTimeout(() => this.ok(o), 1000)); }, avant); return this.promesse; } // le voile d'abord, le jeu ensuite : jamais l'un sans l'autre
   colonne(h) { this.poser('colonne salon', `<div class="defile">${h}</div>`, h.includes('touches') && !!$('etape').querySelector('.touches')); }
   fermer() { this.actif = false; this.fini_ = true; clearInterval(this.air_); clearTimeout(this.tP); clearTimeout(this.tG); $('monde').hidden = true; $('etiquettes').innerHTML = ''; $('etape').innerHTML = ''; this.G?.fermer(); $('gorge')?.remove(); this.A?.fermer(); }
   clic(e) {

@@ -1,4 +1,5 @@
-// La gorge aux colosses : l'image du démarrage. Deux statues géantes gardent une rivière, la caméra glisse au ralenti.
+// La gorge aux colosses : l'image du démarrage. Deux statues géantes gardent une rivière. À l'ouverture rien ne bouge ;
+// l'eau et la brume s'éveillent une fois le jeu chargé, et la caméra n'avance que si l'on choisit un mode ou que l'on part.
 // Le décor est peint d'avance en trois calques (gorge, Achéen, Troyen), chacun avec sa profondeur : on peut donc vraiment s'y déplacer.
 // L'eau, la brume, les rayons, les nefs et les oiseaux sont dessinés en direct. Tout tourne à part du jeu, pour ne jamais saccader pendant le chargement.
 import { Cadence } from './cadence.js';
@@ -53,11 +54,13 @@ in vec3 vD; in vec2 vS; out vec4 o; uniform vec4 uE; void main(){ float v = 1.-.
 const mul = (a, b) => { const r = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; r[i * 4 + j] = s; } return r; };
 const inv = m => { const a = [...m], r = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; for (let i = 0; i < 4; i++) { let p = i; for (let j = i + 1; j < 4; j++) if (Math.abs(a[j * 4 + i]) > Math.abs(a[p * 4 + i])) p = j; if (p !== i) for (let k = 0; k < 4; k++) { [a[i * 4 + k], a[p * 4 + k]] = [a[p * 4 + k], a[i * 4 + k]];[r[i * 4 + k], r[p * 4 + k]] = [r[p * 4 + k], r[i * 4 + k]]; } const d = a[i * 4 + i]; for (let k = 0; k < 4; k++) { a[i * 4 + k] /= d; r[i * 4 + k] /= d; } for (let j = 0; j < 4; j++) if (j !== i) { const f = a[j * 4 + i]; for (let k = 0; k < 4; k++) { a[j * 4 + k] -= f * a[i * 4 + k]; r[j * 4 + k] -= f * r[i * 4 + k]; } } } return new Float32Array(r); };
 
-// où se place l'œil : x, y, z, puis de combien la vue se serre et se décale
-export const VUES = { loin: { x: 0, y: -.70, z: -.10, s: .95, c: 0, f: 0 }, menu: { x: 0, y: 0, z: 0, s: 1, c: 0, f: 0 }, camp: { x: 0, y: .35, z: .05, s: .97, c: 0, f: 0 }, g: { x: .06, y: .6, z: .1, s: .80, c: -.27, f: .22 }, d: { x: -.06, y: .6, z: .1, s: .78, c: .27, f: .22 }, partir: { x: 0, y: 2.3, z: .25, s: .74, c: 0, f: 0 } };
+// où se place l'œil : x, y, z, puis de combien la vue se serre et se décale, et l'éclat du soleil quand on part
+export const VUES = { menu: { x: 0, y: 0, z: 0, s: 1, c: 0, f: 0, e: 0 }, camp: { x: 0, y: .35, z: .05, s: .97, c: 0, f: 0, e: 0 }, g: { x: .06, y: .6, z: .1, s: .80, c: -.27, f: .22, e: 0 }, d: { x: -.06, y: .6, z: .1, s: .78, c: .27, f: .22, e: 0 }, charge: { x: 0, y: 1.9, z: .2, s: .80, c: 0, f: 0, e: 0 }, partir: { x: 0, y: 2.3, z: .25, s: .74, c: 0, f: 0, e: 1 } };
+// la vivacité de chaque déplacement : pendant un chargement, l'avancée est très lente et dure tant qu'il dure
+const VIF = { charge: .22, partir: 1.3 }, vif = b => VIF[b] || 1.5;
 
 export class Canyon {
-  constructor(toile, base, o = {}) { this.c = toile; this.base = base; this.o = o; this.t = 0; this.k = 0; this.lum = 0; this.eclat = 0; this.vue = { ...VUES.loin }; this.but = 'menu'; this.camp = -1; this.eg = this.ed = 1; this.q = 1; this.lent = 0; this.ouv = 0; this.W = this.H = 1; this.dpr = 1; }
+  constructor(toile, base, o = {}) { this.c = toile; this.base = base; this.o = o; this.t = 0; this.lum = 1; this.vue = { ...VUES.menu }; this.elan = {}; this.vie = 0; this.eveil = false; this.repos = 9; this.but = 'menu'; this.camp = -1; this.eg = this.ed = 1; this.q = 1; this.lent = 0; this.W = this.H = 1; this.dpr = 1; }
   async ouvrir() {
     const gl = this.gl = this.c.getContext('webgl2', { alpha: false, antialias: false, depth: true, powerPreference: 'high-performance' }); if (!gl) throw new Error('webgl2');
     // l'appareil peut reprendre la carte graphique quand on quitte la page : on redessine tout au retour
@@ -74,13 +77,14 @@ export class Canyon {
     const calque = (m, i, s) => { const [P, I] = grille(m.nx, m.ny), z = new Uint16Array(dz, m.o, m.nx * m.ny); return { m, i: tex(i), s: tex(s), g: vao(P, I, 2, () => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, z, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.UNSIGNED_SHORT, true, 0, 0); }) }; };
     if (gl.isContextLost()) return; this.L = { a: calque(meta.gorge, a, as), g: calque(meta.acheen, g, gs), d: calque(meta.troyen, d, ds) }; for (const t of [this.L.a.i, this.L.a.s]) { gl.bindTexture(gl.TEXTURE_2D, t); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.MIRRORED_REPEAT); } this.nef = tex(nef); this.nua = tex(nua); gl.bindTexture(gl.TEXTURE_2D, this.nua); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.REPEAT); { const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameteri(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 8); } this.carre = vao(...grille(2, 2)); this.plan = vao(...grille(2, 40));
     { const n = 26, A = new Float32Array(n * 4), al = [.62, 0, 0, 0, -.62, 0, 0, 0, .02, 1.7, 0, 0, -.02, .5, 0, 0, .02, -1.7, 0, 0, -.02, -.5, 0, 0]; let s = 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) A.set([.7 + R() * 2.4, 2.9 + R() * 2.2, R(), .7 + R() * .6], i * 4); this.vol = vao(new Float32Array(al), new Uint16Array([0, 2, 3, 0, 3, 1, 0, 1, 5, 0, 5, 4]), 4, () => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, A, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1); }); this.vol.k = n; }
-    const V = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) V[j * 4 + i] = meta.V[i][j]; this.V = V; this.C2W = inv(V); this.pret = true; this.taille(this.W, this.H, this.dpr);
+    const V = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) V[j * 4 + i] = meta.V[i][j]; this.V = V; this.C2W = inv(V); this.pret = true; this.repos = 9; this.taille(this.W, this.H, this.dpr);
   }
   // changer la taille efface l'image : on le fait juste avant de dessiner la suivante, sans éclair noir quand l'iPad tourne
   taille(W, H, dpr) { this.W = W; this.H = H; this.dpr = dpr; this.redim = true; }
   ajuster() { this.redim = false; const { W, H, dpr } = this, gl = this.gl, w = Math.max(2, Math.round(W * dpr * this.q)), h = Math.max(2, Math.round(H * dpr * this.q)); if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
     const rw = Math.max(2, Math.round(w * .5)), rh = Math.max(2, Math.round(h * .5)); if (this.rw === rw && this.rh === rh) return; this.rw = rw; this.rh = rh; if (!this.fbo) { this.fbo = gl.createFramebuffer(); this.ref = gl.createTexture(); this.pro = gl.createRenderbuffer(); } gl.bindTexture(gl.TEXTURE_2D, this.ref); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, rw, rh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindRenderbuffer(gl.RENDERBUFFER, this.pro); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, rw, rh); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.ref, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.pro); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
-  viser(but, camp = -1) { this.but = but; this.camp = camp; }
+  viser(but, camp = -1) { this.but = but; this.camp = camp; if (but !== 'menu') this.eveil = true; }
+  eveiller() { this.eveil = true; }
   // la roche se prolonge en miroir au-delà du tableau : quand la caméra dérive, on ne voit jamais le bord
   // la fenêtre sur le tableau : toute la hauteur en paysage, plus de ciel et d'eau en portrait
   cadre() {
@@ -88,17 +92,20 @@ export class Canyon {
     // en portrait, l'image gagne du ciel en haut et de l'eau en bas ; de près, on vise plutôt les visages
     const b = ty - hy + hy * 2 * (.050 + .42 * Math.max(0, 1 - v.s)) - ext * (.42 + v.f), large = borne((a - .9) / .4, 0, 1), m = Math.max(0, hx * 1.10 - w / 2), c = borne(v.c + v.f * w * large, -m, m), l = c - w / 2, r = c + w / 2, t = b + h, n = .1, f = 160; return new Float32Array([2 / (r - l), 0, 0, 0, 0, 2 / (t - b), 0, 0, (r + l) / (r - l), (t + b) / (t - b), -(f + n) / (f - n), -1, 0, 0, -2 * f * n / (f - n), 0]);
   }
+  // chaque réglage est tenu par un ressort sans rebond : il part et s'arrête en douceur. Rend vrai si quelque chose a bougé
   temps(dt) {
-    const B = VUES[this.but] || VUES.menu, v = this.vue; this.t += dt; this.ouv += dt; this.k += (1 - this.k) * Math.min(1, dt * .8); this.lum = doux((this.ouv - .6) / 7.5);
-    const vit = this.but === 'partir' ? 1.1 : this.ouv < 16 && this.but === 'menu' ? .22 : .75; for (const k in B) v[k] += (B[k] - v[k]) * (1 - Math.exp(-dt * vit)); const cl = (x, b, r) => x + (b - x) * (1 - Math.exp(-dt * r)), c = this.camp; this.eg = cl(this.eg, c === 0 ? .50 : c === 1 ? 1.32 : 1, 2.2); this.ed = cl(this.ed, c === 1 ? .50 : 1, 2.2); this.eclat = cl(this.eclat, this.but === 'partir' ? 1 : 0, this.but === 'partir' ? 1.25 : 3);
+    const B = VUES[this.but] || VUES.menu, v = this.vue, w = this.elan, o = vif(this.but), x = Math.exp(-o * dt); let bouge = false;
+    for (const k in B) { const d = v[k] - B[k], u = w[k] || 0; if (Math.abs(d) < 2e-4 && Math.abs(u) < 2e-4) { v[k] = B[k]; w[k] = 0; continue; } const q = (u + o * d) * dt; w[k] = (u - o * q) * x; v[k] = B[k] + (d + q) * x; bouge = true; }
+    if (this.eveil) { this.vie = Math.min(1, this.vie + dt / 5); this.t += dt * doux(this.vie); bouge = true; }
+    const cl = (x, b) => x + (b - x) * (1 - Math.exp(-dt * 2.2)), c = this.camp; this.eg = cl(this.eg, c === 0 ? .50 : c === 1 ? 1.32 : 1); this.ed = cl(this.ed, c === 1 ? .50 : 1); return bouge;
   }
   pas(dt) {
-    if (!this.pret) return; this.temps(dt);
+    // au repos, l'image reste affichée : on ne la redessine que deux fois par seconde, et le chargement a l'appareil pour lui
+    if (!this.pret) return; const bouge = this.temps(dt); this.repos += dt; if (!bouge && !this.redim && this.repos < .5) return; this.repos = 0;
     // si l'appareil peine, on dessine un peu moins fin ; le ralenti, lui, reste parfait
-    if (dt > .024) this.lent += dt > .034 ? 2 : 1; else this.lent = Math.max(0, this.lent - .5); if (this.lent > 60 && this.q > .6 && !this.o.fige) { this.q *= .82; this.lent = 0; this.taille(this.W, this.H, this.dpr); }
-    if (this.redim) this.ajuster(); const gl = this.gl, T = this.t, v = this.vue;
-    // le souffle de la caméra : une dérive très lente, qui ne revient jamais au même endroit
-    const ex = v.x + .17 * Math.sin(T * .071) + .05 * Math.sin(T * .043 + 1), ey = v.y + .16 * Math.sin(T * .053 + 2), ez = v.z + .045 * Math.sin(T * .061 + .7), rx = .0055 * Math.sin(T * .047 + 1.3), C = this.C2W; this.O = [C[12] + ex, C[13] + ey, C[14] + ez]; const Tr = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -ex, -ey, -ez, 1]), cr = Math.cos(rx), sr = Math.sin(rx), Ry = new Float32Array([cr, 0, -sr, 0, 0, 1, 0, 0, sr, 0, cr, 0, 0, 0, 0, 1]); this.VP = mul(this.cadre(), mul(Ry, mul(this.V, Tr)));
+    if (bouge && dt > .024) this.lent += dt > .034 ? 2 : 1; else this.lent = Math.max(0, this.lent - .5); if (this.lent > 60 && this.q > .6 && !this.o.fige) { this.q *= .82; this.lent = 0; this.taille(this.W, this.H, this.dpr); }
+    if (this.redim) this.ajuster(); const gl = this.gl, v = this.vue;
+    const C = this.C2W; this.O = [C[12] + v.x, C[13] + v.y, C[14] + v.z]; this.VP = mul(this.cadre(), mul(this.V, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -v.x, -v.y, -v.z, 1])));
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.viewport(0, 0, this.rw, this.rh); this.scene(-1); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.c.width, this.c.height); this.scene(1);
   }
   scene(mi) {
@@ -112,9 +119,8 @@ export class Canyon {
     if (!mir) { nappe(7.5, 11, 2.1, .62, 1); gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE); p = use(P.rayon); gl.uniformMatrix4fv(p.u('uI'), false, IV); gl.uniform2f(p.u('uA'), this.W / this.H, 0); dess(this.carre); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); nappe(2.6, 9, 1.5, .55, -1.2);
       p = use(P.oiseau); gl.bindVertexArray(this.vol.v); gl.drawElementsInstanced(gl.TRIANGLES, this.vol.n, this.vol.T, 0, this.vol.k); }
     calque(this.L.g, this.eg); calque(this.L.d, this.ed);
-    if (!mir) { nappe(-1.5, 8, .85, .50, 1.5); nappe(-3.1, 6, .50, .42, -2.2); gl.disable(gl.DEPTH_TEST); p = use(P.fin); gl.uniformMatrix4fv(p.u('uI'), false, IV); const ec = this.eclat ** 2.2; gl.uniform4f(p.u('uE'), doux(this.k * 1.05), ec * .92, 0, 0); dess(this.carre); }
+    if (!mir) { nappe(-1.5, 8, .85, .50, 1.5); nappe(-3.1, 6, .50, .42, -2.2); gl.disable(gl.DEPTH_TEST); p = use(P.fin); gl.uniformMatrix4fv(p.u('uI'), false, IV); gl.uniform4f(p.u('uE'), 1, .92 * Math.max(0, this.vue.e) ** 2.2, 0, 0); dess(this.carre); }
   }
-  avancer(s) { for (let i = 0; i < s * 20; i++) this.temps(.05); }
   fermer() { this.fini = true; this.pret = false; this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); this.gl = null; }
 }
 
@@ -124,5 +130,5 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   let S = null, der = 0, dort = false, tic = -1e9, mene = false; const H = new Cadence(), peindre = (t, m) => { if (m !== mene) { mene = m; der = t - 1000 / 60; } const v = (t - der) / 1000; if (v <= 0) return; der = t; S.pas(Math.min(.05, H.lire(v))); };
   const image = t => { if (!S) return; self.requestAnimationFrame(image); if (dort) { der = t; return; } if (performance.now() - tic > 50) peindre(t, false); };
   const suivre = t => { const n = performance.now(), retard = performance.timeOrigin + n - t; if (!S || dort || retard > 20 && n - tic < 40) return; tic = n; peindre(t, true); };
-  self.onmessage = async ({ data: m }) => { if (m.t === 'tic') suivre(m.h); else if (m.t === 'ouvrir') { try { S = new Canyon(m.toile, m.base); S.taille(m.W, m.H, m.dpr); await S.ouvrir(); der = performance.now(); self.requestAnimationFrame(image); self.postMessage('pret'); } catch (e) { console.error(e); self.postMessage('panne'); } } else if (m.t === 'taille') S?.taille(m.W, m.H, m.dpr); else if (m.t === 'viser') S?.viser(m.but, m.camp); else if (m.t === 'avancer') S?.avancer(m.s); else if (m.t === 'dormir') dort = m.v; else if (m.t === 'fermer') { S?.fermer(); S = null; self.close(); } };
+  self.onmessage = async ({ data: m }) => { if (m.t === 'tic') suivre(m.h); else if (m.t === 'ouvrir') { try { S = new Canyon(m.toile, m.base); S.taille(m.W, m.H, m.dpr); await S.ouvrir(); S.pas(0); der = performance.now(); self.requestAnimationFrame(image); self.postMessage('pret'); } catch (e) { console.error(e); self.postMessage('panne'); } } else if (m.t === 'taille') S?.taille(m.W, m.H, m.dpr); else if (m.t === 'viser') S?.viser(m.but, m.camp); else if (m.t === 'eveiller') S?.eveiller(); else if (m.t === 'dormir') dort = m.v; else if (m.t === 'fermer') { S?.fermer(); S = null; self.close(); } };
 }
