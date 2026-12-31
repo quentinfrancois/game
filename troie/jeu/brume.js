@@ -16,12 +16,13 @@ C.fog_pars_fragment = C.fog_pars_fragment.replace('varying float vFogDepth;', `v
 float brH(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float brN(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3.-2.*f); return mix(mix(brH(i),brH(i+vec2(1.,0.)),f.x),mix(brH(i+vec2(0.,1.)),brH(i+vec2(1.,1.)),f.x),f.y); }`);
 // Le lointain : l'air se charge vers l'horizon, doré du côté du soleil, bleuté à l'opposé ; vu d'en haut, il reste limpide.
-// Une terre inconnue est noire vue du ciel. Au ras du sol, elle se perd dans la brume : le noir y mangeait les montagnes et le ciel en plein jour
+// Une terre inconnue est noire vue du ciel. Au ras du sol, elle se perd dans la brume : le noir y mangeait les montagnes et le ciel en plein jour.
+// Ce qui est haut et lointain en sort peu à peu, à la même hauteur que les falaises (SOMMETS dans nature.js) : sinon la cité du fond paraît découpée dans du papier
 C.fog_fragment = `#ifdef USE_FOG
 { vec3 vB = vBrume-cameraPosition; vB /= max(.01, length(vB)); float ras = smoothstep(-.50,-.12,vB.y), so = .5+.5*dot(normalize(vB.xz+1e-4), ${AZ}), jour = 1.-uNv.w;
  vec3 cB = fogColor*mix(vec3(1.), mix(vec3(.80,.90,1.03), vec3(1.06,1.,.90), so), jour)+(brH(gl_FragCoord.xy)-.5)*.009; float fB = (1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth))*mix(.25,1.,ras);
  gl_FragColor.rgb = mix(gl_FragColor.rgb, cB, fB);
- if(uBrumeP.x > .001){ float bv = texture2D(uBrume, (vBrume.xz+vec2(${LX}.,${LZ}.))/vec2(${LX * 2}.,${LZ * 2}.)).r, hors = max(step(${LX}.,abs(vBrume.x)), step(${LZ}.,abs(vBrume.z))); vec3 bc = cB*ras*mix(1., .90+.10*smoothstep(-.12,.03,vB.y), jour); bc = mix(bc, gl_FragColor.rgb, .22*ras*smoothstep(.0,.10,vB.y)*(1.-hors));
+ if(uBrumeP.x > .001){ float bv = texture2D(uBrume, (vBrume.xz+vec2(${LX}.,${LZ}.))/vec2(${LX * 2}.,${LZ * 2}.)).r, hors = max(step(${LX}.,abs(vBrume.x)), step(${LZ}.,abs(vBrume.z))); vec3 bc = cB*ras*mix(1., .90+.10*smoothstep(-.12,.03,vB.y), jour); bc = mix(bc, gl_FragColor.rgb, (1.-hors)*ras*max(.22*smoothstep(.0,.10,vB.y), .94*smoothstep(2.,46.,vBrume.y)*smoothstep(60.,170.,vFogDepth)));
   if(hors > .5) bv = max(bv, ras*(1.-(1.-bv)*smoothstep(.15,.015,vB.y)));
   if(bv > .985) bc = gl_FragColor.rgb; else if(bv > .02){ vec2 bp = vBrume.xz*.085; float bt = uBrumeP.y; float bn = brN(bp+vec2(bt*.10,bt*.06))*.62+brN(bp*2.7-vec2(bt*.16,-bt*.09))*.38; float bs = brN(bp*7.+vec2(-bt*.22,bt*.17)), bk = smoothstep(.10,.94, bv+(1.-hors)*((bn-.5)*.95*(1.-bv)*(.4+bv*1.6)+(bs-.5)*.16*(1.-bv))); bc = mix(bc, gl_FragColor.rgb, bk*mix(bk,1.,ras))+(1.-hors)*(1.-ras)*vec3(.13,.15,.18)*bk*(1.-bk)*(.10+1.9*bn*bn)*(1.-.7*uBrumeP.z); }
   gl_FragColor.rgb = mix(gl_FragColor.rgb, bc, uBrumeP.x); } }
