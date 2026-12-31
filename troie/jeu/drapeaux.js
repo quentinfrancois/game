@@ -83,7 +83,8 @@ export class Drapeaux {
   // vrai s'il est tombé, brûlé, ou pas encore hissé
   suivre(T, f, dt) {
     const b = T.b, N = b?.pans || null; if (N !== f.pn) { f.pn = N; f.p = N && jeuPan(this.jeu, b, f.X, f.Z); } const p = f.p; let feu = 0, la = true; if (p) { la = !p.mort && b.pret !== false && !b.mort; feu = p.feu; } else if (b) { la = b.pret !== false && !b.mort && !b.trace && !(b.gv?.vu && b.pv < b.max * .55); feu = b.feu || 0; } if (T.sy < .97 && b) la = false;
-    if (feu > .22) f.f = Math.min(1, f.f + dt * .16 * feu); if (!la) { f.h = Math.max(0, f.h - dt * 1.6); if (!f.h) f.f = 0; } else if (f.f >= 1) { if (feu <= 0) { f.f = 0; f.h = 0; } } else if (f.h < 1) f.h = Math.min(1, f.h + dt / 3.2); return f.h <= .02 || f.f >= 1;
+    if (feu > .22) f.f = Math.min(1, f.f + dt * .16 * feu); if (!la) { f.h = Math.max(0, f.h - dt * 1.6); if (!f.h) f.f = 0; } else if (f.f >= 1 || f.f > 0 && !((p || b)?.suie > .12)) { if (feu <= 0) { f.f = 0; f.h = 0; } } // le feu éteint et le mur réparé, on hisse une étoffe neuve
+     else if (f.h < 1) f.h = Math.min(1, f.h + dt / 3.2); return f.h <= .02 || f.f >= 1;
   }
   camp(T, f) { const j = this.jeu, c = T.m.userData.camp; return c !== undefined ? c ? 1 : 0 : f.q === 2 ? T.b ? T.b.camp ? 1 : 0 : 1 : (f.q === 1) === !!j.grec ? 1 : 0; }
   /* ----- le porte-étendard : un homme par troupe, au milieu du deuxième rang ; s'il tombe, un voisin relève l'étendard ----- */
