@@ -35,9 +35,15 @@ export const PartiesFort = {
   tomberPan(f, p, src, muet) {
     const P = this.pansFort(f), i = P.indexOf(p), ici = (x, z) => this.panDe(f, x, z) === p; if (p.mort) return; const feu = p.feu, nu = p.nu; p.mort = p.nu = true; p.pv = 0; p.feu = 0; p.kv = 0; p.perdu = 99; this.gravats?.preparer(f); if (!this.gravats?.effriter(f, i, 0, null, muet)) { (P.aFaire ??= new Set()).add(p); if (!muet) this.fx.boum(p.x, f.y + 2, p.z, 40); }
     if (!muet) { this.son.jouer('chute', p.x, p.z); this.secousse = Math.max(this.secousse, .55); if (feu > .3) this.sols.push({ x: p.x, z: p.z, r: 2.4, T: 9, t: 0 }); /* le bois brûle encore dans les décombres */ if (f.camp) { this.dire('alerte', p.nom + ' : une brèche !'); this.dire('ping', [p.x, p.z]); } }
-    p.occ = []; f.occ = f.occ.filter(o => { if (!ici(o[0], o[1])) return true; obstacle(...o, -1); p.occ.push(o); return false; }); if (f.mesh) p.trous = percer(f.mesh, ici); const ro = f.ronde; if (ro) { ro.P.forEach((q, j) => { if (ici(q[0], q[1])) { q.va ??= q[5]; q[5] = 0; ro.occ[j] = null; } }); if (!this.tisFige) for (const b of this.bats) if (b.ro === ro) for (const a of [...b.membres]) if (a.sur && ici(a.x, a.z)) this.blesser(a, 1e5, null, a.x - f.x, a.z - f.z); }
+    p.occ = []; f.occ = f.occ.filter(o => { if (!ici(o[0], o[1])) return true; obstacle(...o, -1); p.occ.push(o); return false; }); if (f.mesh) p.trous = percer(f.mesh, ici); this.rondePans_(f, p);
     p.armes = nu ? p.armes || [] : []; f.armes = f.armes?.filter(a => { if (!ici(a.x, a.z)) return true; if (a.engin) this.sc.remove(a.engin); p.armes.push(a); return false; }); const PO = (f.portes || []).filter(s => ici(s.x, s.z)); p.portes = nu ? [...p.portes || [], ...PO] : PO; for (const s of PO) { if (s.pont) this.tomberPont_(s); this.sc.remove(s.groupe); if (s.ferme) for (const o of s.seuil) obstacle(...o, -1); s.ferme = false; f.portes = f.portes.filter(q => q !== s); this.portes = this.portes.filter(q => q !== s); poserPortes(this.portes); } majPassages(p.x, p.z, 20); this.peindrePans_(f);
     if (P.every(q => q.mort)) this.detruire(f);
+  },
+
+  // on ne marche plus sur un mur tombé, ni au bord du vide : ceux qui s'y trouvaient tombent avec lui
+  rondePans_(f, tombe) {
+    const ro = f.ronde, M = f.pans.filter(p => p.nu), V = f.pans.filter(p => !p.nu); if (!ro) return; const d = (p, x, z) => Math.hypot(p.x - x, p.z - z), perdu = (x, z, L) => { let m = 1e9; for (const p of V) m = Math.min(m, d(p, x, z)); return L.some(p => d(p, x, z) < m + 3.2); };
+    ro.P.forEach((q, j) => { q.va ??= q[5]; q[5] = M.length && perdu(q[0], q[1], M) ? 0 : q.va; if (!q[5] && tombe) ro.occ[j] = null; }); if (tombe && !this.tisFige) for (const b of this.bats) if (b.ro === ro) for (const a of [...b.membres]) if (a.sur && perdu(a.x, a.z, [tombe])) this.blesser(a, 1e5, null, a.x - f.x, a.z - f.z);
   },
 
   /* ----- relever, partie par partie ----- */
@@ -56,7 +62,7 @@ export const PartiesFort = {
   redresserPan_(f, p) { p.mort = false; for (const o of p.occ || []) { obstacle(...o, 1); f.occ.push(o); } p.occ = null; if (f.mesh && p.trous) boucher(f.mesh, p.trous); p.trous = null; f.pans.aFaire?.delete(p); majPassages(p.x, p.z, 20); },
   finirPan_(f, p) {
     if (p.mort) this.redresserPan_(f, p); p.pv = p.max; p.suie = 0; p.reste = 1; p.perdu = 0; if (p.nu) {
-      p.nu = false; const ici = (x, z) => this.panDe(f, x, z) === p; for (const q of f.ronde?.P || []) if (q.va !== undefined && ici(q[0], q[1])) { q[5] = q.va; q.va = undefined; } for (const a of p.armes || []) { if (a.engin) this.sc.add(a.engin); (f.armes ??= []).push(a); } for (const s of p.portes || []) { this.sc.add(s.groupe); s.ouv = 1; s.ferme = false; (f.portes ??= []).push(s); this.portes.push(s); } if (p.portes?.length) { poserPortes(this.portes); if (f.douves) this.poserPonts(f); for (const s of p.portes) majPassages(s.x, s.z, 8); } p.armes = p.portes = null; if (f.camp && !this.tisFige) this.dire('info', p.nom + ' : relevé' + (/^(Tour|Porte|Grande)/.test(p.nom) ? 'e.' : '.')); this.son.jouer('pose', p.x, p.z);
+      p.nu = false; this.rondePans_(f); for (const a of p.armes || []) { if (a.engin) this.sc.add(a.engin); (f.armes ??= []).push(a); } for (const s of p.portes || []) { this.sc.add(s.groupe); s.ouv = 1; s.ferme = false; (f.portes ??= []).push(s); this.portes.push(s); } if (p.portes?.length) { poserPortes(this.portes); if (f.douves) this.poserPonts(f); for (const s of p.portes) majPassages(s.x, s.z, 8); } p.armes = p.portes = null; if (f.camp && !this.tisFige) this.dire('info', p.nom + ' : relevé' + (/^(Tour|Porte|Grande)/.test(p.nom) ? 'e.' : '.')); this.son.jouer('pose', p.x, p.z);
     } this.peindrePans_(f);
   },
   // tout le fort d'un coup, pour une reprise ou un ordre du jeu
