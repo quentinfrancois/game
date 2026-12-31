@@ -1,7 +1,7 @@
 // Le noir des terres inconnues : tout ce que les tiens n'ont jamais vu reste caché, et s'éclaire pas à pas quand ils avancent.
 // Une petite carte (une case tous les quatre mètres) est lue par toutes les matières du jeu, au moment où elles posent le lointain.
 import * as THREE from '../lib/three.module.min.js';
-import { LUMIERE, NUEE, SO, AZ } from './lumiere.js'; import { ILE } from './chapitre.js'; import { paroi } from './parois.js';
+import { LUMIERE, NUEE } from './lumiere.js'; import { ILE } from './chapitre.js'; import { paroi } from './parois.js';
 
 const LX = 262, LZ = 356, G = 4, W = LX * 2 / G, H = LZ * 2 / G, N = W * H;
 const but = new Uint8Array(N), vif = new Float32Array(N), oct = new Uint8Array(N), carre = new THREE.DataTexture(oct, W, H, THREE.RedFormat); carre.minFilter = carre.magFilter = THREE.LinearFilter; carre.generateMipmaps = false; carre.needsUpdate = true;
@@ -19,7 +19,7 @@ float brN(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3.-2.*f); return mix
 // Une terre inconnue est noire vue du ciel. Au ras du sol, elle se perd dans la brume : le noir y mangeait les montagnes et le ciel en plein jour.
 // Ce qui est haut et lointain en sort peu à peu, à la même hauteur que les falaises (SOMMETS dans nature.js) : sinon la cité du fond paraît découpée dans du papier
 C.fog_fragment = `#ifdef USE_FOG
-{ vec3 vB = vBrume-cameraPosition; vB /= max(.01, length(vB)); float ras = smoothstep(-.50,-.12,vB.y), so = .5+.5*dot(normalize(vB.xz+1e-4), ${AZ}), jour = 1.-uNv.w;
+{ vec3 vB = vBrume-cameraPosition; vB /= max(.01, length(vB)); float ras = smoothstep(-.50,-.12,vB.y), so = .5+.5*dot(normalize(vB.xz+1e-4), uAz), jour = 1.-uNv.w;
  vec3 cB = fogColor*mix(vec3(1.), mix(vec3(.80,.90,1.03), vec3(1.06,1.,.90), so), jour)+(brH(gl_FragCoord.xy)-.5)*.009; float fB = (1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth))*mix(.25,1.,ras);
  gl_FragColor.rgb = mix(gl_FragColor.rgb, cB, fB);
  if(uBrumeP.x > .001){ float bv = texture2D(uBrume, (vBrume.xz+vec2(${LX}.,${LZ}.))/vec2(${LX * 2}.,${LZ * 2}.)).r, hors = max(step(${LX}.,abs(vBrume.x)), step(${LZ}.,abs(vBrume.z))); vec3 bc = cB*ras*mix(1., .90+.10*smoothstep(-.12,.03,vB.y), jour); bc = mix(bc, gl_FragColor.rgb, (1.-hors)*ras*max(.22*smoothstep(.0,.10,vB.y), .94*smoothstep(2.,46.,vBrume.y)*smoothstep(60.,170.,vFogDepth)));

@@ -163,7 +163,7 @@ void main(){
   vec3 lit = texture(uSC, vec3(p/3.3, 4.)).rgb, V = normalize(cameraPosition-vW); float nu = nuage(p), jo = 1.-.88*uNu;
   vec2 q = vec2(u*.42, s*.17-uT*.36); vec3 n1 = texture2D(uV, q).xyz*2.-1., n2 = texture2D(uV, vec2(u*.95+.3, s*.42-uT*.95)).xyz*2.-1.; vec3 N = normalize(vec3(n1.x*.55+n2.x*.5, 1.5, n1.y*.55+n2.y*.5)); float pr = smoothstep(0.,.45,d);
   vec3 c = lit*mix(vec3(.44,.42,.36), vec3(.30,.36,.32), pr)*(1.+n1.y*.55*eau+n2.y*.45*eau); c = mix(c, vec3(.03,.10,.10)+c*.55, eau*pr*.45); c *= jo*nu; float F = .05+.75*pow(1.-max(0.,dot(N,V)),3.6); vec3 R = reflect(-V,N); R.y = abs(R.y)+.03; vec3 re = min(ciel(normalize(R)), vec3(1.4))*.55; c = mix(c, re, F*eau);
-  vec3 Hh = normalize(V+uSo); c += mix(vec3(1.,.86,.62), vec3(.10,.13,.18), uNu)*pow(max(0.,dot(N,Hh)),220.)*2.6*eau*nu; c += uNu*eau*vec3(.020,.042,.056);
+  vec3 Hh = normalize(V+uSo); c += mix(vec3(1.,.86,.62), vec3(.10,.13,.18), uNu)*pow(max(0.,dot(N,Hh)),220.)*(2.6-2.*smoothstep(.50,.74,uSo.y)*(1.-uNu))*eau*nu; c += uNu*eau*vec3(.020,.042,.056);
   float f1 = texture2D(uBr, vec2(u*.36+vF*.2, s*.085-uT*.235)).g, f2 = texture2D(uBr, vec2(u*.90, s*.24-uT*.62)).b, ec = smoothstep(.60-.24*vF,.80-.16*vF, f1*.55+f2*.5)*(.55+.45*vF)+smoothstep(.12,.0,abs(d-.05))*smoothstep(.45,.7,f2)*.5; c = mix(c, vec3(.82,.88,.88)*jo*nu, min(1.,ec)*eau*.85);
   float a = max(gal*.72, eau)*deb; if(a < .01) discard; gl_FragColor = vec4(c, a);
 #include <tonemapping_fragment>
