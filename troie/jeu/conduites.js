@@ -4,6 +4,7 @@ import { sol, LX, LZ, bloque } from './monde.js';
 import { Bati, matBati } from './bati.js';
 import { uni, NUAGE } from './nature.js';
 import { temps } from './troupes.js';
+import { Averse } from './cataractes.js';
 
 const PIERRE = [[.90, .80, .62], [.84, .74, .57], [.95, .86, .69]], BRONZE = [.80, .58, .28], VISE = 1.1, S = Math.sin, C = Math.cos;
 const FRONT = { value: -99 }, VOIR = { value: 0 }; // jusqu'où l'eau est arrivée depuis la citerne, et si l'on montre les conduites
@@ -18,8 +19,6 @@ let mJ = null; const matiereJet = () => mJ ??= new THREE.ShaderMaterial({ transp
 void main(){ float w = smoothstep(vK.w-5., vK.w, uF), a = 0., j = 1.-.86*uNu; vec3 c = vec3(1.);
  if(vK.z < .5){ float r = length(vK.xy); if(r > 1.) discard; float n = texture2D(uBr, vW.xz*.9+vec2(uT*.31,-uT*.23)).g, an = pow(.5+.5*sin(r*17.-uT*12.), 3.)*(1.-r); a = (smoothstep(.50,.10,r+(n-.5)*.9)*.95+an*.60)*w; c = vec3(.92,.97,.98); }
  else if(vK.z < 1.5){ float n = texture2D(uBr, vec2(vK.x*.07+vW.x*.13, vK.y*.30-uT*.95)).g*.6+texture2D(uBr, vec2(vK.x*.16+vW.z*.2, vK.y*.72-uT*1.7)).b*.4; a = smoothstep(1.,.35,abs(vK.x))*(.42+.75*smoothstep(.40,.58,n))*w; c = mix(vec3(.58,.80,.86), vec3(1.,1.,.98), smoothstep(.42,.60,n)); }
- else if(vK.z > 2.5){ // une nappe qui dévale : des mèches blanches sur une eau verte, qui se séparent et se rejoignent
-  float n = texture2D(uBr, vec2(vK.x*.13+vW.y*.02, vK.y*.085-uT*.50)).g*.55+texture2D(uBr, vec2(vK.x*.36+.3, vK.y*.21-uT*1.05)).b*.45, m = texture2D(uBr, vec2(vK.x*.75, vK.y*.10-uT*.80)).r, b = smoothstep(.42,.62,n*.7+m*.3); a = smoothstep(1.02,.55,abs(vK.x)+(m-.5)*.9)*(.30+.68*b)*w; c = mix(vec3(.26,.40,.41), vec3(.93,.98,1.), b); }
  else { float r = length(vK.xy*vec2(1.,1.2)), n = texture2D(uBr, vW.xz*.55+vec2(uT*.09,uT*.06)).g*.6+texture2D(uBr, vW.zx*1.2-vec2(uT*.13,0.)).b*.4, o = sin(r*22.-uT*11.)*exp(-r*2.6); c = mix(vec3(.10,.085,.060), vec3(.045,.23,.26)+vec3(.32,.42,.42)*smoothstep(.50,.70,n+o*.16)+vec3(.55)*max(0.,o)*.5, w); a = mix(.55, .94, w); }
  if(a < .01) discard; gl_FragColor = vec4(c*nuage(vW.xz)*j, min(a,1.));
 #include <tonemapping_fragment>
@@ -30,11 +29,11 @@ export class Onde { constructor() { this.p = []; this.k = []; this.i = []; }
   v(p, u, v, k, d) { this.p.push(...p); this.k.push(u, v, k, d); return this.p.length / 3 - 1; }
   // un filet : il part à plat, puis tombe ; deux rubans croisés pour le voir de partout
   filet(a, b, e, d, h = 0) { const n = 7, dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, T = [[dz / l, 0, -dx / l], [dx / l * .5, .86, dz / l * .5]]; for (const t of T) { let L = 0, o = null; for (let i = 0; i <= n; i++) { const s = i / n, q = [a[0] + dx * s, a[1] + (b[1] - a[1]) * s * s + h * 4 * s * (1 - s), a[2] + dz * s], w = e * (1 + s * .7); if (o) L += Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]); o = q; const j = this.v([q[0] - t[0] * w, q[1] - t[1] * w, q[2] - t[2] * w], -1, L, 1, d); this.v([q[0] + t[0] * w, q[1] + t[1] * w, q[2] + t[2] * w], 1, L, 1, d); if (i) this.i.push(j - 2, j - 1, j + 1, j - 2, j + 1, j); } } }
-  // une nappe qui dévale : elle suit des points, de plus en plus large ; un voile de profil l'épaissit
-  voile(P, lat, w0, w1, d) { const n = P.length - 1; let L = A0(P[0]), o = null, y = 0; for (let i = 0; i <= n; i++) { const q = P[i], w = w0 + (w1 - w0) * i / n; if (o) L += Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]); o = q; for (const u of [-1, -.4, .4, 1]) { const b = .09 * (1 - u * u); this.v([q[0] + lat[0] * w * u - lat[2] * b, q[1] + b * .5, q[2] + lat[2] * w * u + lat[0] * b], u, L, 3, d); } const j = this.p.length / 3 - 8; if (i) for (let k = 0; k < 3; k++) this.i.push(j + k, j + k + 1, j + k + 5, j + k, j + k + 5, j + k + 4); } }
+  // une nappe qui dévale : elle suit des points, de plus en plus large
+  voile(P, lat, w0, w1) { (this.A ??= new Averse()).devale(P, [lat[0], lat[2]], w0, w1, { e: .06 }); }
   rond(c, r, d) { const j = this.v([c[0] - r, c[1], c[2] - r], -1, -1, 0, d); this.v([c[0] + r, c[1], c[2] - r], 1, -1, 0, d); this.v([c[0] + r, c[1], c[2] + r], 1, 1, 0, d); this.v([c[0] - r, c[1], c[2] + r], -1, 1, 0, d); this.i.push(j, j + 2, j + 1, j, j + 3, j + 2); }
   bassin(P, c, d) { const j = this.p.length / 3; for (const q of P) this.v(q, q[0] - c[0], q[2] - c[2], 2, d); this.i.push(j, j + 1, j + 2, j, j + 2, j + 3); }
-  maille() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(this.k, 4)); g.setIndex(this.i); const m = new THREE.Mesh(g, matiereJet()); m.renderOrder = 4; return m; }
+  maille() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(this.k, 4)); g.setIndex(this.i); const m = new THREE.Mesh(g, matiereJet()); m.renderOrder = 4; if (this.A) { const a = this.A.maille(); m.add(a); g.addEventListener('dispose', () => a.geometry.dispose()); } return m; }
 }
 
 /* ----- les fontaines de quartier, adossées aux maisons, et les jets des grandes fontaines ----- */

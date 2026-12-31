@@ -3,7 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { MAT, uni, NUAGE, MASQUE, VOILE, SOMMETS, masquer, geoRoche, matRoche } from './nature.js';
 import { NIVEAU, BASSIN } from './eau.js';
-import { temps } from './troupes.js'; import { auPied } from './parois.js';
+import { temps } from './troupes.js'; import { auPied } from './parois.js'; import { NAPPE_, NAPPE } from './cataractes.js';
 
 const paroi_ = (x, z) => auPied(x, z)[0];
 const mel = (a, b, t) => a + (b - a) * t, lisse = (t, a, b) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -27,28 +27,32 @@ export function creerCascade(sc, M, relief) {
     for (let i = 0; i <= N; i++) { const u = (i / N * 2 - 1) * 1.35; let v = -99, vy = 1, ph = c.h0; for (let j = 0; j < m; j++) { const h = H[j], X = c.x + cx * u * la(h), Z = c.z + cz * u * la(h), D0 = ic ? 11 : 26; o.set(X + c.dx * D0, h, Z + c.dz * D0); R.set(o, d); R.far = 90; const sur = ic ? murs : [...murs, ...blocs.slice(0, PORTE)]; let r = v; for (const b of h > 15 ? [0] : [0, .5, 1]) { o.y = h - b; const t = R.intersectObjects(sur, false)[0]; if (t) r = Math.max(r, D0 - t.distance + (h > 15 ? .85 : .40)); } const dh = ph - h, dt = dh / vy; ph = h; vy = Math.min(26, vy + 7 * dt); let l = v < -90 ? r : v + 1.1 * dt; if (r >= l) { l = r; vy = Math.max(1.6, vy * .55); } v = l; V[i * m + j] = v; } }
     // d'une colonne à l'autre, la nappe ne se déchire pas
     for (let k = 0; k < 2; k++) { const W = V.slice(); for (let i = 0; i <= N; i++) for (let j = 0; j < m; j++) { const a = W[Math.max(0, i - 1) * m + j], b = W[Math.min(N, i + 1) * m + j], q = W[i * m + j]; V[i * m + j] = Math.max(q, (a + b + 2 * q) / 4); } }
-    for (const e of ic ? [0] : [0, 1]) { const b0 = P.length / 3, fin = e ? H.findIndex(h => h < 11) : m; for (let i = 0; i <= N; i++) { const u = (i / N * 2 - 1) * 1.35; let s = 0, ch = 0; for (let j = 0; j < fin; j++) { const h = H[j], v = V[i * m + j] + e * (.7 + .5 * Math.sin(i * 1.7) * Math.sin(h * .11 + i)), w = la(h); let ra = 1; if (j) { const dv = V[i * m + j] - V[i * m + j - 1], dh = H[j - 1] - h, l = Math.hypot(dv, dh); s += l; ra = dh / l; ch = Math.max(ch * Math.exp(-dh * .55), Math.min(1, Math.max(0, dv / dh - (h > 15 ? .42 : .9)) * .8)); }
-      P.push(c.x + cx * u * w + c.dx * v, h, c.z + cz * u * w + c.dz * v); K.push(u, s, w, e + ic * 2); Q.push(ch, ra); if (!ic && !e && Math.abs(u) < 1 && ch > .5 && h < 15 && i % 2 === 0) J.push([P.at(-3), h, P.at(-1), ch]); if (i && j) { const a = b0 + (i - 1) * fin + j - 1, b = a + fin; I.push(a, a + 1, b, b, a + 1, b + 1); } } } }
+    // l'heure : depuis combien de temps cette eau a quitté le haut, et depuis combien de temps elle s'est brisée ; d'une colonne à l'autre, elle varie peu
+    const T = new Float32Array((N + 1) * m), B = new Float32Array((N + 1) * m); for (let i = 0; i <= N; i++) { let vy = 3, t = 0, b = .4; for (let j = 1; j < m; j++) { const dh = H[j - 1] - H[j], dv = Math.max(0, V[i * m + j] - V[i * m + j - 1]), l = Math.hypot(dh, dv), ch = Math.min(1, Math.max(0, dv / dh - .5)); vy = Math.min(22, Math.sqrt(vy * vy + 2 * 7 * dh * .7)) * (1 - .5 * ch); vy = Math.max(3, vy); const dt = l / vy; t += dt; b = Math.max(.25, (b + dt) * (1 - .7 * ch)); T[i * m + j] = t; B[i * m + j] = b; } }
+    for (const A of [T, B]) for (let k = 0; k < 14; k++) { const W = A.slice(); for (let i = 0; i <= N; i++) for (let j = 0; j < m; j++) A[i * m + j] = (W[Math.max(0, i - 1) * m + j] + W[Math.min(N, i + 1) * m + j] + 2 * W[i * m + j]) / 4; }
+    for (const e of ic ? [0] : [0, 1]) { const b0 = P.length / 3, fin = e ? H.findIndex(h => h < 11) : m; for (let i = 0; i <= N; i++) { const u = (i / N * 2 - 1) * 1.35; let ch = 0; for (let j = 0; j < fin; j++) { const h = H[j], v = V[i * m + j] + e * (.7 + .5 * Math.sin(i * 1.7) * Math.sin(h * .11 + i)), w = la(h); let ra = 1; if (j) { const dv = V[i * m + j] - V[i * m + j - 1], dh = H[j - 1] - h, l = Math.hypot(dv, dh); ra = dh / l; ch = Math.max(ch * Math.exp(-dh * .55), Math.min(1, Math.max(0, dv / dh - (h > 15 ? .42 : .9)) * .8)); }
+      P.push(c.x + cx * u * w + c.dx * v, h, c.z + cz * u * w + c.dz * v); K.push(u, T[i * m + j] - e * .15, w, e + ic * 2); Q.push(ch, ra, B[i * m + j]); if (!ic && !e && Math.abs(u) < 1 && ch > .5 && h < 15 && i % 2 === 0) J.push([P.at(-3), h, P.at(-1), ch]); if (i && j) { const a = b0 + (i - 1) * fin + j - 1, b = a + fin; I.push(a, a + 1, b, b, a + 1, b + 1); } } } }
     const n = Math.round(N / 2); c.pied = [c.x + c.dx * V[n * m + m - 2], c.z + c.dz * V[n * m + m - 2]];
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 4)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 2)); g.setIndex(I); g.computeBoundingSphere(); const e = new THREE.Mesh(g, matiere()); e.renderOrder = 3; e.matrixAutoUpdate = false; sc.add(e);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 4)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 3)); g.setIndex(I); g.computeBoundingSphere(); const e = new THREE.Mesh(g, matiere()); e.renderOrder = 3; e.matrixAutoUpdate = false; sc.add(e);
   return M.cascade = { e, blocs, jets: J, pieds: CHUTES.map(c => [...c.pied, c.w[2], c.dx, c.dz]) };
 }
 
-const matiere = () => { const s = { uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: temps, uBr: uni.bruit, uNu: uni.nuit, uDo: uni.dore } }; masquer(s); return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: s.uniforms, vertexShader: `attribute vec4 aK; attribute vec2 aQ; varying vec4 vK; varying vec2 vQ; varying vec3 vW;
+const matiere = () => { const s = { uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: temps, uBr: uni.bruit, uNu: uni.nuit, uDo: uni.dore, uNa: NAPPE } }; masquer(s); return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: s.uniforms, vertexShader: `attribute vec4 aK; attribute vec3 aQ; varying vec4 vK; varying vec3 vQ, vW;
 #include <fog_pars_vertex>
 void main(){ vK = aK; vQ = aQ; vW = position; vec4 mvPosition = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mvPosition;
 #include <fog_vertex>
-}`, fragmentShader: `varying vec4 vK; varying vec2 vQ; varying vec3 vW; uniform float uNu, uDo; ${NUAGE}${MASQUE}
+}`, fragmentShader: `varying vec4 vK; varying vec3 vQ, vW; uniform float uNu, uDo; ${NUAGE}${MASQUE}${NAPPE_}
 #include <fog_pars_fragment>
 void main(){
-  float u = vK.x, x = u*vK.z, s = vK.y, id = floor(vK.w+.5), e = mod(id, 2.), k = id*.37, ch = vQ.x, plat = 1.-smoothstep(.25,.75,vQ.y), bas = smoothstep(15.,2.,vW.y), petit = step(1.5,id);
-  // l'eau file : de longues mèches qui s'étirent, des paquets blancs qui tombent plus vite qu'elles, des fils fins
-  float b0 = texture2D(uBr, vec2(x*.020+k, s*.0035-uT*.030)).g, n1 = texture2D(uBr, vec2(x*.072+k+b0*.10, s*.0100-uT*.105)).g, n2 = texture2D(uBr, vec2(x*.21+k+n1*.08, s*.026-uT*.33)).b, n3 = texture2D(uBr, vec2(x*.66+k, s*.070-uT*.90)).r;
-  float n = n1*.40+n2*.38+n3*.26, me = smoothstep(.40,.64,n+.10*bas+.16*ch), bord = abs(u)+(n1-.5)*1.05+(n2-.5)*.45+(b0-.5)*.5-.10*bas, corps = smoothstep(1.02,.52,bord);
-  float a = corps*mix(.34+.62*me, .16+.80*smoothstep(.50,.66,n), e); if(petit > .5) a = smoothstep(1.,.35,abs(u)+(n1-.5)*.5)*(.25+.75*smoothstep(.40,.60,n)); a = max(a*(1.-.45*e), corps*ch*smoothstep(.38,.60,n)*.92);
-  vec3 c = mix(vec3(.17,.27,.28), vec3(.80,.89,.92), clamp(me*.62+.40*smoothstep(.50,.72,n)+ch*.22*smoothstep(.40,.60,n),0.,1.)); c = mix(c, mix(vec3(.10,.22,.22), vec3(.84,.92,.92), smoothstep(.44,.62,n+ch*.2)), plat*(1.-ch)*.8);
-  float jour = .50+.50*smoothstep(55.,122.,vW.y)+.26*(n2-.5)+.18*(n3-.5); c *= jour*mix(1.,nuage(vW.xz),.5); c = mix(c, c*vec3(1.05,.90,.74), uDo*.5); c *= mix(vec3(1.), vec3(.30,.41,.54), uNu);
+  float u = vK.x, x = u*vK.z, s = uT-vK.y, id = floor(vK.w+.5), e = mod(id, 2.), k = id*.37, ch = vQ.x, plat = 1.-smoothstep(.25,.75,vQ.y), bas = smoothstep(15.,2.,vW.y), petit = step(1.5,id), g = mix(4.2, 1.5, petit), h = sqrt(g);
+  // la même eau que les petites chutes, mais grande : les cordes sont plus larges et tombent plus lentement. Des paquets partent d'en haut et gardent leur forme jusqu'au bassin
+  float b0 = texture2D(uBr, vec2(x*.021+k, s*.055)).g, p = texture2D(uBr, vec2(x*.060+k+b0*.12, s*.19)).g, ag = clamp(vQ.z/h, .18, .95);
+  vec3 q = eau2(x/g+k*3.+(b0-.5)*.5, s/h, ag), f = eau2(x/(g*.36)+k, s/(h*.62), .45+.3*ag); float bord = abs(u)+(p-.5)*.95+(b0-.5)*.6-.10*bas, corps = smoothstep(1.08,.42,bord);
+  float d = q.x*.75+q.y*.45+f.x*.42+f.y*.35, paq = smoothstep(.34,.66,p); d = max(0., d*mix(.45,1.5,paq)-.30*(1.-.7*bas)-(.25+1.8*smoothstep(26.,11.,vW.y))*e+ch*.9*(.4+q.x*.4))*corps; if(petit > .5) d = max(0., q.x+q.y*.8-.2)*smoothstep(1.1,.3,abs(u)+(p-.5)*.6);
+  float a = max(1.-exp(-d*1.25), corps*.34*(1.-e)*(1.-petit)), bl = 1.-exp(-d*.95);
+  vec3 c = mix(vec3(.17,.27,.28), vec3(.80,.89,.92), bl); c = mix(c, mix(vec3(.10,.22,.22), vec3(.84,.92,.92), smoothstep(.5,1.6,d)), plat*(1.-ch)*.8);
+  float jour = .56+.44*smoothstep(55.,122.,vW.y)+.20*q.z+.14*f.z+.10*smoothstep(1.,2.4,d); c *= jour*mix(1.,nuage(vW.xz),.5); c = mix(c, c*vec3(1.05,.90,.74), uDo*.5); c *= mix(vec3(1.), vec3(.30,.41,.54), uNu);
   // la pierre mouillée, de part et d'autre
   float mo = (1.-e)*smoothstep(1.34,.92,abs(u)+(b0-.5)*.5)*.52; vec3 so = vec3(.055,.052,.044)*(1.-.85*uNu); float al = a+mo*(1.-a); c = mix(so, c, a/max(al,.001)); al *= 1.-masque(vW); if(al < .012) discard; gl_FragColor = vec4(c, al);
 #include <tonemapping_fragment>

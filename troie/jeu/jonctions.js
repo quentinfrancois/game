@@ -1,7 +1,7 @@
 // Là où un aqueduc touche un rempart : un château d'eau rond, accolé au mur. L'aqueduc y arrive sous n'importe quel angle ; l'eau traverse le chemin de ronde
 // à ciel ouvert, dans un caniveau de pierre, tombe de l'autre côté dans un second bassin, et de là part la rigole, à gauche et à droite.
 import * as THREE from '../lib/three.module.min.js'; import { sol, obstacle } from './monde.js'; import { Bati, matBati, CALC, CALC2, MARBRE, OR, BRONZE, BRIQUE, BLEU, ROUGE } from './bati.js';
-import { TRACES, RIGOLE, FLOT, biais, courbe, pans, pilier, entree, verser } from './reseau.js'; import { majPassages } from './bataille.js'; import { Jaillir } from './vives.js';
+import { TRACES, RIGOLE, FLOT, biais, courbe, pans, pilier, entree, verser, tomber } from './reseau.js'; import { majPassages } from './bataille.js'; import { Jaillir } from './vives.js';
 
 const S = Math.sin, C = Math.cos, TAU = Math.PI * 2, mel = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => Math.max(a, Math.min(b, v)), HAUT = [0, 1, 0], MOUL = [.70, .645, .54], PALE = [1.16, 1.10, .98], NOIR_ = [.035, .03, .026];
 // le bassin : son centre, à partir de l'axe du mur, et son rayon ; ils mordent dans le mur, seul le demi-rond dépasse
@@ -89,13 +89,12 @@ export const Jonctions = {
   // l'eau d'un château d'eau : le bassin de dehors, le caniveau, la chute, le bassin d'où part la rigole
   eauNoeud_(E, o, lot, sons) {
     const { n, yW, ye } = o, nv = o.m.nv, r = RV(nv) - .24, J = Jaillir, Ri = repere(n, 1), Ro = repere(n, -1), P = (v, u = 0) => [n.x + n.nx * v + n.nz * u, n.z + n.nz * v - n.nx * u], w0 = 1.42 - CV + .01, bouillon = (x, y, z, k = 1) => { const L = lot(x, z).L; J.gouttes(L, x, y, z, Math.round(16 * k), { v: 1.5, r: .30, vie: .42, t: .062, fond: y - .03 }); J.ronds(L, x, y + .02, z, 4, { t: .75, r: .30, vie: 1.3, op: .42 }); J.brume(L, x, y + .22, z, 2, { t: .55, op: .15 * k }); };
-    if (o.dehors && o.entree) { surface(E, Ro, -.34, r, ye, (u, w) => { const d = Math.hypot(u, w + .5); return [5 - d, .5 + .42 * u / (d + .4)]; }); const a = P(-.98), b = P(1.70); ruisseler(E, [a[0], ye - .004, a[1]], [b[0], yW + .07, b[1]], .36, 5); this.nappeN_(E, b[0], yW + .07, b[1], n.nx, n.nz, .36, n.y, 7.6, .34); const [x, z] = P(2.06); bouillon(x, n.y, z, 1.1); }
+    if (o.dehors && o.entree) { surface(E, Ro, -.34, r, ye, (u, w) => { const d = Math.hypot(u, w + .5); return [5 - d, .5 + .42 * u / (d + .4)]; }); const a = P(-.98), b = P(1.70); ruisseler(E, [a[0], ye - .004, a[1]], [b[0], yW + .07, b[1]], .36, 5); tomber(E, { x: b[0], y: yW + .07, z: b[1], ux: n.nx, uz: n.nz, w: .36, y1: n.y, v: .9, r: 1.0 }); const [x, z] = P(2.06); bouillon(x, n.y, z, 1.1); }
     // l'eau du bassin s'ouvre en deux et file dans la rigole
     surface(E, Ri, w0, r, n.y, (u, w, t) => [Math.abs(u) * 1.1 + .3 * w, .10 + .80 * t]); for (const v of o.V) if (v.g > 0 && v.vers && !v.vide) { const [x, z] = Ri.P(S(v.a) * (r - .3), C(v.a) * (r - .3)); bouillon(x, n.y, z, .7); }
-    if (o.dehors && !o.entree) { const [x, z] = P(nv ? -1.62 : -1.56); this.nappeN_(E, x, n.y + .02, z, -n.nx, -n.nz, .40, ye, 0, .30); surface(E, Ro, .12, r, ye, (u, w) => { const d = Math.hypot(u, w); return [d, .5 + .42 * u / (d + .4)]; }); const [X, Z] = P(-1.95); bouillon(X, ye, Z, .8); }
+    if (o.dehors && !o.entree) { const [x, z] = P(nv ? -1.62 : -1.56); tomber(E, { x, y: n.y + .02, z, ux: -n.nx, uz: -n.nz, w: .36, y1: ye, v: 1.1, r: .9, gerbe: .7 }); surface(E, Ro, .12, r, ye, (u, w) => { const d = Math.hypot(u, w); return [d, .5 + .42 * u / (d + .4)]; }); const [X, Z] = P(-1.95); bouillon(X, ye, Z, .8); }
     for (const v of o.V) if (v.g < 0 && v.vers && !v.vide) { const [x, z] = Ro.P(S(v.a) * (r - .3), C(v.a) * (r - .3)); bouillon(x, ye, z, .8); } sons.push({ x: Ri.cx, z: Ri.cz, f: .6, r: 36 });
   },
-  nappeN_(E, x, y, z, ux, uz, w, y1, u0, elan) { const n = 5, P = k => { const t = k / n; return [x + ux * elan * t, mel(y, y1, t * t), z + uz * elan * t]; }; let l = u0; for (let k = 0; k < n; k++) { const p = P(k), q = P(k + 1), d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), N = [ux * .7, .7, uz * .7], j = E.v([p[0] - uz * w, p[1], p[2] + ux * w], N, [l, 0], FLOT, 5); E.v([q[0] - uz * w, q[1], q[2] + ux * w], N, [l + d, 0], FLOT, 5); E.v([q[0] + uz * w, q[1], q[2] - ux * w], N, [l + d, 1], FLOT, 5); E.v([p[0] + uz * w, p[1], p[2] - ux * w], N, [l, 1], FLOT, 5); E.i.push(j, j + 1, j + 2, j, j + 2, j + 3); l += d; } },
 
   /* ----- l'aqueduc, près du mur : ses derniers pas se redessinent ----- */
   // les pas et les piliers remplacés
