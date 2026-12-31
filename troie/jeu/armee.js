@@ -1,8 +1,10 @@
-// L'armée, en haut au milieu : la foudre d'un côté, le héros de l'autre, entre eux une médaille par sorte de troupe, et le compte de la bataille.
+// L'armée, en haut au milieu : le don du dieu d'un côté, le héros de l'autre, entre eux une case par sorte de troupe, et dessous le compte de la bataille.
 // Dessous, une plaque dit ce que l'on a choisi, troupe, ouvrier ou catapulte, et ce qu'on peut lui demander.
 import { CREATURES } from './creatures.js';
 import { TRAITS, SEUIL } from './divin.js';
 import { HEROS } from './heros.js';
+
+const SIGNE = { zeus: 'foudre', poseidon: 'trident', athena: 'chouette', apollon: 'soleil', aphrodite: 'colombe' };
 
 const $ = i => document.getElementById(i), TAU = Math.PI * 2, borne = (v, a, b) => v < a ? a : v > b ? b : v;
 const OEIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.800 12 5.800 21.500 12 21.500 12 18 18.200 12 18.200 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.900"/></svg>';
@@ -97,7 +99,7 @@ export const Armee = {
   },
   /* ----- la foudre et le héros ----- */
   majBustes() {
-    const j = this.jeu, d = j.dieu || 'zeus', h = j.ch?.hero; if (!h) return; const D = $('divin'), M = $('moi'), cle = d + h; if (cle !== this.cleBustes) { this.cleBustes = cle; D.innerHTML = `<button class="face" aria-label="${TRAITS[d].nom}"><i>${tete(d)}</i></button><button class="don">${TRAITS[d].nom}</button>`; M.innerHTML = `<button class="face" aria-label="Choisir ${HEROS[h].nom}"><i>${tete(h)}</i></button><button class="don" aria-label="Devenir ${HEROS[h].nom}">Incarner</button>`; }
+    const j = this.jeu, d = j.dieu || 'zeus', h = j.ch?.hero; if (!h) return; const D = $('divin'), M = $('moi'), cle = d + h; if (cle !== this.cleBustes) { this.cleBustes = cle; D.innerHTML = `<button class="face" aria-label="${TRAITS[d].nom}"><i>${this.ico(SIGNE[d])}</i></button><button class="don">${TRAITS[d].nom}</button>`; M.innerHTML = `<button class="face" aria-label="Choisir ${HEROS[h].nom}"><i>${tete(h)}</i></button><button class="don" aria-label="Devenir ${HEROS[h].nom}">Incarner</button>`; }
     const g = Math.min(100, j.gloire || 0), H = j.heros, a = H?.membres?.[0]; doser(D, g); marquer(D, 'pret', g >= SEUIL); marquer(D.lastChild, 'repos', g < SEUIL); doser(M, a ? a.pv / a.T.pv * 100 : 0); marquer(M.lastChild, 'repos', !a); marquer(M, 'on', !!H && this.sel.has(H));
   },
   // cinq fois par seconde
