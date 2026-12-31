@@ -1,12 +1,13 @@
 // Les forts, en trois niveaux : un petit fort de pierre à une porte, un grand fort à deux portes face à face, puis la forteresse, son donjon et ses machines de guerre. Les bâtiments sont rangés dos aux murs, côte à côte : au milieu, une cour vide va d'une porte à l'autre, et rien n'y arrête une troupe.
 import { PLANS, Bati, trepied, aspis, colonne, amphore, PIERRE2, CALC, CALC2, MARBRE, BLANC, BRIQUE, BOIS, BOISC, OR, BRONZE, BLEU, ROUGE, TERRE, TUILE, CHAUME } from './bati.js';
+import { socleC } from './catapultes.js';
 
 const S = Math.sin, C = Math.cos, PI = Math.PI, T_ = 10;
 // d'un emplacement au suivant, le côté d'un socle, la demi-largeur de l'enceinte, la place devant et derrière les bâtiments. Entre deux bâtiments voisins, aucun couloir où se perdre
 export const PAS_F = 11.7, SOC = 11.4, LARG = 22, AV = 7.6, AR = 5;
 export const HM = 7.6, CH = 7.1; // haut des murs, chemin de ronde
 export const FL = 1.9, ESC = [9.4, 17.6]; // de combien les tours de flanc débordent du mur ; les escaliers, du pied au sommet
-export const HT = [0, 0, 11.2, 16.6], HK = 21.4; // tours d'angle (par niveau), terrasse du donjon
+export const CATA_H = 2.72, HT = [0, 0, 11.2, 16.6], HK = 21.4; // tours d'angle (par niveau), terrasse du donjon
 export const PETIT = { w: LARG - .3, d: 22.8, z0: -22.8, h: 4.7 }; // l'enceinte du premier niveau
 // E : les emplacements, deux par rangée, de part et d'autre de la cour ; tour : où se dressent les deux tours de flanc de la forteresse
 export const planFort = n => { const rg = n > 6 ? 4 : 3, D = AV + PAS_F * rg + AR, X = LARG - 7.45, E = []; for (let r = 0; r < rg; r++) for (const c of [-1, 1]) E.push([c * X, D / 2 - AV - PAS_F * (r + .5), -c * PI / 2]); return { W: LARG * 2, D, E, rg, tour: D / 2 - AV - PAS_F * 2 }; };
@@ -34,6 +35,7 @@ const tour = (B, x, z, r, h, nv, o = {}) => {
   // l'encorbellement et sa couronne
   B.fut(0, h - .9, 0, r * .96, r * 1.20, .95, Q, 7, n, false).fut(0, h + .05, 0, r * 1.22, r * 1.22, 1.0, P, 7, n).fut(0, h + 1.05, 0, r * 1.26, r * 1.26, .18, lis(nv), 3, n).fut(0, h + 1.14, 0, r * 1.10, r * 1.10, .16, [.70, .62, .48], 3, n); const m = Math.round(r * 3.4); for (let i = 0; i < m; i++) { const a = i / m * 2 * PI; B.repere(S(a) * r * 1.16, h + 1.2, C(a) * r * 1.16, a).boite(0, 0, 0, r * 1.16 * 2 * PI / m * .60, 1.05, .74, P, 7).boite(0, 1.03, 0, r * 1.16 * 2 * PI / m * .68, .28, .84, lis(nv), 3, .45).fin(); }
   for (const [a, y] of [[0, h * .34], [.9, h * .78], [-.9, h * .78], [0, h * .80], [PI, h * .5], [2.2, h * .34], [-2.2, h * .34]]) B.fenetre(S(a) * r * 1.02, y, C(a) * r * 1.02, .62, 1.35, a, { g: 5, cadre: nv ? OR : BLANC });
+  if (o.cata) socleC(B, h + 1.28, r * .84, CATA_H - 1.28 - .24); // la machine et ses servants tournent au-dessus des merlons
   if (toit) { const y = h + 1.1, R_ = r * 1.36; for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * 2 * PI; B.fut(S(a) * r * .98, y, C(a) * r * .98, .19, .16, 2.5, nv ? MARBRE : BOIS, nv ? 3 : 1, 9); } B.fut(0, y + 2.45, 0, r * 1.10, r * 1.10, .28, nv ? MARBRE : BOIS, nv ? 3 : 1, n).fut(0, y + 2.55, 0, R_ * 1.02, R_ * 1.05, .20, BOISC, 1, n); B.fut(0, y + 2.75, 0, R_ * 1.05, R_ * .62, r * .62, TUILE, 2, n, false).fut(0, y + 2.75 + r * .62, 0, R_ * .62, R_ * .06, r * 1.35, TUILE, 2, n, false); const s = y + 2.75 + r * 1.97; B.fut(0, s - .15, 0, .22, .42, .35, OR, 3, 12).fut(0, s + .2, 0, .42, .20, .35, OR, 3, 12); B.hampe(0, s + .5, 0, 7.0, 1.9); }
   if (drap) banniere(B, 0, h * .53, r * 1.05, r * .68); B.fin();
 };
@@ -112,7 +114,7 @@ export const fort = (etape, eau = false) => {
   B.fut(0, .1, 0, 4.4, 4.4, .08, nv ? MARBRE : CALC, 3, 36).fut(0, .18, 0, 3.8, 3.8, .02, BLEU, 3, 36).fut(0, .20, 0, 1.35, 1.3, .03, OR, 3, 24); for (let k = 0; k < 16; k++) { const a = k * PI / 8, l = k % 2 ? 1.25 : 1.95; B.repere(S(a) * (1.5 + l / 2), .20, C(a) * (1.5 + l / 2), a).boite(0, 0, 0, .34, .025, l, OR, 3).fin(); }
   // les murs, coupés aux deux portes
   const g = nv ? KL : ECS + 3.9, c = 2.6, gt = TP(nv) + (nv ? 3.3 : 2.95); courtine(B, w - c, -d, g, -d, nv); courtine(B, -g, -d, -w + c, -d, nv); courtine(B, -w + c, d, -gt, d, nv); courtine(B, gt, d, w - c, d, nv); courtine(B, -w, -d + c, -w, d - c, nv); courtine(B, w, d - c, w, -d + c, nv);
-  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) tour(B, a * w, b * d, nv ? 4.1 : 3.8, HT[etape], nv, { ry: Math.atan2(a, b) });
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) tour(B, a * w, b * d, nv ? 4.1 : 3.8, HT[etape], nv, { ry: Math.atan2(a, b), cata: 1 });
   if (nv) for (const s of [-1, 1]) tour(B, s * (w + FL), zt, 3.5, HT[3] - 1.4, nv, { ry: s * PI / 2 });
   B.repere(0, 0, d); (nv ? grandePorte : porteSimple)(B, nv, eau); B.fin(); if (nv) { B.repere(0, 0, -d - KZ); donjon(B, nv); B.fin(); } else { B.repere(0, 0, -d, PI); portePetite(B, nv); B.fin(); }
   // les escaliers du chemin de ronde, contre le mur du fond

@@ -22,6 +22,8 @@ export class Ancrage {
   tracer(L) { const x = this.x, k = this.W / (2 * this.LX); x.strokeStyle = '#fff'; for (const [w, a] of [[5.6, .07], [4.4, .10], [3.3, .15], [2.3, .22], [1.4, .30], [.8, .40]]) { x.lineWidth = w * k; x.globalAlpha = a; x.beginPath(); for (const [a0, b0, a1, b1] of L) { x.moveTo((a0 + this.LX) * k, (b0 + this.LZ) * k); x.lineTo((a1 + this.LX) * k, (b1 + this.LZ) * k); } x.stroke(); } x.globalAlpha = 1; }
   // pieds des arbres et des rochers
   semis(P) { const x = this.x, k = this.W / (2 * this.LX); x.fillStyle = '#fff'; for (const [f, a] of [[2.6, .12], [1.7, .22], [1.1, .40]]) { x.globalAlpha = a; for (const [u, v, r] of P) { x.beginPath(); x.arc((u + this.LX) * k, (v + this.LZ) * k, r * f * k, 0, 7); x.fill(); } } x.globalAlpha = 1; this.t.needsUpdate = true; }
+  // un arbre ou un buisson a disparu : l'ombre de son pied s'en va avec lui
+  degarnir(F) { if (!this.points) return; const V = new Set(F.map(a => a.x + ',' + a.z)), n = this.points.length; this.points = this.points.filter(p => !p[3] || V.has(p[0] + ',' + p[1])); if (this.points.length === n) return; const x = this.x; x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, this.W, this.H); for (const { L } of this.objets.values()) this.tracer(L); this.semis(this.points); }
   pierres() { const O = this.O, m = this.p; let i = 0; for (const { P } of this.objets.values()) for (const [x, y, z, s, a, h] of P) { if (i >= this.max) break; O.position.set(x, y, z); O.rotation.set(a * .7, a, a * .4); O.scale.set(s * 1.25, s * h, s); O.updateMatrix(); m.setMatrixAt(i++, O.matrix); } m.count = m.userData.plein = i; m.userData.neuf = true; m.instanceMatrix.needsUpdate = true; }
 
   /* ----- sol foulé ----- */

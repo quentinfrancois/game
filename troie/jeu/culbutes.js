@@ -16,7 +16,8 @@ export const Culbutes = {
   },
   // l'allure que montrent ses jambes : son avance, plus les pas de côté ou de recul qu'on vient de lui faire faire
   jambesCheval_(a, dt) { const r = (a.dep_ || 0) / dt; a.dep_ = 0; a.pl_ = (a.pl_ || 0) + (r - (a.pl_ || 0)) * Math.min(1, dt * 10); return a.v + (a.pl_ > .12 ? a.pl_ : 0); },
-  tombable_(a) { const b = a.bat, T = a.T; return a.etat === 'vif' && a.pv > 0 && !a.culb && b && !b.civ && !b.main && !b.cerne && !b.fige && !b.haut && !T.hero && !T.geant && !T.char && !T.creature && !T.boss && !T.corps && !a.sur && !a.vole && !a.aile && !this.tisFige && !(a.tombeT > this.t) && !(b.tombeT > this.t) && !(this.tombeT > this.t); },
+  // de : renversé par plus fort que lui, un rocher par exemple ; ni répit, ni place à trouver
+  tombable_(a, de) { const b = a.bat, T = a.T; return a.etat === 'vif' && a.pv > 0 && !a.culb && b && !b.civ && !b.main && (de || !b.cerne && !b.fige) && !b.haut && !T.hero && !T.geant && !T.char && !T.creature && !T.boss && !T.corps && !a.sur && !a.vole && !a.aile && !this.tisFige && (de || !(a.tombeT > this.t) && !(b.tombeT > this.t) && !(this.tombeT > this.t)); },
   // la meilleure place où finir de rouler, à peu près du côté où l'on est poussé
   ouRouler_(a, ux, uz, D) {
     const w0 = Math.atan2(ux, uz), cv = a.T.cheval || a.monte; let m = -1e9, r = null; for (const d of D) for (const e of [0, .5, -.5, 1, -1, 1.6, -1.6]) {
@@ -25,9 +26,9 @@ export const Culbutes = {
     } return r && r[2] > (cv ? 1.3 : .8) ? r : null;
   },
   // plus la place de passer : il tombe du côté libre
-  trebucher(a, ux, uz) {
-    if (!this.tombable_(a)) return false; const cv = a.T.cheval || a.monte, P = this.ouRouler_(a, ux, uz, cv ? [1.6, 2.6, 3.6] : [1.1, 1.8, 2.6]); if (!P) { a.tombeT = this.t + 1.2; return false; }
-    const b = a.bat, dx = P[0] - a.x, dz = P[1] - a.z, d = Math.hypot(dx, dz) || 1; a.pr_ = 0; a.degage = null; a.tombeT = this.t + 16 + R() * 6; b.tombeT = this.t + (cv ? 2.4 : 1.1); this.tombeT = this.t + .22; this.nTombe = (this.nTombe || 0) + 1;
+  trebucher(a, ux, uz, de) {
+    if (!this.tombable_(a, de)) return false; const cv = a.T.cheval || a.monte; let P = this.ouRouler_(a, ux, uz, cv ? [1.6, 2.6, 3.6] : [1.1, 1.8, 2.6]); if (!P && de) { const l = Math.hypot(ux, uz) || 1, x = a.x + ux / l * 1.5, z = a.z + uz / l * 1.5; P = bloque(x, z) || !droit(a.x, a.z, x, z) ? [a.x, a.z] : [x, z]; } if (!P) { a.tombeT = this.t + 1.2; return false; }
+    const b = a.bat, dx = P[0] - a.x, dz = P[1] - a.z, d = Math.hypot(dx, dz) || 1; a.pr_ = 0; a.degage = null; if (!de) { a.tombeT = this.t + 16 + R() * 6; b.tombeT = this.t + (cv ? 2.4 : 1.1); this.tombeT = this.t + .22; } this.nTombe = (this.nTombe || 0) + 1;
     if (!cv) { const v = 1.5 + d * 1.25; this.chuter(a, dx / d * v, 1.0 + R() * .5, dz / d * v, .45 + R() * .3, (R() - .5) * 2.4); return true; }
     a.etat = 'terre'; a.t = 0; a.coup = 0; a.frappe = null; a.cible = null; a.cabre = 0; a.veutCabrer = undefined; a.culb = { t: 0, x0: a.x, z0: a.z, x1: P[0], z1: P[1], v: a.v, h: null }; if (!/^selle/.test(a.clB)) { a.clA = a.clB = 'selleRepos'; a.mx = 1; } this.allure(a, 'death', .14); this.son.jouer('hennir', a.x, a.z); return true;
   },

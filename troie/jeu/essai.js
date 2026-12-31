@@ -37,7 +37,7 @@ export const Essai = {
   // l'herbe haute reste, les arbres du pré s'en vont : on doit voir la mêlée
   degagerPre_() {
     const { x: X, z: Z, r } = PRE, ici = a => Math.hypot((a.x - X) / 1.7, a.z - Z) < r && a.z < 156; for (const a of [...this.M.arbres]) if (ici(a)) this.effacer(a);
-    const F = this.M.foret.liste; for (let i = F.length - 1; i >= 0; i--) if (ici(F[i])) F.splice(i, 1); if (this.M.ombres) this.M.ombres.sale = 'tout';
+    const F = this.M.foret.liste; for (let i = F.length - 1; i >= 0; i--) if (!F[i].ras && ici(F[i])) F.splice(i, 1); this.M.ancrage?.degarnir(F); if (this.M.ombres) this.M.ombres.sale = 'tout';
   },
   // des archers déjà en haut du mur, chacun à son créneau, sans passer par l'escalier
   garnirMur_(b, x, z) {

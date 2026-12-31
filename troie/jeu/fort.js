@@ -1,7 +1,7 @@
 // Le fort : hors de la cité, une enceinte où l'on installe les bâtiments de l'armée et d'où l'on mène ses troupes.
 import { ILE } from './chapitre.js'; import * as THREE from '../lib/three.module.min.js';
 import { BATIS } from './cite.js'; import { TYPES, majPassages, pointLibre, poserPortes } from './bataille.js'; import { PLANS, maille } from './bati.js'; import { HTOUR } from './reseau.js'; import { PONT_C } from './catapultes.js';
-import { fort as plan3D, planFort, emplacement, battantFort, CH, HT, HK, EC, ECS, EP, HE, HS, HP, KP, KL, KZ, TP, FL, ESC, PETIT } from './forts.js';
+import { fort as plan3D, planFort, emplacement, battantFort, CH, HT, CATA_H, HK, EC, ECS, EP, HE, HS, HP, KP, KL, KZ, TP, FL, ESC, PETIT } from './forts.js';
 import { etatPartie } from './partiesfort.js';
 import { ENCEINTES, hauteur, sol, bloque, obstacle, cote, fleuve, dansEnceinte, pres_, BX, BZ, TROIE, BASE, MOULINS, PONT, GUES, SOURCES } from './monde.js';
 
@@ -33,7 +33,7 @@ export const mursFort = nf => {
   for (const s of [-1, 1]) { m(s * w, d, 4.5); m(s * w, z0, 4.5); m(s * TP(nf > 2), d + .5, nf > 2 ? 4.1 : 3.8); m(s * 11.6, d, 1.6); if (nf > 2) { for (const v of [3.4, .6, -2.2, -3.6]) m(s * (ECS + 2.4), z0 - KZ + v, 2.3); m(s * 8.9, z0); m(s * (w + FL), ZT, 3.9); } else { m(s * (ECS + 2.3), z0, 2.2); for (const e of [-1, 1]) m(s * (ECS + 2.1), z0 + e * 1.3, 1.9); } } return L;
 };
 // les machines : [u, hauteur, v, sorte, taille] ; une catapulte sur chacune des quatre tours, toujours
-const machines = nf => { const { w, d, z0 } = NIVEAUX[nf], k = 'catapulte', L = [], h = nf < 2 ? (HTOUR.catapulte + PONT_C) * 1.08 : HT[nf] + 1.30; for (const v of [d, z0]) for (const s of [-1, 1]) L.push([s * w, h, v, k, [0, 1.40, 1.80, 1.95][nf]]); if (nf < 2) { for (const s of [-1, 1]) L.push([s * 3.4, 7.6, d, 'guet']); L.push([0, PETIT.h, z0, 'guet']); return L; } for (const s of [-1, 1]) if (nf > 2) { L.push([s * (w + FL), HT[3] - .3, ZT, 'scorpion'], [s * 4.6, HK, z0 - KZ, 'scorpion']); } else L.push([s * TP(0), 13.9, d + .6, 'scorpion'], [s * (ECS + 2.2), 13.0, z0, 'guet']); return L; };
+const machines = nf => { const { w, d, z0 } = NIVEAUX[nf], k = 'catapulte', L = [], h = nf < 2 ? (HTOUR.catapulte + PONT_C) * 1.08 : HT[nf] + CATA_H; for (const v of [d, z0]) for (const s of [-1, 1]) L.push([s * w, h, v, k, [0, 1.40, 1.80, 1.95][nf]]); if (nf < 2) { for (const s of [-1, 1]) L.push([s * 3.4, 7.6, d, 'guet']); L.push([0, PETIT.h, z0, 'guet']); return L; } for (const s of [-1, 1]) if (nf > 2) { L.push([s * (w + FL), HT[3] - .3, ZT, 'scorpion'], [s * 4.6, HK, z0 - KZ, 'scorpion']); } else L.push([s * TP(0), 13.9, d + .6, 'scorpion'], [s * (ECS + 2.2), 13.0, z0, 'guet']); return L; };
 // les portes : [u, v, cap, demi-largeur, naissance de l'arc] ; le petit fort n'en a qu'une, les autres en ont deux, face à face
 export const portesDe = nf => { const { w, d, z0 } = NIVEAUX[nf]; return nf < 2 ? [[0, d, 0, EP, HP]] : [[0, d, 0, EC, HE], [0, nf > 2 ? z0 - KZ - KP + .9 : z0, Math.PI, ECS, HS]]; };
 
