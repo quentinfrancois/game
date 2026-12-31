@@ -4,6 +4,7 @@ import { brume } from './brume.js';
 import { temps } from './troupes.js';
 import { prendre } from './donnees.js';
 import { ombrer } from './ombres.js';
+import { NUEE, AZ, SO } from './lumiere.js';
 import { PIED } from './ancrage.js'; import { ILE } from './chapitre.js';
 
 const base = new URL('../donnees/', import.meta.url);
@@ -36,8 +37,20 @@ export async function chargerNature(suivi) {
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const f = (F, o) => { let s = 0, a = .5; for (let k = 0; k < 5; k++) { s += a * no(i / S * F + o, j / S * F + o, F); F *= 2; a *= .5; } return s / .97; }; const o = (j * S + i) * 4; d[o] = f(4, 0) * 255; d[o + 1] = f(8, 3) * 255; d[o + 2] = f(16, 5) * 255; d[o + 3] = 255; }
   const b = new THREE.DataTexture(d, S, S); b.wrapS = b.wrapT = THREE.RepeatWrapping; b.magFilter = THREE.LinearFilter; b.minFilter = THREE.LinearMipmapLinearFilter; b.generateMipmaps = true; b.needsUpdate = true; uni.bruit.value = b;
 }
-// ombre des nuages qui passent ; s'applique à tout le paysage
-export const NUAGE = 'uniform sampler2D uBr; uniform float uT; float nuage(vec2 p){ return mix(.66, 1.06, smoothstep(.36,.60, texture2D(uBr, p*.0030+vec2(uT*.0016,uT*.0007)).r)); }\n';
+// ombre des nuages qui passent. Ce qui reçoit les ombres la reçoit avec elles (ombres.js) ; l'eau et les lointains la lisent ici
+export const NUAGE = 'uniform sampler2D uBr; uniform float uT;' + NUEE + `
+#ifdef USE_SHADOWMAP
+float nuage(vec2 p){ return .97; }
+#else
+float nuage(vec2 p){ return mix(.60,1.04, nuee(vec3(p.x,0.,p.y))); }
+#endif
+`;
+// Le modelé de la prairie : des bosses et des creux de deux à vingt mètres, que le soleil bas éclaire d'un côté. x : la pente vers le soleil, y : la hauteur
+export const MODELE = `
+vec2 modele(vec2 p){ vec3 a = texture2D(uBr, (p+${AZ}*1.6)*.0155+.37).rgb, b = texture2D(uBr, (p-${AZ}*1.6)*.0155+.37).rgb, d = a-b; return vec2(dot(d, vec3(.30,.45,1.10)), dot(a+b, vec3(.25,.15,.10))); }
+// les creux gardent l'eau, plus verts et plus sombres ; les bosses sèchent au soleil
+vec3 creux(float h, float k){ return mix(vec3(1.), .74*mix(vec3(.865,.92,.845), vec3(1.11,1.06,.99), smoothstep(.34,.66,h)), k); }
+`;
 // ce qui frôle la caméra s'efface, tout le reste demeure plein
 export const VOILE = 'float voile(vec3 w){ return smoothstep(6.5,3.5,length(w-cameraPosition))*smoothstep(-2.5,-1.5,w.y-cameraPosition.y); }\nfloat trame(){ vec2 px = mod(floor(gl_FragCoord.xy), 4.); return fract(px.x*.25+px.y*.5+floor(px.y*.5)*.125+.0625+px.x*px.y*.31); }\n';
 
@@ -69,7 +82,7 @@ export function creerCiel(sc, S) {
   uni.soleil.value.copy(S);
   const m = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uCi: uni.ciel, uSo: uni.soleil, uNu: uni.nuit, uDo: uni.dore, uT: temps }, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*viewMatrix*vec4(position+cameraPosition*vec3(1.,0.,1.),1.); }', fragmentShader: `varying vec3 vD; uniform float uT;\n${CIEL}
 void main(){ vec3 d = normalize(vD); vec3 c = ciel(normalize(vec3(d.x, max(d.y,.004), d.z))); float s = max(dot(d,uSo),0.); c = mix(c, mix(vec3(.90,.84,.74), vec3(1.55,.86,.42), uDo), smoothstep(.16,-.02,d.y)*(.55+.2*uDo)*(1.-uNu)); c += mix(vec3(1.,.78,.46), vec3(1.6,.80,.30), uDo)*(pow(s,24.)*.22+pow(s,260.)*1.2+uDo*pow(s,6.)*.28)*(1.-uNu); c = mix(c, vec3(.32,.36,.40)*(1.-.94*uNu), smoothstep(-.02,-.14,d.y));
- if(uNu > .02 && d.y > 0.){ vec3 g = d*190., i = floor(g), f = fract(g)-.5; float h = hci(i), e = smoothstep(.988,1.,h)*smoothstep(.34,.04,length(f+.5*(vec3(hci(i+3.),hci(i+5.),hci(i+9.))-.5))); c += vec3(.85,.92,1.)*e*(1.2+1.6*fract(h*917.))*(.75+.25*sin(uT*2.+h*4000.))*smoothstep(.02,.20,d.y)*uNu; vec3 lu = normalize(vec3(-.62,.42,-.66)); float m = dot(d,lu); c += vec3(.95,.97,1.)*(smoothstep(.99935,.99955,m)*2.2+pow(max(m,0.),900.)*.35+pow(max(m,0.),40.)*.05)*uNu; } gl_FragColor = vec4(c,1.);
+ if(uNu > .02 && d.y > 0.){ vec3 g = d*190., i = floor(g), f = fract(g)-.5; float h = hci(i), e = smoothstep(.988,1.,h)*smoothstep(.34,.04,length(f+.5*(vec3(hci(i+3.),hci(i+5.),hci(i+9.))-.5))); c += vec3(.85,.92,1.)*e*(1.2+1.6*fract(h*917.))*(.75+.25*sin(uT*2.+h*4000.))*smoothstep(.02,.20,d.y)*uNu; vec3 lu = normalize(vec3(-.62,.42,-.66)); float m = dot(d,lu); c += vec3(.95,.97,1.)*(smoothstep(.99935,.99955,m)*2.2+pow(max(m,0.),900.)*.35+pow(max(m,0.),40.)*.05)*uNu; } gl_FragColor = vec4(c*(1.-.45*uNu),1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` })); m.frustumCulled = false; m.renderOrder = -1; sc.add(m); return m;
@@ -78,7 +91,7 @@ void main(){ vec3 d = normalize(vD); vec3 c = ciel(normalize(vec3(d.x, max(d.y,.
 /* ---------- le sol ---------- */
 // 0 herbe, 1 prairie sèche, 2 terre, 3 roche, 4 galets, 5 cendres, 6 sous-bois, 7 pavés
 export const SOL_GLSL = `
-precision highp sampler2DArray; uniform sampler2DArray uSC, uSN; ${NUAGE}${SANS}${TEINTE}${SAISON}
+precision highp sampler2DArray; uniform sampler2DArray uSC, uSN; ${NUAGE}${SANS}${TEINTE}${MODELE}${SAISON}
 float dune(vec2 p){ return texture2D(uBr, p*.0085+.31).r+texture2D(uBr, p.yx*.027+.12).b*.55; }
 const float EC[8] = float[8](8.0, 8.0, 4.6, 9., 3.2, 6.5, 4.6, 3.6);
 float gPx = 0., gLo = 0.; // gPx : taille d'un point de l'écran au sol ; gLo, 1 : trop loin pour voir le relief des touffes et des cailloux
@@ -144,7 +157,7 @@ export function matiereSol(W0, W1, LX, LZ, uRo) {
    N = mix(N, vec2(H0-HX, HZ-H0)*3.4+(texture2D(uBr, p*.62).rg-.5)*vec2(.16)+(texture2D(uBr, p*2.3).gb-.5)*.10, ne); float gp = max(length(dx),length(dy)); if(gp < .07){ vec2 gq = floor(p*17.); float hg = fract(sin(dot(gq,vec2(12.9898,78.233)))*43758.5453); vec3 vd = normalize(cameraPosition-vW); C += vec3(1.5,1.6,1.9)*step(.975,hg)*pow(.5+.5*sin(hg*917.+dot(vd,vec3(83.,57.,71.))), 24.)*ne*(1.-gp/.07); } } }
 ${ILE ? ` // la montagne de feu : basalte sombre, cendre, et des braises qui couvent vers le sommet
  { float dv = distance(p, vec2(0.,-244.))+(gm.r-.5)*22.+(gr.g-.5)*30., vo = smoothstep(116.,70.,dv)*(1.-max(dl.x,dl.y)), lu = dot(C, vec3(.33)); C = mix(C, vec3(.115,.098,.092)*(.42+3.0*lu)+vec3(.050,.020,.010)*gm.b, vo*.88); float fi = abs(texture2D(uBr, p*.030+.2).g-.5)+.45*abs(texture2D(uBr, p*.11).b-.5); braise = max(braise, smoothstep(.034,.012,fi)*smoothstep(30.,48.,vW.y)*.55*vo); }
-` : ''} diffuseColor.rgb = C*nuage(p); gN = normalize(Nw+vec3(N.x,0.,-N.y)*(1.05-(.45+.25*smoothstep(.02,.06,gPx))*(a.x+a.y)));
+` : ''} vec2 mo_ = modele(p); float he_ = clamp(a.x+a.y+a.z*.55+b.z*.6, 0., 1.)*(1.-max(dl.x,dl.y))*(1.-.7*uSa.w); C *= creux(mo_.y, he_); diffuseColor.rgb = C*nuage(p); gN = normalize(Nw+vec3(N.x,0.,-N.y)*(1.05-(.45+.25*smoothstep(.02,.06,gPx))*(a.x+a.y))-vec3(${AZ}.x,0.,${AZ}.y)*mo_.x*he_);
  if(rd < 3.6 && uPv.x > .5){ vec3 vd = normalize(cameraPosition-vW); if(nv > .5){ float br = pow(max(dot(normalize(gN*vec3(.6,1.,.6)), normalize(vd+uSo)), 0.), 46.); luit = (vec3(1.,.86,.62)*br*(.16+1.5*orP)+vec3(.55,.68,.85)*pow(1.-max(vd.y,0.),4.)*.16)*dl.y*(1.-uNt*.85)*(1.-uSa.w)*nuage(p); luit += vec3(.9,.52,.12)*orP*dl.y*.05; } luit += vec3(1.6,.95,.30)*exp(-pow((dPv-uPv.w+1.2)/1.5,2.))*max(dl.x,dl.y)*step(uPv.w,300.); } }`)
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);'); ombrer(s);
   }; return m;
@@ -178,7 +191,7 @@ export function creerMonts(sc, LX, LZ, relief, q, cote, ile) {
 // Avec la distance ils sont moins nombreux mais jamais plus fins qu'un pixel : l'herbe reste dense, sans scintiller.
 const CASE = 4, PLEIN = 14; // carrés de quatre mètres ; en deçà de quatorze mètres, tous les brins sont là
 const PALIERS = [[24, 1, 2], [38, 14 / 21, 2], [62, 14 / 34, 1], [100, 14 / 56, 1], [158, 14 / 92, 1], [220, 14 / 148, 1]]; // jusqu'à quelle distance, part des brins, segments
-const COMMUN = (LX, LZ, GL_HT) => `\nattribute vec3 iC; uniform float uD, uZ, uE, uH; uniform sampler2D uW0, uW1, uVe, uPi, uFo; uniform highp sampler2D uHt; varying vec3 vCo; varying vec2 vXZ;\n${NUAGE}${SANS}${TEINTE}${SAISON}${GL_HT}
+const COMMUN = (LX, LZ, GL_HT) => `\nattribute vec3 iC; uniform float uD, uZ, uE, uH; uniform sampler2D uW0, uW1, uVe, uPi, uFo; uniform highp sampler2D uHt; varying vec3 vCo; varying vec2 vXZ;\n${NUAGE}${SANS}${TEINTE}${MODELE}${SAISON}${GL_HT}
 vec3 pente(vec2 w){ return normalize(vec3(ht(w-vec2(.7,0.))-ht(w+vec2(.7,0.)), 1.4, ht(w-vec2(0.,.7))-ht(w+vec2(0.,.7)))); }
 #define UVL vec2(${(.5 / LX).toFixed(7)},${(.5 / LZ).toFixed(7)})
 vec2 place(vec2 a, vec4 hc){ if(hc.z > .5) a = a.yx; if(hc.w > .5) a.x = 1.-a.x; return iC.xy+fract(a+hc.xy)*${CASE.toFixed(1)}; }
@@ -195,16 +208,16 @@ export function creerHerbes(sc, M, q, LX, LZ, tH, GL_HT, W0, W1, uVe) {
     U(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aO; attribute vec2 aH;' + COM + 'vec3 gP;')
       .replace('#include <beginnormal_vertex>', `vec4 hc = hx(ivec2(iC.xy), 11); vec2 wo = place(aO.xy, hc); float tf = 0.; vec2 rt = vec2(0.);
  // la prairie des grandes batailles pousse par touffes : les brins se serrent autour d'un pied, hauts au milieu, couchés vers le dehors
- if(uH > 1.4){ ivec2 ct = ivec2(floor(wo/1.15)); vec4 hq = hx(ct, 41); vec2 ce = (vec2(ct)+.22+.56*hq.xy)*1.15; rt = wo-ce; float e = length(rt); if(hq.z < .80 && fract(aO.w*53.7) < .78){ float am = .34+.26*hq.w; wo = ce+rt*am; tf = (.55+.45*hq.w)*(1.-.75*smoothstep(.0,.75,e)); rt *= 1./max(.12,e); } } vec4 rb = fract(vec4(aO.w+hc.x*7.31, aO.w*37.7+hc.y*3.1, aO.w*91.3+hc.z*5.7, aO.w*211.1+hc.w*9.3)); vec2 uv0 = (wo+vec2(${LX}.,${LZ}.))*UVL, uw = uv0+ecart(wo)*UVL; vec4 ve = texture2D(uVe, uw), so = texture2D(uW0, uw); float sorte = floor(texture2D(uVe, uv0).g*4.+.5); vec3 gm = texture2D(uBr, mat2(.28,.96,-.96,.28)*wo*.163+.7).rgb; float pi = texture2D(uPi, uv0).r; vec2 fo = texture2D(uFo, uv0).rg; float yo = ht(wo);
+ if(uH > 1.4){ ivec2 ct = ivec2(floor(wo/1.15)); vec4 hq = hx(ct, 41); vec2 ce = (vec2(ct)+.22+.56*hq.xy)*1.15; rt = wo-ce; float e = length(rt); if(hq.z < .80 && fract(aO.w*53.7) < .78){ float am = .34+.26*hq.w; wo = ce+rt*am; tf = (.55+.45*hq.w)*(1.-.75*smoothstep(.0,.75,e)); rt *= 1./max(.12,e); } } vec4 rb = fract(vec4(aO.w+hc.x*7.31, aO.w*37.7+hc.y*3.1, aO.w*91.3+hc.z*5.7, aO.w*211.1+hc.w*9.3)); vec2 uv0 = (wo+vec2(${LX}.,${LZ}.))*UVL, uw = uv0+ecart(wo)*UVL; vec4 ve = texture2D(uVe, uw), so = texture2D(uW0, uw); float sorte = floor(texture2D(uVe, uv0).g*4.+.5); vec3 gm = texture2D(uBr, mat2(.28,.96,-.96,.28)*wo*.163+.7).rgb; float pi = texture2D(uPi, uv0).r; vec2 fo = texture2D(uFo, uv0).rg, mo_ = modele(wo); float yo = ht(wo);
  float veg = clamp(so.x+so.y+.7*texture2D(uW1, uw).b, 0., 1.); vec3 oeil = vec3(wo.x,yo,wo.y)-cameraPosition; float d0 = length(oeil), d = d0*uZ;
  float fin = min(212., ${PLEIN.toFixed(1)}*uD/aO.z), k = smoothstep(.08,.45, ve.r-rb.y*.30)*smoothstep(.10,.55,veg)*smoothstep(fin, fin*.72, d); float mur = smoothstep(.07,.26,pi)*smoothstep(.98,.60,pi)*smoothstep(.47,.60,gm.g*.6+gm.r*.4)*step(.28,rb.y); k = max(k, mur*smoothstep(fin, fin*.72, d)); veg = max(veg, mur*.95); if(sorte > 2.5 && sorte < 3.5 || (sorte > .5 && sorte < 1.5 || sorte > 3.5) && rb.y > .5) k = 0.; k *= smoothstep(1.02,.72, pi+(rb.z-.5)*.3);
- vec3 objectNormal = vec3(0.,1.,0.); vec3 nS = pente(wo);`)
+ vec3 objectNormal = vec3(0.,1.,0.); vec3 nS = normalize(pente(wo)-vec3(${AZ}.x,0.,${AZ}.y)*mo_.x);`)
       .replace('#include <begin_vertex>', `float t = aH.y, folle = max(mur, smoothstep(.10,.34,pi)*smoothstep(.95,.55,pi)); float hh = (.11+.20*gm.g+.15*rb.y*rb.y+.30*smoothstep(.56,.70,gm.g*.5+gm.r*.5)*rb.w)*(sorte > 1.5 ? 1.35 : 1.)*(1.+1.15*folle*step(.45,rb.w)); float appui = max(fo.r, fo.g*.75); hh *= k*(uH > 1.4 ? uH*mix(.62, 1.75, tf) : uH)*(1.-.62*appui);
  float an = rb.x*6.2832; vec2 ch = (texture2D(uBr, wo*.061+.31).rg-.5)*3.2, dir = normalize(vec2(cos(an),sin(an))*.8+ch+rt*2.2); float pen = (.35+.75*rb.z)*(1.+1.6*appui);
  float ra = texture2D(uBr, wo*.012-vec2(uT*.055,uT*.02)).r; float ven = smoothstep(.35,.75,ra)*.62+.10*sin(uT*2.1+wo.x*.9+rb.x*6.)*ra+.05*sin(uT*3.7+wo.y*1.7);
  vec2 vu = normalize(oeil.xz+1e-4), cote = vec2(-vu.y,vu.x); float to = (rb.w-.5)*1.3; cote = vec2(cote.x*cos(to)-cote.y*sin(to), cote.x*sin(to)+cote.y*cos(to)); float la = max((.020+.012*rb.z)*(.4+.6*uH), (uH > 1.4 ? 2.5 : 1.7)*d0/uE)*smoothstep(.0,.15,k);
  vec3 rep = vec3(wo.x, yo-.02, wo.y); vec3 transformed = rep+vec3(dir.x,0.,dir.y)*pen*hh*t*t+vec3(.92,0.,.35)*ven*hh*t*t*.9; transformed.y += hh*(t-.22*pen*t*t); transformed.xz += cote*aH.x*la*(1.-.82*t*t); gP = rep+nS*.10; if(k < .03) transformed = vec3(wo.x,-90.,wo.y); vXZ = wo;
- vec3 base = couleurSol(so, veg, wo); float sec = step(.955-.05*fo.g, rb.z); vec3 c = base*(.78+.44*rb.y)*vec3(1.+.16*(rb.w-.5),1.,1.-.20*(rb.w-.5)); c = mix(c, vec3(.23,.19,.085), sec*.8); float clair = mix(.46, 1.62, t); clair = mix(clair, 1.12, smoothstep(40.,150.,d)); if(uH > 1.4){ float pr_ = 1.-.62*smoothstep(26.,70.,d); clair = mix(1., clair, pr_); clair *= mix(1., mix(.66, 1.62, t), tf*pr_); c = mix(c, c*vec3(1.16,1.06,.72)+vec3(.030,.026,.004), tf*mix(.55, t, pr_)); } { float lo = smoothstep(52.,120.,d); c = mix(c, base*1.02, lo*.80); clair = mix(clair, 1.04, lo*.85); } c = saisonHerbe(c, rb.y*.5+gm.b*.5); { float ng = enneige(wo); hh *= 1.-.5*ng; transformed.y -= hh*t*.45*ng; c = mix(c, NEIGE*.92, ng*(.55+.4*t)); } vCo = c*clair*(1.-.45*smoothstep(.25,.95,pi)*(1.-t*.6));`)
+ vec3 base = couleurSol(so, veg, wo); float sec = step(.955-.05*fo.g, rb.z); vec3 c = base*(.78+.44*rb.y)*vec3(1.+.16*(rb.w-.5),1.,1.-.20*(rb.w-.5)); c = mix(c, vec3(.23,.19,.085), sec*.8); float clair = mix(.46, 1.62, t); clair = mix(clair, 1.12, smoothstep(40.,150.,d)); if(uH > 1.4){ float pr_ = 1.-.62*smoothstep(26.,70.,d); clair = mix(1., clair, pr_); clair *= mix(1., mix(.66, 1.62, t), tf*pr_); c = mix(c, c*vec3(1.16,1.06,.72)+vec3(.030,.026,.004), tf*mix(.55, t, pr_)); } float lo_ = smoothstep(52.,120.,d); { float lo = lo_; c = mix(c, base*1.02, lo*.80); clair = mix(clair, 1.04, lo*.85); } c = saisonHerbe(c, rb.y*.5+gm.b*.5); { float ng = enneige(wo); hh *= 1.-.5*ng; transformed.y -= hh*t*.45*ng; c = mix(c, NEIGE*.92, ng*(.55+.4*t)); } vCo = c*creux(mo_.y, veg*(1.-uSa.w))*clair*(1.-.45*smoothstep(.25,.95,pi)*(1.-t*.6)); { float dos = .5+.5*dot(vu, ${AZ}), ta_ = t*t*(1.-lo_); vCo *= mix(vec3(1.), vec3(1.30,1.34,.86), 1.1*dos*ta_*(1.-uSa.w)); }`)
       .replace('#include <defaultnormal_vertex>', 'objectNormal = normalize(nS+.22*vec3(cos(aO.w*77.),0.,sin(aO.w*77.)));\n#include <defaultnormal_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCo; varying vec2 vXZ;\n' + NUAGE).replace('#include <map_fragment>', 'diffuseColor.rgb = vCo*nuage(vXZ);').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); ombrer(s, 'gP');
   };

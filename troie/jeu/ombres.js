@@ -1,6 +1,7 @@
 // Ombres du décor : calculées une seule fois pour toute la carte, puis relues telles quelles.
 // Quand la caméra bouge, rien n'est recalculé : plus de tremblement, et les ombres lointaines sont toujours là.
 import * as THREE from '../lib/three.module.min.js';
+import { NUEE } from './lumiere.js';
 
 export const OMB = { uSt: { value: null }, uSd: { value: null }, uMs: { value: new THREE.Matrix4() }, uTs: { value: new THREE.Vector2(1, 1) }, uCo: { value: .002 } };
 // ajoute la lecture des ombres fixes à une matière ; « repos » : position sans le vent, pour que rien ne vacille
@@ -8,11 +9,11 @@ export const OMB = { uSt: { value: null }, uSd: { value: null }, uMs: { value: n
 // ombreVive : la carte des unités, neuf lectures filtrées par la puce graphique, un bord large de cinq points, égal partout. Il glisse au lieu de sauter
 export function ombrer(s, repos, corps) {
   Object.assign(s.uniforms, OMB);
-  s.vertexShader = s.vertexShader.replace('#include <shadowmap_pars_vertex>', '#include <shadowmap_pars_vertex>\n#ifdef USE_SHADOWMAP\nvarying vec3 vOs; uniform mat4 uMs;\n#endif')
-    .replace('#include <shadowmap_vertex>', `#ifdef USE_SHADOWMAP\n${repos ? `worldPosition.xyz = ${repos};` : ''}\n#endif\n#include <shadowmap_vertex>\n#ifdef USE_SHADOWMAP\nvOs = (uMs*vec4(worldPosition.xyz+shadowWorldNormal*.20, 1.)).xyz;\n#endif`);
+  s.vertexShader = s.vertexShader.replace('#include <shadowmap_pars_vertex>', '#include <shadowmap_pars_vertex>\n#ifdef USE_SHADOWMAP\nvarying vec3 vOs; varying float vNu; uniform mat4 uMs;\n#endif' + NUEE)
+    .replace('#include <shadowmap_vertex>', `#ifdef USE_SHADOWMAP\n${repos ? `worldPosition.xyz = ${repos};` : ''}\n#endif\n#include <shadowmap_vertex>\n#ifdef USE_SHADOWMAP\nvOs = (uMs*vec4(worldPosition.xyz+shadowWorldNormal*.20, 1.)).xyz; vNu = mix(.12, 1., nuee(worldPosition.xyz));\n#endif`);
   s.fragmentShader = (corps ? '#define CORPS\n' : '') + s.fragmentShader.replace('#include <shadowmap_pars_fragment>', THREE.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(', 'float getShadowAncien(') + `
 #ifdef USE_SHADOWMAP
-varying vec3 vOs; uniform highp sampler2DShadow uSt, uSd; uniform vec2 uTs; uniform float uCo;
+varying vec3 vOs; varying float vNu; uniform highp sampler2DShadow uSt, uSd; uniform vec2 uTs; uniform float uCo;
 float ombreFixe(){ vec3 c = vOs; if(c.x < 0. || c.y < 0. || c.x > 1. || c.y > 1. || c.z > 1.) return 1.; vec2 t = uTs; float s = texture(uSt, c)*2.; s += texture(uSt, c+vec3(t.x*1.1,t.y*.5,0.)); s += texture(uSt, c+vec3(-t.x*.5,t.y*1.1,0.)); s += texture(uSt, c+vec3(-t.x*1.1,-t.y*.5,0.)); s += texture(uSt, c+vec3(t.x*.5,-t.y*1.1,0.)); return s/6.; }
 float ombreVive(vec2 ta, float biais, vec4 co){ float s = ombreFixe(); if(s < .02) return s; vec3 p = co.xyz/co.w; p.z += biais;
 #ifdef CORPS
@@ -29,10 +30,10 @@ float ombreVive(vec2 ta, float biais, vec4 co){ float s = ombreFixe(); if(s < .0
  return min(s, d/25.);
 #endif
 }
-float getShadow(sampler2D m, vec2 ta, float inte, float biais, float ray, vec4 co){ return ombreVive(ta, biais, co); }
+float getShadow(sampler2D m, vec2 ta, float inte, float biais, float ray, vec4 co){ return ombreVive(ta, biais, co)*vNu; }
 #endif`).replace('#include <lights_fragment_begin>', LUM);
 }
-const LUM = THREE.ShaderChunk.lights_fragment_begin.replace('getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, ', 'ombreVive( directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, ');
+const LUM = THREE.ShaderChunk.lights_fragment_begin.replace('getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, ', 'vNu*ombreVive( directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, ');
 // la carte des unités garde sa profondeur, que la puce graphique sait comparer et adoucir toute seule
 export function poserCarte(r, sol, taille) {
   const o = sol.shadow; o.mapSize.set(taille, taille); o.map?.dispose(); const d = new THREE.DepthTexture(taille, taille, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;

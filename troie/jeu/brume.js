@@ -1,6 +1,7 @@
 // Le noir des terres inconnues : tout ce que les tiens n'ont jamais vu reste caché, et s'éclaire pas à pas quand ils avancent.
 // Une petite carte (une case tous les quatre mètres) est lue par toutes les matières du jeu, au moment où elles posent le lointain.
 import * as THREE from '../lib/three.module.min.js';
+import { LUMIERE, NUEE, SO, AZ } from './lumiere.js';
 
 const LX = 262, LZ = 356, G = 4, W = LX * 2 / G, H = LZ * 2 / G, N = W * H;
 const but = new Uint8Array(N), vif = new Float32Array(N), oct = new Uint8Array(N), carre = new THREE.DataTexture(oct, W, H, THREE.RedFormat); carre.minFilter = carre.magFilter = THREE.LinearFilter; carre.generateMipmaps = false; carre.needsUpdate = true;
@@ -14,15 +15,23 @@ C.fog_vertex = '#ifdef USE_FOG\nvFogDepth = - mvPosition.z; vBrume = cameraPosit
 C.fog_pars_fragment = C.fog_pars_fragment.replace('varying float vFogDepth;', `varying float vFogDepth; varying vec3 vBrume; uniform sampler2D uBrume; uniform vec4 uBrumeP;
 float brH(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float brN(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3.-2.*f); return mix(mix(brH(i),brH(i+vec2(1.,0.)),f.x),mix(brH(i+vec2(0.,1.)),brH(i+vec2(1.,1.)),f.x),f.y); }`);
-C.fog_fragment = C.fog_fragment.replace(/#endif\s*$/, `if(uBrumeP.x > .001){ float bv = texture2D(uBrume, (vBrume.xz+vec2(${LX}.,${LZ}.))/vec2(${LX * 2}.,${LZ * 2}.)).r; vec3 bc = vec3(0.);
- if(bv > .985) bc = gl_FragColor.rgb; else if(bv > .02){ vec2 bp = vBrume.xz*.085; float bt = uBrumeP.y; float bn = brN(bp+vec2(bt*.10,bt*.06))*.62+brN(bp*2.7-vec2(bt*.16,-bt*.09))*.38; float bs = brN(bp*7.+vec2(-bt*.22,bt*.17)), bk = smoothstep(.10,.94, bv+(bn-.5)*.95*(1.-bv)*(.4+bv*1.6)+(bs-.5)*.16*(1.-bv)); bc = gl_FragColor.rgb*bk*bk+vec3(.13,.15,.18)*bk*(1.-bk)*(.10+1.9*bn*bn)*(1.-.7*uBrumeP.z); }
- gl_FragColor.rgb = mix(gl_FragColor.rgb, bc, uBrumeP.x); }
-#endif`);
+// Le lointain : l'air se charge vers l'horizon, doré du côté du soleil, bleuté à l'opposé ; vu d'en haut, il reste limpide.
+// Une terre inconnue est noire vue du ciel. Au ras du sol, elle se perd dans la brume : le noir y mangeait les montagnes et le ciel en plein jour
+C.fog_fragment = `#ifdef USE_FOG
+{ vec3 vB = vBrume-cameraPosition; vB /= max(.01, length(vB)); float ras = smoothstep(-.50,-.12,vB.y), so = .5+.5*dot(normalize(vB.xz+1e-4), ${AZ}), jour = 1.-uNv.w;
+ vec3 cB = fogColor*mix(vec3(1.), mix(vec3(.80,.90,1.03), vec3(1.06,1.,.90), so), jour)+(brH(gl_FragCoord.xy)-.5)*.009; float fB = (1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth))*mix(.25,1.,ras);
+ gl_FragColor.rgb = mix(gl_FragColor.rgb, cB, fB);
+ if(uBrumeP.x > .001){ float bv = texture2D(uBrume, (vBrume.xz+vec2(${LX}.,${LZ}.))/vec2(${LX * 2}.,${LZ * 2}.)).r, hors = max(step(${LX}.,abs(vBrume.x)), step(${LZ}.,abs(vBrume.z))); vec3 bc = cB*ras*mix(1., .90+.10*smoothstep(-.12,.03,vB.y), jour); bc = mix(bc, gl_FragColor.rgb, .22*ras*smoothstep(.0,.10,vB.y)*(1.-hors));
+  if(hors > .5) bv = max(bv, ras*(1.-(1.-bv)*smoothstep(.15,.015,vB.y)));
+  if(bv > .985) bc = gl_FragColor.rgb; else if(bv > .02){ vec2 bp = vBrume.xz*.085; float bt = uBrumeP.y; float bn = brN(bp+vec2(bt*.10,bt*.06))*.62+brN(bp*2.7-vec2(bt*.16,-bt*.09))*.38; float bs = brN(bp*7.+vec2(-bt*.22,bt*.17)), bk = smoothstep(.10,.94, bv+(1.-hors)*((bn-.5)*.95*(1.-bv)*(.4+bv*1.6)+(bs-.5)*.16*(1.-bv))); bc = mix(bc, gl_FragColor.rgb, bk*mix(bk,1.,ras))+(1.-hors)*(1.-ras)*vec3(.13,.15,.18)*bk*(1.-bk)*(.10+1.9*bn*bn)*(1.-.7*uBrumeP.z); }
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, bc, uBrumeP.x); } }
+#endif`;
+C.fog_pars_fragment = C.fog_pars_fragment.replace('varying vec3 vBrume;', 'varying vec3 vBrume;\n#endif' + NUEE + '#ifdef USE_FOG\n');
 // chaque matière reçoit la carte en plus de ses propres réglages
 Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
   configurable: true, get() { return this._brume ??= envelopper(this._obc); }, set(f) { this._obc = f; this._brume = null; },
 });
-function envelopper(f) { const w = function (s, r) { f?.call(this, s, r); s.uniforms.uBrume = U.uBrume; s.uniforms.uBrumeP = U.uBrumeP; }; w.toString = () => 'b' + (f ? f.toString() : ''); return w; }
+function envelopper(f) { const w = function (s, r) { f?.call(this, s, r); Object.assign(s.uniforms, U, LUMIERE); }; w.toString = () => 'b' + (f ? f.toString() : ''); return w; }
 
 /* ---------- la carte ---------- */
 const cel = (x, z) => { const i = Math.floor((x + LX) / G), j = Math.floor((z + LZ) / G); return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; };

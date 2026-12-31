@@ -64,6 +64,8 @@ const JUPE = robe => `{ vec2 zu = uv*2048.; if(iSou.x != 0. && pR.y < 1.02 && ${
  float co = dot(nR.xz,d) < 0. ? -1. : 1.; nR.xz -= t*(de/R)*co*.8; nR.y -= co*(ev+dot(q,d))/max(L,.12)*.7; nR = normalize(nR); }
  // la cuisse s'amincit un peu sous l'étoffe : elle ne la perce plus en courant
  else if(iSou.x != 0. && pR.y > .58 && pR.y < 1. && abs(pR.x) < .24 && (zu.x < 1024. && zu.y < 1024. || zu.x < 512. && zu.y >= 1024. && zu.y < 1536.)){ float c = pR.x < 0. ? -.095 : .095; pR.xz = mix(pR.xz, vec2(c,-.01), .17*smoothstep(.58,.74,pR.y)*smoothstep(.02,.05,abs(pR.x))); } }`;
+// Le bronze poli : il prend l'éclat du soleil, le ciel en haut, la terre sombre en bas. Sans ce partage, il restait un brun uni
+const BRONZE = `if(metalnessFactor > .02){ float ry = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix).y; reflectedLight.directSpecular *= 1.+1.2*metalnessFactor; reflectedLight.indirectSpecular *= mix(vec3(1.), mix(vec3(.50,.40,.30), vec3(1.75,1.68,1.55), smoothstep(-.18,.42,ry)), metalnessFactor); }`;
 export function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragDecl = '', frag = '', rug = '', jambes = false } = {}) {
   const JB = jambes ? '\n#define JAMBES\n' : '';
   mat.onBeforeCompile = s => {
@@ -76,7 +78,7 @@ export function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragD
       .replace('#include <common>', '#include <common>\nvarying vec3 vRepos; flat varying vec4 vInst; varying float vEclat;\n' + fragDecl)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + frag)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rug)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.42,.32,.20)*max(vEclat,0.); if(vEclat < 0.) totalEmissiveRadiance += vec3(1.25,.76,.22)*pow(1.-abs(dot(normalize(normal), normalize(vViewPosition))), 2.4)*-vEclat;'); ombrer(s, null, true);
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.42,.32,.20)*max(vEclat,0.); if(vEclat < 0.) totalEmissiveRadiance += vec3(1.25,.76,.22)*pow(1.-abs(dot(normalize(normal), normalize(vViewPosition))), 2.4)*-vEclat;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (mat.isMeshStandardMaterial ? BRONZE : '')); ombrer(s, null, true);
   };
   mat.customProgramCacheKey = () => frag + sommet + (pos ? 'p' + pos.place.length + '/' + pos.normale.length : '') + rug + JB;
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
