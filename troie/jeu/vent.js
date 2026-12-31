@@ -39,9 +39,15 @@ export const vent = {
 };
 { const n = NH; for (let i = 0; i < n; i++) { vent.hx[i] = -(n - 1 - i) * PAS * .73; vent.hz[i] = -(n - 1 - i) * PAS * .27; } vent.ih = n - 1; } // avant le premier instant, la même brise soufflait déjà
 
+// ce que lisent les plantes, d'une seule lecture du bruit, qui avance avec le vent. RAFALE(p).r : où l'air souffle fort, par nappes de vingt mètres. vague : dans une rafale, l'air roule, par bouffées
+// de cinq à dix mètres, jamais régulières (des sinus feraient un damier). souffle : la clarté qui court sur l'herbe couchée. pli : jusqu'où une tige penche sans s'allonger
 export const VENT_GLSL = `
 #ifndef VENT_
 #define VENT_
 uniform vec2 uAirD; uniform vec4 uAirV;
+#define RAFALE(p) texture2D(uBr, (p)*.012-uAirD).rgb
+float vague(vec3 r){ return clamp((r.g*.9+r.b*1.1-1.)*3.8, -1., 1.); }
+float souffle(float r1, float va){ return .945+.15*r1+(.045+.15*r1)*va*min(1.2, uAirV.w); }
+vec3 pli(vec2 l){ float k = 1./sqrt(1.+.9*dot(l,l)); return vec3(l*k, k); }
 #endif
 `;
