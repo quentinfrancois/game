@@ -1,6 +1,6 @@
 // Calmer une créature : trois boucles d'or tracées autour d'elle, au doigt ou au Pencil, pendant qu'elle se débat.
 import { CREATURES } from './creatures.js';
-import { hauteur } from './monde.js'; import { TRAITS, SEUIL } from './divin.js';
+import { hauteur } from './monde.js'; 
 const $ = id => document.getElementById(id), TAU = Math.PI * 2, BOUCLES = 3;
 const FIL = { pegase: 'Passe-lui la bride d’or : trace trois boucles autour de lui.', lion: 'Calme-le : trace trois boucles autour de lui, sans le lâcher.', cerbere: 'Une boucle par tête : trace trois tours autour de lui.', minotaure: 'Enroule le fil d’Ariane : trace trois tours autour de lui.' };
 
@@ -53,17 +53,10 @@ export const Bride = {
     else if (quoi === 'seul') this.message('Pégase te regarde venir. Reste seul, et tends la bride.', 'or');
     else if (quoi === 'fuit') this.message('Pégase s’envole ! Il craint les armées : envoie ton héros seul.', 'or');
     else if (quoi === 'reprise') this.message(`${il} a repris son souffle.`, 'rouge');
-    else if (quoi === 'amie') { this.cleBetes = ''; this.message(`${il} rejoint ton armée !`, 'or'); }
+    else if (quoi === 'amie') { this.cleCartes = ''; this.message(`${il} rejoint ton armée !`, 'or'); }
     else if (quoi === 'grandit') this.message(`${il} a grandi : plus de force et un cuir plus dur !`, 'or');
-    else if (quoi === 'perdue') { this.cleBetes = ''; this.message(`${il} est à bout de forces et regagne son repaire.`, 'rouge'); }
+    else if (quoi === 'perdue') { this.cleCartes = ''; this.message(`${il} est à bout de forces et regagne son repaire.`, 'rouge'); }
     else if (quoi === 'monte') this.message(`${j.heros.T.nom} chevauche Pégase : il vole par-dessus les murs, les fleuves et les montagnes.`, 'or');
   },
   voirBete(n) { const c = this.jeu.creatures[n], b = c.monte ? this.jeu.heros : c.b, a = b?.membres?.[0]; this.lacher(); this.viser(a ? a.x : c.x, a ? a.z : c.z, 26); if (a && b.camp) this.choisir([b]); },
-  /* ----- les portraits des créatures amies ----- */
-  majBetes() {
-    const j = this.jeu, d = j.dieu || 'zeus', L = (j.creatures || []).filter(c => c.etat === 2), cle = d + L.map(c => c.k + (c.monte ? 1 : 0) + (c.b ? 1 : 0)).join(); let E = $('betes'); if (!E) { E = document.createElement('div'); E.id = 'betes'; E.className = 'hud'; E.onclick = e => { const u = e.target.closest('button'); if (!u) return; this.son.ouvrir(); if (u.dataset.dieu) { this.son.jouer('touche'); return this.ouvrirDessin(); } if (u.dataset.moi) { this.son.jouer('touche'); return this.devenirHeros(); } const n = +u.dataset.n, c = this.jeu.creatures[n]; if (u.dataset.v) { this.son.jouer('choix'); return this.voirBete(n); } if (c.repos > 0) return this.son.jouer('non'); this.son.jouer('touche'); this.jeu.donC(n); }; $('dock').parentNode.append(E); }
-    if (cle !== this.cleBetes) { this.cleBetes = cle; E.innerHTML = `<div class="divin"><button data-dieu="1" class="face" aria-label="${TRAITS[d].nom}"><img src="portraits/${d}.webp" alt="" draggable="false"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28"/><circle class="v" cx="30" cy="30" r="28" pathLength="100"/></svg></button><button data-dieu="1" class="don">${TRAITS[d].nom}</button></div><div class="moi"><button data-moi="1" class="face" aria-label="Devenir ${j.heros?.T.nom || 'le héros'}"><img src="portraits/${j.ch.hero}.webp" alt="" draggable="false"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28"/><circle class="v" cx="30" cy="30" r="28" pathLength="100"/></svg></button><button data-moi="1" class="don">Incarner</button></div>` + L.map(c => `<div><button data-n="${c.n}" data-v="1" class="face" aria-label="Voir ${CREATURES[c.k].nom}"><img src="portraits/${c.k}.webp" alt="" draggable="false"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28"/><circle class="v" cx="30" cy="30" r="28" pathLength="100"/></svg></button><button data-n="${c.n}" class="don">${c.k === 'pegase' ? c.monte ? 'Descendre' : 'Monter' : CREATURES[c.k].don}</button></div>`).join(''); document.body.classList.toggle('betail', L.length > 0); }
-    { const q = E.children[0], g = Math.min(100, j.gloire); q.querySelector('.v').style.strokeDasharray = g.toFixed(0) + ' 100'; q.classList.toggle('pret', g >= SEUIL); q.lastChild.classList.toggle('repos', g < SEUIL); const m = E.children[1], h = j.heros?.membres?.[0]; m.querySelector('.v').style.strokeDasharray = (h ? h.pv / h.T.pv * 100 : 0).toFixed(0) + ' 100'; m.lastChild.classList.toggle('repos', !h); }
-    L.forEach((c, i) => { const q = E.children[i + 2], a = (c.monte ? j.heros : c.b)?.membres?.[0], v = a ? a.pv / a.T.pv * 100 : 0, r = c.repos > 0; q.querySelector('.v').style.strokeDasharray = v.toFixed(0) + ' 100'; q.lastChild.classList.toggle('repos', r); const t = r ? Math.ceil(c.repos) + ' s' : c.k === 'pegase' ? c.monte ? 'Descendre' : 'Monter' : CREATURES[c.k].don; if (q.lastChild.textContent !== t) q.lastChild.textContent = t; });
-  },
 };

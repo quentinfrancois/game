@@ -33,7 +33,6 @@ export const ICONE = '<path d="M12 14.500a5 5 0 1 0 0 .01Z" opacity="0"/><path d
 const BRAISE = [1.0, .46, .16], IVOIRE = [1.0, .90, .66];
 export const VuePilon = {
   tireurs_() { return [...this.sel].filter(b => !b.mort && b.T.famille === 'arc'); },
-  boutonPilon(L) { if (!L.some(b => b.T.famille === 'arc')) return ''; const oui = L.some(b => b.cible?.pilon), on = !!this.pilon_; return `<button id="pilon" class="${on ? 'on' : ''}" aria-label="${oui && !on ? 'Cesser le tir' : 'Pilonner un point'}" title="${oui && !on ? 'Cesser le tir' : 'Pilonner un point'}">${this.ico(oui && !on ? 'croix' : 'pilonner')}<span>${oui && !on ? 'Cesser' : 'Pilonner'}</span></button>`; },
   toucherPilon() { const L = this.tireurs_(); if (this.pilon_) return this.finPilon(); if (L.some(b => b.cible?.pilon)) { this.jeu.cesserFeu(L); this.son.jouer('ordre'); return this.dessinerSel(); } this.debutPilon({ L }); },
   debutPilon(o) { this.fermerMenu(); this.pilon_ = o; this.son.jouer('choix'); this.message('Touche l’endroit à pilonner.', 'or'); document.body.classList.add('pilonne'); if (o.L) this.dessinerSel(); else if (this.sel.size) this.choisir([]); if (o.b) this.cam.td = Math.max(this.cam.td, 74); },
   finPilon() { this.pilon_ = null; document.body.classList.remove('pilonne'); this.dessinerSel(); },

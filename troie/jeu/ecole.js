@@ -19,16 +19,16 @@ const LECONS = [
   { quand: 'apres', t: 'Appelle ses semblables', d: 'Touche deux fois de suite une troupe : toutes celles du même type, à l’écran, se joignent à elle.', doigt: 'doubler', fait: u => u.ecole.geste === 'semblables' },
   { quand: 'apres', t: 'Ensemble', d: 'Touche le sol pour tout relâcher. Laisse ensuite le doigt appuyé dessus, et entoure plusieurs troupes : elles partiront ensemble.', doigt: 'entourer', fait: u => u.ecole.geste === 'entoure' },
   { quand: 'apres', t: 'Replie-toi', d: 'Glisse hors de ta troupe, puis reviens sur elle : la flèche bleue l’entoure. Elle recule, serre les rangs, et les coups ricochent sur le bronze. Juste avant une charge, les chevaux s’y brisent.', doigt: 'replier', fait: u => u.ecole.geste === 'replie' },
-  { quand: 'apres', t: 'À toi de mener', d: 'Le sablier arrête presque le temps, et le drapeau appelle ta réserve, une seule fois. Montre-toi digne de moi.', montre: '#force .sab_, #force .res_', suite: 'À moi de jouer' },
+  { quand: 'apres', t: 'À toi de mener', d: 'Le sablier arrête presque le temps, et le drapeau appelle ta réserve, une seule fois. Montre-toi digne de moi.', montre: '#bataille .sab_, #bataille .res_', suite: 'À moi de jouer' },
 ];
 
 export const Ecole = {
   ouvrirEcole() { this.ecole = { i: 0, geste: null, t: 0 }; this.choisir([]); this.poserLecon(); },
   finirEcole() { if (!this.ecole) return; const lent = this.ecole.lent; this.ecole = null; retenir(); $('ecole')?.remove(); $('main_')?.remove(); document.body.classList.remove('ecole'); for (const e of document.querySelectorAll('.montre')) e.classList.remove('montre'); if (lent) this.penser(false); },
-  penser(v) { this.pense_ = v; $('force')?.querySelector('.sab_')?.classList.toggle('on', v); },
+  penser(v) { this.pense_ = v; $('bataille')?.querySelector('.sab_')?.classList.toggle('on', v); },
   poserLecon() {
-    const o = this.ecole, l = LECONS[o.i]; o.geste = null; o.t = 0; let E = $('ecole'); if (!E) { E = document.createElement('div'); E.id = 'ecole'; E.className = 'hud parch'; E.setAttribute('role', 'dialog'); E.setAttribute('aria-label', 'Apprendre la bataille'); document.body.append(E); E.onclick = e => { const b = e.target.closest('button'); if (!b) return; this.son.jouer('touche'); b.dataset.e === 'passer' ? this.finirEcole() : this.leconSuivante(); }; }
-    E.innerHTML = `<img class="tete" src="portraits/zeus.webp" alt="Zeus"><small>Zeus, leçon ${o.i + 1} sur ${LECONS.length}</small><b>${l.t}</b><p>${l.d}</p><nav><button data-e="passer">Passer</button>${l.suite ? `<button class="or" data-e="suite">${l.suite}</button>` : ''}</nav>`; document.body.classList.add('ecole');
+    const o = this.ecole, l = LECONS[o.i]; o.geste = null; o.t = 0; let E = $('ecole'); if (!E) { E = document.createElement('div'); E.id = 'ecole'; E.className = 'hud parch'; E.setAttribute('role', 'dialog'); E.setAttribute('aria-label', 'Apprendre la bataille'); $('gauche').prepend(E); E.onclick = e => { const b = e.target.closest('button'); if (!b) return; this.son.jouer('touche'); b.dataset.e === 'passer' ? this.finirEcole() : this.leconSuivante(); }; }
+    E.innerHTML = `<img class="tete" src="portraits/zeus.webp" alt="Zeus"><small>Zeus, leçon ${o.i + 1} sur ${LECONS.length}</small><b>${l.t}</b><p>${l.d.replace(/ (?=[:;!?»])/g, '\u00a0')}</p><nav><button data-e="passer">Passer</button>${l.suite ? `<button class="or" data-e="suite">${l.suite}</button>` : ''}</nav>`; document.body.classList.add('ecole');
     for (const e of document.querySelectorAll('.montre')) e.classList.remove('montre'); if (l.montre) for (const e of document.querySelectorAll(l.montre)) e.classList.add('montre');
     if (l.doigt === 'viser') this.viser(PLAINE.x, PLAINE.z + (this.jeu.grec ? 12 : -12), 112); // l'ennemi et les nôtres dans la même vue
     if (l.quand === 'apres' && !o.lent) { o.lent = true; this.penser(true); }
