@@ -28,3 +28,4 @@ const PC = COURBE.map((p, i) => [p[0], p[1], (CRETE[Math.round(p[3] * 8)] ?? 0) 
 export function plateau(x, z) { let s = 0, n = 0; for (const [a, b, y] of PC) { const e = (a - x) * (a - x) + (b - z) * (b - z) + 700, w = 1 / (e * e); s += y * w; n += w; } return s / n; }
 // l'altitude de la crête, point par point, pour qui longe COURBE
 export const creteA = i => (CRETE[Math.round(COURBE[i][3] * 8)] ?? 0) / 10;
+export { LX, LZ };
