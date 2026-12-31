@@ -1,5 +1,6 @@
 // Les chars de guerre : caisse d'osier et de bronze, timon, rênes, et deux roues qui tournent vraiment.
 import * as THREE from '../lib/three.module.min.js';
+import { habits, suivreFanion, JOUEUR } from './fanion.js';
 
 class Forme { // volumes simples, couleur et éclat du métal par sommet
   constructor() { this.p = []; this.n = []; this.c = []; this.i = []; this.t = new THREE.Matrix4(); }
@@ -25,9 +26,11 @@ function caisse({ p, q, m = 0 }) {
 }
 function roue() { const F = new Forme(); F.a(0, 0, 0, 0, Math.PI / 2).anneau(RAYON - .045, .045, BOIS); F.a(0, 0, 0, 0, Math.PI / 2).anneau(RAYON - .008, .020, BR, 1); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; F.a(0, Math.cos(a) * .21, Math.sin(a) * .21, a).boite(.045, .38, .06, CLAIR); } F.a(0, 0, 0, 0, 0, Math.PI / 2).tube(.085, .085, .24, BR, 1, 10); return F.fin(); }
 
+// les panneaux du char prennent la teinture de l'armée ; un pan sur deux reste clair, ou sombre sur une étoffe claire
+const peint = () => { const t = habits.tenue.toArray(); return t[0] === JOUEUR[0] ? HABITS[0] : { p: t, q: t[1] > .5 ? [.30, .19, .10] : HABITS[0].q }; };
 export function creerChars(sc, q) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0, envMapIntensity: 2.2 }); mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aMe; varying float vMe;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMe = aMe;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vMe;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(.82, .30, vMe);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vMe*.92;'); };
-  const N = [70, 70, 2, 2], C = HABITS.map((h, i) => new THREE.InstancedMesh(caisse(h), mat, N[i])), R = new THREE.InstancedMesh(roue(), mat, 292); for (const m of [...C, R]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.renderOrder = 2; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); sc.add(m); }
+  const N = [70, 70, 2, 2], C = HABITS.map((h, i) => new THREE.InstancedMesh(caisse(i ? h : peint()), mat, N[i])), R = new THREE.InstancedMesh(roue(), mat, 292); for (const m of [...C, R]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.renderOrder = 2; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); sc.add(m); } let vu = peint(); suivreFanion(() => { const h = peint(); if (h.p.join() === vu.p.join()) return; vu = h; const g = C[0].geometry; C[0].geometry = caisse(h); g.dispose(); });
   const M = new THREE.Matrix4(), W = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), U = new THREE.Vector3(1, 1, 1), UG = new THREE.Vector3(), E2 = new THREE.Euler(), Q2 = new THREE.Quaternion();
   return { vider() { for (const m of C) m.count = 0; R.count = 0; }, mettre(x, y, z, cap, tang, roul, tour, v, G = 1) { const m = C[v]; if (m.count >= N[v] || R.count > 289) return; M.compose(P.set(x, y, z), Q.setFromEuler(E.set(tang, cap, roul, 'YXZ')), UG.setScalar(G)); m.setMatrixAt(m.count++, M); for (const s of [-1, 1]) { W.compose(P.set(s * .80, RAYON, 0), Q2.setFromEuler(E2.set(tour, 0, 0)), U).premultiply(M); R.setMatrixAt(R.count++, W); } }, envoyer() { for (const m of [...C, R]) { m.visible = m.count > 0; if (m.count) m.instanceMatrix.needsUpdate = true; } } };
 }
