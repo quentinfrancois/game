@@ -51,7 +51,7 @@ export const NUAGE = 'uniform sampler2D uBr; uniform float uT;' + NUEE + `
 #ifdef USE_SHADOWMAP
 float nuage(vec2 p){ return .97; }
 #else
-float nuage(vec2 p){ return mix(.60,1.04, nuee(vec3(p.x,0.,p.y))); }
+float nuage(vec2 p){ return mix(.78,1.04, nuee(vec3(p.x,0.,p.y))); }
 #endif
 `;
 // Le modelé de la prairie : des bosses et des creux de deux à vingt mètres, que le soleil bas éclaire d'un côté. x : la pente vers le soleil, y : la hauteur

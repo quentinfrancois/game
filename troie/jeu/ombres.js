@@ -10,7 +10,7 @@ export const OMB = { uSt: { value: null }, uSd: { value: null }, uMs: { value: n
 export function ombrer(s, repos, corps) {
   Object.assign(s.uniforms, OMB);
   s.vertexShader = s.vertexShader.replace('#include <shadowmap_pars_vertex>', '#include <shadowmap_pars_vertex>\n#ifdef USE_SHADOWMAP\nvarying vec3 vOs; varying float vNu; uniform mat4 uMs;\n#endif' + NUEE)
-    .replace('#include <shadowmap_vertex>', `#ifdef USE_SHADOWMAP\n${repos ? `worldPosition.xyz = ${repos};` : ''}\n#endif\n#include <shadowmap_vertex>\n#ifdef USE_SHADOWMAP\nvOs = (uMs*vec4(worldPosition.xyz+shadowWorldNormal*.20, 1.)).xyz; vNu = mix(.12, 1., nuee(worldPosition.xyz));\n#endif`);
+    .replace('#include <shadowmap_vertex>', `#ifdef USE_SHADOWMAP\n${repos ? `worldPosition.xyz = ${repos};` : ''}\n#endif\n#include <shadowmap_vertex>\n#ifdef USE_SHADOWMAP\nvOs = (uMs*vec4(worldPosition.xyz+shadowWorldNormal*.20, 1.)).xyz; vNu = mix(.42, 1., nuee(worldPosition.xyz));\n#endif`);
   s.fragmentShader = (corps ? '#define CORPS\n' : '') + s.fragmentShader.replace('#include <shadowmap_pars_fragment>', THREE.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(', 'float getShadowAncien(') + `
 #ifdef USE_SHADOWMAP
 varying vec3 vOs; varying float vNu; uniform highp sampler2DShadow uSt, uSd; uniform vec2 uTs; uniform float uCo;
