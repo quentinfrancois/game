@@ -41,7 +41,7 @@ export const Divin = {
     if (!this.failles_?.length) return; this.failles_ = this.failles_.filter(k => {
       k.t += dt; const fin = Math.min(k.S.length, Math.ceil(k.t * 27 / 1.6)); for (; k.i < fin; k.i++) {
         const [x, z] = k.S[k.i], y = hauteur(x, z); this.fx.boum(x, y, z, 7); this.fx.gerbe(x, z, .9); if (k.i % 4 === 0) this.son.jouer('chute', x, z); this.secousse = Math.max(this.secousse, .55);
-        this.autour(x, z, k.r, (a, l) => { if (a.camp || k.vus.has(a) || a.vole) return; k.vus.add(a); const e = Math.sqrt(l) + .3; if (!a.bat.cav && !a.T.geant) this.projeter(a, (a.x - x) / e, (a.z - z) / e, 5.5); else if (a.bat.cav && a.al !== 'hit') this.allure(a, 'hit', .1); this.blesser(a, (a.T.hero ? 190 : a.T.geant ? 420 : 190) * k.f, null, 0, 0); }); this.ebranler(x, z, 3.4, 230 * k.f);
+        this.autour(x, z, k.r, (a, l) => { if (a.camp || k.vus.has(a) || a.vole) return; k.vus.add(a); const e = Math.sqrt(l) + .3; if (!a.bat.cav && !a.T.geant) this.projeter(a, (a.x - x) / e, (a.z - z) / e, 5.5); else if (a.bat.cav && a.al !== 'hit') this.allure(a, 'hit', .1); a.parQui = 'dieu'; this.blesser(a, (a.T.hero ? 190 : a.T.geant ? 420 : 190) * k.f, null, 0, 0); }); this.ebranler(x, z, 3.4, 230 * k.f);
       } return k.i < k.S.length; });
   },
 };
