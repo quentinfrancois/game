@@ -74,7 +74,7 @@ export const Eclaireurs = {
   regarder(dt, tous) {
     this.regT = (this.regT || 0) - dt; if (this.regT > 0) return; this.regT = .22; let n = 0; if (this.acte >= 3 && !this.vuTroie) { this.vuTroie = true; brume.devoiler(TROIE.x, TROIE.z, 128); brume.devoiler(0, -150, 60); }
     for (const b of this.bats) { if (!b.camp || b.cache || b.decor || !b.membres.length) continue; const [x, z] = b.centre(); if (!tous && b.vuX !== undefined && Math.hypot(b.vuX - x, b.vuZ - z) < 2.2) continue; b.vuX = x; b.vuZ = z; n += brume.devoiler(x, z, this.champVu(b)); }
-    for (const b of this.batis) if (b.camp && b.pret && !b.vuB) { b.vuB = true; n += brume.devoiler(b.x, b.z, b.genre === 'tourGuet' || b.tourDe ? 62 : b.genre === 'avantposte' ? 48 : b.genre === 'fort' ? 58 : 28); }
+    for (const b of this.batis) if (b.camp && b.pret && !b.vuB) { b.vuB = true; n += brume.devoiler(b.x, b.z, b.genre === 'tourGuet' || b.genre === 'tourCatapulte' || b.tourDe ? 62 : b.genre === 'avantposte' ? 48 : b.genre === 'fort' ? 58 : 28); }
     if (n && this.decouvert_) this.decouvert_(n);
   },
 };

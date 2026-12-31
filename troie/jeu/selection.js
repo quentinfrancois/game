@@ -16,12 +16,12 @@ class Contours {
     this.sc = sc; const n = MAX * (K + 1) * 3, g = this.g = new THREE.BufferGeometry(), ix = []; this.p = new THREE.BufferAttribute(new Float32Array(n * 3), 3); this.c = new THREE.BufferAttribute(new Float32Array(n * 4), 4); this.v = new THREE.BufferAttribute(new Float32Array(n * 3), 3); for (const a of [this.p, this.c, this.v]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.p); g.setAttribute('aC', this.c); g.setAttribute('aV', this.v);
     for (let l = 0; l < MAX; l++) for (let i = 0; i < K; i++) { const a = (l * (K + 1) + i) * 3; for (const e of [0, 1]) ix.push(a + e, a + e + 1, a + e + 3, a + e + 1, a + e + 4, a + e + 3); } g.setIndex(ix); this.m = new THREE.Mesh(g, matiere()); this.m.frustumCulled = false; this.m.renderOrder = 3; this.m.userData.mobile = true; this.n = 0; sc.add(this.m);
   }
-  // P : le tour, dans l'ordre ; w : demi-largeur du trait ; f : largeur du voile intérieur ; tir : longueur des tirets
-  tracer(P, w, col, al, f = 1.5, tir = 0) {
+  // P : le tour, dans l'ordre ; w : demi-largeur du trait ; f : largeur du voile intérieur ; tir : longueur des tirets ; y : la hauteur, sinon le sol
+  tracer(P, w, col, al, f = 1.5, tir = 0, y) {
     if (this.n >= MAX) return; const o = this.n++ * (K + 1) * 3, p = this.p.array, c = this.c.array, v = this.v.array; let l = 0; for (let i = 0; i <= K; i++) { const q = P[i % K], a = P[(i + K - 1) % K], b = P[(i + 1) % K]; let nx = -(b[1] - a[1]), nz = b[0] - a[0]; const d = Math.hypot(nx, nz); if (d < 1e-4) [nx, nz] = U[i % K]; else { nx /= d; nz /= d; if (nx * U[i % K][0] + nz * U[i % K][1] < 0) { nx = -nx; nz = -nz; } } if (i) { const r = P[i - 1]; l += Math.hypot(q[0] - r[0], q[1] - r[1]); }
-      for (let e = 0; e < 3; e++) { const k = (o + i * 3 + e), u = e === 0 ? w : e === 1 ? -w : -w - f, x = q[0] + nx * u, z = q[1] + nz * u; p[k * 3] = x; p[k * 3 + 1] = Math.max(.02, hauteur(x, z)) + .09; p[k * 3 + 2] = z; c[k * 4] = col[0]; c[k * 4 + 1] = col[1]; c[k * 4 + 2] = col[2]; c[k * 4 + 3] = al; v[k * 3] = 1 - e * (e === 2 ? 1.5 : 2); v[k * 3 + 1] = l; v[k * 3 + 2] = tir; if (e === 2) v[k * 3] = -2; } }
+      for (let e = 0; e < 3; e++) { const k = (o + i * 3 + e), u = e === 0 ? w : e === 1 ? -w : -w - f, x = q[0] + nx * u, z = q[1] + nz * u; p[k * 3] = x; p[k * 3 + 1] = y ?? Math.max(.02, hauteur(x, z)) + .09; p[k * 3 + 2] = z; c[k * 4] = col[0]; c[k * 4 + 1] = col[1]; c[k * 4 + 2] = col[2]; c[k * 4 + 3] = al; v[k * 3] = 1 - e * (e === 2 ? 1.5 : 2); v[k * 3 + 1] = l; v[k * 3 + 2] = tir; if (e === 2) v[k * 3] = -2; } }
   }
-  cercle(x, z, r, w, col, al, f, tir) { this.tracer(U.map(([a, b]) => [x + a * r, z + b * r]), w, col, al, f, tir); }
+  cercle(x, z, r, w, col, al, f, tir, y) { this.tracer(U.map(([a, b]) => [x + a * r, z + b * r]), w, col, al, f, tir, y); }
   finir() { this.g.setDrawRange(0, this.n * K * 12); this.m.visible = this.n > 0; if (this.n) for (const a of [this.p, this.c, this.v]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * (K + 1) * 3 * a.itemSize); a.needsUpdate = true; } this.n = 0; }
 }
 
@@ -31,6 +31,6 @@ export const Selection = {
   contours_() { if (this.cont_?.sc === this.jeu.sc) return this.cont_; if (this.cont_) this.cont_.sc.remove(this.cont_.m); return this.cont_ = new Contours(this.jeu.sc); },
   // largeur du trait : toujours aussi lisible, de près comme de loin
   largeur_() { return borne(this.cam.d * .0038, .09, .46) * (this.H < 520 || this.W < 520 ? 1.35 : 1); },
-  majZones(dt) { const Z = this.contours_(); this.zonesPilon?.(Z, this.largeur_(), dt); Z.finir(); },
+  majZones(dt) { const Z = this.contours_(); this.zonesPilon?.(Z, this.largeur_(), dt); this.zonesTir?.(Z, this.largeur_()); Z.finir(); },
 };
 export { BRAISE, ROUGE };

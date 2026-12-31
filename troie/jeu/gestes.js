@@ -60,7 +60,7 @@ export const Gestes = {
   prise(p) { if (this.pose || this.trace_ || this.vise || this.pave_ || this.brosse_ || p.b) return null; let r = null, m = 1; for (const b of this.sel) for (const a of b.membres) { const e = this.ecran(a.x, a.y + 1, a.z), t = (b.civ ? 28 : 40) * S, d = e ? Math.hypot(e[0] - p.x, e[1] - p.y) / t : 9; if (d < m) { m = d; r = b; } } return r || this.mienSous(p.x, p.y, (p.souris ? 22 : 32) * S, (p.souris ? 16 : 24) * S); },
   // appui long, hors de nos troupes : les troupes choisies s'y rendront ; sans troupe choisie, on pourra entourer ; fiche d'un bâtiment ouverte, on fixe son ralliement
   appuiPris(p) {
-    if (this.mode !== 'attente' || this.pose || this.vise || this.viseOeil || this.trace_ || this.pave_ || this.brosse_) return; if (this.ral_) { navigator.vibrate?.(18); return this.debutAppui(p); }
+    if (this.mode !== 'attente' || this.pose || this.vise || this.viseOeil || this.trace_ || this.pave_ || this.brosse_) return; if (this.ral_) { navigator.vibrate?.(18); return this.debutAppui(p); } if (this.cata_) return this.debutTir(p); // une catapulte est choisie : l'appui la fait viser
     this.tenu_ = { x: p.x, y: p.y, t: performance.now() }; navigator.vibrate?.(18); if ([...this.sel].some(b => !b.mort)) return this.debutAppui(p); this.mode = 'tenu'; p.xt = p.x; p.yt = p.y; this.lacher();
   },
   // un anneau s'ouvre sous le doigt quand l'appui est pris
@@ -76,7 +76,7 @@ export const Gestes = {
   suiteAppui(p) { const A = this.appui_; if (A && Math.hypot(A.e[0] - p.x, A.e[1] - p.y) > 3) this.placerAppui(p); },
   finAppui(p) { const A = this.appui_; this.appui_ = null; if (!A) return; if (A.ral) return void this.fixerRalliement(A.ral, p.x, p.y); const j = this.jeu; if (j.gb && !j.gbP && !j.fin) { const F = A.F.filter(f => f[0] && !f[0].civ && !f[0].haut); if (F.length) return this.poserEnPlace(F); } this.ordonner(p.x, p.y); },
   fixerRalliement(b, px, py) { const [x, z] = this.sol(px, py); if (Math.hypot(b.x - x, b.z - z) >= 240) return false; this.jeu.rallier(b, [x, z]); this.fx.onde(x, z, 2.6, [.95, .80, .42], .8); this.son.jouer('ordre'); this.message(b.nom + ' : ralliement fixé ici.', 'or'); return true; },
-  annulerGeste() { this.appui_ = null; if (this.chemin_) { this.chemin_ = null; this.majRuban(true); } this.lasso_ = null; },
+  annulerGeste() { this.appui_ = null; this.oterTir(); if (this.chemin_) { this.chemin_ = null; this.majRuban(true); } this.lasso_ = null; },
 
   /* ----- toucher : choisir ----- */
   // toucher une troupe ne choisit qu'elle ; à la souris, Majuscule en ajoute une

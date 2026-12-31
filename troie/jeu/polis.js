@@ -41,7 +41,7 @@ Object.assign(BATIS, {
   fontaine: { nom: 'Fontaine', cout: { pierre: 70, or: 50 }, pv: 900, temps: 14, r: 4.0, h: 4, forme: [], role: 'Belle, et l’on y puise contre le feu', beau: 1.8, point: 1, cat: 'beau', pierre: 1 },
 });
 Object.assign(BATIS.ferme, { cat: 'vivres', role: 'Moissonné par deux habitants', places: 0 }); Object.assign(BATIS.bergerie, { cat: 'vivres', role: 'Ses moutons donnent 1 nourriture par seconde', revenu: 1, places: 0 }); Object.assign(BATIS.entrepot, { cat: 'vivres' });
-for (const k of ['caserne', 'archerie', 'haras', 'forge', 'hospice']) BATIS[k].cat = 'armee'; Object.assign(BATIS.temple, { cat: 'culte', culte: 1, beau: 2.4, places: 0, role: 'Culte : les dieux répondent bien plus vite', pierre: 1 }); BATIS.tourGuet.cat = 'defense'; BATIS.donjon.loge = 24; BATIS.donjon.cuve = 200; BATIS.donjon.point = 1; BATIS.donjon.forme = [];
+for (const k of ['caserne', 'archerie', 'haras', 'forge', 'hospice']) BATIS[k].cat = 'armee'; Object.assign(BATIS.temple, { cat: 'culte', culte: 1, beau: 2.4, places: 0, role: 'Culte : les dieux répondent bien plus vite', pierre: 1 }); BATIS.tourGuet.cat = BATIS.tourCatapulte.cat = 'defense'; BATIS.donjon.loge = 24; BATIS.donjon.cuve = 200; BATIS.donjon.point = 1; BATIS.donjon.forme = [];
 PLANS.maison_ = PLANS.maison;
 // des cités de Troade, avec ce que raconte la légende
 export const NOMS = [
