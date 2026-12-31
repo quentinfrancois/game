@@ -4,7 +4,7 @@ import { hauteur, sol, cote, plan, BASE, LX, LZ } from './monde.js';
 import { PLANS, Bati, matBati, amphore, PIERRE2, CALC2, MARBRE, BLANC, BOIS, BOISC, CHAUME, TOILE, TOILE2, BLEU, OR, TERRE } from './bati.js';
 import { motifRue } from './modeles.js';
 import { BATIS } from './cite.js';
-import { surRoute, PAVE } from './reseau.js'; import { plaque } from './panneaux.js'; import { routes, chemin, pointLibre } from './bataille.js';
+import { surRoute, PAVE } from './reseau.js'; import { plaque, BORNES } from './panneaux.js'; import { routes, chemin, pointLibre } from './bataille.js';
 
 const TAU = Math.PI * 2, S = Math.sin, C = Math.cos, R = Math.random;
 Object.assign(BATIS, {
@@ -62,7 +62,7 @@ export const Quartiers = {
     // une allée vers le moulin et vers le terrain, un verger d'oliviers sous le rempart
     const [mx, mz] = P.moulin, [ex, ez] = P.place, s = Math.sign(mz - P.vz); M.venelle([mx, P.vz + s * 4], [mx, mz - s * 5], 2.0); M.venelle([ex, P.vz + s * 4], [ex, ez - s * 7], 2.2);
     { const L = []; for (let i = 0; i < 9; i++) for (let k = 0; k < 2; k++) { const x = P.vivres[0] + 6 + i * 3.4 + (k ? 1.7 : 0), z = P.vz + s * (14 + k * 5.4 + i % 2 * .8); if (Math.hypot(x - mx, z - mz) > 21 && x < mx) L.push([x, z, i % 3 ? 'olivier1' : 'olivier2', ((i * 7 + k * 3) % 10) / 10]); } for (const [x, z, e, t] of L) if (!this.batis.some(b => !b.trace && Math.hypot(b.x - x, b.z - z) < b.r + 2)) (this.verger ??= []).push({ x, z, t: this.semerArbres([[0, 0, e, t]], x, hauteur(x, z), z, 0, .72) }); } M.preparer(ex, ez, 9); const c = this.camp_ = new THREE.Mesh(exercice().geo(), matBati); c.position.set(ex, hauteur(ex, ez), ez); c.castShadow = c.receiveShadow = true; this.sc.add(c); M.fixer(c);
-    const g = borne().geo(); this.bornes = [['vivres', -9.6], ['armes', 9.6]].map(([k, x]) => { const z = P.vz - 7.4, q = new THREE.Mesh(g, matBati); q.position.set(x, hauteur(x, z), z); q.castShadow = q.receiveShadow = true; this.sc.add(q); M.fixer(q); const t = plaque('q' + k, k === 'vivres' ? ['Quartier des vivres', 'ΣΙΤΟΣ'] : ['Terrain d’exercice', 'ΠΑΛΑΙΣΤΡΑ']); t.scale.set(.76, .92, .5); t.position.set(x, q.position.y + .92, z + .23); t.userData.mobile = true; this.sc.add(t); return { k, x, z, y: q.position.y }; });
+    const g = borne().geo(); this.bornes = [['vivres', -9.6], ['armes', 9.6]].map(([k, x]) => { const z = P.vz - 7.4, q = new THREE.Mesh(g, matBati); q.position.set(x, hauteur(x, z), z); q.castShadow = q.receiveShadow = true; this.sc.add(q); M.fixer(q); const t = plaque('q' + k, BORNES[k]); t.scale.set(.76, .92, .5); t.position.set(x, q.position.y + .92, z + .23); t.userData.mobile = true; this.sc.add(t); return { k, x, z, y: q.position.y }; });
   },
   essarter(x, z, r) { if (this.verger) this.verger = this.verger.filter(v => Math.hypot(v.x - x, v.z - z) > r || (this.oterArbres(v.t), false)); },
   // ces terres restent libres pour le grain et pour les armes

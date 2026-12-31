@@ -10,7 +10,7 @@ import { Effets } from './effets.js';
 import { OmbresFixes, calerSoleil, poserCarte } from './ombres.js';
 import { Ancrage, PIED } from './ancrage.js'; import { graver, effacer } from './empreintes.js';
 import { Jeu, Rendu, majPassages } from './bataille.js';
-import { Oiseaux } from './vie.js'; import { PAN } from './panneaux.js'; import { Flocons, JOUR, SOMBRE } from './saisons.js';
+import { Oiseaux } from './vie.js'; import { graverPlaques, PAN } from './panneaux.js'; import { Flocons, JOUR, SOMBRE } from './saisons.js';
 import { Son } from './son.js';
 import { DIEUX } from './histoire.js';
 import { Lueurs } from './lueurs.js'; import { Torches } from './torches.js'; import { Drapeaux } from './drapeaux.js'; import { Lances } from './lances.js';
@@ -105,7 +105,7 @@ async function lancer() {
     { const N = LUMIERE.uNv.value, A = vent.U.uAirM.value; /* les nuages vont où va le vent */ N.set(-A.x * .42, -A.y * .42, uni.saison.value.w * (1 - uni.nuit.value), uni.nuit.value); } { const n = uni.nuit.value, u = uni.soleil.value; if (jeu.demo || jeu.acte >= 4) { astre.copy(SOLEIL); lueur_.copy(astre); } else { const L = [jeu.heure, JOUR, SOMBRE, jeu.iSaison], b = jeu.jourN > 0; course(astre, lueur_, ...L, n > .45, b); if (n > .45 && n < .88) { course(astre, u, ...L, false, b); course(astre, null, ...L, true, b); const k = (n - .45) / .43; lueur_.multiplyScalar(k * k * (3 - 2 * k)).addScaledVector(u, 1 - k * k * (3 - 2 * k)); lueur_.y = Math.max(.02, lueur_.y); lueur_.normalize(); } } /* l'astre qu'on voit passe du couchant à la lune sans sauter */ u.copy(lueur_); LUMIERE.uAz.value.set(u.x, u.z).normalize(); S.copy(M.ombres.maj(dt, astre)); } const c = ui.cam; calerSoleil(sol, S, c.x, hauteur(c.x, c.z), c.z - (jeu.demo ? 0 : c.d * .10), Math.min(92, 15 + c.d * .98), sol.shadow.mapSize.x, pas); M.ancrage.maj(dt); M.vives.maj(c, dt); M.cataractes.maj(); oiseaux.maj(dt, jeu); flocons.maj(c, fx.uE.value, jeu.demo || !!jeu.cine);
     cam.updateMatrixWorld(); fr.setFromProjectionMatrix(mt.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); { const v = jeu.demo || jeu.cine || ui.epreuve || ui.inc_ ? 0 : Math.min(1, Math.max(0, (ui.cam.d - 30) / 60)); jeu.loupe = 1 + .18 * v * v * (3 - 2 * v); /* vus de haut, un peu plus grands que nature ; au-delà, ils entraient les uns dans les autres */ } if (!fluide.sonde) peindre(); ui.surcouche(ui.dprSur);
   };
-  avance(1); await attendre(); { const t = r.toneMapping, e = r.toneMappingExposure; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; pas(.016); if (!relance) { r.toneMapping = t; r.toneMappingExposure = e; } }
+  const temoin = await graverPlaques(); sc.add(temoin); avance(1); await attendre(); { const t = r.toneMapping, e = r.toneMappingExposure; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; pas(.016); if (!relance) { r.toneMapping = t; r.toneMappingExposure = e; } } sc.remove(temoin);
   if (relance) await acc.voguer(relance, 300); // la même sortie que depuis le menu : l'image avance, un voile clair, puis le jeu
   window.troie = { acc, vent, drapeaux, ens, fr, rendu, uni, lueurs, pas, ui, r, cam, sc, M, sol, demarrer, get jeu() { return jeu; }, cadrer: (a, b) => { cam.position.set(...a); cam.lookAt(...b); cam.updateMatrixWorld(); fr.setFromProjectionMatrix(mt.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); peindre(); }, fluide, peint, stop: () => manuel = true };
   let tJs = 0, un = false; const cadence = new Cadence(), boucle = t => {
