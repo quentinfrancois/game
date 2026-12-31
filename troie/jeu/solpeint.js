@@ -4,10 +4,11 @@
 // Ce qui manque (un bord découvert, une dalle qui brille) est peint tout de suite, comme avant.
 import * as THREE from '../lib/three.module.min.js';
 
-// sur ordinateur seulement pour l'instant : c'est là que le sol coûte le plus, et deux images de plus pèsent dans la mémoire d'une tablette
-export const RELIT = !matchMedia('(pointer:coarse)').matches;
+// deux images de plus pèsent dans la mémoire d'une tablette : si l'écran s'y est coupé en jouant, on s'en passe pendant trois jours
+const CLE = 'kleos-sol'; let coupe = 0; try { coupe = +localStorage.getItem(CLE) || 0; } catch { }
+export const RELIT = Date.now() - coupe > 3 * 864e5, sansSol = () => { try { localStorage.setItem(CLE, Date.now()); } catch { } };
 export const PEINT = { uPc: { value: null }, uPn: { value: null }, uPm: { value: new THREE.Matrix4() }, uPg: { value: 0 } }; // couleur, relief, vue où il a été peint ; 0 : rien de gardé, 1 : la carte bouge, 2 : au point près
-const LENT = 16, VITE = 4, CLAIR = '1.7'; // bandes : une image sur seize quand rien ne bouge (l'herbe foulée, un chantier), sur quatre quand la carte bouge
+const LENT = 16, VITE = 4, FILE = 2, CLAIR = '1.7'; // bandes : une image sur seize quand rien ne bouge (l'herbe foulée, un chantier), sur quatre quand la carte bouge, sur deux dans un zoom ou un élan rapide : la peinture n'a jamais le temps de vieillir, et l'on n'a plus à refaire tout le sol d'un coup en plein geste
 
 // à lire par le sol lui-même. Les quatre points d'un même carré prennent toujours la même décision, sinon leurs textures se brouillent
 export const PEINT_GLSL = `
@@ -37,11 +38,12 @@ export class SolPeint {
   maj(cam, permis = true) {
     if (!this.actif || !permis) { if (this.E) this.liberer(); return; } const r = this.r, T = r.getDrawingBufferSize(this.t); if (this.L !== T.x || this.H !== T.y) this.tailler(T.x, T.y);
     const v = this.vue.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), tient = pareil(v, this.der); this.der.copy(v); let [A, B] = this.E; const vif = !(tient && A.ok && pareil(A.m, v));
-    if (this.k < 0 || vif && this.N > VITE || tient && !pareil(B.m, v)) { B.m.copy(v); B.p.copy(cam.position); const c = this.cam; c.projectionMatrix.copy(cam.projectionMatrix); c.projectionMatrixInverse.copy(cam.projectionMatrixInverse); c.matrixWorld.copy(cam.matrixWorld); c.matrixWorldInverse.copy(cam.matrixWorldInverse); c.near = cam.near; c.far = cam.far; this.k = 0; this.N = vif ? VITE : LENT; }
+    const o = cam.position, d = this.oeil ??= o.clone(), file = Math.abs(Math.log(Math.max(1, o.y) / Math.max(1, d.y))) > .018 || d.distanceTo(o) > o.y * .03; d.copy(o);
+    if (this.k < 0 || vif && this.N > VITE || tient && !pareil(B.m, v)) { B.m.copy(v); B.p.copy(cam.position); const c = this.cam; c.projectionMatrix.copy(cam.projectionMatrix); c.projectionMatrixInverse.copy(cam.projectionMatrixInverse); c.matrixWorld.copy(cam.matrixWorld); c.matrixWorldInverse.copy(cam.matrixWorldInverse); c.near = cam.near; c.far = cam.far; this.k = 0; this.N = !vif ? LENT : file ? FILE : VITE; }
     this.bande(B); if (++this.k === this.N) { this.k = -1; B.ok = true; this.E.reverse(); A = B; }
     // un bond de la caméra : l'ancienne peinture serait floue, on repeint tout
-    const h = A.p.y / Math.max(1, cam.position.y); if (A.ok && (h < .72 || h > 1.38 || A.p.distanceToSquared(cam.position) > (cam.position.y * .5) ** 2)) A.ok = false;
-    PEINT.uPg.value = !A.ok ? 0 : pareil(A.m, v) ? 2 : 1; PEINT.uPm.value.copy(A.m); PEINT.uPc.value = A.t.textures[0]; PEINT.uPn.value = A.t.textures[1];
+    const h = A.p.y / Math.max(1, cam.position.y); if (A.ok && (h < .66 || h > 1.5 || A.p.distanceToSquared(cam.position) > (cam.position.y * .8) ** 2)) A.ok = false;
+    PEINT.uPg.value = this.dit_ = !A.ok ? 0 : pareil(A.m, v) ? 2 : 1; PEINT.uPm.value.copy(A.m); PEINT.uPc.value = A.t.textures[0]; PEINT.uPn.value = A.t.textures[1];
   }
   bande(B) {
     const r = this.r, a = Math.floor(this.H * this.k / this.N), b = Math.floor(this.H * (this.k + 1) / this.N), alpha = r.getClearAlpha(), auto = r.autoClear, om = r.shadowMap.autoUpdate; PEINT.uPg.value = 0; PEINT.uPc.value = PEINT.uPn.value = null;

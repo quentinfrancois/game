@@ -18,7 +18,7 @@ import { Accueil, orDesLieux, essai } from './accueil.js';
 import { Ensemble } from './ensemble.js';
 import { lirePartie, ecrirePartie, oublierPartie, resumer, derniere } from './memoire.js'; import { peindreBilan } from './bilan.js';
 import { HEROS } from './heros.js';
-import { SolPeint } from './solpeint.js'; import { actualiser, motMaj } from './actualiser.js'; import { Livre } from './savoir.js'; import { animer } from './visages.js'; import { poids, trier } from './donnees.js'; import { PAQUETS } from './paquets.js'; import { allegerChevaux } from './loin.js';
+import { SolPeint, sansSol } from './solpeint.js'; import { actualiser, motMaj } from './actualiser.js'; import { Livre } from './savoir.js'; import { animer } from './visages.js'; import { poids, trier } from './donnees.js'; import { PAQUETS } from './paquets.js'; import { allegerChevaux } from './loin.js';
 import { Fluide, netteteDe } from './fluide.js'; import { chauffer } from './echauffement.js'; import { visagesPrets } from './tetes.js'; import { Semis } from './semis.js';
 import { Interface, ico, ICOD } from './interface.js';
 import { Cataractes, chargerChutes } from './cataractes.js';
@@ -64,7 +64,7 @@ async function lancer() {
   let choix = { camp: 1, hero: 'achille', dieu: 'zeus', niv: 1 };
   // l'appareil a coupé l'image (mémoire, veille) : on garde la partie et l'on revient tout seul, au lieu de rester sur un écran noir
   toile.addEventListener('webglcontextlost', e => {
-    e.preventDefault(); if (enPanne) return; enPanne = true; let n = 0; try { const [t, k] = JSON.parse(sessionStorage.getItem('kleos-coupe') || '[0,0]'); n = Date.now() - t < 60000 ? k + 1 : 1; sessionStorage.setItem('kleos-coupe', JSON.stringify([Date.now(), n])); if (!jeu.demo) sessionStorage.setItem('kleos-relance', JSON.stringify(garder() ? { reprise: 'partie', chap: CHAP } : choix)); } catch { }
+    e.preventDefault(); if (enPanne) return; enPanne = true; if (doigt && !document.hidden) sansSol(); let n = 0; try { const [t, k] = JSON.parse(sessionStorage.getItem('kleos-coupe') || '[0,0]'); n = Date.now() - t < 60000 ? k + 1 : 1; sessionStorage.setItem('kleos-coupe', JSON.stringify([Date.now(), n])); if (!jeu.demo) sessionStorage.setItem('kleos-relance', JSON.stringify(garder() ? { reprise: 'partie', chap: CHAP } : choix)); } catch { }
     const partir = () => n > 2 ? ui.message('L’image s’est coupée plusieurs fois. Ferme les autres onglets, puis recharge la page.', 'rouge') : location.reload(); document.hidden ? document.addEventListener('visibilitychange', partir, { once: true }) : setTimeout(partir, 300);
   }); let enPanne = false;
   // tout passe par la puce avant de jouer : les formes et les matières (echauffement.js), puis les visages, sans jamais attendre plus de quelques secondes une image qui n'arrive pas
