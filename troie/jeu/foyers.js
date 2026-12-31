@@ -9,7 +9,7 @@ export function foyers(b) {
   if (b.foy?.m === b.mesh) return b.foy; const L = []; L.m = b.mesh; b.foy = L; if (!b.mesh) return L;
   let g = Math.abs(Math.sin(b.x * 12.9 + b.z * 78.2) * 43758.5) % 1 * 2147483646 + 1 | 0; const R = () => (g = g * 16807 % 2147483647) / 2147483647, T = []; let S = 0; b.mesh.updateWorldMatrix(true, true); const y0 = b.mesh.getWorldPosition(M).y;
   const PA = b.genre === 'partie', r2 = b.r * b.r, max = PA ? 13 : MAX; b.mesh.traverse(e => {
-    const G = e.isMesh && !e.isInstancedMesh && (e.visible || PA) && e.geometry, P = G && G.attributes.position, aM = G && G.attributes.aM; if (!aM) return; const I = G.index, n = (I ? I.count : P.count) / 3, pas = Math.max(1, Math.ceil(n / (PA ? 15000 : 5000)));
+    const G = e.isMesh && !e.isInstancedMesh && (e.visible || PA || e === b.mesh) && e.geometry, P = G && G.attributes.position, aM = G && G.attributes.aM; if (!aM) return; const I = G.index, n = (I ? I.count : P.count) / 3, pas = Math.max(1, Math.ceil(n / (PA ? 15000 : 5000)));
     for (let t = R() * pas | 0; t < n; t += pas) {
       const i = I ? I.getX(t * 3) : t * 3, j = I ? I.getX(t * 3 + 1) : t * 3 + 1, k = I ? I.getX(t * 3 + 2) : t * 3 + 2; A.fromBufferAttribute(P, i).applyMatrix4(e.matrixWorld); B.fromBufferAttribute(P, j).applyMatrix4(e.matrixWorld); C.fromBufferAttribute(P, k).applyMatrix4(e.matrixWorld);
       N.subVectors(B, A).cross(M.subVectors(C, A)); const s = N.length() * .5; if (s < .01) continue; N.multiplyScalar(.5 / s); const q = aM.getX(i), f = q > 10.55 && q < 11.45, x = (A.x + B.x + C.x) / 3, y = (A.y + B.y + C.y) / 3, z = (A.z + B.z + C.z) / 3, haut = y - y0; if (PA && (x - b.x) ** 2 + (z - b.z) ** 2 > r2) continue; if (!f && (Math.abs(N.y) < .30 || haut < 1.3)) continue;

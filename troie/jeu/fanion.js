@@ -4,6 +4,8 @@ import * as THREE from '../lib/three.module.min.js';
 import { DESSINS, MOTIFS } from './motifs.js';
 
 const CLE = 'kleos-fanion', borne = (v, a, b) => v < a ? a : v > b ? b : v, TAU = Math.PI * 2;
+// la couleur des troupes du joueur, dite à un seul endroit : les boucliers la reconnaissent pour porter son fanion
+export const JOUEUR = [.030, .125, .46];
 export const LARG = 768, HAUT = 512; // le drapeau : 3 de large pour 2 de haut, hampe à gauche
 /* ---------- ce que l'on peut choisir ---------- */
 // des teintes que les Anciens savaient faire ; le rouge franc est celui de l'ennemi, il ne sert qu'aux motifs et au dessin
@@ -86,17 +88,19 @@ export function broder(x, W, H, dessiner) {
   xa.globalCompositeOperation = 'source-atop'; xa.setTransform(1, 0, 0, 1, 0, 0); xa.fillStyle = xa.createPattern(fil(), 'repeat'); xa.fillRect(0, 0, W, H); x.drawImage(a, 0, 0); x.restore();
 }
 const trame = (() => { let c; return () => { if (c) return c; c = toile(8, 8); const x = c.getContext('2d'); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const v = (i + j) & 1; x.fillStyle = v ? `rgba(255,250,235,${.05 + .035 * ((i * 7 + j * 3) % 5) / 4})` : `rgba(10,4,0,${.07 + .05 * ((i * 3 + j * 5) % 5) / 4})`; x.fillRect(i, j, 1, 1); } return c; }; })();
+// l'atelier se ferme : les grandes toiles de travail sont rendues à l'appareil
+export const ranger = () => { for (const k in CA) { CA[k].width = CA[k].height = 1; delete CA[k]; } };
 export const tisser = (x, W, H) => { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = x.createPattern(trame(), 'repeat'); x.fillRect(0, 0, W, H); x.restore(); };
 
 /* le drapeau entier, dans W × H (rapport 3:2) ; hors de la forme, rien */
 export function peindreToile(x, W, H, F) {
   const k = H / 1000, { P, c: [cx, cy, r] } = TOILE[F.forme]; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.scale(k, k); x.fillStyle = T_(F.fond); x.fillRect(0, 0, 1500, 1000); partager(x, F, cx, cy, r); x.restore();
-  broder(x, W, H, y => { y.scale(k, k); border(y, F, P); y.translate(cx, cy); y.scale(r / 1000, r / 1000); motifPlat(y, F); }); tisser(x, W, H);
+  broder(x, W, H, y => { y.scale(k, k); border(y, F, P); y.translate(cx, cy); y.scale(r / 1000, r / 1000); if (!F.T.some(t => t.g)) return motifPlat(y, F); const [m, z] = tampon('m', W, H); z.save(); z.setTransform(y.getTransform()); motifPlat(z, F); z.restore(); y.setTransform(1, 0, 0, 1, 0, 0); y.drawImage(m, 0, 0); }); tisser(x, W, H); // la gomme n'enlève que le motif et le dessin, jamais la bordure
   x.save(); x.setTransform(k, 0, 0, k, 0, 0); const g = x.createLinearGradient(0, 0, 44, 0); g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(.7, 'rgba(0,0,0,.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 44, 1000); x.globalCompositeOperation = 'destination-in'; x.fillStyle = '#000'; poly(x, P); x.fill(); x.restore();
 }
 /* le bouclier : le même cercle, plein cadre, avec un liseré ; peint, pas brodé */
 export function peindreEcu(x, W, F, rond) {
-  const k = W / 2; x.save(); x.setTransform(k, 0, 0, k, k, k); x.fillStyle = T_(F.fond); x.fillRect(-1, -1, 2, 2); partager(x, F, 0, 0, .74); x.scale(.00075, .00075); motifPlat(x, F); x.restore();
+  const k = W / 2, [m, z] = tampon('e', W, W); z.save(); z.setTransform(k * .00075, 0, 0, k * .00075, k, k); motifPlat(z, F); z.restore(); x.save(); x.setTransform(k, 0, 0, k, k, k); x.fillStyle = T_(F.fond); x.fillRect(-1, -1, 2, 2); partager(x, F, 0, 0, .74); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(m, 0, 0); x.restore();
   x.save(); x.setTransform(k, 0, 0, k, k, k); x.strokeStyle = T_(F.trait); x.lineWidth = .045; x.beginPath(); x.arc(0, 0, .945, 0, TAU); x.stroke(); if (rond) { x.globalCompositeOperation = 'destination-in'; x.beginPath(); x.arc(0, 0, 1, 0, TAU); x.fill(); } x.restore();
 }
 /* la cape : tout le drap, motif au milieu du dos */
@@ -112,11 +116,14 @@ const TX = {}; export const couleursFanion = { fond: new THREE.Color(), second: 
 export function texDrapeau(camp) { const k = camp ? 'mien' : 'sien'; if (!TX[k]) { TX[k] = tex(LARG, HAUT); peindreToile(TX[k].x, LARG, HAUT, camp ? fanion : ENNEMI); } return TX[k]; }
 export function texEcu() { if (!TX.ecu) { TX.ecu = tex(512, 512); TX.ecu.flipY = false; peindreEcu(TX.ecu.x, 512, fanion); } return TX.ecu; }
 export function texCape() { if (!TX.cape) { TX.cape = tex(384, 512); TX.cape.flipY = false; peindreCape(TX.cape.x, 384, 512, fanion); } return TX.cape; }
+const suivis = new Set();
 function rafraichir() {
   if (TX.mien) { peindreToile(TX.mien.x, LARG, HAUT, fanion); TX.mien.needsUpdate = true; } if (TX.ecu) { peindreEcu(TX.ecu.x, 512, fanion); TX.ecu.needsUpdate = true; } if (TX.cape) { peindreCape(TX.cape.x, 384, 512, fanion); TX.cape.needsUpdate = true; }
-  couleursFanion.fond.set(T_(fanion.fond)); couleursFanion.second.set(T_(fanion.second)); couleursFanion.trait.set(T_(fanion.trait)); for (const f of suivis) f(fanion);
+  couleursFanion.fond.set(T_(fanion.fond)); couleursFanion.second.set(T_(fanion.second)); couleursFanion.trait.set(T_(fanion.trait)); ranger(); for (const f of suivis) f(fanion);
 }
-const suivis = new Set(); export const suivreFanion = f => { suivis.add(f); return () => suivis.delete(f); };
+export const suivreFanion = f => { suivis.add(f); return () => suivis.delete(f); };
 // hisser un fanion : il devient celui de la cité, partout et tout de suite ; `garder` l'écrit sur l'appareil
 export function hisser(F, garder) { fanion = relire(F); rafraichir(); if (garder) try { localStorage.setItem(CLE, JSON.stringify(fanion)); } catch { } return fanion; }
+// après une partie chez un ami, chacun retrouve le sien
+export const reprendreFanion = () => { fanion = lire(); rafraichir(); };
 rafraichir(); if (typeof document !== 'undefined') document.fonts?.load('80px Stele', 'ΚΩ').then(() => { if (fanion.motif === 'lettre') rafraichir(); }).catch(() => { });

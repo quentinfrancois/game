@@ -77,12 +77,12 @@ export class Drapeaux {
   // un lieu sûr dans la table : les voisins n'ont jamais la même étoffe
   etoffe(f) { const [, n, , o] = f.s === 1 ? LOTS.mur : f.s === 2 ? LOTS.flamme : f.T > 1.55 ? LOTS.grand : LOTS.petit; if (f.s !== 1) return o + f.g % n; const k = Math.round(f.R / (TAU / 8)); return o + ((k % 8) + 8) % 8 + 8 * (f.g % 2); }
   placer(T) {
-    const { m, b, L } = T, e = m.matrixWorld.elements, k = Math.hypot(e[0], e[2]), a = Math.atan2(e[8], e[10]); T.x = e[12]; T.y = e[13]; T.z = e[14]; T.sy = e[5]; T.a = a;
-    for (const f of L) { f.X = e[0] * f.x + e[4] * f.y + e[8] * f.z + e[12]; f.Y = e[1] * f.x + e[5] * f.y + e[9] * f.z + e[13]; f.Z = e[2] * f.x + e[6] * f.y + e[10] * f.z + e[14]; f.T = f.t * k; f.R = f.r + a; f.M = f.k * k; f.o = this.etoffe(f); f.p = b?.pans && jeuPan(this.jeu, b, f.X, f.Z); }
+    const { m, L } = T, e = m.matrixWorld.elements, k = Math.hypot(e[0], e[2]), a = Math.atan2(e[8], e[10]); T.x = e[12]; T.y = e[13]; T.z = e[14]; T.sy = e[5]; T.a = a;
+    for (const f of L) { f.X = e[0] * f.x + e[4] * f.y + e[8] * f.z + e[12]; f.Y = e[1] * f.x + e[5] * f.y + e[9] * f.z + e[13]; f.Z = e[2] * f.x + e[6] * f.y + e[10] * f.z + e[14]; f.T = f.t * k; f.R = f.r + a; f.M = f.k * k; f.o = this.etoffe(f); f.pn = null; }
   }
   // vrai s'il est tombé, brûlé, ou pas encore hissé
   suivre(T, f, dt) {
-    const b = T.b, p = f.p; let feu = 0, la = true; if (p) { la = !p.mort && b.pret !== false && !b.mort; feu = p.feu; } else if (b) { la = b.pret !== false && !b.mort && !b.trace && !(b.gv?.vu && b.pv < b.max * .55); feu = b.feu || 0; } if (T.sy < .97 && b) la = false;
+    const b = T.b, N = b?.pans || null; if (N !== f.pn) { f.pn = N; f.p = N && jeuPan(this.jeu, b, f.X, f.Z); } const p = f.p; let feu = 0, la = true; if (p) { la = !p.mort && b.pret !== false && !b.mort; feu = p.feu; } else if (b) { la = b.pret !== false && !b.mort && !b.trace && !(b.gv?.vu && b.pv < b.max * .55); feu = b.feu || 0; } if (T.sy < .97 && b) la = false;
     if (feu > .22) f.f = Math.min(1, f.f + dt * .16 * feu); if (!la) { f.h = Math.max(0, f.h - dt * 1.6); if (!f.h) f.f = 0; } else if (f.f >= 1) { if (feu <= 0) { f.f = 0; f.h = 0; } } else if (f.h < 1) f.h = Math.min(1, f.h + dt / 3.2); return f.h <= .02 || f.f >= 1;
   }
   camp(T, f) { const j = this.jeu, c = T.m.userData.camp; return c !== undefined ? c ? 1 : 0 : f.q === 2 ? T.b ? T.b.camp ? 1 : 0 : 1 : (f.q === 1) === !!j.grec ? 1 : 0; }
