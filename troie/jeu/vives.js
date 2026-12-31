@@ -106,10 +106,12 @@ export class Vives {
     const m = W.maille(); this.sc.add(m); this.poser('cap' + b.x + ',' + b.z, b.x, b.z, 6, L, .5); const so = { x: b.x, z: b.z, f: b.va ? .8 : .7, r: 46 }; this.sons.push(so); (this.fo ??= []).push({ b, m, so });
   }
   // l'aqueduc : la pierre suinte sous chaque pilier, et la chute gronde dans la citerne
-  aqueduc(c, L, bouts, pris) {
+  // nappes : ce qui déborde dans les douves, [x, y, z, sens] de chaque côté du conduit
+  aqueduc(c, L, bouts, nappes = []) {
     const G = new Map(), J = Jaillir, lot = (x, z) => { const k = Math.round(x / 34) + ',' + Math.round(z / 34); return G.get(k) || G.set(k, { L: [], x: Math.round(x / 34) * 34, z: Math.round(z / 34) * 34 }).get(k); };
     for (const s of L) { if (!s.eau) continue; const F = c.F[s.k], h0 = c.H[s.k], h1 = c.H[s.k + 1]; for (const [t, n] of [[.02, 5], [.5, 2]]) { const [x, z] = F.P(t), N = F.N(t), q = A() < .5 ? -1 : 1, X = x + N[0] * q * .80, Z = z + N[1] * q * .80, h = h0 + (h1 - h0) * t - .1, y = sol(X, Z), e = lot(X, Z).L; J.gouttes(e, X, h, Z, n, { v: .05, r: .28, vie: Math.sqrt(2 * Math.max(.5, h - y) / 8), t: .055, jeu: .10, fond: y, op: .8 }); if (n > 2) J.gouttes(e, X, y + .04, Z, 4, { v: .9, r: .16, vie: .3, t: .05, fond: y }); } }
     const S_ = []; for (const [s, k, q, g] of bouts) { if (!s.eau) continue; const F = c.F[s.k], [x, z] = F.P(k), [a, b] = g ? [g.ux, g.uz] : F.V(k), u = g || k ? 1 : -1, l = g ? g.l + .66 : 1.75, X = x + a * u * l, Z = z + b * u * l, y = g ? g.y : sol(X, Z) + .62, e = lot(X, Z).L; J.gouttes(e, X, y, Z, 34, { v: 2.0, r: .34, dx: a * u * .5, dz: b * u * .5, vie: .55, t: .08, fond: y }); J.brume(e, X, y + .3, Z, 6, { t: .8, r: .4, op: .2 }); J.ronds(e, X, y + .03, Z, 5, { t: 1.0, r: .4, op: .4 }); S_.push({ x: X, z: Z, f: .8, r: 44 }); }
+    for (const [X, y, Z, a, b] of nappes) { const e = lot(X, Z).L; J.gouttes(e, X, y, Z, 26, { v: 2.0, r: .5, dx: a * .5, dz: b * .5, vie: .55, t: .085, fond: y }); J.brume(e, X, y + .3, Z, 4, { t: .8, r: .4, op: .2 }); J.ronds(e, X, y + .03, Z, 5, { t: 1.1, r: .5, op: .4 }); S_.push({ x: X, z: Z, f: .7, r: 44 }); }
     this.oter('aq' + c.id); let n = 0; for (const e of G.values()) this.poser('aq' + c.id + '_' + n++, e.x, e.z, 24, e.L, 1); for (const s of S_) { s.cle = 'aq' + c.id; this.sons.push(s); }
   }
   // ce que l'on entend d'ici : le murmure des filets d'eau, le grondement des chutes. Une source encore cachée porte plus loin, pour que l'on puisse la chercher à l'oreille

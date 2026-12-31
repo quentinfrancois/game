@@ -39,15 +39,15 @@ void main(){
   vec2 p = vW.xz; float fond = ht(p), mouille = 0.;
 #ifdef MARE
 #ifdef DOUVE
-  // les douves : l'eau y tourne lentement autour des murs, et bouillonne sous l'aqueduc (vC : la chute, le sens du flot, la place entre les deux quais)
-  float dRi = -99., me = 0., la = 9., pe = 0., nivo = vW.y; vec2 cc = p-vC.xy, chu = cc, sor = vec2(sin(vC.z),cos(vC.z)); float rc = length(chu);
+  // les douves : un petit fleuve qui part de la chute et fait le tour des murs (vN : le chemin depuis la chute ; vC : la chute, le sens du courant, la place entre les deux quais)
+  float dRi = -99., me = 0., la = vC.w*6.4, lg = vN*2.2, nivo = vW.y; vec2 chu = p-vC.xy, sor = vec2(sin(vC.z),cos(vC.z)); float rc = length(chu), bouil = exp(-rc*.34);
 #else
   float dRi = -99., me = 0., la = 9., pe = 0., nivo = vN; vec2 cc = p-vC.xy, chu = cc-vec2(sin(vC.z),cos(vC.z))*2.75, sor = vec2(sin(vC.w),cos(vC.w)); float rc = length(chu);
 #endif
 #else
   ${ile ? `float dRi = large(p); if(abs(p.x) > ${LX - 1}. || abs(p.y) > ${LZ - 1}.) fond = -7.; else fond = mix(fond, -7., smoothstep(6.,30.,dRi));` : `float dRi = p.y-rivage(p.x); if(abs(p.x) > ${LX - 1}. || p.y > ${LZ - 1}.) fond = -7.; else fond = mix(fond, -7., smoothstep(${LX - 40}.,${LX - 2}.,abs(p.x))*smoothstep(0.,30.,dRi));`}
   // 0 dans le fleuve, 1 au large : tout ce qui suit passe de l'un à l'autre sans couture
-  float nivo = vW.y-${NIVEAU.toFixed(2)}, me = smoothstep(-34., 12., dRi), pe = ${courbe}, cx = ${axe}, la = (p.x-cx)/sqrt(1.+pe*pe);
+  float nivo = vW.y-${NIVEAU.toFixed(2)}, me = smoothstep(-34., 12., dRi), pe = ${courbe}, cx = ${axe}, la = (p.x-cx)/sqrt(1.+pe*pe), lg = p.y;
 #endif
   float prof = nivo-fond, loin_ = length(cameraPosition-vW), pres = smoothstep(130.,18.,loin_), T6 = 6.2831853;
 #ifdef MARE
@@ -68,15 +68,23 @@ void main(){
 #include <fog_fragment>
     return; }
 #endif
-  vec3 V = normalize(cameraPosition-vW); vec2 f = normalize(vec2(pe, 1.)), lat = vec2(f.y,-f.x); float fil = smoothstep(9.5,1.5,abs(la)), bord = smoothstep(0.,.55,prof), gue = smoothstep(1.05,.45,prof)*smoothstep(7.,3.,abs(la))*(1.-me);
+  vec3 V = normalize(cameraPosition-vW); float fil = smoothstep(9.5,1.5,abs(la)), bord = smoothstep(0.,.55,prof);
+#ifdef DOUVE
+  vec2 f = sor, lat = vec2(f.y,-f.x); float gue = 0.;
+#else
+  vec2 f = normalize(vec2(pe, 1.)), lat = vec2(f.y,-f.x); float gue = smoothstep(1.05,.45,prof)*smoothstep(7.,3.,abs(la))*(1.-me);
+#endif
   vec2 nn = vec2(0.); float hou = 0., rid = 0., vei = 0., rap = 0.;
   if(me < .995){
-#ifdef MARE
+#if defined(MARE) && !defined(DOUVE)
     // l'eau file de la chute vers le trop-plein ; des ronds s'élargissent depuis l'endroit où elle tombe
     vec2 fl = normalize(normalize(chu+.001)*exp(-rc*.4)+sor*.8+.001)*(.5+1.3*exp(-rc*.6)); vec3 a1 = vague(p, fl, .30, uT*.42), a2 = vague(p*1.9+3., fl*1.6, .71, uT*.60); float on = sin(rc*6.2-uT*7.5+a1.x*1.3)*exp(-rc*.42)+sin(rc*10.7-uT*11.+a2.x)*exp(-rc*.7)*.5; vec2 nr = a1.xy*.46+a2.xy*.40*mix(.4,1.,pres)+normalize(chu+.001)*on*.62; rid = on*.55+a1.y*.4;
 #else
     // le courant : des rides couchées dans le fil de l'eau, plus vives au milieu et sur les hauts-fonds
-    vec3 a1 = nv(vec2(la*.105, p.y*.040-uT*.100)), a2 = nv(vec2(la*.24+.37, p.y*.105-uT*.315)), a3 = vague(p*1.07+9., f*2.0, .52, uT*.62+ph); vec2 q = a1.xy*vec2(1.,.55)*.80+a2.xy*vec2(1.,.75)*.62*mix(.55,1.,pres)+a3.xy*.30*pres; rap = smoothstep(.50,.62, texture2D(uBr, vec2(.37, p.y*.0058)).g); q *= mix(.35,1.,bord)*(.80+.45*fil+.75*gue+.55*rap*fil); vec2 nr = q.x*lat+q.y*f; rid = a1.y*.6+a2.y*.4; vei = (texture2D(uBr, vec2(la*.075+.1, p.y*.0105-uT*.0268)).g*.6+texture2D(uBr, vec2(la*.17, p.y*.024-uT*.066)).r*.4-.5)*2.; // des veines claires et sombres qui filent : le courant se lit de très haut
+    vec3 a1 = nv(vec2(la*.105, lg*.040-uT*.100)), a2 = nv(vec2(la*.24+.37, lg*.105-uT*.315)), a3 = vague(p*1.07+9., f*2.0, .52, uT*.62+ph); vec2 q = a1.xy*vec2(1.,.55)*.80+a2.xy*vec2(1.,.75)*.62*mix(.55,1.,pres)+a3.xy*.30*pres; rap = smoothstep(.50,.62, texture2D(uBr, vec2(.37, lg*.0058)).g); q *= mix(.35,1.,bord)*(.80+.45*fil+.75*gue+.55*rap*fil); vec2 nr = q.x*lat+q.y*f; rid = a1.y*.6+a2.y*.4; vei = (texture2D(uBr, vec2(la*.075+.1, lg*.0105-uT*.0268)).g*.6+texture2D(uBr, vec2(la*.17, lg*.024-uT*.066)).r*.4-.5)*2.; // des veines claires et sombres qui filent : le courant se lit de très haut
+#ifdef DOUVE
+    { float on = sin(rc*5.2-uT*7.)*exp(-rc*.30)+sin(rc*9.1-uT*10.5+a1.x)*exp(-rc*.55)*.5; nr = nr*1.15+normalize(chu+.001)*on*.60; rid += on*.40; rap = max(rap, bouil); } // les ronds de la chute courent d'un quai à l'autre
+#endif
 
 #endif
     nn += nr*(1.-me);
@@ -99,7 +107,7 @@ void main(){
   vec3 N = normalize(vec3(nn.x, 2.6, nn.y));
   /* ce qui se voit au travers */
   vec2 rf = p+N.xz*min(prof,1.6)*.9; float pr = max(prof*.4, nivo-ht(rf)-mouille); pr = min(pr, 9.); pr += me*smoothstep(24.,150.,dRi)*9.;
-#ifdef MARE
+#if defined(MARE) && !defined(DOUVE)
   pr = clamp(pr, 0., 3.)*.72;
 #endif
   float ch = pr*(.62+.80/max(.36,V.y)); vec3 lit = vec3(0.); if(me < .995){ vec3 g1 = texture(uSC, vec3(rf/3.3, 4.)).rgb, g2 = texture(uSC, vec3(rf.yx/7.9+.3, 4.)).rgb; lit += mix(g1, g2, .38)*vec3(.72,.70,.60)*(.60+.55*texture2D(uBr, rf*.045).g)*(1.-me); } if(me > .005) lit += texture(uSC, vec3(rf/6.5, 5.)).rgb*vec3(.66,.63,.55)*me;
@@ -107,23 +115,29 @@ void main(){
   vec3 si = mix(vec3(.50,.300,.355), vec3(.60,.185,.130), me), Di = mix(mix(vec3(.034,.058,.038), vec3(.016,.036,.031), smoothstep(.6,2.2,pr)), mix(vec3(.012,.092,.122), vec3(.003,.028,.066), smoothstep(1.2,8.,pr)), me); vec3 T = exp(-si*ch);
   vec3 vS_ = normalize(vec3(-uSo.x,.30,-uSo.z)); float dos = .86+.55*max(0., dot(vS_, normalize(vec3(nn.x,.35,nn.y))));
   vec3 eau = lit*T*mix(.92,.72,smoothstep(0.,.5,prof))+Di*(1.-exp(-si.ggg*ch*1.6))*dos*1.35;
-#ifdef MARE
+#if defined(MARE) && !defined(DOUVE)
   eau *= 1.+rid*.34; eau += vec3(.010,.055,.052)*smoothstep(.2,1.,prof)*(1.-uNu);
 #else
   eau *= max(.35, 1.+me*(hou*.66*smoothstep(3.,22.,dRi)-face*.42)+(1.-me)*(rid*1.05+vei*.95)*bord); eau += me*vec3(.004,.050,.048)*smoothstep(.15,.75,hou)*smoothstep(6.,30.,dRi)*(1.-uNu); eau += vec3(.012,.060,.056)*cre*(1.-uNu); eau = mix(eau, vec3(.30,.44,.42), voile_*(1.-uNu*.9)*.70);
 #endif
   /* le miroir : ciel, arbres, murs */
   float cv = max(dot(N,V),0.), F = .035+.965*pow(1.-cv, 4.2); vec3 R = reflect(-V,N); R.y = abs(R.y)+.03; vec3 re = min(ciel(normalize(R+vec3(nn.x,0.,nn.y)*.2)), vec3(1.7))*.62; float hy = R.y/length(R);
-#ifndef MARE
+#if !defined(MARE) || defined(DOUVE)
   hy = .34+.66*hy; F *= mix(1., .60, smoothstep(.55, .08, cv)); // la houle relève le regard : au ras de l'eau, la mer reste bleue
 #endif
   vec3 azur = mix(vec3(.46,.55,.60), vec3(.17,.31,.47), smoothstep(.10,.75,hy))*(1.-.92*uNu); azur = mix(azur, mix(vec3(1.02,.60,.34), vec3(.36,.35,.46), smoothstep(.12,.72,hy)), uDo*.72*(1.-uNu)); re = mix(re, azur, smoothstep(.12,.55,hy));
 #ifdef DOUVE
-  re = mix(re, vec3(.34,.29,.21)*mix(1.,.16,uNu)*(.45+.55*nu), (1.-smoothstep(.30,.92,hy))*.62); // entre deux quais, l'eau rase reflète la pierre, pas le ciel
+  re = mix(re, vec3(.34,.29,.21)*mix(1.,.16,uNu)*(.45+.55*nu), (1.-smoothstep(.40,.92,hy))*.62*(1.-uReA)); // sans miroir, l'eau rase reflète au moins la pierre
 #endif
   if(uReA > .01){ // le reflet date de quelques images : on vise le point où le regard, renvoyé par l'eau, passe à hauteur des arbres et des voiles. L'image d'avant glisse alors sans à-coups quand la caméra bouge
- vec4 u = uReM*vec4(vW.xz+(vW.xz-cameraPosition.xz)*(6./max(cameraPosition.y,1.)), 6., 1.).xzyw; vec2 uv = u.xy/u.w+N.xz*vec2(.050,.075)*mix(1.,.45,smoothstep(30.,140.,loin_)); uv = 1.-abs(1.-abs(uv)); vec3 mi = linh(texture2D(uRe, clamp(uv, .002, .998)).rgb);
-#ifndef MARE
+
+#ifdef DOUVE
+ vec4 u = uReM*vec4(vW.xz+(vW.xz-cameraPosition.xz)*(5.6/max(cameraPosition.y-vW.y,1.)), vW.y+5.6, 1.).xzyw; // l'eau est plus haute que la mer : on vise le même point du mur, dans la même image
+#else
+ vec4 u = uReM*vec4(vW.xz+(vW.xz-cameraPosition.xz)*(6./max(cameraPosition.y,1.)), 6., 1.).xzyw;
+#endif
+ vec2 uv = u.xy/u.w+N.xz*vec2(.050,.075)*mix(1.,.45,smoothstep(30.,140.,loin_)); uv = 1.-abs(1.-abs(uv)); vec3 mi = linh(texture2D(uRe, clamp(uv, .002, .998)).rgb);
+#if !defined(MARE) || defined(DOUVE)
     mi = mix(mi, azur, smoothstep(.16,.42,dot(mi, vec3(.33)))*smoothstep(.10,.45,hy)); re = mix(re, mi, uReA);
 #endif
   }
@@ -132,19 +146,19 @@ void main(){
   vec3 Hh = normalize(V+uSo), so = mix(vec3(1.,.86,.62), vec3(.10,.13,.18), uNu); vec3 nf = nv(p*.83+vec2(uT*.11,-uT*.17)), nf2 = nv(p.yx*1.31+vec2(-uT*.13,uT*.09)); vec3 Nf = normalize(vec3(nn.x+(nf.x+nf2.y)*.55, 2.3, nn.y+(nf.y+nf2.x)*.55)); float gr = pow(max(dot(N,Hh),0.),340.)*2.2+pow(max(dot(Nf,Hh),0.),700.)*9.*smoothstep(260.,40.,loin_), pa = smoothstep(.34,.70, texture2D(uBr, p*.31+vec2(uT*.19,-uT*.13)).g*.6+texture2D(uBr, p.yx*.73-vec2(uT*.23,uT*.17)).b*.5); /* jamais une nappe blanche : la traînée se brise en paillettes */ c += so*nu*bord*((1.-exp(-gr*.42))*(.07+.72*pa)+pow(max(dot(N,Hh),0.),42.)*.05); /* la lune : l'eau garde un voile bleu, et de petits éclats sur les rides */ c += uNu*bord*max(vec3(0.), vec3(.017,.037,.050)*(.85+.8*rid+.5*vei)+vec3(.20,.28,.34)*(1.-.45*me)*pa*smoothstep(.10,.42,nn.y*.8+nn.x*.5));
   /* l'écume */
   float tis;
-#ifdef MARE
+#if defined(MARE) && !defined(DOUVE)
   { vec2 fl = sor*uT*.20+normalize(chu+.001)*-.0; float an = texture2D(uEc, p*.21-fl*.21).r; ec = max(smoothstep(.16,.02,prof)*.34, smoothstep(1.7,.25,rc)*1.05); ec = max(ec, smoothstep(.60,.80,texture2D(uBr, p*.16-fl*.16).g*.6+texture2D(uBr, p*.37-fl*.37).b*.45)*.55*smoothstep(4.6,1.2,rc));
-#ifdef DOUVE
-    { vec2 g2 = sor*uT; float n1 = texture2D(uBr, p*.085-g2*.045).g, n2 = texture2D(uBr, p*.21-g2*.12).b, n3 = texture2D(uBr, p*.034-g2*.020).r; ec = max(ec, smoothstep(.80,1.,abs(vC.w))*(.16+.42*smoothstep(.42,.62,n1))); ec = max(ec, smoothstep(.56,.74,n1*.5+n2*.3+n3*.28)*.46); } // un liseré le long des pierres, de longs fils qui tournent
-#endif
     tis = an*.6+texture2D(uEc, p*.47-fl*.60).r*.5; }
 #else
-  if(me < .5){ vec2 q = vec2(la, p.y); float ti = texture2D(uEc, vec2(q.x*.115, q.y*.052-uT*.125)).r*.62+texture2D(uEc, vec2(q.x*.26+.4, q.y*.13-uT*.34)).r*.48; tis = ti;
+  if(me < .5){ vec2 q = vec2(la, lg); float ti = texture2D(uEc, vec2(q.x*.115, q.y*.052-uT*.125)).r*.62+texture2D(uEc, vec2(q.x*.26+.4, q.y*.13-uT*.34)).r*.48; tis = ti;
     float n1 = texture2D(uBr, vec2(q.x*.055, q.y*.0115-uT*.028)).g, n2 = texture2D(uBr, vec2(q.x*.085+.2, q.y*.17)).r, n3 = texture2D(uBr, vec2(q.x*.19, q.y*.028-uT*.070)).b; float k = 1.-smoothstep(.15,.5,me);
     ec = max(ec, k*smoothstep(.50-.07*rap,.74-.10*rap, n1*.55+n3*.5)*(.56+.22*rap)*bord*fil); // de longs fils au fil du courant, serrés dans les rapides
     ec = max(ec, k*smoothstep(.24,.03,prof)*(.22+.62*smoothstep(.42,.64,n2)));    // la berge, par endroits
     { float n4 = texture2D(uBr, vec2(q.x*.15+.03*sin(q.y*.41), q.y*.058-uT*.060)).g, n5 = texture2D(uBr, vec2(q.x*.047+.3, q.y*.039)).r, n6 = texture2D(uBr, vec2(q.x*.36, q.y*.13-uT*.17)).b; ec = max(ec, k*gue*smoothstep(.47,.72, n4*.42+n5*.30+n6*.34)*.78); } }                     // les hauts-fonds blanchissent en travers
   else { vec2 q = p+vec2(0.,uT*.55); tis = texture2D(uEc, q*.082).r*.60+texture2D(uEc, q.yx*.19+.3).r*.50; float mt = smoothstep(.545,.69, texture2D(uBr, p*.021+vec2(uT*.006,uT*.020)).g*.6+texture2D(uBr, p*.093+vec2(0.,uT*.05)).b*.4); ec = max(ec, mt*smoothstep(.16,.62,hou)*smoothstep(18.,46.,dRi)*.80*smoothstep(560.,200.,loin_)); { float tr_ = smoothstep(.56,.72, texture2D(uBr, vec2(p.x*.030+p.y*.008, p.y*.0085+uT*.011)).g*.6+texture2D(uBr, vec2(p.x*.083, p.y*.021+uT*.027)).b*.42); ec = max(ec, tr_*.36*smoothstep(14.,40.,dRi)*smoothstep(420.,150.,loin_)); } }
+#ifdef DOUVE
+  { vec2 q = vec2(la, lg); float n1 = texture2D(uBr, vec2(q.x*.21, q.y*.030-uT*.075)).g, n2 = texture2D(uBr, vec2(q.x*.12+.3, q.y*.11-uT*.27)).b; ec = max(ec, smoothstep(.84,1.,abs(vC.w)+(n1-.5)*.16)*(.18+.62*smoothstep(.44,.62,n1*.6+n2*.4))); ec = max(ec, smoothstep(3.1,.4,rc+(n2-.5)*2.2)*1.05); ec = max(ec, smoothstep(.40,.62,n1*.55+n2*.45)*smoothstep(13.,2.,rc)*.72); } // le courant frotte les pierres ; l'écume de la chute s'en va en se défaisant
+#endif
 #endif
   float e_ = ecume(min(ec,1.), min(1.,tis)); vec3 bl = vec3(.80,.84,.82)*nu*jo*(.90+.22*dot(N.xz, -uSo.xz)); c = mix(c, bl, e_*mix(.70,.86,me)); 
   float al = smoothstep(0., mix(.26,.10,smoothstep(.4,.8,me)), prof); al = max(al, e_*smoothstep(0.,.03,prof));
@@ -193,10 +207,11 @@ export class Miroir {
   constructor(r, sc, M, coursX, cote, LZ, ile) {
     this.r = r; this.sc = sc; this.M = M; this.cam = new THREE.PerspectiveCamera(); this.actif = true; this.neuf = true; this.rythme = 2; this.k = 0; this.taille = .5; this.S = []; for (let z = -LZ + 10; z < cote(-130); z += 22) this.S.push(new THREE.Sphere(new THREE.Vector3(coursX(z), 0, z), 17)); for (let x = -300; x <= 300; x += 40) this.S.push(new THREE.Sphere(new THREE.Vector3(x, 0, cote(x) + 24), 26)); if (ile) for (let z = -300; z <= 260; z += 40) for (const s of [-1, 1]) this.S.push(new THREE.Sphere(new THREE.Vector3(s * 246, 0, z), 26)); this.t = null; this.v = new THREE.Vector3(); this.pl = new THREE.Plane(); this.q = new THREE.Vector4();
   }
-  voit(fr, cam) { if (cam.position.y > 118) return false; for (const s of this.S) if (fr.intersectsSphere(s)) return true; return false; }
+  voit(fr, cam) { if (cam.position.y > 118) return false; for (const s of this.S) if (!(s.loin && s.center.distanceTo(cam.position) > s.loin) && fr.intersectsSphere(s)) return true; return false; }
   // fige : rien ne bouge dans le reflet que la caméra elle-même ; tant qu'elle se tient, l'image d'avant reste juste
   maj(cam, fr, cacher, fige) {
-    const A = MI.uReA; if (!this.actif || !this.voit(fr, cam)) { A.value = Math.max(0, A.value - .05); this.neuf = true; return; } A.value = Math.min(1, A.value + .05); this.k++; // il paraît et s'efface en douceur, jamais d'un coup const D = this.der ??= { p: new THREE.Vector3(1e9, 0, 0), q: new THREE.Quaternion() }, tient = fige && D.p.distanceToSquared(cam.position) < 1e-4 && Math.abs(D.q.dot(cam.quaternion)) > 1 - 1e-8; if (!this.neuf && this.k < (tient ? 60 : this.rythme)) return; this.k = 0; this.neuf = false; D.p.copy(cam.position); D.q.copy(cam.quaternion);
+    const A = MI.uReA; if (!this.actif || !this.voit(fr, cam)) { A.value = Math.max(0, A.value - .05); this.neuf = true; return; } A.value = Math.min(1, A.value + .05); // il paraît et s'efface en douceur, jamais d'un coup
+    this.k++; const D = this.der ??= { p: new THREE.Vector3(1e9, 0, 0), q: new THREE.Quaternion() }, tient = fige && D.p.distanceToSquared(cam.position) < 1e-4 && Math.abs(D.q.dot(cam.quaternion)) > 1 - 1e-8; if (!this.neuf && this.k < (tient ? 60 : this.rythme)) return; this.k = 0; this.neuf = false; D.p.copy(cam.position); D.q.copy(cam.quaternion);
     const r = this.r, W = Math.max(64, Math.floor(r.domElement.width * this.taille)), H = Math.max(64, Math.floor(r.domElement.height * this.taille));
     // le reflet a sa propre petite image : l'écran n'est jamais relu en cours de route. Marquée comme un écran, elle garde les mêmes programmes
     if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(W, H, { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: r.outputColorSpace, internalFormat: 'RGBA8', stencilBuffer: false }); this.rt.isXRRenderTarget = true; MI.uRe.value = this.rt.texture; } else if (this.rt.width !== W || this.rt.height !== H) this.rt.setSize(W, H);
