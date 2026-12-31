@@ -2,7 +2,7 @@
 // le motif est le fanion de la cité (fanion.js). Un bâtiment dit seulement où il veut un drapeau (`B.drapeau`, dans bati.js) ; ici, on le hisse, on le fait vivre, et le feu peut le prendre.
 import * as THREE from '../lib/three.module.min.js';
 import { vent } from './vent.js'; import { brume } from './brume.js'; import { ombrer } from './ombres.js'; import { PORTENT, saisir, courir } from './torches.js';
-import { Etoffe, FX, FY, NF } from './etoffe.js';
+import { Etoffe, FX, FY, NF } from './etoffe.js'; import { envoyerLignes } from './envoi.js';
 import { texDrapeau, couleursFanion, suivreFanion, fanion, ENNEMI, TEINTES, peindreCape, broder, tisser } from './fanion.js';
 
 // les étoffes calculées : quelques-unes pour tout le pays, chacune sert à plusieurs drapeaux éloignés. [sorte, combien, taille]
@@ -126,7 +126,7 @@ export class Drapeaux {
   mettre(x, y, z, t, rang, type, cap, camp, feu = 0, g = 0, h = 1, pr = 1) { const i = this.n; if (i >= MAX) return; this.n++; this.A.setXYZW(i, x, y, z, t * (.35 + .65 * h)); this.B.setXYZW(i, rang, Math.cos(cap), Math.sin(cap), type); this.C.setXYZW(i, camp, feu, g, pr); this.S[rang].sert = this.tour; }
   // toutes les étoffes que l'on voit vivent d'un pas ; les autres prennent leur tour, deux par image, pour ne jamais se réveiller figées. Sur un appareil lent, une étoffe sur deux par image
   finir(r, dt) {
-    this.vetir(); const { S, D, T } = this, t0 = performance.now(); let k = 0; this.demi = this.demi ? this.cout > .8 : this.cout > 2.6; T.clearUpdateRanges(); for (let i = 0; i < S.length; i++) { const e = S[i], vu = e.sert === this.tour; if (!vu && (e.lot === 'port' || k >= 2 || (i + this.tour) % 7)) continue; if (!vu) k++; else { e.du = (e.du || 0) + dt; const hier = e.vu === this.tour - 1; e.vu = this.tour; if (this.demi && hier && (i + this.tour) & 1) continue; } this.air(e, e.u, e.w); e.vivre((vu ? e.du : Math.min(.04, dt * 4)) * e.racine, ...this.v); e.du = 0; if (!vu) continue; e.ecrire(D, i * NF * 4); T.addUpdateRange(i * NF * 4, NF * 4); }
-    this.cout = (this.cout || 0) * .97 + Math.min(12, performance.now() - t0) * .03; this.tour++; if (T.updateRanges.length) { T.needsUpdate = true; r.initTexture(T); } this.G.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) for (const a of [this.A, this.B, this.C]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
+    this.vetir(); const { S, D, T } = this, t0 = performance.now(); let k = 0; this.demi = this.demi ? this.cout > .8 : this.cout > 2.6; let y0 = -1, y1 = -1; for (let i = 0; i < S.length; i++) { const e = S[i], vu = e.sert === this.tour; if (!vu && (e.lot === 'port' || k >= 2 || (i + this.tour) % 7)) continue; if (!vu) k++; else { e.du = (e.du || 0) + dt; const hier = e.vu === this.tour - 1; e.vu = this.tour; if (this.demi && hier && (i + this.tour) & 1) continue; } this.air(e, e.u, e.w); e.vivre((vu ? e.du : Math.min(.04, dt * 4)) * e.racine, ...this.v); e.du = 0; if (!vu) continue; e.ecrire(D, i * NF * 4); if (y0 >= 0 && i - y1 > 3) { envoyerLignes(r, T, D, 4, y0, y1 - y0 + 1); y0 = i; } else if (y0 < 0) y0 = i; y1 = i; } if (y0 >= 0) envoyerLignes(r, T, D, 4, y0, y1 - y0 + 1);
+    this.cout = (this.cout || 0) * .97 + Math.min(12, performance.now() - t0) * .03; this.tour++; this.G.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) for (const a of [this.A, this.B, this.C]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
   }
 }
