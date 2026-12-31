@@ -50,7 +50,7 @@ export const Stratege = {
   // les places, posées autour de l'ennemi ; l'aile passe du côté le plus dégagé
   dresser(P) {
     const g = P.g, L = P.L, c = this.trier(L); let x = 0, z = 0; for (const b of L) { const [u, v] = b.centre(); x += u / L.length; z += v / L.length; } const dir = P.dir = Math.atan2(x - g.x, z - g.z); P.face = dir;
-    const essai = k => { let prix = 0; const F = PLANS_B[P.k].pose(c, k).map(([b, a, d, role, lat]) => { const w = dir + a * Math.PI / 180, r = d + g.r * .8, X = g.x + S(w) * r + C(w) * lat, Z = g.z + C(w) * r - S(w) * lat, [u, v] = pointLibre(X, Z), q = b.centre(), l = longueur(chemin(...q, u, v, b.camp), ...q); prix += Math.hypot(u - X, v - Z) * 3 + (l > 160 ? 200 : l * .3) + (hauteur(u, v) < .4 ? 60 : 0); return { b, x: u, z: v, cap: Math.atan2(g.x - u, g.z - v), role }; }); return { F, prix }; };
+    const essai = k => { let prix = 0; const F = PLANS_B[P.k].pose(c, k).map(([b, a, d, role, lat]) => { const w = dir + a * Math.PI / 180, r = d + g.r * .8, X = g.x + S(w) * r + C(w) * lat, Z = g.z + C(w) * r - S(w) * lat, [u, v] = pointLibre(X, Z), q = b.centre(), l = longueur(chemin(...q, u, v, b.voie ?? b.camp), ...q); prix += Math.hypot(u - X, v - Z) * 3 + (l > 160 ? 200 : l * .3) + (hauteur(u, v) < .4 ? 60 : 0); return { b, x: u, z: v, cap: Math.atan2(g.x - u, g.z - v), role }; }); return { F, prix }; };
     const A = essai(1), B = essai(-1); P.F = (A.prix <= B.prix ? A : B).F;
   },
   fichePlan() {

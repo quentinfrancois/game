@@ -5,6 +5,7 @@ import { hauteur } from './monde.js'; import { brume } from './brume.js'; import
 import { dansTroie, ville, repartir, chemin, droit } from './bataille.js'; import { HEROS } from './heros.js';
 
 const E = document.documentElement.classList.contains('tel') ? .6 : 1, S = 1 / Math.sqrt(E), MAX = 1400;
+const UN = [[0, 1, 0]], PRISES = [[0, 1.25, .45], [0, 1.25, 0], [0, 1.25, -.5], [0, .55, .6], [0, .55, -.65], [0, 1.65, .75], [0, 1.95, 1.1]]; // le cheval de Troie se prend de la croupe aux oreilles
 const long = P => { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return l; };
 // des points espacés régulièrement, puis lissés : la main tremble, la route non
 export function lisser(P, pas = 2) {
@@ -54,7 +55,7 @@ void main(){ // vU : distance, travers (-1 à 1), longueur
 export const Gestes = {
   /* ----- qui est sous le doigt ----- */
   // tm : portée du doigt pour une troupe, tc : pour un habitant
-  mienSous(px, py, tm, tc) { let r = null, m = 1; for (const b of this.jeu.bats) { if (b.cache || b.decor || !b.camp) continue; const t = b.hab ? tc : tm; for (const a of b.membres) { const e = this.ecran(a.x, a.y + (b.cav ? 1.6 : 1) * a.ech, a.z); if (!e) continue; const d = Math.hypot(e[0] - px, (e[1] - py) * .9) / t; if (d < m) { m = d; r = b; } } } return r; },
+  mienSous(px, py, tm, tc) { let r = null, m = 1; for (const b of this.jeu.bats) { if (b.cache || b.decor || !b.camp) continue; const t = b.hab ? tc : tm; for (const a of b.membres) for (const [u, h, w] of b.T.troie ? PRISES : UN) { const s = Math.sin(a.cap) * a.ech, c = Math.cos(a.cap) * a.ech, e = this.ecran(a.x + s * w + c * u, a.y + (b.cav ? 1.6 : h) * a.ech, a.z + c * w - s * u); if (!e) continue; const d = Math.hypot(e[0] - px, (e[1] - py) * .9) / t; if (d < m) { m = d; r = b; } } } return r; },
   cibleSous(px, py, x, z) { let c = this.batSous(px, py, 0, 34 * S); if (!c) for (const b of this.jeu.batis) if (!b.camp && !brume.vu(b.x, b.z)) continue; else if (!b.camp && Math.hypot(b.x - x, b.z - z) < b.r + 3) c = b; else if (!b.camp) { const e = this.ecran(b.x, hauteur(b.x, b.z) + b.h * .45, b.z); if (e && Math.hypot(e[0] - px, e[1] - py) < 40) c = b; } return c; },
   // la troupe d'où part la flèche : déjà choisie de préférence, sinon n'importe laquelle des nôtres
   prise(p) { if (this.pose || this.trace_ || this.vise || this.pave_ || this.brosse_ || p.b) return null; let r = null, m = 1; for (const b of this.sel) for (const a of b.membres) { const e = this.ecran(a.x, a.y + 1, a.z), t = (b.civ ? 28 : 40) * S, d = e ? Math.hypot(e[0] - p.x, e[1] - p.y) / t : 9; if (d < m) { m = d; r = b; } } return r || this.mienSous(p.x, p.y, (p.souris ? 22 : 32) * S, (p.souris ? 16 : 24) * S); },
@@ -82,7 +83,7 @@ export const Gestes = {
   // toucher une troupe ne choisit qu'elle ; à la souris, Majuscule en ajoute une
   unir(b, plus) { const s = [...this.sel].filter(q => !q.mort); this.choisir(plus && s.every(q => !!q.civ === !!b.civ) ? [...s, b] : [b]); },
   toucherMien(b, plus) {
-    if (plus && this.sel.has(b)) this.basculer(b); else this.unir(b, plus); this.voix(b); this.dirait('fleche', 'Glisse depuis la troupe : au sol elle y va, sur un ennemi elle charge, et si tu reviens sur elle, elle se replie boucliers levés.');
+    if (plus && this.sel.has(b)) this.basculer(b); else this.unir(b, plus); this.voix(b); b.T.troie ? this.dirait('chevalT', 'Dans l’Odyssée, Épéios bâtit ce cheval avec l’aide d’Athéna. Glisse vers un ennemi : il charge. Reviens sur lui : son ventre s’ouvre.') : this.dirait('fleche', 'Glisse depuis la troupe : au sol elle y va, sur un ennemi elle charge, et si tu reviens sur elle, elle se replie boucliers levés.');
   },
   // toucher le sol ne déplace jamais personne : il libère les troupes choisies
   toucherSol() { this.choisir([]); },
@@ -128,7 +129,7 @@ export const Gestes = {
   finChemin() {
     const t = this.chemin_; this.chemin_ = null; if (!t) return; this.trait_ = t.T; const L = t.L.filter(b => !b.mort), [px, py] = t.e; if (!L.length) return this.majRuban(true); if (t.civ) { this.donne = true; this.travail(L, px, py); return this.majRuban('or'); }
     if (t.soi) {
-      this.jeu.seReplier(L); this.donne = true; if (this.ecole) this.ecole.geste = 'replie'; navigator.vibrate?.(18); this.dirait('repli', 'Rangs serrés, boucliers levés : flèches et coups ricochent. Trace une route pour les relancer.'); this.finMulti(); return this.majRuban('or');
+      this.jeu.seReplier(L); this.donne = true; if (this.ecole) this.ecole.geste = 'replie'; navigator.vibrate?.(18); if (!L.every(b => b.T.troie)) this.dirait('repli', 'Rangs serrés, boucliers levés : flèches et coups ricochent. Trace une route pour les relancer.'); this.finMulti(); return this.majRuban('or');
     }
     if (Math.hypot(px - t.d0[0], py - t.d0[1]) < 18 / E) return this.majRuban(true); // le doigt revenu à son départ renonce
     { const j = this.jeu, c = !this.cibleSous(px, py, ...t.P[t.P.length - 1]) && this.amiSous(t, px, py), n = c && j.proteger(L, c); if (n) { this.donne = true; if (this.ecole) this.ecole.geste = 'protege'; const [u, v] = c.centre(); this.fx.onde(u, v, 8, [.30, .62, 1], 1); this.son.jouer('bouclier', u, v); { const q = b => b.T.hero ? HEROS[b.type]?.nom || b.T.nom : b.nom || b.T.nom; this.message(n > 1 ? `${n} troupes protègent ${c.T.hero ? q(c) : 'l’alliée : ' + q(c)}.` : `${q(L[0])} : boucliers levés pour protéger ${c.T.hero ? q(c) : 'la troupe alliée'}.`, 'or'); } this.finMulti(); return this.majRuban('or'); } }
@@ -159,7 +160,7 @@ export const Marches = {
   tracerMarche(L, s, cible) {
     let o; try { o = JSON.parse(s); } catch { return; } const T = (L || []).filter(b => b && !b.mort), n = T.length, P = o.P; if (!n || !P?.length) return; const lent = Math.min(...T.map(b => b.T.vit)), par = Math.min(3, Math.ceil(Math.sqrt(n)));
     T.forEach((b, i) => {
-      const [fx, fz] = o.F?.[i] || P[P.length - 1]; b.aller(fx, fz, o.cap); const cote = n > 1 ? ((i % par) - (Math.min(par, n - (i / par | 0) * par) - 1) / 2) * 6.5 : 0, [x0, z0] = [b.x, b.z], R = []; let x = x0, z = z0; const va = (u, v) => { for (const q of (droit(x, z, u, v) ? [[u, v]] : chemin(x, z, u, v, b.camp))) { R.push(q); [x, z] = q; } };
+      const [fx, fz] = o.F?.[i] || P[P.length - 1]; b.aller(fx, fz, o.cap); const cote = n > 1 ? ((i % par) - (Math.min(par, n - (i / par | 0) * par) - 1) / 2) * 6.5 : 0, [x0, z0] = [b.x, b.z], R = []; let x = x0, z = z0; const va = (u, v) => { for (const q of (droit(x, z, u, v) ? [[u, v]] : chemin(x, z, u, v, b.voie ?? b.camp))) { R.push(q); [x, z] = q; } };
       for (let k = 1; k < P.length - 1; k++) { const a = P[k - 1], c = P[k + 1], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; let u = P[k][0] + (c[1] - a[1]) / l * cote * -1, v = P[k][1] + (c[0] - a[0]) / l * cote; if (cote && !droit(P[k][0], P[k][1], u, v)) [u, v] = P[k]; if (Math.hypot(u - x, v - z) > 2.4) va(u, v); } va(...b.poste); if (R.length) b.route = R; b.puis = cible && !cible.mort ? cible : null; if (n > 1) b.pasMax = lent * 1.08;
     });
   },

@@ -16,7 +16,7 @@ export const FRISE = [
   ['Achille contre Hector', 'Achille venge son ami au pied des murs. La nuit, le vieux Priam vient lui réclamer le corps de son fils.', 'Achéens, deuxième acte'],
   ['La reine des Amazones', 'Penthésilée vient secourir Troie avec ses cavalières. Achille la tue et la pleure.'],
   ['La flèche de Pâris', 'Guidée par Apollon, elle touche Achille au talon, le seul endroit où il peut mourir.'],
-  ['Le cheval de bois', 'Ulysse s’y cache avec ses hommes. Cassandre et Laocoon préviennent les Troyens. Personne ne les écoute.', 'Achéens, troisième acte'],
+  ['Le cheval de bois', 'Épéios le bâtit avec l’aide d’Athéna, Ulysse s’y cache avec ses hommes. Cassandre et Laocoon préviennent les Troyens, en vain. Plus de mille ans après, le voyageur Pausanias y voyait plutôt une machine à percer les murs.', 'Achéens, troisième acte'],
   ['La chute de Troie', 'La ville brûle. Énée s’enfuit, son père sur les épaules : ses descendants fonderont Rome.', 'Achéens, dernier acte'],
   ['Le long retour', 'Ulysse mettra dix ans à revoir Ithaque et Pénélope. C’est l’Odyssée.'],
 ];

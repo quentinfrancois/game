@@ -99,6 +99,7 @@ export class Accueil {
   async entrer(code) { this.colonne(`<h2>Partie ${code}</h2><p class="mot">On frappe à la porte…</p>`); try { await this.o.ens.rejoindre(code); this.ici = 'invite'; this.patience = false; this.salon(); } catch (e) { this.saisir('', e.message); } }
   touche(k) { const c = k === '←' ? this.saisie.slice(0, -1) : (this.saisie + k).slice(0, 4); c.length === 4 && k !== '←' ? this.entrer(c) : this.saisir(c); }
   partir(o) {
+    this.o.part?.(o);
     const chap = o?.invite || o?.mode === 'essai' ? 1 : o?.reprise ? this.o.ens?.mode ? 1 : this.o.sauvegarde?.()?.chap || 1 : this.ch.chap || 1, autre = chap !== CHAP; retenirChapitre(chap); if (chap === 2 && !o) { this.ch.depart = 'cite'; this.ch.camp = 1; } try { localStorage.setItem('kleos-choix', JSON.stringify(this.ch)); } catch { } this.lance = true; this.plier(); this.etat('depart'); this.cacher(); this.o.son?.jouer?.('cor');
     if (autre) { try { sessionStorage.setItem('kleos-relance', JSON.stringify({ ...(o || this.ch), chap })); } catch { } this.annoncer(); return setTimeout(() => location.reload(), 500); }
     o ||= { ...this.ch }; if (this.pret) this.voguer(o); else { this.attend = o; this.viser('camp'); this.annoncer(); }

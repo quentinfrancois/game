@@ -24,7 +24,7 @@ export const Elans = {
   },
   promettre_(b) {
     const c = b.elanV; if (this.gb && !this.gbP) { b.elanT = this.t + 60; return; } if (c.mort || b.deroute || b.garde || this.t > b.elanT || b.mode === 'defense' || !b.puis && !b.reprend && (b.ordre === 'aller' || b.ordre === 'garder' && !b.cible)) { b.elanV = null; return; }
-    if (b.fougue > 0 || b.souffle > 0) return; const e = b.cible?.membres?.length ? b.cible : c; let la = b.contact_ > this.t || b.presse_ > this.t; if (!la) { if (b.T.famille === 'arc') la = b.melee; else { const [x, z] = b.centre(), [u, v] = e.membres ? e.centre() : [e.x, e.z]; la = Math.hypot(u - x, v - z) - this.terrain(b) - (e.membres ? this.terrain(e) : e.r || 2) < (b.cav ? GALOP : COURSE); } } if (la) this.elancer_(b);
+    if (b.fougue > 0 || b.souffle > 0) return; const e = b.cible?.membres?.length ? b.cible : c; let la = b.contact_ > this.t || b.presse_ > this.t; if (!la) { if (b.T.famille === 'arc') la = b.melee; else { const [x, z] = b.centre(), [u, v] = e.membres ? e.centre() : [e.x, e.z]; la = Math.hypot(u - x, v - z) - this.terrain(b) - (e.membres ? this.terrain(e) : e.r || 2) < (b.cav || b.T.troie ? GALOP : COURSE); } } if (la) this.elancer_(b);
   },
   // le cri, les armes brandies, puis les pointes s'abaissent et l'on court
   elancer_(b) {
@@ -51,7 +51,7 @@ export const Elans = {
   menace_(b) { const [x, z] = b.centre(); let m = 70, r = null; for (const e of this.bats) { if (!!e.camp === !!b.camp || e.cache || e.dort || e.decor || e.deroute || e.paix || e.haut || !vivant(e)) continue; const [u, v] = e.centre(), l = Math.hypot(u - x, v - z) || 1, d = l - this.terrain(b) - this.terrain(e); if (d < m) { m = d; r = { d, x: (x - u) / l, z: (z - v) / l, cap: Math.atan2(u - x, v - z) }; } } return r; },
   seReplier(L) {
     let n = 0; for (const b of L || []) {
-      if (!b || b.civ || b.haut || b.main || b.deroute || b.T.titan || b.T.creature || !vivant(b)) continue; n++; b.garde = b.elanV = b.puis = b.reprend = b.secours = b.gr = b.repli = null; b.repliT = 0; if (b.cerne) this.decerner_(b); const E = this.menace_(b), [x, z] = b.centre();
+      if (!b || b.civ || b.haut || b.main || b.deroute || b.T.titan || b.T.creature || !vivant(b)) continue; n++; b.garde = b.elanV = b.puis = b.reprend = b.secours = b.gr = b.repli = null; b.repliT = 0; if (b.T.troie) { this.replierT(b); continue; } if (b.cerne) this.decerner_(b); const E = this.menace_(b), [x, z] = b.centre();
       if ((b.cav || b.T.famille === 'arc') && E && E.d < 26) { const l = [16, 11, 7].find(q => !bloque(x + E.x * q, z + E.z * q)); if (l) { if (b.mode === 'defense' || b.fougue > 0) this.prendrePosture(b, this.gb ? '' : 'explore', true); b.aller(x + E.x * l, z + E.z * l, E.cap); b.repliT = this.t + 9; continue; } }
       b.ordre = 'garder'; b.cible = b.riposte = null; b.passe = null; b.route = []; b.poste = [x, z]; this.prendrePosture(b, 'defense', n > 1); if (!E || E.d > 45) continue; b.capFin = E.cap; if (!b.cav) b.faceT = this.t + 2.5; if (!b.cav) b.repli = { r: E.d < 10 ? 6 : E.d < 26 ? 3 : 0, x: E.x, z: E.z, cap: E.cap, t: this.t + 8 };
     } return n;
