@@ -43,12 +43,16 @@ const GLSL_NORMALE = `
 vec4 oA, oB, oC; osser(oA, oB, oC); mat3 mM = poseMonde();
 vRepos = position; vInst = iVar; vEclat = iRot.w;
 vec3 objectNormal = mM * vec3(dot(oA.xyz, normal), dot(oB.xyz, normal), dot(oC.xyz, normal));`;
+// un porteur de torche (hasard au-dessus de 1) a rangé son arme : ses sommets se replient dans la main (torches.js)
+const RANGEE = 'if(iAnim.w > 1. && int(aOs.x+.5) == 22) pR = vec4(0., 0., 0., 1.);';
 const GLSL_POS = `
 vec4 pR = vec4(position, 1.); PRE_POS
+${RANGEE}
 vec3 transformed = mM * (vec3(dot(oA, pR), dot(oB, pR), dot(oC, pR)) * iRot.z) + iPos.xyz;`;
 const GLSL_POS_OMBRE = `
 vec4 oA, oB, oC; osser(oA, oB, oC); mat3 mM = poseMonde(); vec4 pR = vec4(position, 1.);
 vRepos = position; vInst = iVar; vEclat = 0.;
+${RANGEE}
 vec3 transformed = mM * (vec3(dot(oA, pR), dot(oB, pR), dot(oC, pR)) * iRot.z) + iPos.xyz;`;
 
 // le vent passe sur la plaine par nappes : tous les hommes d'un même endroit le prennent en même temps

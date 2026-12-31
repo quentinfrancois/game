@@ -17,14 +17,14 @@ export class Flammes {
   constructor(sc, uE = { value: 800 }, NB = 1200) {
     const opt = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, P = [], I = []; for (let j = 0; j <= RANGS; j++) { P.push(-1, j / RANGS, 0, 1, j / RANGS, 0); if (j < RANGS) { const o = j * 2; I.push(o, o + 1, o + 3, o, o + 3, o + 2); } }
     this.U = { uT: temps, uN: uni.nuit, uBr: uni.bruit, uE };
-    // aF : lieu et taille ; aG : graine et ardeur (négative : un feu du soir, qui prend quand la nuit atteint ce degré)
+    // aF : lieu et taille ; aG : graine et ardeur (négative : un feu du soir, qui prend quand la nuit atteint ce degré), puis la vitesse de qui la porte
     this.lots = FILMS.map(([nom, large, haut], k) => {
-      const G = new THREE.InstancedBufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setIndex(I); const a = dyn(N, 4), b = dyn(N, 2); G.setAttribute('aF', a); G.setAttribute('aG', b); G.instanceCount = 0;
-      const m = new THREE.Mesh(G, new THREE.ShaderMaterial({ ...opt, uniforms: { ...this.U, uF: { value: film(nom, true) }, uM: { value: film(nom + '-sens', false) } }, vertexShader: `attribute vec4 aF; attribute vec2 aG; uniform float uT, uN; varying vec2 vU; flat varying vec4 vI; flat varying float vA;
+      const G = new THREE.InstancedBufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setIndex(I); const a = dyn(N, 4), b = dyn(N, 4); G.setAttribute('aF', a); G.setAttribute('aG', b); G.instanceCount = 0;
+      const m = new THREE.Mesh(G, new THREE.ShaderMaterial({ ...opt, uniforms: { ...this.U, uF: { value: film(nom, true) }, uM: { value: film(nom + '-sens', false) } }, vertexShader: `attribute vec4 aF, aG; uniform float uT, uN; varying vec2 vU; flat varying vec4 vI; flat varying float vA;
 void main(){ float g = aG.x, g2 = fract(g*17.31), g3 = fract(g*91.7), y = position.y, ar = aG.y < 0. ? smoothstep(-aG.y, .14-aG.y, uN) : aG.y, w = aF.w*(aG.y < 0. ? sqrt(ar) : 1.)*(1.+.50*smoothstep(45., 135., distance(cameraPosition, aF.xyz))), l = w*${large.toFixed(2)}*(.88+.26*g2), h = w*${(large * haut).toFixed(3)}*(.90+.26*g3)*(1.+.07*sin(uT*2.3+g*40.));
   vU = vec2(position.x*(g3 > .5 ? .5 : -.5)+.5, y); vA = ar; float f = uT*(${k ? '27.+6.' : '31.+8.'}*g2)+g*64.; vI = vec4(floor(mod(f, 64.)), mod(floor(f)+1., 64.), fract(f), g);
   // vue de très haut, un peu plus grande que nature, pour que l'on voie ce qui brûle ; debout face à l'œil ; vue d'en haut, la flamme s'allonge et se couche un peu en arrière pour ne pas s'écraser ; le vent la prend par le haut, par bouffées
-  vec3 d = cameraPosition-aF.xyz; vec2 r = normalize(vec2(d.z, -d.x)+vec2(1e-4)); float p = clamp(d.y/length(d), 0., .88), ve = .16+.09*sin(uT*.9+aF.x*.05)+.07*sin(uT*2.3+g*9.); vec3 q = aF.xyz+vec3(r.x, 0., r.y)*position.x*l*.5+vec3(0., (y-.03)*h*(1.+.34*p), 0.)-vec3(-r.y, 0., r.x)*y*h*p*.34+vec3(.75, 0., .22)*ve*y*y*h; vec4 v = viewMatrix*vec4(q, 1.); v.z += w*.40; gl_Position = projectionMatrix*v; }`,
+  vec3 d = cameraPosition-aF.xyz; vec2 r = normalize(vec2(d.z, -d.x)+vec2(1e-4)); float p = clamp(d.y/length(d), 0., .88), ve = .16+.09*sin(uT*.9+aF.x*.05)+.07*sin(uT*2.3+g*9.); vec3 q = aF.xyz+vec3(r.x, 0., r.y)*position.x*l*.5+vec3(0., (y-.03)*h*(1.+.34*p), 0.)-vec3(-r.y, 0., r.x)*y*h*p*.34+vec3(.75, 0., .22)*ve*y*y*h; q.xz -= aG.zw*(.09/(1.+.05*length(aG.zw)))*y*sqrt(y)*h; vec4 v = viewMatrix*vec4(q, 1.); v.z += w*.40; gl_Position = projectionMatrix*v; }`,
         fragmentShader: `varying vec2 vU; flat varying vec4 vI; flat varying float vA; uniform float uN, uT; uniform sampler2D uF, uM, uBr; ${CORPS}
 vec2 ou(float i, vec2 u){ return vec2((mod(i, 8.)+u.x)/8., 1.-(floor(i/8.)+1.-u.y)/8.); }
 void main(){ const vec2 b = vec2(.006); vec2 u = vU; float s = vI.w*7.; vec2 e = texture2D(uBr, vec2(u.x*${k ? '.90' : '.45'}+s, u.y*.62-uT*.55)).rg-.5; u = clamp(u+e*vec2(.085, .05)*smoothstep(.05, .7, u.y), b, 1.-b); // chaque flamme danse à sa façon, sinon l'œil reconnaît le film
@@ -53,7 +53,7 @@ void main(){ float id = float(gl_InstanceID), h0 = hz(id*12.9898+.7), h1 = hz(id
   vider(n = 0) { this.lots[0].n = n; this.lots[1].n = 0; this.nh = 0; this.ne = n ? this.ne0 || 0 : 0; }
   fixer() { this.ne0 = this.ne; }
   // nappe : 0 pour une flamme, 1 pour une nappe ; graine fixe par foyer, sinon la flamme sauterait d'une image à l'autre
-  mettre(x, y, z, t, nappe = 0, g = -1, ardeur = 1) { const L = this.lots[nappe]; if (L.n >= N || t < .03) return; const s = g < 0 ? Math.sin(x * 12.989 + z * 78.233 + nappe) * 43758.5 : g; L.a.setXYZW(L.n, x, y, z, t); L.b.setXY(L.n++, s - Math.floor(s), ardeur); }
+  mettre(x, y, z, t, nappe = 0, g = -1, ardeur = 1, u = 0, w = 0) { const L = this.lots[nappe]; if (L.n >= N || t < .03) return; const s = g < 0 ? Math.sin(x * 12.989 + z * 78.233 + nappe) * 43758.5 : g; L.a.setXYZW(L.n, x, y, z, t); L.b.setXYZW(L.n++, s - Math.floor(s), ardeur, u, w); }
   rougir(x, y, z, r) { if (this.nh < 48) this.h.setXYZW(this.nh++, x, y, z, r); }
   // k braises partent d'ici, à r près
   semer(x, y, z, r, k) { for (; k > 0 && this.ne < this.NB; k--) this.e.setXYZW(this.ne++, x, y, z, r); }

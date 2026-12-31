@@ -13,7 +13,7 @@ import { Jeu, Rendu, majPassages } from './bataille.js';
 import { Oiseaux } from './vie.js'; import { PAN } from './panneaux.js'; import { Flocons } from './saisons.js';
 import { Son } from './son.js';
 import { DIEUX } from './histoire.js';
-import { Lueurs } from './lueurs.js';
+import { Lueurs } from './lueurs.js'; import { Torches } from './torches.js';
 import { Accueil, orDesLieux, essai } from './accueil.js';
 import { Ensemble } from './ensemble.js';
 import { lirePartie, ecrirePartie, oublierPartie, resumer, derniere } from './memoire.js';
@@ -53,7 +53,7 @@ async function lancer() {
   M.geos = { cheval: M.geoCheval }; let jeu = new Jeu(M, fx, son, sc, 1, true), pause = false, ui; const fr = new THREE.Frustum(), mt = new THREE.Matrix4();
   ui = new Interface({ toile, sur: $('sur'), camera: cam, son, fx, fond: M.carte, calme, drapeau: matDrapeau, lireJeu: () => jeu, actif: () => !jeu.demo && !pause && !jeu.fin && !jeu.cine, enChoeur: () => !!ens.mode, finPartie: v => setTimeout(() => (finVue || finPartie)(v), v ? 5200 : 3600) }); let finVue = null;
 
-  const lueurs = new Lueurs(sc, fx.uE, doigt ? 800 : 1200); sc.traverse(o => { if (o.isMesh && o !== M.bivouac) Lueurs.feuxDe(o, lueurs.decor); }); lueurs.eclairer(sc); let nIn = -1, nR = 0, iR = 0;
+  const lueurs = new Lueurs(sc, fx.uE, doigt ? 800 : 1200); sc.traverse(o => { if (o.isMesh && o !== M.bivouac) Lueurs.feuxDe(o, lueurs.decor); }); const torches = rendu.torches = new Torches(sc, lueurs, fx); lueurs.eclairer(sc); let nIn = -1, nR = 0, iR = 0;
 
   let dpr = 1; const taille = () => { const W = innerWidth, H = innerHeight + (window.BAS || 0); dpr = Math.min(devicePixelRatio || 1, q.dpr) * ECHELLE; r.setPixelRatio(dpr); r.setSize(W, H, false); cam.aspect = W / H; cam.fov = W < H ? 54 : 40; cam.updateProjectionMatrix(); ui.W = W; ui.H = H; const s = $('sur'), d = Math.min(devicePixelRatio || 1, ECHELLE < 1 ? 2.6 : 2) * ECHELLE; s.width = W * d; s.height = H * d; ui.dprSur = d; fx.uE.value = H * dpr / (2 * Math.tan(cam.fov * Math.PI / 360)); }; addEventListener('resize', taille); taille();
 
@@ -87,7 +87,7 @@ async function lancer() {
   M.deblayer = dedans => { for (const s of semis.slice(1)) for (const [x, y, z, r] of s.oter(dedans)) M.ombres.salir({ x, y, z }, r + 5); for (const q of M.rocs) if (!q.ote && dedans(q.x, q.z)) { q.ote = 1; obstacle(q.x, q.z, q.r, -1); } };
   // les images changées à la main partent avant tout dessin : envoyées en pleine passe, elles la coupent en deux. Les ombres suivent chaque image : sautées, elles traînent derrière les hommes
   const aEnvoyer = [PIED.uFo.value, brume.carre];
-  const peindre = () => { for (const t of aEnvoyer) if (t) r.initTexture(t); envoyerPoses(r); for (const s of semis) s.trier(cam, fr); rendu.dessiner(jeu, cam, fr); M.foret.dessiner(cam, fr); fx.vol.dessiner(cam); M.herbe.uH.value = jeu.gb ? 1.9 : 1.45; M.herbe.dessiner(cam, fr, fx.uE.value); M.miroir.maj(cam, fr, jeu.gb ? sansFoule : sansLoin, jeu.gb); r.shadowMap.needsUpdate = true; r.render(sc, cam); };
+  let tT = 0; const peindre = () => { const dT = Math.min(.1, Math.max(0, temps.value - tT)); tT = temps.value; for (const t of aEnvoyer) if (t) r.initTexture(t); envoyerPoses(r); for (const s of semis) s.trier(cam, fr); torches.choisir(jeu, dT); rendu.dessiner(jeu, cam, fr); torches.finir(r, dT); M.foret.dessiner(cam, fr); fx.vol.dessiner(cam); M.herbe.uH.value = jeu.gb ? 1.9 : 1.45; M.herbe.dessiner(cam, fr, fx.uE.value); M.miroir.maj(cam, fr, jeu.gb ? sansFoule : sansLoin, jeu.gb); r.shadowMap.needsUpdate = true; r.render(sc, cam); };
   let detT = 0; const pas = dt => {
     temps.value += dt; if (!pause && !jeu.demo) veiller(dt); ens.battre(dt, ui.cam); if (!pause && !gele) { let n = jeu.gel ? 0 : Math.ceil(dt / .034); ens.avant(); try { for (let i = 0; i < n; i++) jeu.pas(dt * (jeu.lent || 1) / n); } finally { ens.apres(); } if (n) adoucir(jeu, dt * (jeu.lent || 1)); jeu.animerLegendes?.(dt); jeu.secousse = Math.max(0, jeu.secousse - dt * 1.6); { const P = M.porte, v = P.fermee ? Math.max(P.vers, jeu.sortie_ > 0 ? 1 : 0) : 1; if (v !== P.ouvre) { P.ouvre += Math.sign(v - P.ouvre) * Math.min(Math.abs(v - P.ouvre), dt * .42); const a = P.ouvre * P.ouvre * (3 - 2 * P.ouvre); for (const [m, s] of P.battants) m.rotation.y = -s * a * 1.52; } } const c = ui.cam; if (uni.nuit.value > .5 && Math.random() < dt * 9) { const L = Math.random() < .5 && M.feux.length ? M.feux : M.braseros; fx.braise(...L[Math.random() * L.length | 0], .7); } { const BR = lueurs.troie(jeu, M, dt), n = BR.reduce((s, b) => s + 1.37 + (b.feu * 3 | 0) + b.x * .01, 0) + (iR++ % 40 ? nR : nR = lueurs.recenser(jeu)); if (n !== nIn) { nIn = n; lueurs.poser([...lueurs.cite, ...BR.flatMap(Lueurs.eclats)]); } if (BR.length || jeu.sols?.length || jeu.enFeu.length || fx.volants.length || fx.jarres.length || lueurs.nb) { lueurs.bruler(BR, jeu.sols || [], jeu.enFeu, fx.volants, fx.jarres); fx.fumerFeux(BR, jeu.sols || [], jeu.enFeu); } } if (jeu.acte === 6 && jeu.tourN.pv < jeu.tourN.max * .7 && Math.random() < dt * 16) fx.incendie(TROIE.palais[0] + (Math.random() - .5) * 18, M.yPalais + 6, TROIE.palais[1] + (Math.random() - .5) * 8, 1.4);
       if (!jeu.demo) uni.saison.value.fromArray(jeu.poids_());
