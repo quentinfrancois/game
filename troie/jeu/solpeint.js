@@ -6,8 +6,8 @@ import * as THREE from '../lib/three.module.min.js';
 
 // deux images de plus pèsent dans la mémoire d'une tablette : si l'écran s'y est coupé en jouant, on s'en passe pendant trois jours
 const CLE = 'kleos-sol'; let coupe = 0; try { coupe = +localStorage.getItem(CLE) || 0; } catch { }
-// Éteint : ses deux images portent à dix-huit celles que lit la matière du sol, et une puce Apple n'en accepte que seize. Le sol n'y était plus dessiné du tout
-export const RELIT = false && Date.now() - coupe > 3 * 864e5, sansSol = () => { try { localStorage.setItem(CLE, Date.now()); } catch { } };
+// ses deux images comptent parmi les seize que la matière du sol a le droit de lire sur une puce Apple : une de plus, et le sol n'est plus dessiné du tout
+export const RELIT = Date.now() - coupe > 3 * 864e5, sansSol = () => { try { localStorage.setItem(CLE, Date.now()); } catch { } };
 export const PEINT = { uPc: { value: null }, uPn: { value: null }, uPm: { value: new THREE.Matrix4() }, uPg: { value: 0 } }; // couleur, relief, vue où il a été peint ; 0 : rien de gardé, 1 : la carte bouge, 2 : au point près
 const LENT = 16, VITE = 4, FILE = 2, CLAIR = '1.7'; // bandes : une image sur seize quand rien ne bouge (l'herbe foulée, un chantier), sur quatre quand la carte bouge, sur deux dans un zoom ou un élan rapide : la peinture n'a jamais le temps de vieillir, et l'on n'a plus à refaire tout le sol d'un coup en plein geste
 
