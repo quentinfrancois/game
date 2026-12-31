@@ -37,7 +37,7 @@ export class Lueurs {
   }
   // la nuit du sac de Troie : ses maisons sont cousues en une seule pièce, on refait la forme de celle qui brûle pour savoir où sont ses fenêtres et son toit. Le palais s'embrase à mesure qu'il cède
   troie(jeu, M, dt) {
-    const I = jeu.incendies || [], T = jeu.acte === 6 && jeu.tourN; if (!I.length && !T) return jeu.brasiers || []; const L = [...(jeu.brasiers || [])];
+    braises.value = Math.max(0, braises.value - dt * .2); const I = jeu.incendies || [], T = jeu.acte === 6 && jeu.tourN; if (!I.length && !T) return jeu.brasiers || []; const L = [...(jeu.brasiers || [])];
     for (const m of I) { const [x, y, z, i, ry, k] = m, b = m.feu ??= (() => { const e = maille(PLANS.maison(undefined, i), x, y, z, ry); e.scale.setScalar(k); return { x, z, r: 4.2, h: 6.4, feu: .15, mesh: e }; })(); b.feu = Math.min(.95, b.feu + dt * .05); L.push(b); }
     if (T && M.palais && T.pv < T.max * .85) { const b = M.palaisFeu ??= { x: TROIE.palais[0], z: TROIE.palais[1], r: 11, h: 22, feu: 0, mesh: M.palais }; b.feu = Math.min(1, 1.1 - T.pv / T.max); L.push(b); } return L;
   }
@@ -45,7 +45,7 @@ export class Lueurs {
   static eclats(b) { const q = .5 + 1.1 * b.feu, y = hauteur(b.x, b.z) + 2.6, r = b.r * .85; return [[b.x, y, b.z, 0, 1.6 * q, 1], ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([c, s]) => [b.x + c * r, y, b.z + s * r, 0, .9 * q, 1])]; }
   // les bâtiments en feu : des langues sortent des fenêtres et lèchent les murs, le toit s'embrase d'un seul tenant, et les braises partent dans le vent
   bruler(L, sols, A = [], V = [], J = []) {
-    const F_ = this.fl, S = this.vifs = []; F_.vider(this.n0); braises.value = L.length ? 1 : Math.max(0, braises.value - .004); this.U.uLj.value = L.length || sols.length || A.length ? 1 : 0;
+    const F_ = this.fl, S = this.vifs = []; F_.vider(this.n0); if (L.length) braises.value = 1; this.U.uLj.value = L.length || sols.length || A.length ? 1 : 0;
     for (const b of L) {
       const F = foyers(b), m = allumes(b, F), k = (.55 + .45 * b.feu) * Math.min(2.4, .75 + b.r * .16), y0 = hauteur(b.x, b.z), H = Math.max(3, b.h || 5), nb = 1 + 2.4 * b.feu; let h = -1e9, X = 0, Z = 0, t = 0; for (let i = 0; i < m; i++) { const [x, y, z, sx, sz, f] = F[i], c = Math.min(1, (m - i) * .45) * k, v = (i * .618) % 1; X += x; Z += z; t++; h = Math.max(h, y);
         const e = .62 + .50 * Math.min(1, Math.max(0, (y - y0) / H)); // le feu monte : plus on est haut, plus il est grand
