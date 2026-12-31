@@ -13,7 +13,7 @@ import { FORGE, RES } from './cite.js'; import { uni } from './nature.js'; impor
 import { DIEUX } from './histoire.js';
 import { dansTroie, ville } from './bataille.js';
 import { repartir } from './bataille.js';
-import { hauteur, sol as terrain, LX, LZ, BX, BZ, TROIE, PLANS, ghost } from './monde.js'; import { Paveur } from './paveur.js'; import { Gestes } from './gestes.js'; import { Meunier } from './quartiers.js'; import { Pinceaux } from './peuple.js'; import { Cadran } from './saisons.js';
+import { hauteur, sousOeil, sol as terrain, LX, LZ, BX, BZ, TROIE, PLANS, ghost } from './monde.js'; import { Paveur } from './paveur.js'; import { Gestes } from './gestes.js'; import { Meunier } from './quartiers.js'; import { Pinceaux } from './peuple.js'; import { Cadran } from './saisons.js';
 
 // ponctuation française : jamais seule en début de ligne
 const fine = t => t.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
@@ -88,7 +88,7 @@ export class Interface {
   /* ----- caméra ----- */
   viser(x, z, d, vite) { const c = this.cam; c.lent = 0; c.tx = borne(x, -BX + 2, BX - 2); c.tz = borne(z, -BZ + 8, 302); if (d) c.td = d; if (vite) { c.x = c.tx; c.z = c.tz; c.d = c.td; } }
   // l'inclinaison selon la distance. Au-delà d'un certain point, pincer ne rapproche plus : la vue s'abaisse au ras des hommes, à une distance où ils restent beaux
-  pente(d) { return (d < PRES ? 22 - 8 * (PRES - d) / (PRES - ZOOM[0]) : this.jeu.gb ? 22 + 20 * Math.pow(borne((d - PRES) / 86, 0, 1), .9) : 22 + 32 * Math.pow(borne((d - PRES) / 57, 0, 1), .7)) * Math.PI / 180; }
+  pente(d) { return (d < PRES ? 22 - 8 * (PRES - d) / (PRES - ZOOM[0]) : this.jeu.gb ? 22 + 19 * Math.pow(borne((d - PRES) / 100, 0, 1), 1.35) : 22 + 32 * borne((d - PRES) / 82, 0, 1)) * Math.PI / 180; }
   // le point du sol sous le doigt, vu de la caméra : la carte suit le doigt au pixel près
   sousDoigt(px, py) { const C = this.camera, d = this.vD_.set(px / this.W * 2 - 1, 1 - py / this.H * 2, .5).unproject(C).sub(C.position).normalize(), h = C.position.y - Math.max(0, hauteur(this.cam.x, this.cam.z)), t = Math.min(h / Math.max(.02, -d.y), 2.2 * this.recul(this.cam.d)); return [d.x * t, d.z * t]; }
   get vD_() { return this.vDo ??= new THREE.Vector3(); }
@@ -100,11 +100,11 @@ export class Interface {
     if (this.epreuve) return this.camEpreuve(dt); if (this.jeu.cine?.cam) { const [p, q, fo] = this.jeu.cine.cam; C.position.set(p[0], Math.max(p[1], hauteur(p[0], p[2]) + 1.5), p[2]); C.lookAt(...q); { const F = (fo || 40) * (this.W < this.H ? 1.35 : 1); if (Math.abs(C.fov - F) > .01) { C.fov = F; C.updateProjectionMatrix(); } } c.x = c.tx = q[0]; c.z = c.tz = q[2]; c.d = c.td = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); c.a = c.ta = Math.atan2(p[0] - q[0], p[2] - q[2]); this.retour = 1; return; } if (this.retour) { this.retour = 0; c.a = c.ta = 0; C.fov = this.W < this.H ? 54 : 40; C.updateProjectionMatrix(); }
     let bas = 0; if (this.suivi) { const b = this.suivi; if (b.mort || !b.membres.length) this.lacher(); else { const [x, z] = b.centre(); const v = Math.min(1, (b.v || 0) / 6) * Math.min(9, c.d * .14); this.av_ = [(this.av_?.[0] ?? 0) + (Math.sin(b.cap) * v - (this.av_?.[0] ?? 0)) * Math.min(1, dt * .9), (this.av_?.[1] ?? 0) + (Math.cos(b.cap) * v - (this.av_?.[1] ?? 0)) * Math.min(1, dt * .9)]; c.tx = x + this.av_[0]; c.tz = z + this.av_[1]; bas = .16; } } this.bas = (this.bas || 0) + (bas - (this.bas || 0)) * Math.min(1, dt * 2.5);
     c.x += (c.tx - c.x) * k; c.z += (c.tz - c.z) * k; c.d += (c.td - c.d) * (this.suivi ? k * .5 : k); c.a += (c.ta - c.a) * k;
-    const inc = this.pente(c.d) * (1 - this.bas * .62), h = Math.max(0, hauteur(c.x, c.z)), D = this.recul(c.d), X = c.x + Math.sin(c.a) * Math.cos(inc) * D, Z = c.z + Math.cos(c.a) * Math.cos(inc) * D; let Y = h + 1.3 + Math.sin(inc) * D; Y = Math.max(Y, hauteur(X, Z) + 1.5); const [tx, ty] = trembler(dt, this.calme ? 0 : secousse || 0); C.position.set(X + tx * .5, Y + ty * .5, Z); C.lookAt(c.x, h + 1.3, c.z);
+    const inc = this.pente(c.d) * (1 - this.bas * .62), h = Math.max(0, hauteur(c.x, c.z)), D = this.recul(c.d), X = c.x + Math.sin(c.a) * Math.cos(inc) * D, Z = c.z + Math.cos(c.a) * Math.cos(inc) * D; let Y = h + 1.3 + Math.sin(inc) * D; Y = Math.max(Y, sousOeil(X, Z) + 1.5); const [tx, ty] = trembler(dt, this.calme ? 0 : secousse || 0); C.position.set(X + tx * .5, Y + ty * .5, Z); C.lookAt(c.x, h + 1.3, c.z);
   }
   lacher() { if (this.suivi) { this.suivi = null; $('suivre')?.classList.remove('on'); } }
   ecran(x, y, z) { const v = this.v.set(x, y, z).project(this.camera); return v.z > 1 ? null : [(v.x + 1) / 2 * this.W, (1 - v.y) / 2 * this.H, v.z]; }
-  sol(px, py) { const C = this.camera, a = new THREE.Vector3(px / this.W * 2 - 1, 1 - py / this.H * 2, .5).unproject(C).sub(C.position).normalize(), p = C.position.clone(); let pas = .6; for (let i = 0; i < 900; i++) { p.addScaledVector(a, pas); if (p.y < Math.max(0, hauteur(p.x, p.z))) { p.addScaledVector(a, -pas); pas /= 3; if (pas < .05) break; } if (p.y < -5) break; } return [borne(p.x, -LX, LX), borne(p.z, -LZ, LZ)]; }
+  sol(px, py) { const C = this.camera, a = new THREE.Vector3(px / this.W * 2 - 1, 1 - py / this.H * 2, .5).unproject(C).sub(C.position).normalize(), p = C.position.clone(); let pas = .6; for (let i = 0; i < 900; i++) { p.addScaledVector(a, pas); if (p.y < Math.max(0, sousOeil(p.x, p.z))) { p.addScaledVector(a, -pas); pas /= 3; if (pas < .05) break; } if (p.y < -5) break; } return [borne(p.x, -LX, LX), borne(p.z, -LZ, LZ)]; }
   batSous(px, py, camp, tol) { let m = tol * tol, r = null; for (const b of this.jeu.bats) { if (b.cache || b.decor || camp !== undefined && b.camp !== camp) continue; if (!b.camp && !brume.vu(...b.centre())) continue; for (const a of b.membres) { const e = this.ecran(a.x, a.y + (b.cav ? 1.6 : 1) * a.ech, a.z); if (!e) continue; let d = (e[0] - px) ** 2 + (e[1] - py) ** 2 * .8; if (a.T.corps) { const p = this.ecran(a.x, a.y, a.z), h = p ? Math.abs(p[1] - e[1]) : 0; d = Math.max(0, Math.abs(e[0] - px) - h * .30) ** 2 + Math.max(0, Math.abs(e[1] - py) - h * .85) ** 2; } if (d < m) { m = d; r = b; } } } return r; }
 
   /* ----- gestes ----- */

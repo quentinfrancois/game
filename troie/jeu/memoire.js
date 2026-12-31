@@ -1,6 +1,6 @@
 // La mémoire du jeu : photographier une partie, la ranger dans l'appareil, la rebâtir à l'identique.
 import { BATIS } from './cite.js'; import { pied } from './fort.js'; import { brume } from './brume.js'; import { HEROS } from './heros.js';
-import { hauteur, obstacle, decouvrir } from './monde.js'; import { CHAP, ILE } from './chapitre.js';
+import { hauteur, obstacle, decouvrir, paroi } from './monde.js'; import { CHAP, ILE } from './chapitre.js';
 
 const CLES = { partie: 'kleos-partie', etape: 'kleos-etape' }, r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 const TITRES = ['La plage de Troie', 'Hector', 'La ruse d’Ulysse', 'Dans le ventre du cheval'], NIV = ['Récit', 'Aventure', 'Épopée'], TITRES2 = ['L’île du Cyclope', 'Polyphème', 'L’épieu d’Ulysse', 'Le géant aveugle'], cle = (k, c = CHAP) => CLES[k] + (c === 2 ? '-2' : ''); // chaque chapitre garde sa partie
@@ -23,6 +23,12 @@ export const Memoire = {
       const dx = b[1] - q.x, dz = b[2] - q.z, vieux = { x: q.x, z: q.z, ry: q.ry, nf: q.nf || 1 }; for (const u of o.bats || []) if (u.c && this.dansFort(vieux, u.x, u.z, 1)) { u.x += dx; u.z += dz; } for (const u of o.batis) if (u.fo && u.fo[0] === q.x && u.fo[1] === q.z) { u.fo = [b[1], b[2], u.fo[2]]; u.x += dx; u.z += dz; } q.x = b[1]; q.z = b[2];
     }
   },
+  // le pays a gagné des falaises : ce qu'une partie d'avant avait bâti là où se dresse la roche se retrouve au plus près, dans la plaine
+  degagerRoche_(o) {
+    const loin = q => q.g === 'fort' ? 34 : (BATIS[q.g]?.r || 4) + 2, place = (x, z, r, q) => paroi(x, z) >= r && z < 262 && !(q && o.batis.some(b => b !== q && !b.fo && Math.hypot(b.x - x, b.z - z) < loin(b) + r - 3)), pres = (x, z, r, q) => { for (let d = 2; d < 110; d += 2) for (let k = 0; k < 24; k++) { const a = x + Math.cos(k / 12 * Math.PI) * d, b = z + Math.sin(k / 12 * Math.PI) * d; if (place(a, b, r, q)) return [a, b]; } return [x, z]; };
+    for (const q of o.batis) if (!q.fo && BATIS[q.g] && !BATIS[q.g].trace && paroi(q.x, q.z) < loin(q) - 1) { const [x, z] = pres(q.x, q.z, loin(q), q), dx = x - q.x, dz = z - q.z; for (const u of o.batis) if (u.fo && u.fo[0] === q.x && u.fo[1] === q.z) { u.fo = [x, z, u.fo[2]]; u.x += dx; u.z += dz; } q.x = x; q.z = z; }
+    for (const u of o.bats || []) if (paroi(u.x, u.z) < 2) [u.x, u.z] = pres(u.x, u.z, 4);
+  },
   // Hector en marche, l'offrande et l'assaut se jouent d'une traite : on garde alors la photo d'avant
   photographiable() { return !this.demo && !this.gb && !this.essai && !this.fin && [0, 2, 3].includes(this.acte); },
   photo() {
@@ -41,7 +47,7 @@ export const Memoire = {
     // les peuples alliés de Troie déjà vaincus
     for (const b of [...this.batis]) if (b.genre === 'hutte') { const v = o.huttes[b.peuple]; if (v !== undefined) { b.pv = b.max * v; continue; } b.mort = true; this.batis = this.batis.filter(q => q !== b); decouvrir(b.x, b.z); obstacle(b.x, b.z, 5.2, -1); this.M.detacher(b.mesh); b.mesh.visible = false; }
     o.moulins.forEach(([c, p], i) => { const m = this.moulins[i]; if (!m) return; if (m.camp !== c) { m.camp = c; this.dire('moulin', m); } m.prise = p; });
-    this.donjon.pv = this.donjon.max * o.donjon; const pendant = []; this.recaserForts_(o);
+    this.donjon.pv = this.donjon.max * o.donjon; const pendant = []; this.recaserForts_(o); this.degagerRoche_(o);
     for (const q of o.batis) { if (q.g === 'maison') this.nMais = q.va - 1; if (q.g === 'statue') this.nStat = q.va - 1; if (!BATIS[q.g]) continue; const F = q.fo && this.forts.find(f => f.x === q.fo[0] && f.z === q.fo[1]), b = F ? this.installer(F, q.fo[2], q.g, q.av >= 1 ? true : 'sauve') : this.construire(q.g, q.x, q.z, q.ry, q.av >= 1 ? true : 'chantier'); if (!b) { if (F) for (const k in BATIS[q.g].cout) this[k] += BATIS[q.g].cout[k]; continue; } /* l'emplacement n'existe plus : le prix est rendu */ if (q.g === 'fort') this.agrandir(b, true, q.nf ?? (q.n9 ? 3 : q.av >= 1 ? 2 : 1)); /* une partie d'avant garde un fort à la hauteur du sien */ if (q.av < 1) b.avance = q.av; b.pv = b.max * q.pv; if (q.ja !== undefined) b.jarre = q.ja; if (q.file) b.file = q.file; if (q.ral) b.ral = q.ral; if (q.or) pendant.push(b); if (q.oe) b.oeuvre = q.oe; if (q.g === 'colosse') b.recharge = true; if (q.feu) b.feu = q.feu; }
     if (o.donjonOr) pendant.push(this.donjon);
     for (const q of o.traces) {
