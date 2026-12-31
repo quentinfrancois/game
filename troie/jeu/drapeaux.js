@@ -96,7 +96,8 @@ export class Drapeaux {
   }
   // cet homme vient d'être dessiné : l'étendard est dans sa main, bien droit
   porter(a, rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, m) {
-    const t = a.enseigne, i = this.nm; if (t.v < .02 || i >= NM) return; const [V, D] = saisir(rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, a.T.cheval ? -.10 : -.05, .07, .05, t.k), e = ec * (.3 + .7 * t.v); this.nm++; this.hampes.setMatrixAt(i, MA.compose(V, QA.setFromUnitVectors(HAUTY, D), EC.setScalar(e))); const h = (HAUT - .03) * e, X = V.x + D.x * h, Y = V.y + D.y * h, Z = V.z + D.z * h; courir(t, X, Z); this.P.push([a, m, X, Y, Z, TE * e * (1 - .8 * t.k)]);
+    const t = a.enseigne, i = this.nm; if (t.v < .02 || i >= NM) return; const [V, D] = saisir(rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, a.T.cheval ? -.10 : -.05, .07, .05, t.k), e = ec * (.3 + .7 * t.v) * (1 + .45 * borne((Math.sqrt(m) - 50) / 85, 0, 1)); this.nm++; // vu de très haut, l'étendard dépasse mieux la troupe
+    this.hampes.setMatrixAt(i, MA.compose(V, QA.setFromUnitVectors(HAUTY, D), EC.setScalar(e))); const h = (HAUT - .03) * e, X = V.x + D.x * h, Y = V.y + D.y * h, Z = V.z + D.z * h; courir(t, X, Z); this.P.push([a, m, X, Y, Z, TE * e * (1 - .8 * t.k)]);
   }
   // les plus proches ont chacun leur étoffe, qui sent leur course ; les autres, au loin, prennent celle du pays
   vetir() {
