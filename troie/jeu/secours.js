@@ -8,7 +8,7 @@ const R = Math.random, S = Math.sin, C = Math.cos, H = Math.hypot, TAU = Math.PI
 const LIN = [[.66, .63, .56], [.62, .60, .54], [.64, .60, .50]], OCRE = [[.60, .35, .12], [.52, .29, .10], [.62, .40, .17]];
 
 export const TYPES_S = {
-  soigneur: { nom: 'Soigneurs', pop: 2, famille: 'civ', soutien: 1, geo: 'ancien', geos: ['ancien', 'villageoise', 'ancien', 'paysanne', 'matrone'], teintes: LIN, n: 5, cout: { nour: 70, bois: 25 }, cmd: 0, pv: 100, deg: 4, vit: 6.0, portee: 1.6, cad: 1.4, temps: 10, role: 'Suivent tes troupes, referment les plaies et relèvent les hommes à terre' },
+  soigneur: { nom: 'Soigneurs', pop: 2, famille: 'civ', soutien: 1, soin: 1, geo: 'ancien', geos: ['ancien', 'villageoise', 'ancien', 'paysanne', 'matrone'], teintes: LIN, n: 5, cout: { nour: 70, bois: 25 }, cmd: 0, pv: 100, deg: 4, vit: 6.0, portee: 1.6, cad: 1.4, temps: 10, role: 'La bataille finie, ils soignent les blessés et relèvent les hommes à terre' },
   macon: { nom: 'Réparateurs', pop: 2, famille: 'civ', soutien: 1, outil: 1, geo: 'ouvrier', geos: ['ouvrier'], teintes: OCRE, n: 5, cout: { nour: 60, bois: 50 }, cmd: 0, pv: 110, deg: 6, vit: 5.0, portee: 1.6, cad: 1.4, temps: 10, role: 'Réparent les bâtiments, les murs et le fort, et relèvent les brèches' },
 };
 Object.assign(BATIS.hospice, { nom: 'Hôpital d’Asclépios', forme: ['soigneur'], role: 'Forme les soigneurs, guérit les troupes postées alentour et complète leurs rangs' });
@@ -22,21 +22,21 @@ export const savoir = (g, grec, n = 0) => { const L = SAVOIR[g]?.[grec ? 0 : 1];
 
 // chaque métier : ce qu'il cherche toutes les demi-secondes, et ce qu'il fait à chaque pas
 export const SOUTIENS = { soigneur: { juger: 'jugerSoins_', agir: 'soignerPas_' }, macon: { juger: 'jugerTravaux_', agir: 'reparerPas_' } };
-const LOIN_SOIN = 75, LOIN_OUVRAGE = 130, vif = a => a.etat === 'vif' && a.pv > 0;
+const LOIN_SOIN = 190, LOIN_OUVRAGE = 130, vif = a => a.etat === 'vif' && a.pv > 0;
 
 export const Secours = {
   // « va t'occuper de celui-ci » : une troupe à suivre et à soigner, un bâtiment à réparer
   mander(b, c, k) { if (!b || b.mort || !b.T.soutien || b.T.equipe || !c) return; b.suit = c; b.voulu = k !== undefined && c.genre === 'fort' && c.pret ? this.pansFort(c)[k] : null; b.ordre = 'garder'; b.cible = null; b.route = []; b.jug = b.routeT = 0; b.rates = null; b.fuite = 0; this.lacherOuvrage_(b); },
-  lacherOuvrage_(b) { b.soigne = b.ouvrage = b.places_ = b.tombes = b.morc = null; for (const a of b.membres) a.job = a.but_ = null; },
+  lacherOuvrage_(b) { b.soigne = b.ouvrage = b.places_ = b.tombe_ = b.morc = null; for (const a of b.membres) a.job = a.but_ = null; },
   soutenir(b, dt) {
     const M = SOUTIENS[b.type]; b.fuite = Math.max(0, (b.fuite || 0) - dt); if (!M || !b.membres.length) return; for (const a of b.membres) { a.versX = a.geste = null; a.phGeste = undefined; }
-    if (b.ordre !== 'aller' && b.ordre !== 'garder') { b.ordre = 'garder'; b.cible = null; } if (b.ordre === 'aller') { b.suit = null; b.va = true; if (b.soigne || b.ouvrage) this.lacherOuvrage_(b); } else if (b.va) { b.va = false; b.poste = [b.x, b.z]; }
+    if (b.ordre !== 'aller' && b.ordre !== 'garder') { b.ordre = 'garder'; b.cible = null; } if (b.ordre === 'aller' && b.type === 'soigneur' && b.nid === undefined && this.enGuerre_(b, ...(b.route.at(-1) || [b.x, b.z]))) { b.ordre = 'garder'; b.route = []; b.routeT = 0; b.suit = null; this.dire('info', 'Les soigneurs attendent la fin de la bataille.'); } if (b.ordre === 'aller') { b.suit = null; b.va = true; if (b.soigne || b.ouvrage) this.lacherOuvrage_(b); } else if (b.va) { b.va = false; b.campe = true; b.poste = [b.x, b.z]; }
     if (b.nid === undefined && (b.suit?.mort || b.suit?.membres && !b.suit.membres.length)) { b.suit = null; b.poste = [b.x, b.z]; }
     b.jug = (b.jug || 0) - dt; if (b.jug <= 0) { b.jug = .4 + R() * .1; const e = this.dangerPres_(b, b.x, b.z, 5.5); if (e && b.ordre !== 'aller') this.fuirDe_(b, e); if (!(b.fuite > 0) && b.ordre !== 'aller') this[M.juger](b); }
     this[M.agir](b, dt); for (const a of b.membres) if (a.job) { a.mince = true; a.minceT = this.t + .5; }
   },
   // l'ennemi le plus proche, dans un rayon
-  dangerPres_(b, x, z, r) { let e = null, m = r * r; this.autour(x, z, r, (q, d) => { if (q.camp !== b.camp && d < m && vif(q) && !q.bat.paix && !q.bat.dort) { m = d; e = q; } }); return e; },
+  dangerPres_(b, x, z, r) { let e = null, m = r * r; this.autour(x, z, r, (q, d) => { if (q.camp !== b.camp && d < m && vif(q) && !q.bat.paix && !q.bat.dort && !q.bat.deroute) { m = d; e = q; } }); return e; },
   // sans arme, on recule vers les siens, on ne traverse pas la mêlée
   fuirDe_(b, e) {
     const a0 = Math.atan2(b.x - e.x, b.z - e.z); let r = null, m = -1e9; for (const k of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9]) { const x = b.x + S(a0 + k) * 15, z = b.z + C(a0 + k) * 15; if (bloque(x, z) || !droit(b.x, b.z, x, z)) continue; let s = -Math.abs(k); this.autour(x, z, 10, q => { if (q.camp !== b.camp && vif(q)) s -= 1.5; }); if (s > m) { m = s; r = [x, z]; } }
@@ -44,33 +44,48 @@ export const Secours = {
   },
   // aller se placer là ; on ne recalcule pas son chemin à chaque pas
   rejoindre_(b, x, z, tol) { if (b.nid !== undefined) return; const f = b.route.at(-1), d = H(x - b.x, z - b.z); if (d < tol && !f) return; if (f ? H(f[0] - x, f[1] - z) < Math.max(2.5, d * .12) : false) return; if (b.routeT > this.t) return; b.routeT = this.t + 1.1; [x, z] = pointLibre(x, z); b.route = droit(b.x, b.z, x, z) ? [[x, z]] : chemin(b.x, b.z, x, z, b.camp); },
-  rentrer_(b) { if (H(b.poste[0] - b.x, b.poste[1] - b.z) > 5) this.rejoindre_(b, ...b.poste, 3); },
+  rentrer_(b, p = b.poste) { if (H(p[0] - b.x, p[1] - b.z) > 5) this.rejoindre_(b, ...p, 3); },
 
   /* ----- les soigneurs ----- */
   mal_(u) { let s = 0; for (const a of u.membres) if (a.pv < a.T.pv * .94) s += 1 - a.pv / a.T.pv; return u.T.hero || u.T.geant ? s * 4 : s; },
-  // à terre, mais pas mort : six hommes sur dix, si l'on arrive à temps et si leur troupe les attend encore
-  relevable_(c, b) { const u = c.bat; return c.camp === b.camp && c.etat === 'mort' && u && !u.mort && !u.cav && !u.T.soutien && !c.seul && !c.T.hero && !c.T.geant && !c.T.creature && !c.T.char && !(c.culb) && c.id % 10 < 6 && u.membres.length < u.N && u.N > 1 && c.t < 9 && !((c.tenu || 0) > 40); },
+  // à terre, mais pas mort : six hommes sur dix, si leur troupe les attend encore
+  relevable_(c, b) { const u = c.bat; return c.camp === b.camp && c.etat === 'mort' && u && !u.mort && !u.cav && !u.T.soutien && !c.seul && !c.T.hero && !c.T.geant && !c.T.creature && !c.T.char && !(c.culb) && c.id % 10 < 6 && u.membres.length < u.N && u.N > 1 && c.t < 9 && !((c.tenu || 0) > 75); },
+  // on se bat là : la bataille annoncée à l'écran dure encore, ou l'ennemi tient le terrain
+  enGuerre_(b, x, z) { const B = this.bat_; return !!B && (B.tout || H(B.x - x, B.z - z) < 130) || this.ennemiPres_(b, x, z, 90); },
+  ennemiPres_(b, x, z, r) { for (const v of this.bats) if (v.camp !== b.camp && !v.cache && !v.paix && !v.dort && !v.decor && !v.deroute && v.membres.length) { const p = v.centre(); if (H(p[0] - x, p[1] - z) < (v.ordre === 'garder' && !v.cible && !v.melee ? Math.min(r, 40) : r)) return true; } /* un monstre dans son antre n'est pas une bataille */ return false; },
+  // les soigneurs n'ont rien à faire dans la mêlée : ils attendent devant l'hôpital, sinon devant le palais
+  abri_(b) {
+    if (b.abri && b.abriT > this.t) return b.abri; b.abriT = this.t + 2; let m = 1e9, h = null; for (const c of this.batis) if (c.genre === 'hospice' && c.camp === b.camp && c.pret && !c.mort && !(c.feu > 0)) { const d = H(c.x - b.x, c.z - b.z) + (c.fo ? 80 : 0) + (this.ennemiPres_(b, c.x, c.z, 40) ? 300 : 0); if (d < m) { m = d; h = c; } }
+    h ??= b.camp && this.donjon && !this.donjon.mort ? this.donjon : null; if (!h) return b.abri = b.poste; const k = this.bats.filter(q => q.type === b.type && q.camp === b.camp).indexOf(b), u = (k % 2 ? 1 : -1) * (k + 1 >> 1) * 5.5, s = S(h.ry || 0), c = C(h.ry || 0), e = h.r + 3; return b.abri = pointLibre(h.x + s * e + c * u, h.z + c * e - s * u);
+  },
+  // ceux que l'on pourra relever restent étendus jusqu'à la fin de la bataille : dix au plus
+  aRelever_(b) {
+    if (this.gisantsT > this.t) return this.gisants_; this.gisantsT = this.t + .5; const K = this.corps, L = this.gisants_ = (this.gisants_ || []).filter(c => K.includes(c) && this.relevable_(c, b)); for (let i = K.length - 1; i >= 0 && L.length < 10; i--) if (!L.includes(K[i]) && this.relevable_(K[i], b)) L.push(K[i]);
+    if (K.length > 60 && L.length) this.corps = [...K.filter(c => !L.includes(c)), ...L]; /* les plus anciens s'effacent d'abord : pas ceux-là */ return L;
+  },
   jugerSoins_(b) {
-    const T = this.corps.filter(c => this.relevable_(c, b)), autres = this.bats.filter(q => q !== b && q.type === b.type && q.camp === b.camp), pris = new Set(); for (const q of autres) for (const a of q.membres) if (a.job) pris.add(a.job.c || a.job.m);
-    let u = b.suit?.membres && !b.suit.T.tour ? b.suit : null; if (!u && (!b.soigne || b.soigne.mort || !b.soigne.membres.length || (b.choixT || 0) <= this.t)) {
-      b.choixT = this.t + 2; let m = .3; const [px, pz] = b.poste; for (const q of this.bats) { if (q === b || q.camp !== b.camp || q.cache || q.haut || q.decor || q.dort || q.main || q.T.tour || !q.membres.length) continue; const [x, z] = q.centre(); if (H(x - px, z - pz) > LOIN_SOIN && q !== b.soigne) continue; let n = this.mal_(q); for (const c of T) if (c.bat === q && !pris.has(c)) n += 1.2; if (n < .15) continue; const s = 1 + Math.min(n, 7) + (q === b.soigne ? 1.2 : 0) - H(x - b.x, z - b.z) / 24 - (q.hab ? 1 : 0) - autres.filter(o => o.soigne === q).length * 3; if (s > m && s - 5 * this.expose_(b, q, x, z) > m) { m = s - 5 * this.expose_(b, q, x, z); u = q; } }
-    } else u ??= b.soigne;
-    if (u !== b.soigne) { this.lacherOuvrage_(b); b.soigne = u; } if (!u) return this.rentrer_(b); b.tombes = T.filter(c => !pris.has(c) && H(c.x - b.x, c.z - b.z) < 26); // tant qu'ils sont là, ceux qui sont tombés tiennent bon
-    // derrière elle, à l'abri : le dos de la troupe, vu de l'ennemi
-    const [x, z] = u.centre(), d = this.dosA_(u, x, z), l = this.terrain(u) + 3.4; b.dos = d; this.rejoindre_(b, x - d[0] * l, z - d[1] * l, b.route.length ? 1 : 4); if (H(x - b.x, z - b.z) > l + 9) { for (const a of b.membres) a.job = a.but_ = null; return; }
-    if (!b.route.length) b.capFin = b.cap = Math.atan2(d[0], d[1]);
+    const T = this.aRelever_(b), abri = this.abri_(b), autres = this.bats.filter(q => q !== b && q.type === b.type && q.camp === b.camp), pris = new Set(); for (const q of autres) for (const a of q.membres) if (a.job) pris.add(a.job.c || a.job.m);
+    // la bataille finie, ils vont partout ; avant, ils ne soignent que les troupes revenues à l'hôpital
+    const calme = (x, z) => !this.enGuerre_(b, x, z) || H(x - abri[0], z - abri[1]) < 24 && !this.ennemiPres_(b, x, z, 40), ok = q => q && !q.mort && q.membres.length && calme(...q.centre());
+    let u = b.suit?.membres && !b.suit.T.tour && ok(b.suit) ? b.suit : null, f = null; const reste = T.includes(b.tombe_) && !pris.has(b.tombe_) && calme(b.tombe_.x, b.tombe_.z) ? b.tombe_ : null;
+    if (!u && ((b.choixT || 0) <= this.t || !(reste || ok(b.soigne)))) {
+      b.choixT = this.t + 2; let m = .3; for (const c of T) { if (pris.has(c) || H(c.x - abri[0], c.z - abri[1]) > LOIN_SOIN || !calme(c.x, c.z)) continue; let n = 0; for (const o of T) if (!pris.has(o) && H(o.x - c.x, o.z - c.z) < 14) n++; const s = 8 + n * 1.2 + (c === reste ? 2 : 0) - H(c.x - b.x, c.z - b.z) / 24 - autres.filter(o => o.tombe_ && H(o.tombe_.x - c.x, o.tombe_.z - c.z) < 14).length * 3; if (s > m) { m = s; f = c; } }
+      for (const q of this.bats) { if (q === b || q.camp !== b.camp || q.cache || q.haut || q.decor || q.dort || q.main || q.T.tour || !q.membres.length) continue; const n = this.mal_(q); if (n < .15) continue; const [x, z] = q.centre(); if (H(x - abri[0], z - abri[1]) > LOIN_SOIN || !calme(x, z)) continue; const s = 1 + Math.min(n, 7) + (q === b.soigne ? 1.2 : 0) - H(x - b.x, z - b.z) / 24 - (q.hab ? 1 : 0) - autres.filter(o => o.soigne === q).length * 3; if (s > m) { m = s; u = q; f = null; } }
+    } else if (!u) { f = reste; u = f ? null : b.soigne; }
+    if (u !== b.soigne || f !== b.tombe_) { this.lacherOuvrage_(b); b.soigne = u; b.tombe_ = f; } if (!u && !f) return this.rentrer_(b, b.campe && !this.enGuerre_(b, ...b.poste) ? b.poste : abri);
+    // près d'une troupe : dans son dos, vu de l'ennemi ; près des hommes à terre : parmi eux
+    const [x, z] = u ? u.centre() : [f.x, f.z], d = u ? this.dosA_(u, x, z) : [S(b.cap), C(b.cap)], l = u ? this.terrain(u) + 3.4 : 4; if (u) this.rejoindre_(b, x - d[0] * l, z - d[1] * l, b.route.length ? 1 : 4); else this.rejoindre_(b, x, z, b.route.length ? 1 : 5); if (H(x - b.x, z - b.z) > l + 9) { for (const a of b.membres) a.job = a.but_ = null; return; }
+    if (u && !b.route.length) b.capFin = b.cap = Math.atan2(d[0], d[1]);
     for (const a of b.membres) {
       if (!vif(a)) { a.job = a.but_ = null; continue; } let J = a.job; if (J?.c && (!this.corps.includes(J.c) || !this.relevable_(J.c, b))) J = null; if (J?.m && (!vif(J.m) || J.m.pv > J.m.T.pv * .97 || J.m.sur || H(J.m.x - x, J.m.z - z) > l + 10)) J = null; if (J && this.dangerPres_(b, a.x, a.z, 2.8)) { J = null; a.job = a.but_ = null; a.recul = this.t + 1.5; continue; }
       if (!J && !(a.recul > this.t)) {
-        let m = 1e9, r = null; for (const c of T) { if (pris.has(c)) continue; const e = H(c.x - a.x, c.z - a.z) - (c.bat === u ? 4 : 0); if (e < m && H(c.x - x, c.z - z) < l + 9 && !this.dangerPres_(b, c.x, c.z, 3.6)) { m = e; r = { c, t: 0 }; } }
-        if (!r) { m = 1e9; const voir = q => { if (q === a || pris.has(q) || !vif(q) || q.pv > q.T.pv * .9 || q.sur) return; const e = q.pv / q.T.pv * 12 + H(q.x - a.x, q.z - a.z) * .5; if (e < m && !this.dangerPres_(b, q.x - d[0] * 2.2, q.z - d[1] * 2.2, 2.8)) { m = e; r = { m: q, t: 0 }; } }; for (const q of u.membres) voir(q); if (!r) for (const q of this.bats) if (q !== u && q.camp === b.camp && !q.cache && !q.haut && H(q.x - b.x, q.z - b.z) < 22) for (const p of q.membres) voir(p); }
+        let m = 1e9, r = null; for (const c of T) { if (pris.has(c)) continue; const e = H(c.x - a.x, c.z - a.z); if (e < m && H(c.x - x, c.z - z) < 28 && !this.dangerPres_(b, c.x, c.z, 3.6)) { m = e; r = { c, t: 0 }; } }
+        if (!r) { m = 1e9; const voir = q => { if (q === a || pris.has(q) || !vif(q) || q.pv > q.T.pv * .9 || q.sur) return; const e = q.pv / q.T.pv * 12 + H(q.x - a.x, q.z - a.z) * .5; if (e < m && !this.dangerPres_(b, q.x - d[0] * 2.2, q.z - d[1] * 2.2, 2.8)) { m = e; r = { m: q, t: 0 }; } }; if (u) for (const q of u.membres) voir(q); if (!r) for (const q of this.bats) if (q !== u && q.camp === b.camp && !q.cache && !q.haut && H(q.x - b.x, q.z - b.z) < 22) for (const p of q.membres) voir(p); }
         J = r;
       }
       if (a.job !== J) { a.job = J; a.but_ = null; a.pl = false; } if (J) { pris.add(J.c || J.m); this.placerSoin_(a, J, d); }
     }
   },
-  // des ennemis jusque dans son dos : on n'y sera pas utile
-  expose_(b, q, x, z) { const d = this.dosA_(q, x, z), l = this.terrain(q) + 3.4; return this.dangerPres_(b, x - d[0] * l, z - d[1] * l, 7.5) ? 1 : 0; },
   // vers où regarde le danger, vu d'ici : les troupes ennemies d'alentour, les plus proches comptant le plus
   dosA_(u, x, z) { let X = 0, Z = 0; for (const v of this.bats) if (v.camp !== u.camp && !v.cache && !v.paix && !v.dort && v.membres.length) { const p = v.centre(), a = p[0] - x, c = p[1] - z, d = H(a, c); if (d > 60) continue; const k = Math.sqrt(v.membres.length) * (v.T.geant ? 3 : 1) / Math.max(16, d * d) / (d || 1); X += a * k; Z += c * k; } const l = H(X, Z); return l > 1e-5 ? [X / l, Z / l] : [S(u.cap), C(u.cap)]; },
   // près d'un homme debout : un pas derrière lui, entre deux files ; près d'un homme à terre : à son côté
@@ -79,12 +94,12 @@ export const Secours = {
     if (bloque(x, z)) { x = q.x; z = q.z; } if (!a.but_ || H(a.but_[0] - x, a.but_[1] - z) > .7) { a.but_ = [x, z]; a.pl = false; }
   },
   soignerPas_(b, dt) {
-    if (b.soigne && b.tombes) for (const c of b.tombes) { c.t = Math.min(c.t, 7.5); c.tenu = (c.tenu || 0) + dt; }
+    if (this.gisantsP !== this.t) { this.gisantsP = this.t; const fini = !this.bat_; for (const c of this.gisants_ || []) { c.t = Math.min(c.t, 7.5); if (fini) c.tenu = (c.tenu || 0) + dt; } }
     for (const a of b.membres) {
       const J = a.job; if (!J || !vif(a)) continue; const q = J.c || J.m, d = H(q.x - a.x, q.z - a.z); if (J.c) {
-        if (d < 26) { q.t = Math.min(q.t, 8.2); q.tenu = (q.tenu || 0) + dt; } if (d > 2 || a.v > .9) continue; a.versX = q.x; a.versZ = q.z; a.geste = 'vDepecer'; J.t += dt; if (R() < dt * 2.2) this.fx.soin(q.x, q.y + .5, q.z); if (J.t > 3.6) { a.job = a.but_ = null; b.jug = 0; if (b.nid === undefined) this.relever_(q); }
+        if (d > 2 || a.v > .9) { if ((J.va = (J.va || 0) + dt) > 11 && d < 30) q.tenu = 99; /* sous une machine, hors d'atteinte */ continue; } a.versX = q.x; a.versZ = q.z; a.geste = 'vDepecer'; J.t += dt; if (R() < dt * 2.2) this.fx.soin(q.x, q.y + .5, q.z); if (J.t > 2.6) { a.job = a.but_ = null; b.jug = 0; if (b.nid === undefined) this.relever_(q); }
       } else {
-        if (d > (q.T.geant ? (q.T.corps || 1) + 3 : q.bat?.cav ? 4.6 : 4)) continue; a.versX = q.x; a.versZ = q.z; if (a.v < 1) a.geste = 'vPasse'; const T = q.T, k = T.hero ? .028 : T.geant ? .008 : q.bat?.cav ? .07 : .12; q.pv = Math.min(T.pv, q.pv + T.pv * k * dt); if ((J.t += dt) > .34) { J.t = 0; this.fx.soin(q.x, q.y + (q.bat?.cav ? 2 : 1.2), q.z); }
+        if (d > (q.T.geant ? (q.T.corps || 1) + 3 : q.bat?.cav ? 4.6 : 4)) continue; a.versX = q.x; a.versZ = q.z; if (a.v < 1) a.geste = 'vPasse'; const T = q.T, k = T.hero ? .028 : T.geant ? .008 : q.bat?.cav ? .12 : .2; q.pv = Math.min(T.pv, q.pv + T.pv * k * dt); if ((J.t += dt) > .34) { J.t = 0; this.fx.soin(q.x, q.y + (q.bat?.cav ? 2 : 1.2), q.z); }
       }
     }
   },
@@ -164,7 +179,7 @@ export const VueSecours = {
   travailSoutien(V, px, py) {
     const j = this.jeu; if (!V.length) return; const s = this.sol(px, py), u = this.mienSous(px, py, 44, 1), c = this.batiSous(px, py); let fait = 0; const L = [];
     for (const b of V) { if (u && !V.includes(u) && !u.civ) { j.mander(b, u); fait = u; } else if (b.T.outil && c?.camp && c.genre !== 'route' && !(c.pret && c.pv >= c.max)) { j.mander(b, c); fait = c; } else L.push(b); }
-    if (fait) { const [x, z] = fait.membres ? fait.centre() : [fait.x, fait.z]; this.fx.onde(x, z, Math.min(9, fait.r || j.terrain(fait) + 1), [.30, .62, 1], .9); this.son.jouer('ordre'); this.message(fait.T?.tour ? V[0].T.outil ? 'Réparateurs : ils reclouent les plaques de la tour dès qu’elle s’arrête.' : 'Une tour ne saigne pas : ce sont les réparateurs qui la remettent en état.' : fait.membres ? `${V[0].T.nom} : ils suivent ${fait.T.hero ? fait.T.nom : 'cette troupe'}${V[0].T.outil ? '.' : ' et la soignent.'}` : `Réparateurs : en route vers ${fait.nom.toLowerCase()}.`, 'or'); } if (!L.length) return;
+    if (fait) { const [x, z] = fait.membres ? fait.centre() : [fait.x, fait.z]; this.fx.onde(x, z, Math.min(9, fait.r || j.terrain(fait) + 1), [.30, .62, 1], .9); this.son.jouer('ordre'); this.message(fait.T?.tour ? V[0].T.outil ? 'Réparateurs : ils reclouent les plaques de la tour dès qu’elle s’arrête.' : 'Une tour ne saigne pas : ce sont les réparateurs qui la remettent en état.' : fait.membres ? !V[0].T.outil && j.enGuerre_(V[0], x, z) ? `Soigneurs : ils iront vers ${fait.T.hero ? fait.T.nom : 'cette troupe'} dès la fin de la bataille.` : `${V[0].T.nom} : ils suivent ${fait.T.hero ? fait.T.nom : 'cette troupe'}${V[0].T.outil ? '.' : ' et la soignent.'}` : `Réparateurs : en route vers ${fait.nom.toLowerCase()}.`, 'or'); } if (!L.length) return;
     L.forEach((b, i) => b.aller(s[0] + (i - (L.length - 1) / 2) * 7, s[1])); this.fx.onde(s[0], s[1], 2.2, [.55, .85, 1], .6); if (!fait) this.son.jouer('ordreCiv');
   },
 };
