@@ -1,13 +1,13 @@
-// Les drapeaux : ceux des mâts, les bannières pendues aux murs, les longues flammes, et l'étendard de chaque troupe. Le tissu est calculé (etoffe.js), le vent est celui de tout le jeu (vent.js),
+// Les drapeaux : ceux des mâts, les bannières pendues aux murs, les longues flammes, et l'étendard de celui qui mène l'armée. Le tissu est calculé (etoffe.js), le vent est celui de tout le jeu (vent.js),
 // le motif est le fanion de la cité (fanion.js). Un bâtiment dit seulement où il veut un drapeau (`B.drapeau`, dans bati.js) ; ici, on le hisse, on le fait vivre, et le feu peut le prendre.
 import * as THREE from '../lib/three.module.min.js';
-import { vent } from './vent.js'; import { brume } from './brume.js'; import { ombrer } from './ombres.js'; import { PORTENT, saisir, courir } from './torches.js';
+import { vent } from './vent.js'; import { brume } from './brume.js'; import { ombrer } from './ombres.js'; import { PORTENT, saisir, saisirGauche, courir } from './torches.js'; import { hauteur, bloque } from './monde.js';
 import { Etoffe, FX, FY, NF } from './etoffe.js'; import { envoyerLignes } from './envoi.js';
 import { texDrapeau, couleursFanion, suivreFanion, fanion, ENNEMI, TEINTES, peindreCape, broder, tisser } from './fanion.js';
 
 // les étoffes calculées : quelques-unes pour tout le pays, chacune sert à plusieurs drapeaux éloignés. [sorte, combien, taille]
 const LOTS = { petit: [0, 4, 1.2], grand: [0, 9, 1.8], mur: [1, 16, 1.1], flamme: [2, 1, 1.1], port: [3, 6, .95] }, MAX = 120, NM = 24, BAS = 1.02, HAUT = 3.30, TE = .92, TAU = Math.PI * 2; let NS = 0; for (const l of Object.values(LOTS)) { l.push(NS); NS += l[1]; }
-const BOULE = new THREE.Sphere(), jeuPan = (j, b, x, z) => j.panDe ? j.panDe(b, x, z) : null, borne = (v, a, b) => v < a ? a : v > b ? b : v, dyn = k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
+const enSelle = a => (a.T.cheval || a.monte) && !a.seul && !a.pied, PV = new THREE.Vector3(), PD = new THREE.Vector3(), BOULE = new THREE.Sphere(), jeuPan = (j, b, x, z) => j.panDe ? j.panDe(b, x, z) : null, borne = (v, a, b) => v < a ? a : v > b ? b : v, dyn = k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
 
 /* ---------- la bannière : plus haute que large, trois pointes au bas, le même motif ---------- */
 const BL = 512, BH = 768; function peindreBanniere(x, F) {
@@ -87,27 +87,37 @@ export class Drapeaux {
      else if (f.h < 1) f.h = Math.min(1, f.h + dt / 3.2); return f.h <= .02 || f.f >= 1;
   }
   camp(T, f) { const j = this.jeu, c = T.m.userData.camp; return c !== undefined ? c ? 1 : 0 : f.q === 2 ? T.b ? T.b.camp ? 1 : 0 : 1 : (f.q === 1) === !!j.grec ? 1 : 0; }
-  /* ----- le porte-étendard : un seul par armée, jamais un par troupe. Une armée est celle que le joueur a fondée ; en face, ce sont tous ceux qui viennent à l'assaut.
-     Il marche au milieu du deuxième rang de la troupe la plus nombreuse ; s'il tombe, un voisin relève l'étendard ----- */
-  static digne(b) { const T = b.T; return !b.civ && !b.cache && !b.decor && !b.haut && !b.mort && b.membres.length > 4 && !(T.hero || T.geant || T.creature || T.char) && PORTENT.has(T.geo); }
+  /* ----- l'étendard : un seul par armée, porté par celui qui la mène. Une armée est celle que le joueur a fondée ; en face, ce sont tous ceux qui viennent à l'assaut.
+     Le héros d'abord. S'il est absent ou blessé, le chef de la troupe la plus nombreuse, au milieu du premier rang ; s'il tombe, le voisin relève l'étendard.
+     À cheval, il est dans la main des rênes, l'arme reste dans l'autre. À pied, il est dans la main droite, et le chef le plante à côté de lui pour se battre ----- */
+  static digne(b) { const T = b.T; return !b.civ && !b.cache && !b.decor && !b.haut && !b.mort && (T.hero ? b.membres.length > 0 : b.membres.length > 4 && !(T.geant || T.creature || T.char) && PORTENT.has(T.geo)); }
   armees(jeu) { const A = new Map(), met = (k, b) => { const L = A.get(k); L ? L.push(b) : A.set(k, [b]); }; for (const b of jeu.bats) { if (!Drapeaux.digne(b)) continue; if (b.armee) met(b.armee, b); else if (jeu.gb) met(b.camp ? 'nous' : 'eux', b); else if (!b.camp && b.ordre !== 'garder' && b.ordre !== 'rempart') met('eux', b); } return A; }
+  // qui mène : le chef que le joueur a nommé, sinon le plus fort des héros présents ; sans héros, la troupe la plus nombreuse
+  static mener(k, L) { let q = null; for (const b of L) { const h = b.T.hero ? (k.chef === b.type ? 1e6 : 1e4) + b.T.pv : b.membres.length - (b.T.famille === 'arc' ? 100 : 0); if (!q || h > q[0]) q = [h, b]; } return q[1]; }
   choisir(jeu, dt) {
     if (jeu !== this.jeuP) { this.jeuP = jeu; for (const a of this.L) a.enseigne = null; this.L = []; this.E = new Map(); }
     if (!jeu.demo && (this.attP = (this.attP || 0) - dt) <= 0 && (this.attP = .25)) {
       const A = this.armees(jeu), E = this.E; for (const k of E.keys()) if (!A.has(k)) E.delete(k);
       for (const [k, L] of A) {
-        const p = E.get(k); if (p && p.etat !== 'mort' && p.pv > 0 && p.enseigne && L.includes(p.bat)) continue; const b = p && L.includes(p.bat) ? p.bat : L.reduce((m, b) => b.membres.length > m.membres.length ? b : m);
-        const N = b.membres.length, w = b.cav ? N > 9 ? 5 : 4 : b.col || 1, r = Math.min(1, Math.ceil(N / w) - 1), u = (w - 1) / 2; let q = null, d = 1e9; for (const a of b.membres) { if (a.torche || a.enseigne || a.etat === 'mort' || a.rag) continue; const e = Math.hypot(a.i % w - u, (a.i / w | 0) - r); if (e < d) { d = e; q = a; } }
-        if (q) { E.set(k, q); q.enseigne = { v: 0, k: 0, t: -1, x: 0, z: 0, u: 0, w: 0, o: -1 }; this.L.push(q); }
+        const p = E.get(k), tient = p && p.etat !== 'mort' && p.pv > 0 && p.enseigne && L.includes(p.bat), c = Drapeaux.mener(k, L); if (tient && (p.bat === c || !c.T.hero)) continue; const b = c.T.hero ? c : p && L.includes(p.bat) ? p.bat : c;
+        const w = b.cav ? b.membres.length > 9 ? 5 : 4 : b.col || 1, u = (w - 1) / 2; let q = null, d = 1e9; for (const a of b.membres) { if (a.torche || a.etat === 'mort' || a.rag) continue; const e = p?.bat === b ? Math.hypot(a.x - p.x, a.z - p.z) + (b.melee && a.i < w ? 4 : 0) : Math.hypot(a.i % w - u, a.i / w | 0); if (e < d) { d = e; q = a; } }
+        if (q) { E.set(k, q); if (!q.enseigne) { q.enseigne = { v: 0, k: 0, t: -1, x: 0, z: 0, u: 0, w: 0, o: -1, s: 0, p: null, c: 0, a: true, g: false, d: p?.etat === 'mort' ? .8 : 0 }; this.L.push(q); } }
       }
       this.P_ = new Set(E.values());
     }
-    let n = 0; for (const a of this.L) { const t = a.enseigne, mort = a.etat === 'mort', on = !mort && a.pv > 0 && this.P_?.has(a) && !jeu.demo; t.v = borne(t.v + dt * (on ? 1.4 : -1.1), 0, 1); t.k = borne(t.k + dt * (mort || a.rag ? 5 : -4), 0, 1); if (!on && !t.v) { if (t.o >= 0) this.S[t.o].a = null; if (!mort) a.enseigne = null; continue; } this.L[n++] = a; } this.L.length = n;
+    let n = 0; for (const a of this.L) { const t = a.enseigne; if (!t) continue; const mort = a.etat === 'mort', on = !mort && a.pv > 0 && this.P_?.has(a) && !jeu.demo; if (t.d > 0) t.d -= dt; else if (!mort || t.k >= 1) t.v = borne(t.v + dt * (on ? 1.4 : -1.1), 0, 1); t.k = borne(t.k + dt * (mort || a.rag ? 1.35 : -3), 0, 1); this.planter(a, t, dt, mort); if (!on && !t.v) { if (t.o >= 0) this.S[t.o].a = null; if (!mort) a.enseigne = null; continue; } this.L[n++] = a; } this.L.length = n;
   }
-  // cet homme vient d'être dessiné : l'étendard est dans sa main, bien droit
+  // à pied, celui qui se bat plante l'étendard derrière lui, du côté de l'arme ; il le reprend quand c'est fini, ou s'il s'éloigne. S'il tombe, la hampe bascule sur son pied et se couche sur la pente
+  planter(a, t, dt, mort) {
+    const bas = mort || !!a.rag, lutte = !bas && !enSelle(a) && a.bat?.melee && (a.v || 0) < 1.6; t.c = borne(t.c + (lutte ? dt : -dt), 0, .8); if (t.p) { if (!bas && (!t.c || Math.hypot(a.x - t.p[0], a.z - t.p[2]) > 1.5 * a.ech)) t.p[3] = 1; t.s = borne(t.s + dt * (t.p[3] ? -3 : 3), 0, 1); if (!t.s && t.p[3]) t.p = null; }
+    else if (bas || t.c > .35) { const c = Math.cos(a.cap), s = Math.sin(a.cap), e = a.ech, L = 4 * e, k = bas && t.g ? 1 : -1; for (const [u, w] of k > 0 ? [[.62, .25]] : [[-.36, -.32], [.36, -.36], [-.45, .05]]) { const X = a.x + (u * c + w * s) * e, Z = a.z + (w * c - u * s) * e; if (!bas && bloque(X, Z)) continue; const h = hauteur(X, Z), y = Math.abs(h - a.y) < .7 ? h : a.y; t.p = [X, y, Z, 0, c * k, -s * k, Math.PI / 2 - Math.atan2(borne(hauteur(X + c * k * L, Z - s * k * L) - y, -L, L), L)]; break; } }
+  }
+  // cet homme vient d'être dessiné : l'étendard est dans sa main, bien droit, ou planté près de lui. Rend faux s'il garde son arme en main
   porter(a, rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, m) {
-    const t = a.enseigne, i = this.nm; if (t.v < .02 || i >= NM) return; const [V, D] = saisir(rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, a.T.cheval ? -.10 : -.05, .07, .05, t.k), e = ec * (.3 + .7 * t.v) * (1 + .45 * borne((Math.sqrt(m) - 50) / 85, 0, 1)); this.nm++; // vu de très haut, l'étendard dépasse mieux la troupe
-    this.hampes.setMatrixAt(i, MA.compose(V, QA.setFromUnitVectors(HAUTY, D), EC.setScalar(e))); const h = (HAUT - .03) * e, X = V.x + D.x * h, Y = V.y + D.y * h, Z = V.z + D.z * h; courir(t, X, Z); this.P.push([a, m, X, Y, Z, TE * e * (1 - .8 * t.k)]);
+    const t = a.enseigne, i = this.nm, ch = a.etat === 'mort' || a.rag ? t.g : t.g = enSelle(a), arme = a.etat === 'mort' ? t.a : t.a = !(ch || t.s > .5); if (t.v < .02 || i >= NM) return arme; const [V, D] = ch ? saisirGauche(rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, .06, .06, t.k) : saisir(rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, -.05, .07, .05, t.k);
+    const e = ec * (.3 + .7 * t.v) * (1 + .45 * borne((Math.sqrt(m) - 50) / 85, 0, 1)); this.nm++; V.addScaledVector(D, BAS * e - (ch ? .30 : BAS) * ec); // vu de très haut, l'étendard dépasse mieux la troupe : il grandit vers le haut, le pied ne bouge pas
+    if (t.s && t.p) { const s = t.s * t.s * (3 - 2 * t.s), k = t.k * t.k, g = k * t.p[6], n = Math.sin(g); PD.set(t.p[4] * n + .03 * (1 - k), Math.cos(g), t.p[5] * n + .02 * (1 - k)).normalize(); PV.set(t.p[0], t.p[1] - .12 + .18 * k, t.p[2]).addScaledVector(PD, BAS * e); V.lerp(PV, s); D.lerp(PD, s).normalize(); }
+    this.hampes.setMatrixAt(i, MA.compose(V, QA.setFromUnitVectors(HAUTY, D), EC.setScalar(e))); const h = (HAUT - .03) * e, X = V.x + D.x * h, Y = V.y + D.y * h, Z = V.z + D.z * h; courir(t, X, Z); this.P.push([a, m, X, Y, Z, TE * e * (1 - .65 * t.k * t.k * t.k)]); return arme;
   }
   // les plus proches ont chacun leur étoffe, qui sent leur course ; les autres, au loin, prennent celle du pays
   vetir() {
