@@ -36,11 +36,11 @@ export const Saisons = {
   moisson(b) { const g = b.tache?.src; return g?.bete ? this.saison.chasse : g && (g.genre === 'ferme' || g.genre === 'champ') ? this.saison.champ : 1; },
 
   /* ----- la nuit : théâtre, temple, taverne, puis le lit ----- */
-  coucher() { for (const b of this.bats) if (b.civ && !b.mort) { b.eveil = 0; b.sortie = null; b.but_ = null; b.essai = 0; if (b.ordre !== 'aller') b.route = []; if (b.tache?.k === 'batir') { b.reprise = b.tache; b.tache = b.avant?.k === 'recolte' ? b.avant : null; } } this.lieuxNuit = null; },
-  lever() { for (const b of this.bats) if (b.civ && !b.mort) { this.reveil_(b); if (b.reprise) { if (!b.reprise.bati.mort && !b.reprise.bati.pret) b.tache = b.reprise; b.reprise = null; } b.phase = b.membres[0]?.charge > 0 ? 'rentre' : 'va'; b.but_ = null; b.essai = 0; b.eveil = 0; if (b.ordre !== 'aller') b.route = []; } },
+  coucher() { for (const b of this.bats) if (b.hab && !b.mort) { b.eveil = 0; b.sortie = null; b.but_ = null; b.essai = 0; if (b.ordre !== 'aller') b.route = []; if (b.tache?.k === 'batir') { b.reprise = b.tache; b.tache = b.avant?.k === 'recolte' ? b.avant : null; } } this.lieuxNuit = null; },
+  lever() { for (const b of this.bats) if (b.hab && !b.mort) { this.reveil_(b); if (b.reprise) { if (!b.reprise.bati.mort && !b.reprise.bati.pret) b.tache = b.reprise; b.reprise = null; } b.phase = b.membres[0]?.charge > 0 ? 'rentre' : 'va'; b.but_ = null; b.essai = 0; b.eveil = 0; if (b.ordre !== 'aller') b.route = []; } },
   reveil_(b) { if (b.dodo) { b.dodo = 0; b.cache = false; } b.sortie = null; },
   // le joueur tire quelques dormeurs du lit
-  tirerDuLit(x, z, n) { const L = this.bats.filter(b => b.civ && !b.mort && b.dodo).sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z)).slice(0, n); for (const b of L) { this.reveil_(b); b.eveil = 1; } return L; },
+  tirerDuLit(x, z, n) { const L = this.bats.filter(b => b.hab && !b.mort && b.dodo).sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z)).slice(0, n); for (const b of L) { this.reveil_(b); b.eveil = 1; } return L; },
   lieux_() { if (this.lieuxNuit) return this.lieuxNuit; const B = this.batis.filter(b => b.camp && b.pret && !b.mort && !b.trace); return this.lieuxNuit = { fete: B.filter(b => b.genre === 'theatre' || b.genre === 'taverne' || b.genre === 'stade'), culte: B.filter(b => b.genre === 'temple' || b.genre === 'tholos' || b.genre === 'autel' || b.genre === 'statue'), toits: B.filter(b => b.genre === 'maison').concat((this.tissu || []).filter(q => q.k === 'i' && q.age >= 1)) }; },
   // vrai tant que la nuit décide pour lui
   soiree(b, a, dt) {

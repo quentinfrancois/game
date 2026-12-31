@@ -10,8 +10,8 @@ export const Debrouille = {
   seDebrouiller(dt) {
     if (this.fin || this.tisFige) return; this.dbN = (this.dbN || 0) + 1; this.dbT = (this.dbT || 0) + dt; const pas = Math.max(1, Math.round(PAS / Math.max(.004, dt))), k = this.dbN % pas;
     for (const b of this.bats) {
-      if (b.civ || b.cache || b.haut || b.dort || b.fige || b.main || b.decor || b.mort || b.cerne || b.sauvage || b.T.titan || b.T.creature || b.aileC !== undefined || b.ordre === 'rempart' || b.ordre === 'defile' || !b.membres.length) continue;
-      if (b.id % pas === k) this.guetterTroupe_(b); if (b.membres.length > 1) for (const a of b.membres) if ((b.id * 3 + a.i) % pas === k) this.guetterHomme_(a, b);
+      if (b.hab || b.cache || b.haut || b.dort || b.fige || b.main || b.decor || b.mort || b.cerne || b.sauvage || b.T.titan || b.T.creature || b.aileC !== undefined || b.ordre === 'rempart' || b.ordre === 'defile' || !b.membres.length) continue;
+      if (b.id % pas === k) this.guetterTroupe_(b); if (b.membres.length > 1) for (const a of b.membres) if (!a.but_ && (b.id * 3 + a.i) % pas === k) this.guetterHomme_(a, b);
     }
     if (this.cedes_?.length) this.cedes_ = this.cedes_.filter(q => this.revenir_(q));
   },
