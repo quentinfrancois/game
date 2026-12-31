@@ -1,6 +1,5 @@
 // Le feu vu par le joueur : un médaillon de flamme au-dessus de ce qui brûle. On le touche, les pompiers y courent. La fiche du poste explique d'où vient la pression.
 import { hauteur } from './monde.js';
-import { couronner } from './decor.js';
 import { HAUT_V } from './modeles.js';
 import { PRIX_V, G } from './pompiers.js';
 
@@ -28,10 +27,10 @@ export const VueFeu = {
     const F = this.jeu.feux_().sort((p, q) => q.feu - p.feu), G_ = []; for (const c of F) if (!G_.some(q => Math.hypot(q.x - c.x, q.z - c.z) < 16)) G_.push(c); if (!G_.length) return; const n = performance.now(); this.iFeu_ = n - (this.tFeu_ || 0) < 6000 ? (this.iFeu_ + 1) % G_.length : 0; this.tFeu_ = n; const c = G_[this.iFeu_]; this.lacher(); this.viser(c.x, c.z); if (!this.jeu.equipes_().some(b => b.m?.c === c && b.m.ph !== 'roule')) this.alerterFeu(c);
   },
   // au-dessus de chaque feu : la couronne dit sa force ; une goutte remplace la flamme dès qu'on l'arrose
-  dessinerFeux(x, jeton) {
+  dessinerFeux(V_, jeton) {
     const j = this.jeu, M = this.medF_ = [], E = j.equipes_(), V = []; for (const c of j.feux_()) { if (c.eteint !== undefined && !c.genre && V.some(q => Math.hypot(q.x - c.x, q.z - c.z) < 14)) continue; V.push(c); }
     for (const c of V) { const e = this.ecran(c.x, sommet(c), c.z); if (!e || e[0] < -30 || e[0] > this.W + 30 || e[1] > this.H) continue; const r = borne(30 - this.cam.d * .10, 17, 26) * (this.H < 520 ? .85 : 1), py = Math.max(e[1], r + 58), eq = E.filter(b => b.m && (b.m.c === c || !c.genre && b.m.c?.eteint !== undefined && Math.hypot(b.m.c.x - c.x, b.m.c.z - c.z) < 14) && b.m.ph !== 'roule'), eau = eq.some(b => ACTIF.has(b.m.ph)); M.push([e[0], py, c]);
-      if (!eq.length && !j.seaux) { const k = (j.t * .8) % 1; x.beginPath(); x.arc(e[0], py, r * (.9 + .75 * k), 0, 7); x.lineWidth = 2.5; x.strokeStyle = `rgba(255,150,60,${.75 * (1 - k)})`; x.stroke(); } couronner(x, e[0], py, r, borne(c.feu, .06, 1), jeton(eau ? 'goutte' : 'flamme'), { perte: !eau, n: eq.length > 1 ? eq.length : 0 }); }
+      if (!eq.length && !j.seaux) { const k = Math.floor((j.t * .8) % 1 * 36) / 36, a = r * 1.65 + 3; V_.poser('onde', c, k + '|' + r.toFixed(1), e[0], py, a, a, a, x => { x.beginPath(); x.arc(0, 0, r * (.9 + .75 * k), 0, 7); x.lineWidth = 2.5; x.strokeStyle = `rgba(255,150,60,${.75 * (1 - k)})`; x.stroke(); }); } this.couronner_('feu', c, e[0], py, r, borne(c.feu, .06, 1), jeton(eau ? 'goutte' : 'flamme'), { perte: !eau, n: eq.length > 1 ? eq.length : 0 }); }
     return M;
   },
   // les équipes de soutien choisies, et un doigt qui montre où aller : au feu, ou monter la garde là
