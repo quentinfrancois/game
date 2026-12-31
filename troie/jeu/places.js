@@ -32,7 +32,7 @@ export const Places = {
   bloquePlace(P) { if (P.length < 3 || aire(P) < 24) return 'Entoure une zone plus grande'; const n = this.pansDe(P).length; return n > 110 ? 'Zone trop grande : fais-la en deux fois' : this.prixPlace(P) ? '' : 'Tout est déjà pavé ici'; },
   // tout le coeur de la cité : l'espace entre les bâtiments, refermé d'un seul contour, à la mesure des réserves de pierre
   coeur(pierre, prix) {
-    const c = this.batis.find(b => b.camp && b.genre === 'citerne' && b.pret), [dx, dz] = this.devant(17), ox = c ? (c.x + dx) / 2 : dx, oz = c ? (c.z + dz) / 2 : dz, B = this.batis.filter(b => b.camp && b.pret && !b.mort && !b.trace && !b.tourDe && !['captage', 'dessalement', 'avantposte'].includes(b.genre)).map(b => [b.x, b.z, b.genre === 'donjon' ? 14 : b.r]);
+    const c = this.batis.find(b => b.camp && b.genre === 'citerne' && b.pret), [dx, dz] = this.devant(17), ox = c ? (c.x + dx) / 2 : dx, oz = c ? (c.z + dz) / 2 : dz, B = this.batis.filter(b => b.camp && b.pret && !b.mort && !b.trace && !b.tourDe && !['captage', 'dessalement', 'avantposte', 'mine'].includes(b.genre)).map(b => [b.x, b.z, b.genre === 'donjon' ? 14 : b.r]);
     for (const R of [70, 60, 52, 45, 38, 32, 26, 21, 16]) { const P = this.enclore(B.filter(b => Math.hypot(b[0] - ox, b[1] - oz) < R).concat([[dx, dz, 5]]), dx, dz); if (P.length < 3) continue; const n = this.prixPlace(P); if (!n) return []; if (n * prix <= pierre || R === 16) return P; } return [];
   },
   enclore(B, sx, sz) {

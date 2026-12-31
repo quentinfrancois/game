@@ -10,13 +10,13 @@ import { hauteur, sol as terrain, HAUTEURS, table, SOURCES, BASE } from './monde
 
 const $ = i => document.getElementById(i), mel = (a, b, t) => a + (b - a) * t;
 export const RAYONS = [
-  ['cite', 'Cité', 'maison', ['maison', '~pave', '~demolir', 'ecole', 'agora']], ['eau', 'Eau', 'goutte', ['captage', 'citerne', '~aqueduc', '~pave', 'dessalement']], ['vivres', 'Vivres', 'ble', ['meule', 'ferme', 'bergerie', 'entrepot']], ['murs', 'Murs', 'rempart', ['~palissade', '~rempart', 'tourGuet', 'tourCatapulte']],
+  ['cite', 'Cité', 'maison', ['maison', '~pave', '~demolir', 'ecole', 'agora']], ['eau', 'Eau', 'goutte', ['captage', 'citerne', '~aqueduc', '~pave', 'dessalement']], ['vivres', 'Récolte', 'ble', ['mine', 'meule', 'ferme', 'bergerie', 'entrepot']], ['murs', 'Murs', 'rempart', ['~palissade', '~rempart', 'tourGuet', 'tourCatapulte']],
   ['armee', 'Armée', 'casque', ['fort', 'hospice', 'atelier']], ['culte', 'Cultes', 'temple', ['autel', 'tholos', 'temple']], ['fete', 'Fêtes', 'masque', ['taverne', 'theatre', 'stade']], ['beau', 'Beauté', 'laurier', ['~embellir', '~pave', 'jardin', 'fontaine', 'statue']],
 ];
-const DIT = { cite: 'Quand les lits manquent, une maison se glisse d’elle-même entre tes bâtiments. Les champs, eux, restent libres.', eau: 'La source, le grand aqueduc, la citerne : ensuite l’eau court sous les rues et sert seule toute la cité.', vivres: 'Nourrir ton peuple et tes armées.', murs: 'Trace du doigt, ou ceinture la cité d’un geste. Touche ensuite le mur pour y dresser tours et portes.', armee: 'L’armée vit hors de la cité. Élève un fort, puis installe dedans casernes, archers, écuries et forge. Soigneurs et réparateurs, eux, sortent de l’hôpital et de l’atelier.', culte: 'Le peuple devient solidaire : tous accourent aux incendies, mais on travaille un peu moins.', fete: 'Le peuple travaille plus vite, mais la moitié s’enfuit au premier incendie.', beau: 'Une belle cité donne du cœur à l’ouvrage.' };
+const DIT = { cite: 'Quand les lits manquent, une maison se glisse d’elle-même entre tes bâtiments. Les champs, eux, restent libres.', eau: 'La source, le grand aqueduc, la citerne : ensuite l’eau court sous les rues et sert seule toute la cité.', vivres: 'La falaise donne la pierre et le fer. L’or s’y cache, là où le quartz blanc affleure.', murs: 'Trace du doigt, ou ceinture la cité d’un geste. Touche ensuite le mur pour y dresser tours et portes.', armee: 'L’armée vit hors de la cité. Élève un fort, puis installe dedans casernes, archers, écuries et forge. Soigneurs et réparateurs, eux, sortent de l’hôpital et de l’atelier.', culte: 'Le peuple devient solidaire : tous accourent aux incendies, mais on travaille un peu moins.', fete: 'Le peuple travaille plus vite, mais la moitié s’enfuit au premier incendie.', beau: 'Une belle cité donne du cœur à l’ouvrage.' };
 const OUTILS_ = { embellir: { nom: 'Améliorer du doigt', role: 'Passe sur les toits : marbre, or et fleurs. Les maisons du peuple aussi', cout: {} }, demolir: { nom: 'Démolir du doigt', role: 'Passe sur un quartier à refaire, puis valide', cout: {} } };
 const PAVE_ = { nom: 'Paver du doigt', role: 'Glisse le doigt : la rue naît dessous. Referme une boucle : c’est une place', cout: { pierre: 1 } };
-const VOIX = { nour: 'Vivres', eau: 'Eau', bois: 'Bois', pierre: 'Pierre', or: 'Or' };
+const VOIX = { nour: 'Vivres', eau: 'Eau', bois: 'Bois', pierre: 'Pierre', fer: 'Fer', or: 'Or' };
 
 export const Chantier = {
   /* ----- le grand livre des constructions ----- */
@@ -32,7 +32,7 @@ export const Chantier = {
 
   /* ----- le carnet du fondateur : quatre gestes pour une cité qui vit ----- */
   carnet() {
-    const j = this.jeu, S = j.sourceProche(), puise = () => j.debitEau > 0 || j.batis.some(b => b.camp && BATIS[b.genre]?.debit), C = [
+    const j = this.jeu, S = j.sourceProche(), puise = () => j.debitEau > 0 || j.batis.some(b => b.camp && BATIS[b.genre]?.debit), C = [ ...(j.debarque ? [['Ouvre ta première mine', () => 'Tout se bâtit en pierre. « Bâtir », puis « Récolte » : pose une mine au pied de la falaise. Là où la roche rouille, il y a aussi du fer.', () => j.batis.some(b => b.genre === 'mine' && b.camp), j.lieuMine(j.donjon.x, j.donjon.z)]] : []),
       ['Cherche une source', () => this.indiceEau_(), () => !!S || puise(), null],
       ['L’eau d’abord', '« Bâtir », puis « Eau » : pose une prise d’eau contre le bassin que tes hommes ont trouvé' + (S ? ' : la ' + S[2] + '.' : '.'), puise, S],
       ['La citerne centrale', '« Eau », puis « Citerne » : bâtis-la au cœur du camp. Toute l’eau de la cité partira d’elle.', () => j.batis.some(b => b.camp && b.genre === 'citerne'), j.devant(24)],

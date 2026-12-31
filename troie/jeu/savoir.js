@@ -16,7 +16,7 @@ export const FRISE = [
   ['Achille contre Hector', 'Achille venge son ami au pied des murs. La nuit, le vieux Priam vient lui réclamer le corps de son fils.', 'Achéens, deuxième acte'],
   ['La reine des Amazones', 'Penthésilée vient secourir Troie avec ses cavalières. Achille la tue et la pleure.'],
   ['La flèche de Pâris', 'Guidée par Apollon, elle touche Achille au talon, le seul endroit où il peut mourir.'],
-  ['Le cheval de bois', 'Ulysse s’y cache avec ses hommes. Cassandre et Laocoon préviennent les Troyens. Personne ne les écoute.', 'Achéens, troisième acte'],
+  ['Le cheval de bois', 'Épéios le bâtit avec l’aide d’Athéna, Ulysse s’y cache avec ses hommes. Cassandre et Laocoon préviennent les Troyens, en vain. Plus de mille ans après, le voyageur Pausanias y voyait plutôt une machine à percer les murs.', 'Achéens, troisième acte'],
   ['La chute de Troie', 'La ville brûle. Énée s’enfuit, son père sur les épaules : ses descendants fonderont Rome.', 'Achéens, dernier acte'],
   ['Le long retour', 'Ulysse mettra dix ans à revoir Ithaque et Pénélope. C’est l’Odyssée.'],
 ];
@@ -57,7 +57,7 @@ export function enigme(vues = new Set()) {
   ];
   for (let n = 0; n < 30; n++) { const q = un(G)(), c = q[0] + q[1].filter(r => r[1])[0][0]; if (vues.has(c)) continue; vues.add(c); return { q: q[0], R: q[1], dit: q[2], k: q[3] }; } vues.clear(); return enigme(vues);
 }
-const DONS = [['or', 90], ['bois', 110], ['pierre', 90], ['nour', 120]], NOMS = { or: 'or', bois: 'bois', pierre: 'pierre', nour: 'nourriture' };
+const DONS = [['or', 50], ['fer', 90], ['bois', 110], ['pierre', 90], ['nour', 120]], NOMS = { or: 'or', fer: 'fer', bois: 'bois', pierre: 'pierre', nour: 'nourriture' };
 export const Sphinx = {
   majSphinx(dt) {
     const j = this.jeu, b = $('sphinx'); if (j.demo || j.fin || j.cine || j.acte > 3 || j.carnet_ < 1) { if (!b.hidden) b.hidden = true; return; } this.sphT = (this.sphT ?? 70) - dt; if (this.sphT > 0) return; if (b.hidden && !this.menu?.enigme) { b.hidden = false; this.sphT = 50; this.son.jouer('choix'); if (!this.sphDit) { this.sphDit = 1; this.message('Le Sphinx a une énigme pour toi. Une bonne réponse vaut un cadeau.', 'or'); } } else { b.hidden = true; this.sphT = 130; }

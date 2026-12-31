@@ -5,13 +5,15 @@ const R = Math.random, vit = b => !b.mort && b.membres.length > 0, hommes = L =>
 // le champ de bataille, au pied de la grande porte ; le fort en garde le flanc droit, tout près de la porte
 const PRE = { x: -20, z: 112, r: 46 };
 // [troupe, x, z, hommes] : les nôtres devant la porte, les leurs en face, à quelques pas
-const NOUS = [['hoplite', -50, 123, 24], ['hoplite', -32, 125, 24], ['hoplite', -14, 125, 24], ['hoplite', 3, 125, 24], ['myrmidon', -31, 138, 20], ['myrmidon', 3, 138, 20], ['cavalier', -67, 116, 12]], SORTIE = ['cavalier', 12];
+const NOUS = [['hoplite', -59, 123, 24], ['hoplite', -41, 125, 24], ['hoplite', -2, 125, 24], ['hoplite', -52, 139, 24], ['myrmidon', -36, 140, 20], ['myrmidon', -2, 139, 20], ['cavalier', -77, 116, 12]], SORTIE = ['cavalier', 12];
 const MURS = [['archer', -34, 162, 12], ['archer', -17, 159, 12], ['archer', 17, 159, 12], ['archer', 34, 162, 12]];
 const DEDANS = [['hoplite', 9, 204, 18], ['archer', -9, 204, 14]];
-const EUX = [['garde', -50, 111, 26], ['garde', -32, 113, 26], ['garde', -14, 113, 26], ['garde', 3, 113, 26], ['dardanien', -41, 100, 24], ['dardanien', -23, 100, 24], ['dardanien', -5, 100, 24], ['archerTroyen', -31, 87, 18], ['archerTroyen', -9, 87, 18], ['amazone', -67, 100, 12], ['charT', 4, 78, 10], ['cyclope', -50, 76, 1]];
+const EUX = [['garde', -59, 111, 24], ['garde', -41, 113, 24], ['garde', -21, 108, 24], ['garde', -2, 113, 24], ['dardanien', -32, 98, 22], ['dardanien', -8, 98, 22], ['archerTroyen', -20, 86, 16], ['amazone', -77, 100, 10], ['charT', 2, 82, 8], ['cyclope', -46, 74, 1]];
 // ceux qui arrivent derrière, sans fin apparente : une colonne dès que la ligne s'éclaircit
 const COLONNES = [[['garde', -14, 0, 24], ['dardanien', 14, 0, 24], ['archerTroyen', 0, -14, 16]], [['dardanien', -14, 0, 24], ['garde', 14, 0, 24], ['amazone', 34, -4, 12]], [['garde', 0, 0, 24], ['cyclope', 22, -8, 1], ['archerTroyen', -16, -12, 16]], [['charT', -30, 0, 10], ['garde', -8, 0, 24], ['dardanien', 14, 0, 24]]];
-const RESERVE = [320, 420, 540], TREVE = 75;
+const RESERVE = [190, 270, 370], SEUIL = [130, 150, 175], TREVE = 75;
+// notre colosse, au milieu de la ligne ; détruit, il est rebâti près de la porte au bout de CHANTIER secondes
+const CHEVAL = [-21, 127], CHANTIER = 110;
 
 export const Essai = {
   // la cité a déjà vécu : quartiers, temples, fontaines, et de quoi bâtir encore
@@ -20,10 +22,11 @@ export const Essai = {
     for (const [k, x, z] of [['temple', -20, 198], ['theatre', -44, 216], ['fontaine', 13, 190], ['jardin', -13, 178], ['tholos', 80, 212], ['taverne', -62, 196], ['autel', 14, 176], ['hospice', 48, 176], ['atelier', 30, 178]]) poser(k, x, z);
     for (const [x, z] of [[44, 206], [84, 196], [-66, 184], [-80, 212], [46, 188], [88, 226], [-84, 226], [30, 244], [-32, 246], [58, 246], [-58, 246]]) poser('maison', x, z);
     const f = this.forts[0]; if (f) { this.installer(f, 3, 'forge', true); this.installer(f, 4, 'hospice', true); this.agrandir(f, true, 2); this.relierFort(f); }
-    this.bois = this.pierre = this.nour = 2400; this.or = 2000; this.gloire = 100; this.proch = 9e9; this.carnet_ = 99; this.irriguer(); this.recenser();
+    this.bois = this.pierre = this.nour = this.fer = 2400; this.or = 900; this.gloire = 100; this.proch = 9e9; this.carnet_ = 99; this.irriguer(); this.recenser();
     for (const b of this.bats.filter(b => b.camp && !b.civ && !b.haut)) this.retirer(b); this.degagerPre_(); this.heros = this.creer(this.ch.hero, 1, 0, 137, Math.PI);
     for (const [t, x, z, n] of [...NOUS, ...DEDANS]) this.creer(t, 1, x, z, Math.PI, n); if (f) this.creer(SORTIE[0], 1, f.x, f.z + 4, f.ry, SORTIE[1]); /* une cavalerie attend dans la cour du fort */ for (const [t, x, z, n] of MURS) this.garnirMur_(this.creer(t, 1, x, z + 8, Math.PI, n), x, z);
     for (const [t, x, z] of [['soigneur', -30, 148], ['soigneur', 2, 148], ['macon', 26, 168]]) this.creer(t, 1, x, z, Math.PI); // ceux qui soignent et ceux qui réparent sont déjà dehors
+    if (this.M.troie) this.troyen_ = this.dresserT(...CHEVAL, Math.PI, true);
     // un toit a déjà pris feu, et la chaîne des seaux s'est formée
     { const b = this.batis.filter(b => b.genre === 'maison').sort((a, b) => a.z - b.z)[0]; if (b) { this.allumer(b, .3); this.leverSeaux(true); } }
     this.siege = { n: 0, L: [], n0: 0, t: 0, reste: 0, k: 0 }; this.ouvrirSiege_(EUX);
@@ -40,20 +43,24 @@ export const Essai = {
   },
   lancer_(t, x, z, n, i = 0) { const b = this.creer(t, 0, x, z, 0, n); b.but = this.donjon; b.ordre = 'assaut'; b.dec = [((i % 3) - 1) * 9, 0]; b.route = []; this.siege.L.push(b); return b; },
   ouvrirSiege_(L) {
-    const S = this.siege; S.n++; S.k = 0; S.t = 0; S.treve = 0; S.L = []; S.reste = RESERVE[this.niv]; L.forEach(([t, x, z, n], i) => this.lancer_(t, x, z, n, i)); S.n0 = hommes(S.L) + S.reste; brume.zone((x, z) => Math.hypot((x - PRE.x) / 1.8, z - PRE.z) < 76); if (S.n < 2) brume.net(); // au premier regard, tout le champ est déjà clair
+    const S = this.siege; S.n++; S.k = 0; S.t = 0; S.treve = 0; S.L = []; S.reste = Math.round(RESERVE[this.niv] * Math.min(1.8, .8 + .2 * S.n)) /* chaque assaut est plus gros que le précédent */; L.forEach(([t, x, z, n], i) => this.lancer_(t, x, z, n, i)); S.n0 = hommes(S.L) + S.reste; brume.zone((x, z) => Math.hypot((x - PRE.x) / 1.8, z - PRE.z) < 76); if (S.n < 2) brume.net(); // au premier regard, tout le champ est déjà clair
    
-    this.ouvrirForce(hommes(this.bats.filter(b => b.camp && !b.civ && !b.decor)), hommes(S.L)); this.bat_.tout = 1; this.bat_.x = PRE.x; this.bat_.z = PRE.z + 10; this.obj(['La cité assiégée', 'Toute une armée est sous tes murs. Tiens la porte !'], 0, 0);
+    this.ouvrirForce(hommes(this.bats.filter(b => b.camp && !b.civ && !b.decor)), hommes(S.L)); this.bat_.tout = 1; this.bat_.x = PRE.x; this.bat_.z = PRE.z + 10; this.obj(['La cité assiégée', this.M.troie ? 'Toute une armée est sous tes murs. Le cheval d’Épéios est à tes ordres !' : 'Toute une armée est sous tes murs. Tiens la porte !'], 0, 0);
   },
   // une colonne de renfort monte de la plaine, d'un même pas
   colonne_() {
-    const S = this.siege, C = COLONNES[S.k++ % COLONNES.length], x = (R() - .5) * 36 + PRE.x, L = C.map(([t, u, v, n], i) => this.lancer_(t, x + u, 6 + v, n, i)); S.reste -= hommes(L); const f = this.forts.find(f => f.douves), v = f && S.k % 2 && L.find(b => b.type === 'garde' || b.type === 'dardanien'); if (v) { v.but = f; v.dec = [0, 0]; v.route = []; } /* une troupe sur deux colonnes s'en prend au fort */ (this.osts ??= []).push({ L: v ? L.filter(b => b !== v) : L, but: this.donjon, etat: 'marche', t: 0, x, z: 6 }); this.son.jouer('cor', x, 6); this.dire('ping', [x, 40]); if (S.k % 2) this.dire('alerte', 'Une autre colonne troyenne monte de la plaine !');
+    const S = this.siege, C = COLONNES[S.k++ % COLONNES.length], x = (R() - .5) * 36 + PRE.x, seul = S.L.some(b => b.type === 'cyclope' && vit(b)), L = C.filter(q => !(seul && q[0] === 'cyclope')).map(([t, u, v, n], i) => this.lancer_(t, x + u, 6 + v, n, i)); S.reste -= hommes(L); const f = this.forts.find(f => f.douves), v = f && S.k % 2 && L.find(b => b.type === 'garde' || b.type === 'dardanien'); if (v) { v.but = f; v.dec = [0, 0]; v.route = []; } /* une troupe sur deux colonnes s'en prend au fort */ (this.osts ??= []).push({ L: v ? L.filter(b => b !== v) : L, but: this.donjon, etat: 'marche', t: 0, x, z: 6 }); this.son.jouer('cor', x, 6); this.dire('ping', [x, 40]); if (S.k % 2) this.dire('alerte', 'Une autre colonne troyenne monte de la plaine !');
   },
   menerEssai(dt) {
-    const S = this.siege; if (!S || this.acte || (S.pT = (S.pT || 0) - dt) > 0) return; S.pT = .5; S.t += .5; this.gloire = Math.max(this.gloire, 40); S.L = S.L.filter(vit);
+    const S = this.siege; if (!S || this.acte || (S.pT = (S.pT || 0) - dt) > 0) return; S.pT = .5; S.t += .5; this.gloire = Math.max(this.gloire, 40); S.L = S.L.filter(vit); this.rebatirT_();
     if (S.treve > 0) { S.treve -= .5; const q = Math.ceil(S.treve / 15) * 15; if (q !== S.dit && q > 0) { S.dit = q; this.obj(['La cité a tenu', `Relève tes murs et tes troupes : le prochain assaut vient dans ${q} secondes.`], 0, 0); } if (S.treve <= 0) { const z = -112; this.son.jouer('tambour'); this.ouvrirSiege_(EUX.map(([t, x, q, n]) => [t, x * .8, q + z, n])); this.osts = [{ L: S.L, but: this.donjon, etat: 'marche', t: 0, x: 0, z: 0 }]; this.dire('alerte', 'Les Troyens reviennent !'); } return; }
     const n = hommes(S.L.filter(b => !b.deroute)); this.objectif.p = Math.min(1, 1 - (n + S.reste) / S.n0);
-    if (S.reste > 0 && n < 215 && S.t > 6) return this.colonne_();
+    if (S.reste > 0 && n < SEUIL[this.niv] && S.t > 6) return this.colonne_();
     if (S.reste <= 0 && n < S.n0 * .07) { this.deroute(S.L); this.finirForce(true); this.gloire = 100; S.treve = TREVE; S.dit = 0; }
+  },
+  // le cheval est tombé : Épéios s'y remet, à l'abri des murs
+  rebatirT_() {
+    const b = this.troyen_; if (!b || vit(b)) return; this.refaitT_ = (this.refaitT_ ?? CHANTIER) - .5; if (this.refaitT_ > 0) return; this.refaitT_ = undefined; this.troyen_ = this.dresserT(-24, 146, Math.PI); this.dire('info', 'Épéios taille un nouveau cheval dans le bois du mont Ida. Protège le chantier !');
   },
   // la bataille est déjà engagée quand le voile se lève : quelques secondes jouées en silence
   chaufferEssai(n = 110) { const son = this.son; this.son = Object.assign(Object.create(son), { jouer() { }, unite() { }, batiment() { }, lyre() { } }); try { for (let i = 0; i < n; i++) { this.pas(.033); this.fx.maj(.033); } } finally { this.son = son; } this.evts = this.evts.filter(e => e[0] === 'bataille' || e[0] === 'objectif'); },

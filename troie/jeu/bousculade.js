@@ -9,6 +9,7 @@ const bx = [], bz = [], br = [], bm = [], ba = []; // les corps : centre, rayon,
 export function corpsDe(a, f) {
   const T = a.T, b = a.bat, e = a.ech || 1.4; if (T.char && !a.aile && !a.pied && !a.seul) { const s = S(a.cap), c = C(a.cap), g = e / 1.42; f(a.x + s * .95 * g, a.z + c * .95 * g, 1.02 * g, 7); f(a.x - s * .55 * g, a.z - c * .55 * g, 1.05 * g, 7); if (a.ax !== undefined) f(a.ax, a.az, 1.10 * g, 7); return; }
   if (a.monte || T.cheval && !a.pied) { const s = S(a.cap), c = C(a.cap), g = e / 1.3; f(a.x + s * 1.42 * g, a.z + c * 1.42 * g, .44 * g, 3); const k = a.mince ? .5 * g : a.v > 4 ? .72 * g : .62 * g; f(a.x + s * .42 * g, a.z + c * .42 * g, k, 3); f(a.x - s * .85 * g, a.z - c * .85 * g, k, 3); return; } // poitrail et tête, selle, croupe
+  if (T.troie) return b.jeu.sabotsT(a, f);
   if (T.corps) { const r = T.corps; if (r < 2) return f(a.x, a.z, r, 16); f(a.x, a.z, 2, 60); const p = Math.min(2, r * .52), n = r > 3.6 ? 9 : 7; for (let i = 0; i < n; i++) { const w = i / n * 6.28319; f(a.x + S(w) * (r - p), a.z + C(w) * (r - p), p, 60); } return; } // plusieurs cercles : la grille ne cherche que de près
   if (T.creature) { const s = S(a.cap), c = C(a.cap); f(a.x + s * .7, a.z + c * .7, .8, 9); f(a.x - s * .6, a.z - c * .6, .8, 9); return; }
   f(a.x, a.z, b.civ || a.mince ? .42 : T.hero ? .78 : T.famille === 'arc' ? .52 : a.v > 2.6 ? .78 : .68, b.main ? 10 : T.hero ? 3 : b.civ ? .5 : 1);
@@ -62,7 +63,7 @@ export const Bousculade = {
     const R_ = droit(X, Z, tx, tz) ? [[tx, tz]] : chemin(...pointLibre(X, Z), tx, tz, L[0].camp); if (!R_.length || R_.length > 6 || longueur(R_, X, Z) > 1.45 * Math.hypot(tx - X, tz - Z)) return; if (c) R_[R_.length - 1] = [tx, tz];
     const c1 = D ? D.cap : Math.atan2(tx - X, tz - Z), c0 = D ? D.cap0 : c1, s = S(c1), k = C(c1); let ext = 6; const G = { L, c: c || null, x: X, z: Z, cap: c0, c1, R: R_, t: this.t - .002, v: 0, vx: 0, vz: 0, w: 0, vm: 9, fin: F }; G.O = F.map(q => { const u = q[0] - tx, v = q[1] - tz; ext = Math.max(ext, Math.hypot(u, v)); return [u * k - v * s, u * s + v * k]; }); G.ext = ext; L.forEach((b, i) => { b.gr = G; b.gi = i; b.slx = P[i][0]; b.slz = P[i][1]; });
   },
-  finirMarche(G, charge) { for (const b of G.L) if (b.gr === G) { b.gr = null; if (!charge) { b.route = b.ordre === 'aller' ? (q => droit(b.x, b.z, ...q) ? [q] : chemin(b.x, b.z, ...q, b.camp))(G.fin[b.gi]) : []; } else { b.route = []; b.suivi = 0; } } },
+  finirMarche(G, charge) { for (const b of G.L) if (b.gr === G) { b.gr = null; if (!charge) { b.route = b.ordre === 'aller' ? (q => droit(b.x, b.z, ...q) ? [q] : chemin(b.x, b.z, ...q, b.voie ?? b.camp))(G.fin[b.gi]) : []; } else { b.route = []; b.suivi = 0; } } },
   cadre(G) {
     const dt = Math.min(.1, this.t - G.t); if (dt <= 0) return; G.t = this.t; let vm = 9, ret = 0, pres = false, n = 0; const s = S(G.cap), k = C(G.cap), l = Math.hypot(G.R[0][0] - G.x, G.R[0][1] - G.z) || 1, ux = (G.R[0][0] - G.x) / l, uz = (G.R[0][1] - G.z) / l; let e2 = 0;
     for (const b of G.L) { if (b.gr !== G || b.mort || !b.membres.length) continue; n++; vm = Math.min(vm, b.T.vit * this.elan(b) * .98); const [o, q] = G.O[b.gi], x = G.x + o * k + q * s, z = G.z - o * s + q * k; b.slx = x; b.slz = z; const d = Math.hypot(x - b.x, z - b.z); ret = Math.max(ret, Math.min(24, (x - b.x) * ux + (z - b.z) * uz)); e2 = Math.max(e2, Math.min(24, d)); if (G.c) { const [u, v] = G.c.membres ? G.c.centre() : [G.c.x, G.c.z]; if (b.melee && d < 40 && b.membres.some(a => a.coup > 0) || Math.hypot(u - b.x, v - b.z) - (G.c.r || 0) < (b.T.famille === 'arc' ? this.portee(b) * .8 : b.cav ? 30 : 21)) pres = true; } }
@@ -72,7 +73,7 @@ export const Bousculade = {
   // la vitesse à prendre pour tenir sa place : celle du cadre, plus ce qu'il faut pour la rejoindre
   tenirRang(b, vmax) {
     const G = b.gr; if (!G) return null; if (G.t !== this.t) this.cadre(G); if (b.gr !== G) return null; const ex = b.slx - b.x, ez = b.slz - b.z, d = Math.hypot(ex, ez), rx = b.slx - G.x, rz = b.slz - G.z; let x = G.vx + rz * G.w + ex * .55, z = G.vz - rx * G.w + ez * .55; const v = Math.hypot(x, z); if (v < .12) { b.route = [[b.x + S(b.cap) * .8, b.z + C(b.cap) * .8]]; return 0; }
-    const m = Math.min(v, vmax * (d > 3 ? 1.15 : 1.05)), a = Math.max(b.cav ? 6 : 3.5, m * 1.3); x /= v; z /= v; const qx = b.x + x * a, qz = b.z + z * a; if (droit(b.x, b.z, qx, qz)) { b.route = [[qx, qz]]; b.rgT = 0; } else if (!(b.rgT > this.t) || !b.route.length) { b.rgT = this.t + 1.2; b.route = chemin(b.x, b.z, ...pointLibre(b.slx + G.vx * 2, b.slz + G.vz * 2), b.camp); } b.ge = d; return m;
+    const m = Math.min(v, vmax * (d > 3 ? 1.15 : 1.05)), a = Math.max(b.cav ? 6 : 3.5, m * 1.3); x /= v; z /= v; const qx = b.x + x * a, qz = b.z + z * a; if (droit(b.x, b.z, qx, qz)) { b.route = [[qx, qz]]; b.rgT = 0; } else if (!(b.rgT > this.t) || !b.route.length) { b.rgT = this.t + 1.2; b.route = chemin(b.x, b.z, ...pointLibre(b.slx + G.vx * 2, b.slz + G.vz * 2), b.voie ?? b.camp); } b.ge = d; return m;
   },
   // la disposition actuelle, si c'en est une : on la garde en la tournant vers le but ; pour reculer, on ne la retourne pas
   disposition(L, cap) {

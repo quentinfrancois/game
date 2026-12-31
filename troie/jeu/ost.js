@@ -12,7 +12,7 @@ export const Ost = {
   // la guerre commence tout de suite : une armée déjà levée, de l'eau dans la cité, des réserves pleines
   doterGuerre() {
     const g = this.grec, T = g ? [['hoplite', 8, 226], ['hoplite', -8, 226], ['myrmidon', 0, 233], ['archer', -20, 222], ['archer', 20, 222], ['cavalier', 26, 212]] : [['garde', 9, -116], ['garde', -9, -116], ['dardanien', 0, -122], ['archerTroyen', -20, -112], ['archerTroyen', 20, -112], ['amazone', 26, -104]]; for (const [t, x, z] of T) this.creer(t, 1, x, z, g ? Math.PI : 0);
-    const q = this.pres('citerne', ...(g ? [34, 176] : this.devant(26)), 30); if (q) { this.construire('citerne', ...q, this.orienter('citerne', ...q), true); this.amenerEau?.(); } this.nour = Math.round(this.nour * 3); this.bois = Math.round(this.bois * 3); this.pierre = Math.round(this.pierre * 2.5); this.or = Math.round(this.or * 3); this.eau = Math.max(this.eau || 0, 200); this.gloire = 40;
+    const q = this.pres('citerne', ...(g ? [34, 176] : this.devant(26)), 30); if (q) { this.construire('citerne', ...q, this.orienter('citerne', ...q), true); this.amenerEau?.(); } this.nour = Math.round(this.nour * 3); this.bois = Math.round(this.bois * 3); this.pierre = Math.round(this.pierre * 2.5); this.or = Math.round(this.or * 2); this.fer = Math.round(this.fer * 3); this.eau = Math.max(this.eau || 0, 200); this.gloire = 40;
   },
   // une source déjà captée : l'aqueduc passe les murs et remplit la citerne
   amenerEau() {
