@@ -116,7 +116,7 @@ export class Vives {
   }
   // ce que l'on entend d'ici : le murmure des filets d'eau, le grondement des chutes. Une source encore cachée porte plus loin, pour que l'on puisse la chercher à l'oreille
   entendre(son, vue) {
-    const O = this.ecoute ??= { s: 0, c: 0, ps: 0, pc: 0 }, [u, v, h] = son.oreille; let s = 0, c = 0, ps = 0, pc = 0; for (const q of this.sons) { const loin = q.src !== undefined && !vue(q.src) ? 105 : q.r, d = Math.hypot(q.x - u, q.z - v) + h * .22; if (d >= loin) continue; const k = q.f * (1 - d / loin) ** 1.35, p = son.pan(q.x, q.z), g = q.src !== undefined || q.cle?.startsWith('aq') ? Math.min(1, Math.max(0, 1.25 - d / 48)) : 0, a = k * k * (1 - .55 * g), b = k * k * g; s += a; c += b; ps += p * a; pc += p * b; }
+    const O = this.ecoute ??= { s: 0, c: 0, ps: 0, pc: 0 }, [u, v, h] = son.oreille; let s = 0, c = 0, ps = 0, pc = 0; for (const q of this.sons) { const loin = q.src !== undefined && !vue(q.src) ? 105 : q.r, d = Math.hypot(q.x - u, q.z - v) + h * .22; if (d >= loin) continue; const k = q.f * (1 - d / loin) ** 1.35, p = son.pan(q.x, q.z), g = q.src !== undefined || q.gr || q.cle?.startsWith('aq') ? Math.min(1, Math.max(0, 1.25 - d / 48 / (q.gr || 1))) : 0, a = k * k * (1 - .55 * g), b = k * k * g; s += a; c += b; ps += p * a; pc += p * b; }
     O.ps = s ? ps / s : 0; O.pc = c ? pc / c : 0; O.s = Math.min(1, Math.sqrt(s)); O.c = Math.min(1, Math.sqrt(c)); return O;
   }
   oter(p) { for (const k of [...this.lots.keys()]) if (k.startsWith(p + '_')) this.lots.delete(k); for (let i = this.sons.length - 1; i >= 0; i--) if (this.sons[i].cle === p) this.sons.splice(i, 1); this.cle = '?'; }
@@ -130,7 +130,17 @@ export class Vives {
     const J = Jaillir, y = NIVEAU + .03; for (let z = -LZ + 20; z < LZ; z += 40) { const L = [], x = coursX(z + 20); if (large(x, z + 34) > 4 || fleuve(x, z) > 30) continue; for (let i = 0; i < 30; i++) mettre(L, e_(6.2), y, z + A() * 40 - 16, 0, 0, 2.3 + A() * .7, 11 + A() * 4, 3, .20 + A() * A() * .42, 1.5 + A() * 2.2, 0, .55, 0, -99); this.poser('fl' + z, x, z + 20, 24, L, 2); }
     const T = new Map(); for (const [x, z, s] of ecueils) { if (s < .45 || large(x, z) > -4 || fleuve(x, z) > 7) continue; const k = Math.round(z / 22), e = T.get(k) || T.set(k, { L: [], x, z: k * 22 }).get(k), pe = coursP(z), l = Math.hypot(pe, 1), fx = pe / l, fz = 1 / l, X = x - fx * s * .85, Z = z - fz * s * .85; J.gouttes(e.L, X, NIVEAU + .05, Z, 8 + Math.round(s * 10), { v: 1.5 + s * .8, r: s * .55, dx: fx * .5, dz: fz * .5, vie: .62, t: .10, fond: NIVEAU, jeu: 1 }); J.brume(e.L, X, NIVEAU + .25, Z, 3, { t: .55 + s * .4, r: s * .5, op: .26, dx: fx * .7, dz: fz * .7, vie: 1.5 }); }
     for (const [k, e] of T) this.poser('ec' + k, e.x, e.z, 16, e.L, 1); GUES.forEach((g, i) => { const L = []; for (let k = 0; k < 26; k++) { const v = g.z + e_(5), u = e_(6.4), x = coursX(v) + u; J.gouttes(L, x, NIVEAU + .04, v, 2, { v: 1.1, r: .5, dx: coursP(v) * .8, dz: .9, vie: .5, t: .08, fond: NIVEAU }); if (k % 3 === 0) J.brume(L, x, NIVEAU + .2, v, 1, { t: .7, op: .13, dz: .8, vie: 1.8 }); } this.poser('gu' + i, g.x, g.z, 10, L, 1); this.sons.push({ x: g.x, z: g.z, f: .55, r: 40 }); });
+    this.gorge();
     { const L = []; for (const s of [-1, 1]) for (let k = 0; k < 7; k++) { const v = PONT.z + s * 3 + e_(2), x = coursX(v) + e_(5); J.gouttes(L, x, NIVEAU + .05, v, 3, { v: 1.2, r: .5, dz: .8, vie: .5, fond: NIVEAU }); } this.poser('pont', PONT.x, PONT.z, 9, L, 2); }
+  }
+  // la grande cascade au fond de la gorge : des paquets d'eau qui sautent des rochers, et la brume qui monte du bassin
+  gorge() {
+    const c = this.M.cascade; if (!c) return; const J = Jaillir, y = NIVEAU + .05, L = [], B = [], [[px, pz, w, dx, dz], ...petites] = c.pieds, at = (u, v) => [px + dz * u + dx * v, pz - dx * u + dz * v];
+    for (let k = 0; k < 24; k++) { const [x, z] = at(e_(w), A() * 1.6); J.gouttes(L, x, y, z, 5, { v: 3.6, r: .8, dx: dx * 1.4, dz: dz * 1.4, vie: .95, t: .17, fond: NIVEAU, jeu: 1.3 }); } for (const [x, h, z, f] of c.jets) J.gouttes(L, x, h + .15, z, 3, { v: 2.6, r: .5, dx: dx * 1.8, dz: dz * 1.8, vie: .8, t: .13, fond: NIVEAU, jeu: 1.2, op: .8 * f });
+    for (const [x, z] of petites) J.gouttes(L, x, y, z, 14, { v: 2.0, r: .5, vie: .6, t: .11, fond: NIVEAU }); for (let k = 0; k < 9; k++) J.ronds(L, ...((q => [q[0], y, q[1]])(at(e_(w), 3 + A() * 6))), 1, { t: 2.2, r: 1.2, vie: 2.6, op: .34 }); this.poser('gorge', px, pz, 60, L, 1);
+    for (let k = 0; k < 13; k++) { const [x, z] = at(e_(w * .9), .5 + A() * 5); J.brume(B, x, y + .8 + A() * 2, z, 1, { v: 1.1, r: 1.5, dx: dx * 1.5, dz: dz * 1.5, vie: 5.5, t: 4.6, op: .52, jeu: .6 }); } for (let k = 0; k < 7; k++) { const [x, z] = at(e_(w * .6), 1); J.brume(B, x, 11 + A() * 5, z, 1, { v: .5, r: 1.5, dx: dx * .9, dz: dz * .9, vie: 6, t: 4.4, op: .32, jeu: .5 }); } this.poser('gorgeB', px, pz, 70, B, .8);
+    for (let z = -LZ - 22; z < -LZ + 4; z += 26) { const E = []; for (let i = 0; i < 26; i++) mettre(E, e_(5.4), y, z + A() * 26 - 13, 0, 0, 2.6 + A() * .8, 9 + A() * 4, 3, .22 + A() * A() * .5, 1.5 + A() * 2.2, 0, .6, 0, -99); this.poser('flg' + z, coursX(z), z, 40, E, 2); }
+    this.sons.push({ x: px, z: pz, f: 1.25, r: 170, gr: 2.7 });
   }
   /* ----- la mer : les embruns au bord de chaque lame ----- */
   mer() {

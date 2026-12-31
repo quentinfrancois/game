@@ -1,0 +1,57 @@
+// Le fond de la gorge du Scamandre : le fleuve y naît d'une grande cascade, qui dévale la falaise, se brise sur un éboulis et remplit un bassin.
+// Rien ne s'y joue : on ne marche pas si loin. C'est ce que l'on voit quand on remonte le fleuve.
+import * as THREE from '../lib/three.module.min.js';
+import { MAT, uni, NUAGE, MASQUE, VOILE, SOMMETS, masquer, geoRoche, matRoche } from './nature.js';
+import { NIVEAU, BASSIN } from './eau.js';
+import { temps } from './troupes.js'; import { auPied } from './parois.js';
+
+const paroi_ = (x, z) => auPied(x, z)[0];
+const mel = (a, b, t) => a + (b - a) * t, lisse = (t, a, b) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
+/* ----- le sol au-delà de la grille : des berges de pierre plus basses, et la cuvette du bassin ----- */
+export const auFond = (bruit, LZ) => (x, z, y) => { if (z > -LZ - .5) return y; const k = lisse(-z, LZ, LZ + 26), q = Math.hypot(x - BASSIN[0], z - BASSIN[1] - 3) + 3 * (bruit(x * .16 + 4, z * .16) - .5); let h = y > 0 ? y * .66 + 2.6 * (bruit(x * .19, z * .19) - .5) + 1.3 * (bruit(x * .47, z * .47) - .5) : y; h = mel(-2.6, h, lisse(q, 8, 17)); return mel(y, h, k); };
+
+/* ----- les eaux : des nappes posées sur la roche, qui en suivent chaque marche ----- */
+// [x, z] le pied, [dx, dz] vers où elle tombe, h0 d'où elle part, demi-largeurs en haut, à mi-pente et en bas
+const CHUTES = [{ x: -202, z: -431, dx: .20, dz: .98, h0: 124, w: [4.4, 6.0, 9.5], n: 28 }, { x: -178.5, z: -420, dx: -.52, dz: .854, h0: 74, w: [.7, 1.2, 1.9], n: 6 }, { x: -221, z: -417, dx: .93, dz: .37, h0: 52, w: [.6, 1.0, 1.6], n: 6 }];
+// l'éboulis, dans le repère de la grande chute : de côté, hauteur, en avant, tailles, tour
+const PORTE = 6, BLOCS = [[-1.5, 4.2, 1.5, 6.6, 7.6, 5.0, .3], [6.8, 2.6, 1.8, 5.2, 6.4, 4.6, 1.9], [-8.6, 2.4, 1.6, 5.4, 5.6, 4.8, 4.1], [2.6, .6, 6.2, 4.2, 4.2, 3.2, 2.7], [-5.4, .4, 6.0, 3.8, 3.4, 3.4, 5.2], [9.4, .2, 6.0, 3.4, 3.2, 3.0, .8], [-6.4, .5, 9.0, 2.9, 3.0, 2.4, 4.4], [5.4, .3, 9.4, 3.1, 2.6, 2.3, 5.0], [-13.6, 1.2, 3.4, 4.6, 6.4, 4.2, 3.3], [14.2, 1.0, 2.6, 4.4, 5.6, 4.0, 1.2], [-1.4, -.4, 9.6, 2.3, 1.7, 1.9, 1.1], [6.2, -.5, 10.0, 1.9, 1.6, 1.6, 3.9], [-9.4, -.4, 9.4, 2.4, 2.1, 2.2, .5], [-16.0, -.2, 9.6, 2.6, 2.4, 2.4, 2.2], [15.8, -.1, 8.6, 2.7, 2.7, 2.4, 4.8], [2.6, -.5, 14.4, 1.2, 1.0, 1.1, 2.0], [-7.0, -.5, 15.2, 1.4, 1.2, 1.2, 3.0], [12.2, -.4, 14.2, 1.8, 1.7, 1.6, 5.6], [-15.0, -.3, 16.2, 1.9, 1.7, 1.7, .9]];
+
+export function creerCascade(sc, M, relief) {
+  const F = CHUTES[0], lx = F.dz, lz = -F.dx, mo = matRoche(0), G = [3, 11, 29].map(k => geoRoche(1200 + k * 7, 3)), P2 = [5, 17, 23].map(k => geoRoche(1300 + k * 7, 2)), semer = (g, l) => { if (!l.length) return; const m = new THREE.InstancedMesh(g, mo, l.length); l.forEach((q, k) => m.setMatrixAt(k, q)); m.userData.semis = false; m.computeBoundingSphere(); sc.add(m); }, blocs = BLOCS.map(([u, h, v, a, b, c, t], i) => { const m = new THREE.Mesh(G[i % 3], mo); m.position.set(F.x + lx * u + F.dx * v, NIVEAU + h, F.z + lz * u + F.dz * v); m.scale.set(a, b, c); m.rotation.y = t; m.updateMatrixWorld(); return m; }); G.forEach((g, i) => semer(g, blocs.filter((_, k) => k % 3 === i).map(m => m.matrix.clone())));
+  { let s = 8123; const A = () => (s = (s * 16807) % 2147483647) / 2147483647, L = [[], [], []], O = new THREE.Object3D(); for (let i = 0; i < 150; i++) { const x = -238 + A() * 92, z = -354 - A() * 74, h = relief(x, z), q = A(), t = .35 + q * q * 1.9; if (h < -.9 || h > 13 || paroi_(x, z) < 1.5 || h > 3 && A() < .55) continue; O.position.set(x, h + t * .08, z); O.rotation.set(A() * .5, A() * 6.3, A() * .5); O.scale.set(t * (.8 + A() * .5), t * (.7 + A() * .6), t); O.updateMatrix(); L[i % 3].push(O.matrix.clone()); } L.forEach((l, i) => semer(P2[i], l)); }
+  // la roche telle qu'elle est dessinée : on la touche du doigt, de l'aval vers l'amont
+  const murs = M.falaises.filter(f => { const s = f.geometry.boundingSphere; return Math.hypot(s.center.x + 200, s.center.z + 428) < s.radius + 24; }), R = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), P = [], K = [], Q = [], I = [], J = [];
+  const taille = k => blocs.forEach((m, i) => { m.scale.set(...BLOCS[i].slice(3, 6)).multiplyScalar(k); m.updateMatrix(); m.updateMatrixWorld(true); }); taille(1.12); // l'eau coule sur des rochers un peu plus gros que ceux que l'on voit : aucun ne la perce
+  for (const [ic, c] of CHUTES.entries()) {
+    const cx = c.dz, cz = -c.dx, H = []; for (let h = c.h0; h > 15; h -= 2.6) H.push(h); for (let h = 15; h > NIVEAU - .5; h -= .42) H.push(h); const la = h => h > 15 ? mel(c.w[1], c.w[0], (h - 15) / (c.h0 - 15)) : mel(c.w[2], c.w[1], h / 15), N = c.n, m = H.length, V = new Float32Array((N + 1) * m); d.set(-c.dx, 0, -c.dz);
+    for (let i = 0; i <= N; i++) { const u = (i / N * 2 - 1) * 1.35; let v = -99, vy = 1, ph = c.h0; for (let j = 0; j < m; j++) { const h = H[j], X = c.x + cx * u * la(h), Z = c.z + cz * u * la(h), D0 = ic ? 11 : 26; o.set(X + c.dx * D0, h, Z + c.dz * D0); R.set(o, d); R.far = 90; const sur = ic ? murs : [...murs, ...blocs.slice(0, PORTE)]; let r = v; for (const b of h > 15 ? [0] : [0, .5, 1]) { o.y = h - b; const t = R.intersectObjects(sur, false)[0]; if (t) r = Math.max(r, D0 - t.distance + (h > 15 ? .85 : .40)); } const dh = ph - h, dt = dh / vy; ph = h; vy = Math.min(26, vy + 7 * dt); let l = v < -90 ? r : v + 1.1 * dt; if (r >= l) { l = r; vy = Math.max(1.6, vy * .55); } v = l; V[i * m + j] = v; } }
+    // d'une colonne à l'autre, la nappe ne se déchire pas
+    for (let k = 0; k < 2; k++) { const W = V.slice(); for (let i = 0; i <= N; i++) for (let j = 0; j < m; j++) { const a = W[Math.max(0, i - 1) * m + j], b = W[Math.min(N, i + 1) * m + j], q = W[i * m + j]; V[i * m + j] = Math.max(q, (a + b + 2 * q) / 4); } }
+    for (const e of ic ? [0] : [0, 1]) { const b0 = P.length / 3, fin = e ? H.findIndex(h => h < 11) : m; for (let i = 0; i <= N; i++) { const u = (i / N * 2 - 1) * 1.35; let s = 0, ch = 0; for (let j = 0; j < fin; j++) { const h = H[j], v = V[i * m + j] + e * (.7 + .5 * Math.sin(i * 1.7) * Math.sin(h * .11 + i)), w = la(h); let ra = 1; if (j) { const dv = V[i * m + j] - V[i * m + j - 1], dh = H[j - 1] - h, l = Math.hypot(dv, dh); s += l; ra = dh / l; ch = Math.max(ch * Math.exp(-dh * .55), Math.min(1, Math.max(0, dv / dh - (h > 15 ? .42 : .9)) * .8)); }
+      P.push(c.x + cx * u * w + c.dx * v, h, c.z + cz * u * w + c.dz * v); K.push(u, s, w, e + ic * 2); Q.push(ch, ra); if (!ic && !e && Math.abs(u) < 1 && ch > .5 && h < 15 && i % 2 === 0) J.push([P.at(-3), h, P.at(-1), ch]); if (i && j) { const a = b0 + (i - 1) * fin + j - 1, b = a + fin; I.push(a, a + 1, b, b, a + 1, b + 1); } } } }
+    const n = Math.round(N / 2); c.pied = [c.x + c.dx * V[n * m + m - 2], c.z + c.dz * V[n * m + m - 2]];
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 4)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 2)); g.setIndex(I); g.computeBoundingSphere(); const e = new THREE.Mesh(g, matiere()); e.renderOrder = 3; e.matrixAutoUpdate = false; sc.add(e);
+  return M.cascade = { e, blocs, jets: J, pieds: CHUTES.map(c => [...c.pied, c.w[2], c.dx, c.dz]) };
+}
+
+const matiere = () => { const s = { uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: temps, uBr: uni.bruit, uNu: uni.nuit, uDo: uni.dore } }; masquer(s); return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: s.uniforms, vertexShader: `attribute vec4 aK; attribute vec2 aQ; varying vec4 vK; varying vec2 vQ; varying vec3 vW;
+#include <fog_pars_vertex>
+void main(){ vK = aK; vQ = aQ; vW = position; vec4 mvPosition = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`, fragmentShader: `varying vec4 vK; varying vec2 vQ; varying vec3 vW; uniform float uNu, uDo; ${NUAGE}${MASQUE}
+#include <fog_pars_fragment>
+void main(){
+  float u = vK.x, x = u*vK.z, s = vK.y, id = floor(vK.w+.5), e = mod(id, 2.), k = id*.37, ch = vQ.x, plat = 1.-smoothstep(.25,.75,vQ.y), bas = smoothstep(15.,2.,vW.y), petit = step(1.5,id);
+  // l'eau file : de longues mèches qui s'étirent, des paquets blancs qui tombent plus vite qu'elles, des fils fins
+  float b0 = texture2D(uBr, vec2(x*.020+k, s*.0035-uT*.030)).g, n1 = texture2D(uBr, vec2(x*.072+k+b0*.10, s*.0100-uT*.105)).g, n2 = texture2D(uBr, vec2(x*.21+k+n1*.08, s*.026-uT*.33)).b, n3 = texture2D(uBr, vec2(x*.66+k, s*.070-uT*.90)).r;
+  float n = n1*.40+n2*.38+n3*.26, me = smoothstep(.40,.64,n+.10*bas+.16*ch), bord = abs(u)+(n1-.5)*1.05+(n2-.5)*.45+(b0-.5)*.5-.10*bas, corps = smoothstep(1.02,.52,bord);
+  float a = corps*mix(.34+.62*me, .16+.80*smoothstep(.50,.66,n), e); if(petit > .5) a = smoothstep(1.,.35,abs(u)+(n1-.5)*.5)*(.25+.75*smoothstep(.40,.60,n)); a = max(a*(1.-.45*e), corps*ch*smoothstep(.38,.60,n)*.92);
+  vec3 c = mix(vec3(.17,.27,.28), vec3(.80,.89,.92), clamp(me*.62+.40*smoothstep(.50,.72,n)+ch*.22*smoothstep(.40,.60,n),0.,1.)); c = mix(c, mix(vec3(.10,.22,.22), vec3(.84,.92,.92), smoothstep(.44,.62,n+ch*.2)), plat*(1.-ch)*.8);
+  float jour = .50+.50*smoothstep(55.,122.,vW.y)+.26*(n2-.5)+.18*(n3-.5); c *= jour*mix(1.,nuage(vW.xz),.5); c = mix(c, c*vec3(1.05,.90,.74), uDo*.5); c *= mix(vec3(1.), vec3(.30,.41,.54), uNu);
+  // la pierre mouillée, de part et d'autre
+  float mo = (1.-e)*smoothstep(1.34,.92,abs(u)+(b0-.5)*.5)*.52; vec3 so = vec3(.055,.052,.044)*(1.-.85*uNu); float al = a+mo*(1.-a); c = mix(so, c, a/max(al,.001)); al *= 1.-masque(vW); if(al < .012) discard; gl_FragColor = vec4(c, al);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+${SOMMETS(2)}
+}` }); };
