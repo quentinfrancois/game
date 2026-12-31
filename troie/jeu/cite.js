@@ -19,7 +19,7 @@ export const BATIS = {
   hospice: { nom: 'Autel d’Asclépios', cout: { bois: 100, pierre: 120 }, pv: 1700, temps: 24, r: 7.2, forme: [], role: 'Soigne les blessés alentour et complète les rangs' },
   temple: { nom: 'Grand temple', cout: { pierre: 280, bois: 120, or: 60 }, pv: 3200, temps: 42, r: 11, h: 11, forme: [], role: 'La faveur des dieux monte bien plus vite, +4 places', places: 4 },
   tourGuet: { nom: 'Tour de guet', cout: { pierre: 90, bois: 80 }, pv: 1900, temps: 22, r: 4, h: 15, forme: [], role: 'Tire sur les ennemis qui approchent', tir: 12 },
-  tourCatapulte: { nom: 'Tour à catapulte', cout: { pierre: 150, bois: 130, fer: 60 }, pv: 2600, temps: 30, r: 4.4, h: 13, forme: [], role: 'Lente, mais un rocher écrase tout un groupe. Montre-lui du doigt où tirer' },
+  tourCatapulte: { nom: 'Tour à catapulte', cout: { pierre: 150, bois: 130, fer: 60 }, pv: 2600, temps: 30, r: 4.4, h: 13, forme: [], role: 'Lente, mais un rocher écrase tout un groupe. Tire-la en arrière, comme une fronde' },
   cheval: { nom: 'Cheval de Troie', cout: { bois: 400, fer: 120 }, pv: 4200, temps: 80, r: 7.2, h: 12, forme: [], role: 'La ruse d’Ulysse : le présent qui prendra la ville', unique: 1 },
   donjon: { nom: 'Pavillon d’Agamemnon', forme: ['villageois'], role: '', depot: 1 },
 };

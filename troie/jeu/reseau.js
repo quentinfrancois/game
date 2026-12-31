@@ -22,7 +22,7 @@ export const TRACES = {
 export const TOURS = {
   guet: { nom: 'Tour de guet', cout: { bois: 60, pierre: 30 }, role: 'Des archers y tirent sur ce qui approche', temps: 14 },
   scorpion: { nom: 'Scorpion d’Artémis', cout: { bois: 80, fer: 60 }, role: 'Traits rapides et précis, contre les chars et les héros', temps: 18 },
-  catapulte: { nom: 'Tour à catapulte', cout: { bois: 110, pierre: 60, fer: 60 }, role: 'Lente, mais elle écrase tout un groupe. Bien meilleure quand tu lui montres où tirer', temps: 24 },
+  catapulte: { nom: 'Tour à catapulte', cout: { bois: 110, pierre: 60, fer: 60 }, role: 'Lente, mais elle écrase tout un groupe. Bien meilleure quand tu la tires toi-même, comme une fronde', temps: 24 },
   feu: { nom: 'Feu d’Héphaïstos', cout: { bois: 70, pierre: 50, fer: 90 }, role: 'Jarres ardentes, courte portée : le sol brûle, tes maisons aussi', temps: 22 },
   apparat: { nom: 'Tour d’apparat', cout: { pierre: 110, or: 160 }, role: 'Dorures et statue d’un dieu : la beauté de la cité', temps: 26 },
 };

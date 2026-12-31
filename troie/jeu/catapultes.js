@@ -1,5 +1,5 @@
 // Les catapultes : une par tour de fort, d'autres sur les remparts ou seules. Elles chargent lentement, tirent mal toutes seules, et bien mieux quand le doigt leur montre où frapper.
-// La visée : on glisse depuis la catapulte comme pour une flèche de marche. Le temps ralentit, le cercle se resserre tant que le doigt tient ; on lâche, le rocher part. Il écrase tout ce qui s'y trouve, les nôtres aussi.
+// La visée : une fronde. On tire en arrière, à l'opposé de la cible ; plus on tire, plus le rocher va loin. On ne voit que le début du vol, et la trace du tir d'avant pour corriger. Il écrase tout ce qui s'y trouve, les nôtres aussi.
 import * as THREE from '../lib/three.module.min.js';
 import { Bati, maille, PLANS, aspis, BOIS, BOISC, BRONZE, OR, CALC, CALC2, BLEU, ROUGE } from './bati.js';
 import { hauteur, bloque, aLEau, profond, large } from './monde.js';
@@ -9,7 +9,7 @@ const S = Math.sin, C = Math.cos, R = Math.random, TAU = 6.28319, mel = (a, b, t
 const CORDE = [.47, .35, .19], CUIR = [.30, .14, .065];
 export const PORTEE = 80, PRES = 12; // du plus loin au plus près
 export const PONT_C = 1.36; // hauteur du plateau de bois au-dessus de la tour : la machine tourne par-dessus les merlons
-const ECRASE = 4.8, ECRASE_AUTO = 4.0, FORCE = 330, FORCE_AUTO = 190, CHARGE = 12, CHARGE_AUTO = 17, G_ = 15, AXE = .62, RECUL = .50, LONG = 2.5, ARME = -1.42, REPOS = -.10;
+const ECRASE = 4.8, ECRASE_AUTO = 4.0, FORCE = 330, FORCE_AUTO = 190, CHARGE = 30, CHARGE_AUTO = 38, G_ = 15, AXE = .62, RECUL = .50, LONG = 2.5, ARME = -1.42, REPOS = -.10;
 
 /* ---------- la machine ---------- */
 // l'avant est vers +z ; tout tient dans un cercle de 2,2 pour tourner sans toucher les créneaux
@@ -68,7 +68,7 @@ export const Catapultes = {
   servirCata(a, dt) {
     if (!a.engin) return; const moi = a.main > this.t, vite = 1 / Math.max(.05, this.lent || 1); if (a.lt > .7) a.ch = Math.min(1, a.ch + dt / (moi ? CHARGE : CHARGE_AUTO)); this.bougerCata_(a, dt); const d = tour_(a.engin.rotation.y, a.vise, 9), v = a.pointe ? dt * Math.min(vite, 3) * 2.4 : dt * 1.15; if (a.lt > .7) a.engin.rotation.y += borne(d, -v, v);
     const o = a.but; if (o) { a.vise = Math.atan2(o.x - a.x, o.z - a.z); if (a.ch >= 1 && a.lt > .9 && Math.abs(tour_(a.engin.rotation.y, a.vise, 9)) < .05) { a.but = null; a.lt = 0; a.ch = 0; a.jet = o; this.son.jouer('catapulte', a.x, a.z); } return; }
-    if (moi || a.pointe || a.ch < 1) return; if ((a.tir -= dt) > 0) return; a.tir = .7 + R() * .6; const c = this.proieCata_(a); if (c) a.but = { x: c.x + c.vx, z: c.z + c.vz, r: 5.2, seul: true };
+    if (moi || a.pointe || a.ch < 1) return; if ((a.tir -= dt) > 0) return; a.tir = .7 + R() * .6; if (this.t - (a.fo_?.viseT ?? -999) < 100 && !a.fo_.armes.some(q => q !== a && q.arme === 'catapulte' && q.ch >= 1 && !q.but)) return; const c = this.proieCata_(a); if (c) a.but = { x: c.x + c.vx, z: c.z + c.vz, r: 5.2, seul: true };
   },
   // d'eux-mêmes, les servants visent le gros d'une troupe, devinent mal où elle va, et ne tirent jamais près des nôtres
   proieCata_(a) {
@@ -78,14 +78,14 @@ export const Catapultes = {
   bougerCata_(a, dt) {
     const e = a.eE, g = a.engin, c = a.ch; let an, k = 1, rec = 0;
     if (a.lt < .9) { const t = a.lt += dt; k = 0; an = t < .15 ? mel(ARME, REPOS, (t / .15) ** 2) : REPOS - .20 * Math.exp(-(t - .15) * 6) * Math.abs(S((t - .15) * 17)); rec = t < .12 ? 0 : Math.exp(-(t - .12) * 7) * C((t - .12) * 26); if (a.jet && t >= .13) { const o = a.jet; a.jet = null; this.jeterRoc_(a, o); } }
-    else { const n = 16, q = borne((c - .04) / .74, 0, 1) * n, f = q - Math.floor(q); k = Math.min(1, (Math.floor(q) + doux(f, .25, .85)) / n); an = mel(REPOS, ARME, k); if (k < 1 && dt && Math.floor(q) !== a.cran) { a.cran = Math.floor(q); if (a.main > this.t && a.cran % 2) this.son.jouer('pose', a.x, a.z); } } // cran après cran
+    else { const n = 16, q = borne((c - .04) / .74, 0, 1) * n, f = q - Math.floor(q); k = Math.min(1, (Math.floor(q) + doux(f, .25, .85)) / n); an = mel(REPOS, ARME, k); { const v = a.pointe && c >= 1 ? 1 - (a.tend || 0) : 0; a.mou = (a.mou || 0) + (v - (a.mou || 0)) * Math.min(1, dt * 40); an += .46 * a.mou; k -= .16 * a.mou; } if (c < .8 && dt && Math.floor(q) !== a.cran) { a.cran = Math.floor(q); if (a.main > this.t && a.cran % 2) this.son.jouer('pose', a.x, a.z); } } // cran après cran
     a.bras.rotation.x = an; a.treuil.rotation.x = -k * 17; const p = a.lt >= .9 ? doux(c, .84, .94) : a.jet ? 1 : 0; a.roc.visible = p > .02; a.roc.scale.setScalar(Math.max(.02, p * 1.16)); const L = 2.06, y = AXE + L * C(an), z = RECUL + L * S(an), dy = y - .80, dz = z + 1.58, l = Math.hypot(dy, dz); a.corde.visible = a.treuil.visible && a.lt > .9 && l > .1; a.corde.scale.set(1, l, 1); a.corde.rotation.x = Math.atan2(dz, dy);
     const s = S(g.rotation.y), o = C(g.rotation.y), w = -rec * .20 * e; g.position.set(a.x + s * w, a.y + a.hE + Math.max(0, rec) * .05 * e, a.z + o * w);
   },
   boucheC(a, cap = a.engin.rotation.y) { const e = a.eE; return [a.x + S(cap) * .3 * e, a.y + a.hE + (AXE + LONG) * e, a.z + C(cap) * .3 * e]; },
   /* ----- le rocher ----- */
   jeterRoc_(a, o) {
-    const q = R() * TAU, l = Math.sqrt(R()) * o.r, bx = o.x + S(q) * l, bz = o.z + C(q) * l, p0 = this.boucheC(a), y1 = hauteur(bx, bz), d = Math.hypot(bx - p0[0], bz - p0[2]), [T, vy] = envol(p0[1], y1, d), seul = !!o.seul;
+    const q = R() * TAU, l = Math.sqrt(R()) * o.r, bx = o.x + S(q) * l, bz = o.z + C(q) * l, p0 = this.boucheC(a), y1 = hauteur(bx, bz), d = Math.hypot(bx - p0[0], bz - p0[2]), [T, vy] = envol(p0[1], y1, d), seul = !!o.seul; if (!seul) a.trace = { p: p0.slice(), v: [(bx - p0[0]) / T, vy, (bz - p0[2]) / T], T, x: bx, z: bz, t: this.t };
     this.son.jouer('lourd', a.x, a.z); for (let i = 0; i < 4; i++) this.fx.poussiere(p0[0], a.y + a.hE + .3, p0[2], (R() - .5) * 3, (R() - .5) * 3, .5); if (!seul) this.secousse = Math.max(this.secousse, .10);
     const p = { roc: true, t: R() * 9, pos: p0.slice(), v: [(bx - p0[0]) / T, vy, (bz - p0[2]) / T], gros: 1.30 * a.eE, R: seul ? ECRASE_AUTO : ECRASE, D: seul ? FORCE_AUTO : FORCE, seul, T, age: 0, bonds: 0, vus: new Set(), but: [bx, bz], mene: dt => this.menerRoc_(p, dt) }; const L = this.projectiles ??= []; L.push(p); const vieux = L.filter(q => q.roc && q.dort); if (vieux.length > 9) vieux[0].dort = Math.max(vieux[0].dort, 7);
   },
@@ -121,31 +121,37 @@ export const Catapultes = {
   /* ----- les ordres du joueur ----- */
   // ids : les catapultes, par leur place ; r : le cercle où le rocher peut tomber
   tirerCata(ids, x, z, r) {
-    const V = String(ids).split(' '); let n = 0; for (const a of this.catas()) { if (!V.includes(cle(a))) continue; const d = Math.hypot(a.x - x, a.z - z); if (d < PRES || d > PORTEE + 1) continue; a.but = { x, z, r: borne(r, 2, 14) }; a.main = this.t + 26; n++; } return n;
+    const V = String(ids).split(' '); let n = 0; for (const a of this.catas()) { if (!V.includes(cle(a))) continue; const d = Math.hypot(a.x - x, a.z - z); if (d < PRES || d > PORTEE + 1 || a.ch < 1) continue; a.but = { x, z, r: borne(r, .8, 14) }; a.main = this.t + CHARGE + 12; if (a.fo_) a.fo_.viseT = this.t; n++; } return n;
   },
+  // tant que le joueur tient une catapulte, les servants attendent son ordre
+  garderCata(ids) { const V = String(ids).split(' '); for (const a of this.catas()) if (V.includes(cle(a))) a.main = Math.max(a.main || 0, this.t + 20); },
   cesserCata(ids) { const V = String(ids).split(' '); for (const a of this.catas()) if (V.includes(cle(a))) a.but = null; },
 };
 
-/* ---------- l'arc d'or : le chemin du rocher dans le ciel ---------- */
-const NP = 44, NA = 5, GL = 5;
+/* ---------- les rubans : l'envol d'or, la corde qu'on tend, la trace du tir d'avant, l'anneau qui se referme ---------- */
+const NP = 44, NA = 14, GL = 5, ENVOL_ = 0, POINTS_ = 1, TENDUE_ = 2, ANNEAU_ = 3;
 class Arc {
   constructor(sc) {
-    const g = this.g = new THREE.BufferGeometry(), n = NA * (NP + 1) * 2, ix = []; this.p = new THREE.BufferAttribute(new Float32Array(n * 3), 3); this.u = new THREE.BufferAttribute(new Float32Array(n * 3), 3); this.p.setUsage(THREE.DynamicDrawUsage); this.u.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.p); g.setAttribute('aU', this.u); for (let l = 0; l < NA; l++) for (let i = 0; i < NP; i++) { const a = (l * (NP + 1) + i) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix);
-    const U = this.U = { uT: { value: 0 }, uR: { value: 0 }, uL: { value: 1 }, uN: uni.nuit }, mat = (f, k) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, depthFunc: f, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uA: { value: k } }, vertexShader: 'attribute vec3 aU; varying vec3 vU; void main(){ vU = aU; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      // vU : le long de 0 à 1, travers, longueur en épaisseurs de trait
-      fragmentShader: `varying vec3 vU; uniform float uT, uR, uA, uN, uL; void main(){ float s = vU.x, e = abs(vU.y)*${GL.toFixed(1)}, d = s*vU.z; vec3 or1 = mix(vec3(1.,.965,.80), vec3(1.,.60,.46), uR), or2 = mix(vec3(1.,.80,.36), vec3(.98,.13,.07), uR), or3 = mix(vec3(.80,.48,.10), vec3(.52,.02,.02), uR);
- float l = .62+.55*s, fil = smoothstep(l, l*.45, e), tr = smoothstep(.30,.40, abs(fract(d*.072-uT*1.5)-.5)+.16), on = pow(.5+.5*sin(d*.05-uT*5.2), 8.), ne = smoothstep(0.,.10,s)*(1.-smoothstep(.965,1.,s)); float a = fil*(.30+.70*tr); vec3 c = mix(or2, or1, clamp(smoothstep(.7,.0,e/l)*.7+on*.5,0.,1.)); c = mix(or3, c, fil); float ha = pow(max(0.,1.-e/${GL.toFixed(1)}), 2.4); vec3 lu = or2*ha*(.16+.26*on); a *= ne; lu *= ne; c *= 1.-.45*uN; lu *= 1.-.75*uN; gl_FragColor = vec4(c*a+lu, a)*uA*uL; }` });
+    const g = this.g = new THREE.BufferGeometry(), n = NA * (NP + 1) * 2, ix = []; this.p = new THREE.BufferAttribute(new Float32Array(n * 3), 3); this.u = new THREE.BufferAttribute(new Float32Array(n * 4), 4); this.p.setUsage(THREE.DynamicDrawUsage); this.u.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.p); g.setAttribute('aU', this.u); for (let l = 0; l < NA; l++) for (let i = 0; i < NP; i++) { const a = (l * (NP + 1) + i) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix);
+    const U = this.U = { uT: { value: 0 }, uR: { value: 0 }, uF: { value: 0 }, uN: uni.nuit }, mat = (f, k) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, depthFunc: f, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uA: { value: k } }, vertexShader: 'attribute vec4 aU; varying vec4 vU; void main(){ vU = aU; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      // vU : le long de 0 à 1, travers, longueur parcourue en épaisseurs de trait, sorte de ruban
+      fragmentShader: `varying vec4 vU; uniform float uT, uR, uF, uA, uN; void main(){ float s = vU.x, e = abs(vU.y)*${GL.toFixed(1)}, d = vU.z, n = floor(vU.w+.5); vec3 or1 = mix(vec3(1.,.965,.80), vec3(1.,.60,.46), uR), or2 = mix(vec3(1.,.80,.36), vec3(.98,.13,.07), uR), or3 = mix(vec3(.80,.48,.10), vec3(.52,.02,.02), uR); float nu = 1.-.45*uN;
+ if (n > .5 && n < 1.5) { vec2 q = vec2((fract(d/8.)-.5)*8., e); float r = length(q), a = smoothstep(1.55,1.05,r), b = smoothstep(2.3,1.2,r)*.45; gl_FragColor = vec4(mix(vec3(.22,.13,.05), vec3(1.,.95,.82), a)*max(a,b)*nu, max(a,b))*uA*.92; return; }
+ if (n > 1.5 && n < 2.5) { float l = 1.15-.45*uF, a = smoothstep(l, l*.7, e), t = .5+.5*sin(d*3.1+vU.y*${GL.toFixed(1)}*2.2); vec3 c = mix(vec3(.40,.26,.12), vec3(.86,.70,.46), smoothstep(.0,.8,t)*(1.-.6*e/l)); c *= mix(vec3(1.), vec3(1.16,1.02,.80), uF); c = mix(c, or2, .22*uR); float ha = pow(max(0.,1.-e/${GL.toFixed(1)}),2.6)*.30*uF; gl_FragColor = vec4((c*a+or2*ha)*nu, a)*uA; return; }
+ if (n > 2.5) { float a = smoothstep(1.,.7,e), ha = pow(max(0.,1.-e/${GL.toFixed(1)}),2.6)*.30; vec3 c = mix(vec3(.93,.60,.17), vec3(1.,.86,.52), smoothstep(.9,.0,e)); gl_FragColor = vec4((c*a+or2*ha*(1.-a))*nu, a)*uA; return; }
+ float l = .95-.35*s, fil = smoothstep(l, l*.45, e), tr = smoothstep(.30,.40, abs(fract(d*.072-uT*1.5)-.5)+.16), ne = smoothstep(0.,.06,s)*(1.-smoothstep(.45,1.,s)); float a = fil*(.42+.58*tr); vec3 c = mix(or2, or1, clamp(smoothstep(.7,.0,e/l)*.8,0.,1.)); c = mix(or3, c, fil); vec3 lu = or2*pow(max(0.,1.-e/${GL.toFixed(1)}), 2.4)*.20; a *= ne; lu *= ne*(1.-.75*uN); gl_FragColor = vec4(c*nu*a+lu, a)*uA; }` });
     this.m = [new THREE.Mesh(g, mat(THREE.LessEqualDepth, 1)), new THREE.Mesh(g, mat(THREE.GreaterDepth, .22))]; for (const m of this.m) { m.frustumCulled = false; m.renderOrder = 5; m.visible = false; m.userData.mobile = true; sc.add(m); } this.sc = sc; this.n = 0;
   }
-  // de p0, à la vitesse v, pendant T ; w : demi-épaisseur du trait
-  tracer(p0, v, T, w, oeil) {
-    if (this.n >= NA) return; const o = this.n++ * (NP + 1) * 2, p = this.p.array, u = this.u.array, L = (Math.hypot(v[0], v[2]) * T + Math.abs(v[1]) * T * .6) / w; for (let i = 0; i <= NP; i++) { const t = i / NP * T, x = p0[0] + v[0] * t, y = p0[1] + v[1] * t - .5 * G_ * t * t, z = p0[2] + v[2] * t, dy = v[1] - G_ * t, a = [oeil.x - x, oeil.y - y, oeil.z - z]; let X = dy * a[2] - v[2] * a[1], Y = v[2] * a[0] - v[0] * a[2], Z = v[0] * a[1] - dy * a[0]; const k = w * GL / (Math.hypot(X, Y, Z) || 1); X *= k; Y *= k; Z *= k; for (const e of [0, 1]) { const j = (o + i * 2 + e) * 3, s = e ? 1 : -1; p[j] = x + X * s; p[j + 1] = y + Y * s; p[j + 2] = z + Z * s; u[j] = i / NP; u[j + 1] = s; u[j + 2] = L; } }
+  // f(t), t de 0 à 1 : un point du ruban ; w : demi-épaisseur du trait ; sorte : ce qu'il montre
+  ruban(f, w, oeil, sorte) {
+    if (this.n >= NA) return; const o = this.n++ * (NP + 1) * 2, p = this.p.array, u = this.u.array, P = Array.from({ length: NP + 1 }, (_, i) => f(i / NP)); let l = 0; for (let i = 0; i <= NP; i++) { const q = P[i], a = P[Math.max(0, i - 1)], b = P[Math.min(NP, i + 1)], T = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [oeil.x - q[0], oeil.y - q[1], oeil.z - q[2]]; if (i) l += Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]) / w; let X = T[1] * v[2] - T[2] * v[1], Y = T[2] * v[0] - T[0] * v[2], Z = T[0] * v[1] - T[1] * v[0]; const k = w * GL / (Math.hypot(X, Y, Z) || 1); X *= k; Y *= k; Z *= k; for (const e of [0, 1]) { const m = o + i * 2 + e, s = e ? 1 : -1; p[m * 3] = q[0] + X * s; p[m * 3 + 1] = q[1] + Y * s; p[m * 3 + 2] = q[2] + Z * s; u[m * 4] = i / NP; u[m * 4 + 1] = s; u[m * 4 + 2] = l; u[m * 4 + 3] = sorte; } }
   }
   finir() { const n = this.n; for (const m of this.m) m.visible = n > 0; if (n) { this.g.setDrawRange(0, n * NP * 6); this.p.needsUpdate = this.u.needsUpdate = true; } this.n = 0; }
 }
+const vol = (p, v, T) => k => { const t = k * T; return [p[0] + v[0] * t, p[1] + v[1] * t - .5 * G_ * t * t, p[2] + v[2] * t]; };
 
 /* ---------- la visée, au doigt ---------- */
-const OR_ = [1.0, .80, .34], ROUGE_ = [1.0, .12, .06], IVOIRE_ = [1.0, .90, .66], LARGE = 11, FIN = 3.0;
+const OR_ = [1.0, .80, .34], IVOIRE_ = [1.0, .90, .66], MORT = 24, LENT_ = .32;
 export const Visee = {
   /* ----- choisir une catapulte ----- */
   // la machine sous le doigt : plus elle est grande à l'écran, plus on la prend facilement
@@ -154,55 +160,65 @@ export const Visee = {
   },
   prendreCata(p) { if (this.pose || this.trace_ || this.vise || this.viseOeil || this.pave_ || this.brosse_ || this.pilon_ || p.b) return null; const c = this.cataSous(p.x, p.y, p.souris); return c && p.moi && this.sel.has(p.moi) ? null : c; },
   toucherCatas(px, py, souris) {
-    const c = this.cataSous(px, py, souris), m = this.mienSous(px, py, 26, 20); if (c && !(m && this.sel.size)) { this.choisirCata(c); return true; } if (!this.cata_) return false; if (m) { this.lacherCata(); return false; }
-    const [x, z] = this.sol(px, py), q = this.batiSous(px, py); if (q && !q.trace && !(q.genre === 'fort' && this.jeu.ecartFort(q, x, z) > 1) && !this.batSous(px, py, 0, 30)) { this.lacherCata(); return false; }
-    this.debutTir({ x: px, y: py, x0: px, y0: py }); if (this.tir_) this.tir_.r = 7.5; this.mode = null; this.finTir(); return true; // un simple toucher : ils tirent, à peu près là
+    const c = this.cataSous(px, py, souris), m = this.mienSous(px, py, 26, 20); if (c && !(m && this.sel.size)) { this.choisirCata(c, px, py); return true; } if (!this.cata_) return false; const [x, z] = this.sol(px, py), q = !m && this.batiSous(px, py); this.lacherCata(); if (m || q && !q.trace && !(q.genre === 'fort' && this.jeu.ecartFort(q, x, z) > 1)) return false;
+    this.dirait('fronde', 'Un rocher se lance comme à la fronde : pose le doigt sur la catapulte, tire en arrière, lâche.'); return true; // un simple toucher ne tire pas, il repose la catapulte
   },
-  // toucher encore une catapulte du fort : les quatre ensemble ; celle d'une tour : sa fiche
-  choisirCata(c) {
-    const V = this.cata_; if (this.sel.size) this.choisir([]); if (V?.length === 1 && V[0] === c) { const L = c.fo_ ? this.jeu.catas().filter(a => a.fo_ === c.fo_) : []; if (L.length > 1) { this.cata_ = L; this.son.jouer('ordre'); return this.dirait('salve', 'Toutes ensemble ! Elles tireront l’une après l’autre, dans un cercle plus large.'); } this.lacherCata(); if (c.genre) this.ouvrirBati(c); return; }
-    if (V?.includes(c) && V.length > 1) return this.lacherCata(); this.prendreCatas([c]);
+  // deux touches rapides : toutes les catapultes de l'écran, et toujours celles du même fort ; toucher encore une tour : sa fiche
+  choisirCata(c, px, py) {
+    const V = this.cata_, n = performance.now(), D = this.toucheC_, deux = this.deuxFois ? this.deuxFois('cata', px, py) : D && n - D[0] < 420 && Math.hypot(px - D[1], py - D[2]) < 34; this.toucheC_ = [n, px, py]; if (deux) { const j = this.jeu, L = j.catas().filter(a => { if (a === c || c.fo_ && a.fo_ === c.fo_) return true; const e = this.ecran(a.x, a.engin.position.y + a.eE, a.z); return e && e[0] > 0 && e[0] < this.W && e[1] > 0 && e[1] < this.H; }); if (L.length > 1) { this.prendreCatas([c, ...L.filter(a => a !== c)]); return this.dirait('salve', 'Toutes ensemble ! Leurs rochers tombent autour du même point, mais il faudra toutes les retendre.'); } }
+    if (V?.includes(c)) { this.lacherCata(); if (c.genre) this.ouvrirBati(c); return; } this.prendreCatas([c]);
   },
-  prendreCatas(L) { if (!L.length) return; if (this.sel.size) this.choisir([]); this.cata_ = L; this.son.jouer('baliste', L[0].x, L[0].z); navigator.vibrate?.(10); if (!this.dits?.cata) this.dirait('cata', 'Glisse depuis la catapulte jusqu’à l’endroit à écraser. Tiens : le cercle se resserre. Lâche : le rocher part. Il n’épargne pas les tiens.'); else this.dirait('syracuse', 'Homère n’a jamais vu de catapulte : la première est née à Syracuse, en 399 avant J.-C.'); },
+  prendreCatas(L) { if (!L.length) return; if (this.sel.size) this.choisir([]); this.cata_ = L; this.son.jouer('baliste', L[0].x, L[0].z); navigator.vibrate?.(10); this.gardeT_ = -99; if (!this.dits?.cata) this.dirait('cata', 'Comme une fronde : tire en arrière, à l’opposé de ta cible. Plus tu tires, plus le rocher va loin. Lâche ! Il n’épargne pas les tiens.'); else this.dirait('syracuse', 'Homère n’a jamais vu de catapulte : la première est née à Syracuse, en 399 avant J.-C.'); },
   lacherCata() { this.cata_ = null; },
-  /* ----- viser ----- */
+  /* ----- viser : la fronde ----- */
+  // la course du doigt pour la portée entière, toujours la même : un même geste donne un même tir
+  course_() { return borne(this.H * .24, 96, 210); },
+  // le point visé par l'écran, à la hauteur y
+  surPlan_(px, py, y) { const C = this.camera, a = new THREE.Vector3(px / this.W * 2 - 1, 1 - py / this.H * 2, .5).unproject(C).sub(C.position).normalize(), k = a.y < -.02 ? (y - C.position.y) / a.y : 0; return k > 0 && k < 900 ? [C.position.x + a.x * k, C.position.z + a.z * k] : null; },
   debutTir(p) {
-    if (p.cata && !this.cata_?.includes(p.cata)) this.prendreCatas([p.cata]); const j = this.jeu, V = j.catas(), L = (this.cata_ || []).filter(a => V.includes(a)); if (!L.length) { this.cata_ = null; this.mode = 'glisse'; return; } if (this.sel.size) this.choisir([]);
-    this.lacher(); this.mode = 'tir'; this.tir_ = { L, r: LARGE, n: performance.now(), tenu: 0, d0: [p.x0, p.y0], x: L[0].x, z: L[0].z, nous: [], rouge: 0 }; navigator.vibrate?.(14); this.son.jouer('touche'); if (!j.gb && !this.amis && (j.lent ?? 1) === 1) { j.lent = .32; this.lentC_ = true; } this.suiteTir(p.x, p.y);
+    if (p.cata && !this.cata_?.includes(p.cata)) this.prendreCatas([p.cata]); const j = this.jeu, V = j.catas(), L = (this.cata_ || []).filter(a => V.includes(a)); this.mode = null; if (!L.length) { this.cata_ = null; this.mode = 'glisse'; return; } if (this.sel.size) this.choisir([]); this.lacher();
+    const P = L.filter(a => a.ch >= 1 && !a.but); if (!P.length) { this.non_ = performance.now(); this.son.jouer('non'); navigator.vibrate?.([12, 50, 12]); return this.dirait('charge', 'Ses cordes sont des tendons tordus : il faut une demi-minute pour les retendre. Un tir manqué se paie.'); }
+    const a = P.includes(p.cata) ? p.cata : P[0]; this.mode = 'tir'; this.tir_ = { L: P, a, n: performance.now(), tenu: 0, d0: [p.x0, p.y0], e: [p.x, p.y], k: 0, non: true, nous: false, rouge: 0, cran: 0, lent: LENT_ }; navigator.vibrate?.(14); this.son.jouer('touche'); if (!j.gb && !this.amis && (j.lent ?? 1) === 1) { j.lent = LENT_; this.lentC_ = LENT_; } this.suiteTir(p.x, p.y);
   },
-  suiteTir(px, py) {
-    const t = this.tir_; if (!t) return; let [x, z] = this.sol(px, py); t.e = [px, py]; const a = this.presC_(t.L, x, z), d = Math.hypot(x - a.x, z - a.z), e = this.ecran(a.x, a.engin.position.y + a.eE, a.z); t.a = a;
-    t.non = d < PRES || !!e && Math.hypot(e[0] - px, e[1] - py) < 30; if (d > PORTEE) { x = a.x + (x - a.x) / d * PORTEE; z = a.z + (z - a.z) / d * PORTEE; } const m = Math.hypot(x - t.x, z - t.z); if (m > .25) { t.r = Math.min(LARGE, t.r + m * .5); if (m > .8) t.tenu = 0; t.x = x; t.z = z; } for (const q of t.L) { q.pointe = true; if (!t.non) q.vise = Math.atan2(t.x - q.x, t.z - q.z); }
+  suiteTir(px, py) { const t = this.tir_; if (!t) return; t.e = [px, py]; this.pointerTir_(t); },
+  // du doigt au tir : à l'opposé de la main, d'autant plus loin que la corde est tendue
+  pointerTir_(t) {
+    const a = t.a, y = a.y + a.hE, dx = t.e[0] - t.d0[0], dy = t.e[1] - t.d0[1], m = Math.hypot(dx, dy), k = borne((m - MORT) / (this.course_() - MORT), 0, 1); t.non = m < MORT; t.k = t.non ? 0 : k; for (const q of t.L) { q.pointe = true; q.tend = t.k; } if (t.non) return;
+    const c = Math.floor(k * 14); if (c !== t.cran) { if (c > t.cran) { this.son.jouer('pose', a.x, a.z); navigator.vibrate?.(4); } t.cran = c; } let e = this.ecran(a.x, y, a.z); const l = 36, ux = dx / m, uy = dy / m; let A = e && this.surPlan_(e[0], e[1], y), B = A && this.surPlan_(e[0] - ux * l, e[1] - uy * l, y); if (!B) { e = [this.W / 2, this.H * .6]; A = this.surPlan_(...e, y); B = this.surPlan_(e[0] - ux * l, e[1] - uy * l, y); } if (!A || !B) return;
+    // la main tremble quand elle tient trop longtemps
+    const f = borne((t.tenu - 3.4) / 3.5, 0, 1), n = t.tenu, cap = Math.atan2(B[0] - A[0], B[1] - A[1]) + f * .055 * (S(n * 5.1) + .6 * S(n * 8.3 + 1)), d = borne(mel(PRES + 1.5, PORTEE, Math.pow(k, 1.3)) * (1 + f * .05 * (S(n * 6.2 + 2) + .5 * S(n * 9.7))), PRES + 1, PORTEE); t.cap = cap; t.d = d; t.x = a.x + S(cap) * d; t.z = a.z + C(cap) * d; for (const q of t.L) q.vise = Math.atan2(t.x - q.x, t.z - q.z);
   },
-  presC_(L, x, z) { let r = L[0], m = 1e9; for (const a of L) { const d = Math.hypot(a.x - x, a.z - z); if (d < m) { m = d; r = a; } } return r; },
   finTir() {
-    const t = this.tir_, j = this.jeu; this.oterTir(); if (!t || t.non) { if (t) this.son.jouer('non'); return; } const L = t.L.filter(a => j.catas().includes(a)), n = L.length && j.tirerCata(L.map(cle).join(' '), Math.round(t.x * 10) / 10, Math.round(t.z * 10) / 10, Math.round(t.r * 10) / 10); if (!n) return this.son.jouer('non');
-    this.son.jouer('ordre'); navigator.vibrate?.(20); this.fx.onde(t.x, t.z, 3, t.rouge > .5 ? [1, .16, .05] : [1, .80, .36], .7); if (!L.some(a => a.ch >= 1)) this.dirait('charge', 'Les servants retendent les cordes : le rocher partira dès que le bras sera armé.');
+    const t = this.tir_, j = this.jeu; this.oterTir(); if (!t || t.non || t.x === undefined) { if (t) this.son.jouer('non'); return; } const V = j.catas(), L = t.L.filter(a => V.includes(a)), n = L.length && j.tirerCata(L.map(cle).join(' '), Math.round(t.x * 10) / 10, Math.round(t.z * 10) / 10, L.length > 1 ? 4.5 : 1.2); if (!n) return this.son.jouer('non');
+    this.son.jouer('ordre'); navigator.vibrate?.(20); this.nTirs_ = (this.nTirs_ || 0) + 1; if (this.nTirs_ > 1) this.dirait('trace', 'Les points clairs gardent ton dernier tir : corrige le suivant.');
   },
-  oterTir() { const t = this.tir_; if (t) for (const a of t.L) a.pointe = false; this.tir_ = null; if (this.lentC_) { this.lentC_ = false; if (this.jeu.lent === .32) this.jeu.lent = 1; } },
-  // le cercle se resserre tant que le doigt tient ; au bout d'un moment les bras fatiguent et il se rouvre un peu
+  oterTir() { const t = this.tir_; if (t) for (const a of t.L) { a.pointe = false; a.tend = 0; } this.tir_ = null; if (this.lentC_) { if (this.jeu.lent === this.lentC_) this.jeu.lent = 1; this.lentC_ = 0; } },
+  // le temps ralentit d'abord, puis il reprend sa course : on ne vise pas éternellement
   majTir() {
-    const t = this.tir_, j = this.jeu; if (this.cata_) { const V = j.catas(); this.cata_ = this.cata_.filter(a => V.includes(a)); if (!this.cata_.length) this.cata_ = null; } { const loin = this.cam.d > 92; if (loin !== this.loinC_ || !((this.nC_ = (this.nC_ || 0) + 1) % 40)) { this.loinC_ = loin; for (const a of j.catas()) a.treuil.visible = !loin; } } if (!t) return; if (this.mode !== 'tir') return this.oterTir();
-    const n = performance.now(), dt = Math.min(.1, (n - t.n) / 1000); t.n = n; t.tenu += dt; const f = (t.L.length > 1 ? 4.6 : FIN) + borne((t.tenu - 4.5) * .7, 0, 3.4); t.r += (f - t.r) * (1 - Math.exp(-dt * 1.35)); t.rv = t.r + .30 * S(n / 330) * (1 - borne((t.r - FIN) / 8, 0, 1));
-    if (n - (t.tn || 0) > 90) { t.tn = n; const N = [], a = t.a, l = Math.hypot(t.x - a.x, t.z - a.z) || 1, u = (t.x - a.x) / l, w = (t.z - a.z) / l, F = t.r + ECRASE * .8; t.roule = [u, w, borne(5 + l * .10, 6, 12)]; if (!t.non) { j.autour(t.x, t.z, F, q => { if (q.camp && q.etat !== 'mort') N.push(q); }); const c = N.length; j.autour(t.x + u * 9, t.z + w * 9, 9, q => { if (!q.camp || q.etat === 'mort' || N.includes(q)) return; const X = q.x - t.x, Z = q.z - t.z, m = X * u + Z * w; if (m > 0 && m < F + t.roule[2] && Math.abs(X * w - Z * u) < 2.2) N.push(q); }); t.nb = c; } if (N.length && !t.nous.length) navigator.vibrate?.(26); t.nous = N; }
-    t.rouge += ((t.nous.length ? 1 : 0) - t.rouge) * Math.min(1, dt * 12);
+    const t = this.tir_, j = this.jeu; if (this.cata_) { const V = j.catas(); this.cata_ = this.cata_.filter(a => V.includes(a)); if (!this.cata_.length) this.cata_ = null; } { const loin = this.cam.d > 92; if (loin !== this.loinC_ || !((this.nC_ = (this.nC_ || 0) + 1) % 40)) { this.loinC_ = loin; for (const a of j.catas()) a.treuil.visible = !loin; } } if (this.cata_ && j.t - (this.gardeT_ ?? -99) > 12) { this.gardeT_ = j.t; j.garderCata(this.cata_.map(cle).join(' ')); } if (!t) return; if (this.mode !== 'tir') return this.oterTir(); { const V = j.catas(); t.L = t.L.filter(a => V.includes(a)); if (!t.L.includes(t.a)) return this.oterTir(); }
+    const n = performance.now(), dt = Math.min(.1, (n - t.n) / 1000); t.n = n; t.tenu += dt; t.lent = mel(LENT_, 1, doux(t.tenu, 3, 5.5)); if (this.lentC_ && j.lent === this.lentC_) j.lent = this.lentC_ = t.lent; this.pointerTir_(t);
+    // rouge : des hommes à nous sont dans les parages. À peu près : c'est à l'œil de juger
+    if (n - (t.tn || 0) > 90) { t.tn = n; let c = false; if (!t.non && t.x !== undefined) { const u = S(t.cap), w = C(t.cap); for (const [s, R_] of [[0, ECRASE + 3.4], [8, 4.2]]) j.autour(t.x + u * s, t.z + w * s, R_, q => { if (q.camp && q.etat !== 'mort') c = true; }); } if (c && !t.nous) navigator.vibrate?.(26); t.nous = c; } t.rouge += ((t.nous ? 1 : 0) - t.rouge) * Math.min(1, dt * 12);
   },
   /* ----- ce qu'on voit au sol et dans le ciel ----- */
   zonesTir(Z, w) {
-    const j = this.jeu, t = this.tir_, n = performance.now(), A = this.arcC_?.sc === j.sc ? this.arcC_ : this.arcC_ = new Arc(j.sc), l = w * 1.1; this.majTir(); A.U.uT.value = n / 1000 % 1000;
-    if (this.cata_) { const c = t ? t.a : this.cata_[0]; Z.cercle(c.x, c.z, PORTEE, w * .7, IVOIRE_, t ? .55 : .8, .1, 3.2); for (const a of this.cata_) { const k = a.lt < .7 ? 0 : a.ch; this.jauge_(Z, a, k, l); } }
-    if (t && !t.non && this.tir_) {
-      const F = t.rv + ECRASE, col = [0, 1, 2].map(i => mel(OR_[i], ROUGE_[i], t.rouge)); Z.cercle(t.x, t.z, F, l, col, 1, F - l); Z.cercle(t.x, t.z, Math.max(1, t.rv), l * .55, col, .85, .1, 1.6); const [u, v, L] = t.roule || [0, 0, 0]; if (L) { const o = F + L / 2 - .4; Z.tracer(Array.from({ length: 64 }, (_, i) => { const a = i / 64 * TAU, p = S(a), q = C(a), s = q * L / 2 + o, e = p * 1.5 * (1 - .30 * q); return [t.x + u * s + v * e, t.z + v * s - u * e]; }), l * .4, col, .55, 1.0, 1.3); } // là où il roulera
-      A.U.uR.value = t.rouge; const o = this.camera.position, ep = borne(this.cam.d * .0068, .11, .66); for (const a of t.L.slice(0, NA)) { const p = j.boucheC(a, Math.atan2(t.x - a.x, t.z - a.z)), d = Math.hypot(t.x - p[0], t.z - p[2]); if (t.L.length > 1 && (d < PRES || d > PORTEE + 1)) continue; const [T, vy] = envol(p[1], hauteur(t.x, t.z), d); A.tracer(p, [(t.x - p[0]) / T, vy, (t.z - p[2]) / T], T, ep, o); }
+    const j = this.jeu, n = performance.now(), A = this.arcC_?.sc === j.sc ? this.arcC_ : this.arcC_ = new Arc(j.sc), l = w * 1.1; this.majTir(); A.U.uT.value = n / 1000 % 1000; const t = this.tir_, o = this.camera.position, ep = borne(this.cam.d * .0068, .11, .66);
+    if (this.cata_) {
+      const c = t ? t.a : this.cata_[0]; Z.cercle(c.x, c.z, PORTEE, w * .7, IVOIRE_, t ? .55 : .8, .1, 3.2); for (const a of this.cata_) this.jauge_(Z, A, a, l, o);
+      // le tir d'avant, en points clairs, jusqu'à l'endroit où il est tombé
+      const q = c.trace; if (q && j.t - q.t > q.T) { A.ruban(vol(q.p, q.v, q.T), ep * .62, o, POINTS_); Z.cercle(q.x, q.z, ECRASE * .8, l * .5, IVOIRE_, .75, .1, 1.1); }
+    }
+    A.U.uR.value = t ? t.rouge : 0; A.U.uF.value = t ? t.k : 0; if (t && !t.non && t.x !== undefined) {
+      for (const a of t.L.slice(0, 8)) { const p = j.boucheC(a, Math.atan2(t.x - a.x, t.z - a.z)), d = Math.hypot(t.x - p[0], t.z - p[2]); if (t.L.length > 1 && (d < PRES || d > PORTEE + 1)) continue; const [T, vy] = envol(p[1], hauteur(t.x, t.z), d); A.ruban(vol(p, [(t.x - p[0]) / T, vy, (t.z - p[2]) / T], T * .42), ep * 1.08, o, ENVOL_); }
+      const y = t.a.y + t.a.hE + .9 * t.a.eE, P = this.surPlan_(...t.d0, y), Q = this.surPlan_(...t.e, y); if (P && Q) A.ruban(k => [mel(mel(P[0], Q[0], k), o.x, .3), mel(y, o.y, .3), mel(mel(P[1], Q[1], k), o.z, .3)], ep * .62, o, TENDUE_); // la corde, de la machine jusqu'au doigt, devant tout le reste
     }
     A.finir();
-    // un tir commandé qui attend : le cercle reste, et un second se referme à mesure que le bras s'arme
-    let k = 0; for (const a of j.catas()) { const b = a.but; if (!b || b.seul || k > 6) continue; k++; const F = b.r + ECRASE; Z.cercle(b.x, b.z, F, l * .8, OR_, .8, .1, 2.2); if (a.ch < 1) Z.cercle(b.x, b.z, Math.max(.6, F * (1 - a.ch)), l * .6, OR_, .7, .1); } for (const p of j.projectiles || []) if (p.roc && !p.seul && !p.chu) Z.cercle(...p.but, Math.max(.5, (1 - p.age / p.T) * 7), l * .8, OR_, .9, .1);
   },
-  // autour de la tour choisie, un anneau d'or : en tirets quand elle charge, plein quand elle est prête
-  jauge_(Z, a, k, l) { Z.cercle(a.x, a.z, 2.75 * a.eE, l * (k >= 1 ? .85 : .6), OR_, k >= 1 ? 1 : .5 + .3 * k, .1, k >= 1 ? 0 : 1.2, a.engin.position.y + .12); },
-  // nos hommes en danger, un par un
-  cerclesTir(n) { const t = this.tir_; if (t && !t.non) for (const a of t.nous.slice(0, 90)) this.fx.anneau(a.x, a.z, (a.bat?.cav ? 1.5 : .8) * (a.ech || 1), [1, .10, .05], n++); return n; },
-  ligneCata(j, b, ligne) { const L = b.pret ? j.catas().filter(a => a === b || a.fo_ === b) : []; return L.length ? ligne('roc', L.length > 1 ? 'Prendre les catapultes' : 'Viser avec la catapulte', L.length > 1 ? 'Toutes ensemble : montre du doigt où faire pleuvoir les rochers' : 'Montre du doigt où faire tomber le rocher', null, 'catas', '') : ''; },
+  // autour de la tour choisie : un anneau d'or qui se referme à mesure que les servants retendent le bras
+  jauge_(Z, A, a, l, o) {
+    const r = 2.75 * a.eE, y = a.engin.position.y + .12, k = a.lt < .7 ? 0 : a.ch, sec = performance.now() - (this.non_ || -1e9) < 420; Z.cercle(a.x, a.z, r, l * (k >= 1 ? .85 : .55), sec ? [1, .12, .06] : k >= 1 ? OR_ : IVOIRE_, k >= 1 || sec ? 1 : .65, .1, k >= 1 ? 0 : 1.2, y);
+    if (k < 1 && k > .01) { const c = Math.atan2(o.x - a.x, o.z - a.z); A.ruban(s => { const g = c - s * k * TAU; return [a.x + S(g) * r, y + .15, a.z + C(g) * r]; }, l * 1.15, o, ANNEAU_); }
+  },
+  ligneCata(j, b, ligne) { const L = b.pret ? j.catas().filter(a => a === b || a.fo_ === b) : []; return L.length ? ligne('roc', L.length > 1 ? 'Prendre les catapultes' : 'Viser avec la catapulte', L.length > 1 ? 'Toutes ensemble : tire en arrière, comme à la fronde' : 'Tire-la en arrière, comme une fronde', null, 'catas', '') : ''; },
   agirCata(b) { const L = this.jeu.catas().filter(a => a === b || a.fo_ === b); this.fermerMenu(); this.prendreCatas(L); },
 };
