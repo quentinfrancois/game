@@ -5,7 +5,7 @@ import { LUMIERE, SOLEIL } from './lumiere.js'; import './etalonnage.js'; import
 import { ILE, CHAP, DIRECT } from './chapitre.js'; import { obstacle, creerMonde, coursX, hauteur, fleuve, bois, cote, large, TROIE, FORT, matBati, LX, LZ } from './monde.js';
 import { geoChevalBois } from './chevalbois.js';
 import { Vives, Jaillir } from './vives.js'; import { chargerFalaises } from './falaises.js';
-import { chargerNature, uni, geoRoche, matRoche } from './nature.js';
+import { chargerNature, peindreTeintes, uni, geoRoche, matRoche } from './nature.js';
 import { Effets } from './effets.js';
 import { OmbresFixes, calerSoleil, poserCarte } from './ombres.js';
 import { Ancrage, PIED } from './ancrage.js'; import { graver, effacer } from './empreintes.js';
@@ -43,7 +43,7 @@ async function lancer() {
   const sc = new THREE.Scene(); sc.fog = new THREE.FogExp2(new THREE.Color(.66, .70, .74), .0017); const cam = new THREE.PerspectiveCamera(42, 1, 1, 2400);
   const S = SOLEIL.clone(), sol = new THREE.DirectionalLight(new THREE.Color(1, .86, .62), 5.2); uni.soleil.value.copy(S); sol.castShadow = true; poserCarte(r, sol, q.ombre); sol.shadow.bias = -.0006; sol.shadow.normalBias = .05; sc.add(sol, sol.target); const voute = new THREE.HemisphereLight(new THREE.Color(.62, .76, 1), new THREE.Color(.46, .40, .26), 1.45); sc.add(voute); const contre = new THREE.DirectionalLight(new THREE.Color(.55, .68, 1), .55); contre.position.set(.5, .5, .8); sc.add(contre);
   avance(.05); let recu = 0; const total = poids(Object.keys(PAQUETS)), suivi = n => { recu += n; avance(.05 + .75 * Math.min(1, recu / total)); }; const chutes_ = chargerChutes(), creatures_ = chargerCreatures(suivi), geants_ = chargerGeants(suivi), [cheval, soldats, betes] = await Promise.all([chargerCheval(suivi), chargerSoldats(suivi), chargerBetes(suivi), chargerNature(suivi), ILE ? 0 : chargerFalaises(), chutes_]), creatures = await creatures_, geants = await geants_; dresserGeants(soldats, geants); await allegerChevaux(cheval); setTimeout(trier, 8000); await attendre();
-  $('etat').textContent = ILE ? 'L’île du Cyclope émerge…' : 'Troie se dresse…'; const M = await creerMonde(sc, q); await attendre();
+  $('etat').textContent = ILE ? 'L’île du Cyclope émerge…' : 'Troie se dresse…'; peindreTeintes(r); const M = await creerMonde(sc, q); await attendre();
   // le cheval de Troie s'élève planche après planche derrière un plan de coupe
   M.geoCheval = geoChevalBois(cheval); await attendre(); M.coupe = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0); M.matCheval = matBati.clone(); M.matCheval.onBeforeCompile = matBati.onBeforeCompile; M.matCheval.clippingPlanes = [M.coupe]; M.matCheval.clipShadows = true;
   // tout ce qui ne bouge pas rejoint la carte d'ombres fixe et s'ancre dans le sol
