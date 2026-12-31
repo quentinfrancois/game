@@ -4,6 +4,8 @@
 // Ce qui manque (un bord découvert, une dalle qui brille) est peint tout de suite, comme avant.
 import * as THREE from '../lib/three.module.min.js';
 
+// sur ordinateur seulement pour l'instant : c'est là que le sol coûte le plus, et deux images de plus pèsent dans la mémoire d'une tablette
+export const RELIT = !matchMedia('(pointer:coarse)').matches;
 export const PEINT = { uPc: { value: null }, uPn: { value: null }, uPm: { value: new THREE.Matrix4() }, uPg: { value: 0 } }; // couleur, relief, vue où il a été peint ; 0 : rien de gardé, 1 : la carte bouge, 2 : au point près
 const LENT = 16, VITE = 4, CLAIR = '1.7'; // bandes : une image sur seize quand rien ne bouge (l'herbe foulée, un chantier), sur quatre quand la carte bouge
 

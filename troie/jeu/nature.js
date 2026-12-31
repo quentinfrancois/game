@@ -5,7 +5,7 @@ import { temps } from './troupes.js';
 import { prendre } from './donnees.js';
 import { ombrer } from './ombres.js';
 import { NUEE, AZ, SO } from './lumiere.js';
-import { vent, VENT_GLSL } from './vent.js'; import { PIED } from './ancrage.js'; import { ILE } from './chapitre.js'; import { grilleParoi } from './parois.js'; import { PEINT, PEINT_GLSL, PEINDRE_GLSL } from './solpeint.js';
+import { vent, VENT_GLSL } from './vent.js'; import { PIED } from './ancrage.js'; import { ILE } from './chapitre.js'; import { grilleParoi } from './parois.js'; import { RELIT, PEINT, PEINT_GLSL, PEINDRE_GLSL } from './solpeint.js';
 
 const base = new URL('../donnees/', import.meta.url);
 const image = f => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = new URL(f + (f.startsWith('monts') ? '?v=8' : '?v=7'), base).href; });
@@ -134,11 +134,11 @@ vec3 loin(int i, vec2 p, float e){ vec2 dx = dFdx(p)/e, dy = dFdy(p)/e; hexa(p/e
 // peindre : la même matière, qui range sa couleur et son relief au lieu de les éclairer (jeu/solpeint.js)
 export function matiereSol(W0, W1, LX, LZ, uRo, peindre) {
   const m = new THREE.MeshLambertMaterial(); if (peindre) m.defines = { PEINDRE: '' }; m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uSC: { value: MAT.sol.c }, uSN: { value: MAT.sol.n }, uW0: W0, uW1: W1, uRo, uBr: uni.bruit, uT: temps, uSa: uni.saison, uPv: uni.pave, uSo: uni.soleil, uNt: uni.nuit }, PIED, vent.U, peindre ? {} : PEINT); masquer(s);
+    Object.assign(s.uniforms, { uSC: { value: MAT.sol.c }, uSN: { value: MAT.sol.n }, uW0: W0, uW1: W1, uRo, uBr: uni.bruit, uT: temps, uSa: uni.saison, uPv: uni.pave, uSo: uni.soleil, uNt: uni.nuit }, PIED, vent.U, peindre || !RELIT ? {} : PEINT); masquer(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aS; varying vec2 vS; varying vec3 vW, vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position; vS = aS; vNw = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define UVM vec2(${(.5 / LX).toFixed(7)},${(.5 / LZ).toFixed(7)})`+(ILE ? '' : '\n' + VOILE + MASQUE)+'\nvarying vec2 vS; varying vec3 vW, vNw; uniform sampler2D uW0, uW1, uPi, uFo, uRo; uniform vec4 uPv; uniform vec3 uSo; uniform float uNt; vec3 gN, luit = vec3(0.); float braise = 0., vent_ = 0.;\n' + (peindre ? 'layout(location = 1) out highp vec4 oN;\n' : PEINT_GLSL) + VENT_GLSL + SOL_GLSL)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define UVM vec2(${(.5 / LX).toFixed(7)},${(.5 / LZ).toFixed(7)})`+(ILE ? '' : '\n' + VOILE + MASQUE)+'\nvarying vec2 vS; varying vec3 vW, vNw; uniform sampler2D uW0, uW1, uPi, uFo, uRo; uniform vec4 uPv; uniform vec3 uSo; uniform float uNt; vec3 gN, luit = vec3(0.); float braise = 0., vent_ = 0.;\n' + (peindre ? 'layout(location = 1) out highp vec4 oN;\n' : RELIT ? PEINT_GLSL : '') + VENT_GLSL + SOL_GLSL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(2.2,.42,.05)*braise*(.75+.35*sin(uT*1.3+vW.x*.7+vW.z*.5))+luit;')
-      .replace('#include <map_fragment>', `${ILE || peindre ? '' : 'if(auMur(vW.xz) < -2. && vW.y > seuil(vW.xz) && masque(vW) > trame()) discard;'} ${peindre ? '' : 'bool peint = dejaPeint(vW, diffuseColor.rgb, gN, vent_); if(!peint)'} { vec3 Nw = normalize(vNw); vec2 p = vW.xz, dx = dFdx(p), dy = dFdy(p), sv = vS+ecart(p)*UVM; vec4 a = texture2D(uW0, sv), b = texture2D(uW1, sv); vec3 C = vec3(0.); vec2 N = vec2(0.); float S = 1e-5;
+      .replace('#include <map_fragment>', `${ILE || peindre ? '' : 'if(auMur(vW.xz) < -2. && vW.y > seuil(vW.xz) && masque(vW) > trame()) discard;'} ${peindre || !RELIT ? '' : 'bool peint = dejaPeint(vW, diffuseColor.rgb, gN, vent_); if(!peint)'} { vec3 Nw = normalize(vNw); vec2 p = vW.xz, dx = dFdx(p), dy = dFdy(p), sv = vS+ecart(p)*UVM; vec4 a = texture2D(uW0, sv), b = texture2D(uW1, sv); vec3 C = vec3(0.); vec2 N = vec2(0.); float S = 1e-5;
  vec3 gr = texture2D(uBr, p*.0105).rgb, gm = texture2D(uBr, p.yx*.043+.4).rgb, te = teinte(p, gr); float pe = 1.-smoothstep(.52,.77, Nw.y+.30*(gm.b-.5)+.16*(gm.r-.5)); a.w = max(a.w*smoothstep(.90,.70,Nw.y), pe); a.xyz *= 1.-pe; b *= 1.-pe; { float su = 1.-min(1., a.x+a.y+a.z+a.w+b.x+b.y+b.z+b.w); a.y += max(0.,su); }
  // la grève : au ras de l'eau, l'herbe cède aux galets, puis à la vase sombre
  float gre = smoothstep(1.15,.25, vW.y+(gm.r-.5)*1.5+(gm.g-.5)*.8)*(1.-smoothstep(.2,.7,b.y)); if(gre > .001){ float t = (a.x+a.y+a.z+a.w+b.z+b.w)*gre; a *= 1.-gre; b.zw *= 1.-gre; b.x += t; }

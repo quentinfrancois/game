@@ -1,6 +1,6 @@
 // Le fort : hors de la cité, une enceinte où l'on installe les bâtiments de l'armée et d'où l'on mène ses troupes.
 import { ILE } from './chapitre.js'; import * as THREE from '../lib/three.module.min.js';
-import { BATIS } from './cite.js'; import { TYPES, majPassages, pointLibre, poserPortes } from './bataille.js'; import { PLANS, maille } from './bati.js'; import { HTOUR } from './reseau.js'; import { PONT_C } from './catapultes.js';
+import { BATIS } from './cite.js'; import { TYPES, majPassages, pointLibre, poserPortes, separes } from './bataille.js'; import { PLANS, maille } from './bati.js'; import { HTOUR } from './reseau.js'; import { PONT_C } from './catapultes.js';
 import { fort as plan3D, planFort, emplacement, battantFort, CH, HT, CATA_H, HK, EC, ECS, EP, HE, HS, HP, KP, KL, KZ, TP, FL, ESC, PETIT } from './forts.js';
 import { etatPartie } from './partiesfort.js';
 import { ENCEINTES, hauteur, sol, bloque, obstacle, cote, fleuve, dansEnceinte, pres_, BX, BZ, TROIE, BASE, MOULINS, PONT, GUES, SOURCES } from './monde.js';
@@ -57,7 +57,12 @@ export const Fort = {
   debroussailler(f, g = SOL, m = 1.5, ici) { this.M.deblayer?.((x, z) => { const [u, v] = versLocal(f, x, z); return ecart(u, v, g) < m && (!ici || ici(u, v)); }); const F = this.M.foret?.liste; if (!F) return; for (let i = F.length - 1; i >= 0; i--) if (/^buisson/.test(F[i].esp)) { const [u, v] = versLocal(f, F[i].x, F[i].z); if (Math.abs(u) < 60 && Math.abs(v) < 90 && ecart(u, v, g) < m && (!ici || ici(u, v))) F.splice(i, 1); } },
   faceFort() { return BASE.face > 0 ? 0 : Math.PI; },
   // l'aire devant la porte, où les recrues se rangent
-  parade(f, k = 0) { const [x, z] = monde(f, ((k % 5) - 2) * 6.5, G(f).d + (f.nf > 1 ? 17 : 14) + (k / 5 | 0) * 7); return [x, z]; },
+// les troupes s'alignent devant le fort, des deux côtés de la sortie : l'axe du pont reste libre pour celles qui suivent
+  parade(f, k = 0, b = null) {
+    const g = G(f), v0 = g.d + (f.nf > 1 ? 24 : 15), r = b ? this.terrain(b) : 6.4, O = []; for (const q of this.bats) { if (q === b || !q.camp !== !f.camp || q.civ || q.cache || q.haut || q.mort || q.membres.length < 2) continue; const [x, z] = q.route.length && q.ordre === 'aller' ? q.route.at(-1) : q.centre(); O.push([x, z, this.terrain(q) + r]); }
+    for (let rg = 0; rg < 5; rg++) for (const c of [-1, 1, -2.1, 2.1]) { const [x, z] = monde(f, c * 13.5, v0 + rg * 13); if (bloque(x, z) || separes(...monde(f, 0, v0), x, z, 1) || O.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] * .9)) continue; return [x, z]; }
+    return monde(f, (k % 2 ? 1 : -1) * 13.5, v0 + 65 + (k >> 1) * 12);
+  },
   garnisonDe(f) { return this.batis.filter(b => b.fo === f && !b.mort).sort((a, b) => a.fi - b.fi); },
   // installer un bâtiment d'armée sur un emplacement
   installer(f, i, genre, gratuit) {
@@ -122,7 +127,7 @@ export const Fort = {
   },
   // les troupes qui campent au fort ou devant sa porte
   troupesDe(f) { return this.bats.filter(b => { if (!b.camp || b.civ || b.mort || !b.membres.length || b.cache) return false; const [x, z] = b.centre(); return this.dansFort(f, x, z, 28); }); },
-  rappelerAuFort(f) { const L = this.bats.filter(b => b.camp && !b.civ && !b.mort && b.membres.length && !b.cache && b.ordre !== 'rempart'); L.forEach((b, i) => b.aller(...this.parade(f, i), f.ry)); return L.length; },
+  rappelerAuFort(f) { const L = this.bats.filter(b => b.camp && !b.civ && !b.mort && b.membres.length && !b.cache && b.ordre !== 'rempart'); L.forEach((b, i) => b.aller(...this.parade(f, i, b), f.ry)); return L.length; },
 };
 
 /* ----- la fiche du fort ----- */

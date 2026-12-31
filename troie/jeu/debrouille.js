@@ -2,7 +2,7 @@
 // contourner la cohue, demander aux siens de libérer le passage, passer en file de profil, reculer pour prendre un autre chemin, et s'il n'y a vraiment plus de place, s'arrêter là.
 import { bloque } from './monde.js';
 import { plein } from './empreintes.js';
-import { chemin, pointLibre, droit, longueur, foule } from './bataille.js';
+import { chemin, pointLibre, droit, longueur, foule, gorge } from './bataille.js';
 
 const S = Math.sin, C = Math.cos, R = Math.random, TAU = 6.28319, PAS = .5, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -23,7 +23,7 @@ export const Debrouille = {
   /* ----- la troupe ----- */
   guetterTroupe_(b) {
     const V = b.dbr ??= { n: 0, t: this.t, x: b.x, z: b.z, r: 1e9, tr: this.t }, [x, z] = b.centre(), but = b.route.at(-1); if (!isFinite(x)) return;
-    const occupe = !but || b.repli || b.melee && b.cible || b.membres.some(a => a.coup > 0) || b.gr && b.gr.v < .4; if (occupe) { V.n = 0; V.t = V.tr = this.t; V.x = x; V.z = z; V.r = 1e9; return; }
+    const occupe = !but || b.attP > this.t || b.repli || b.melee && b.cible || b.membres.some(a => a.coup > 0) || b.gr && b.gr.v < .4; if (occupe) { V.n = 0; V.t = V.tr = this.t; V.x = x; V.z = z; V.r = 1e9; return; }
     if (this.t - V.t < 2) return; const fait = Math.hypot(x - V.x, z - V.z); V.t = this.t; V.x = x; V.z = z; let bute = fait < 1.5;
     // elle bouge, mais tourne en rond : au bout de dix secondes, le but n'est pas plus proche
     if (!bute && this.t - V.tr > 10) { const r = longueur(b.route, x, z); if (V.bx !== undefined && Math.hypot(but[0] - V.bx, but[1] - V.bz) < 6 && r > V.r - 4 && r > 12) bute = true; V.r = r; V.tr = this.t; V.bx = but[0]; V.bz = but[1]; }
@@ -33,7 +33,8 @@ export const Debrouille = {
     const d = Math.hypot(but[0] - x, but[1] - z), T = this.terrain(b); this.nIssue = (this.nIssue || 0) + 1; if (b.cible?.membres) { const [p, q] = b.cible.centre(); if (Math.hypot(p - x, q - z) < 45) { n = Math.min(n, 1); b.dbr.n = 1; } } // au combat, elle cherche un autre passage mais ne bouscule pas les siens
     if (b.gr) { but = b.gr.fin?.[b.gi] || but; b.gr = null; } // le cadre commun ne passe pas ici : elle finit la route seule
     // presque arrivée, et la place est prise : elle s'installe là
-    if (d < T + 4 && n > 1 || d < T * 1.6 + 8 && n > 4) { if (b.ordre === 'aller') { b.ordre = 'garder'; if (b.capFin !== undefined && !b.cav) b.cap = b.capFin; if (b.puis) { const c = b.puis; b.puis = null; if (!c.mort) return b.attaquer(c); } } b.route = []; b.marche = false; [b.x, b.z] = b.cav ? [x, z] : pointLibre(x, z); b.poste = [b.x, b.z]; b.plS = null; if (!b.cav) { b.col = b.colMax; b.ranger(b.cap); } b.dbr.n = 0; return; }
+    if ((d < T + 4 && n > 1 || d < T * 1.6 + 8 && n > 4) && !gorge(x, z, T)) { // jamais dans une porte : ceux de derrière ne passeraient plus
+      if (b.ordre === 'aller') { b.ordre = 'garder'; if (b.capFin !== undefined && !b.cav) b.cap = b.capFin; if (b.puis) { const c = b.puis; b.puis = null; if (!c.mort) return b.attaquer(c); } } b.route = []; b.marche = false; [b.x, b.z] = b.cav ? [x, z] : pointLibre(x, z); b.poste = [b.x, b.z]; b.plS = null; if (!b.cav) { b.col = b.colMax; b.ranger(b.cap); } b.dbr.n = 0; return; }
     // d'où repartir : l'homme le plus au centre, sur un sol libre
     const a0 = b.membres.reduce((m, a) => Math.hypot(a.x - x, a.z - z) < Math.hypot(m.x - x, m.z - z) ? a : m), [u, v] = pointLibre(a0.x, a0.z); let L = this.cheminSans_(b, u, v, but[0], but[1], [0, .6, 1.2, 2, 4][Math.min(4, n)]);
     if (n >= 2) this.faireCeder_(b, u, v, L, n); if (n >= 3) { b.filT = b.forceT = this.t + 9; for (const a of b.membres) a.minceT = this.t + 9; }
@@ -53,8 +54,8 @@ export const Debrouille = {
     for (const q of this.bats) {
       if (q === b || q.camp !== b.camp || q.civ || q.cache || q.haut || q.dort || q.decor || q.main || q.cerne || q.T.titan || q.T.creature || q.aileC !== undefined || q.melee || q.cible || q.route.length || q.ordre !== 'garder' || !q.membres.length || q.cedeT > this.t || !this.posee(q)) continue;
       const [u, v] = q.centre(), rq = this.terrain(q); if (loin(u, v) > rq + Math.min(rb, 4) * .6) continue; let m = 1e9, p = null;
-      for (let r = 4; r <= 30; r += 4) for (let k = 0; k < 16; k++) { const w = k / 16 * TAU, X = u + S(w) * r, Z = v + C(w) * r, e = loin(X, Z); if (e < rq + Math.min(rb, 5) + 1 || r > m || bloque(X, Z)) continue; let g = r; for (let i = 0; i < 8 && g < m; i++) if (!droit(X, Z, X + S(i * .785) * rq * .8, Z + C(i * .785) * rq * .8)) g += 5; if (g >= m || !droit(u, v, X, Z) && longueur(chemin(u, v, X, Z, q.camp), u, v) > r * 2.2) continue; for (const o of this.bats) if (o !== q && o.camp === q.camp && !o.civ && !o.haut && o.membres.length > 1) { const [a, c] = o.centre(), f = this.terrain(o) + rq; if (Math.hypot(a - X, c - Z) < f * .9) { g = 1e9; break; } } if (g < m) { m = g; p = [X, Z]; } }
-      if (!p) continue; const cap = q.cap, etroit = !!this.bouchait_(u, v), d0 = [...(q.poste || [u, v])]; q.aller(p[0], p[1], cap); q.cedeT = this.t + 8; this.nCede = (this.nCede || 0) + 1; if (!etroit) (this.cedes_ ??= []).push({ q, b, x: d0[0], z: d0[1], cap, px: q.poste[0], pz: q.poste[1], t: this.t }); if (n < 3) return;
+      for (let r = 4; r <= 30; r += 4) for (let k = 0; k < 16; k++) { const w = k / 16 * TAU, X = u + S(w) * r, Z = v + C(w) * r, e = loin(X, Z); if (e < rq + Math.min(rb, 5) + 1 || r > m || bloque(X, Z) || gorge(X, Z, rq)) continue; let g = r; for (let i = 0; i < 8 && g < m; i++) if (!droit(X, Z, X + S(i * .785) * rq * .8, Z + C(i * .785) * rq * .8)) g += 5; if (g >= m || !droit(u, v, X, Z) && longueur(chemin(u, v, X, Z, q.camp), u, v) > r * 2.2) continue; for (const o of this.bats) if (o !== q && o.camp === q.camp && !o.civ && !o.haut && o.membres.length > 1) { const [a, c] = o.centre(), f = this.terrain(o) + rq; if (Math.hypot(a - X, c - Z) < f * .9) { g = 1e9; break; } } if (g < m) { m = g; p = [X, Z]; } }
+      if (!p) continue; const cap = q.cap, etroit = !!gorge(u, v, rq) || !!this.bouchait_(u, v), d0 = [...(q.poste || [u, v])]; q.aller(p[0], p[1], cap); q.cedeT = this.t + 8; this.nCede = (this.nCede || 0) + 1; if (!etroit) (this.cedes_ ??= []).push({ q, b, x: d0[0], z: d0[1], cap, px: q.poste[0], pz: q.poste[1], t: this.t }); if (n < 3) return;
     }
   },
   // un passage étroit : des murs des deux côtés, à moins de huit mètres
