@@ -45,7 +45,7 @@ export const Reserves = {
 
   /* ----- la barre ----- */
   majReserves(j) {
-    const F = this.compter_(j), t = performance.now(), court = this.W < 700; for (const k in F.p) {
+    const F = this.compter_(j), t = performance.now(), court = this.W < 730; for (const k in F.p) {
       const e = $(k), h = nombre(j[k], court); if (e.h_ !== h) { e.h_ = h; e.innerHTML = h; } const c = e.closest('.res'), s = c.querySelector('small'), paye = F.d[k]?.fin > t, B = this.bilan_(j, k), V = VITAL[k] ? this.etatVital_(j, k, B) : null, r = VITAL[k] ? this.solde_(j, k) : rond(B.net), plein = k === 'eau' && j.cuve && j.eau >= j.cuve * .985 && B.net >= 0;
       let x, sens = 0; if (paye) { x = '−' + F.d[k].n; sens = -1; } else if (V?.n && j[k] < 1) { x = k === 'nour' ? 'famine' : 'à sec'; sens = -1; } else if (V?.n) { x = 'reste ' + bref(V.reste); sens = -1; } else if (B.vu < (k === 'eau' ? 2 : 30)) x = ''; else if (plein) x = 'pleine'; else { x = signe(r) + '<em>/min</em>'; sens = Math.sign(r); }
       const cl = (V?.n === 2 ? 'peril ' : V?.n ? 'baisse ' : '') + (paye ? 'paye ' : '') + (sens > 0 ? 'monte' : sens < 0 ? 'descend' : 'egal'), m = cl + x; if (c.m_ !== m) { c.m_ = m; c.className = 'res ' + cl; s.innerHTML = x && (sens ? POINTE : '') + `<span>${x}</span>`; c.setAttribute('aria-label', `${NOMR[k]} : ${Math.floor(j[k])}${VITAL[k] ? `, ${signe(r)} par minute` : ''}. Toucher pour le détail`); }

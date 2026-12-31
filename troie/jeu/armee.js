@@ -105,5 +105,7 @@ export const Armee = {
   // cinq fois par seconde
   majArmee() { this.majBustes(); this.cartes(); this.majSel(); },
   /* ----- le compte des combattants ----- */
-  compter(B) { const E = $('bataille'); if (E.hidden === !!B) E.hidden = !B; if (!B) return; const [a, b] = E.querySelectorAll('b'); ecrire(a, String(B.n)); ecrire(b, String(B.e)); E.querySelector('span i').style.width = (B.n / Math.max(1, B.n + B.e) * 100).toFixed(1) + '%'; },
+  // sur le volet fermé : nos hommes, et ceux d'en face quand on se bat
+  compterVolet_(B) { const E = $('oArmee').querySelector('em'), [a, b] = E.querySelectorAll('b'), n = B ? B.n : hommes(this.miens()); ecrire(a, String(n)); ecrire(b, B ? String(B.e) : ''); marquer(E, 'duel', B); doser(E, B ? B.n / Math.max(1, B.n + B.e) * 100 : 100); marquer($('oArmee'), 'pret', $('divin').classList.contains('pret')); },
+  compter(B) { this.compterVolet_(B); const E = $('bataille'); if (E.hidden === !!B) E.hidden = !B; if (!B) return; const [a, b] = E.querySelectorAll('b'); ecrire(a, String(B.n)); ecrire(b, String(B.e)); E.querySelector('span i').style.width = (B.n / Math.max(1, B.n + B.e) * 100).toFixed(1) + '%'; },
 };
