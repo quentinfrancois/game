@@ -139,7 +139,7 @@ export const Mysteres = {
   raterSage(n) { const m = this.mysteres[n]; if (m) m.att = 25; },
   donSage(k, x, z) {
     const d = this.dons_[k], D = DONS_SAGE[k]; if (!d || d.cd > 0) return false; d.cd = D.cd * d.v; if (k === 'chant') { this.chantT = D.T; for (const b of this.bats) if (b.camp && !b.civ && b.membres.length) { const [u, v] = b.centre(); this.fx.onde(u, v, 4.5, [1, .80, .35], 1.2); } this.dire('info', 'L’aède chante tes héros : tes troupes frappent plus fort pendant 30 secondes.'); }
-    else if (k === 'agedor') { this.ageT = D.T; this.dire('info', 'L’âge d’or : tes habitants rapportent le double pendant une minute.'); for (const b of this.bats) if (b.civ && b.membres[0]) this.fx.onde(b.x, b.z, 1.8, [1, .82, .35], 1); } else this.dire('oeil', [x, z]);
+    else if (k === 'agedor') { this.ageT = D.T; this.dire('info', 'L’âge d’or : tes habitants rapportent le double pendant une minute.'); for (const b of this.bats) if (b.hab && b.membres[0]) this.fx.onde(b.x, b.z, 1.8, [1, .82, .35], 1); } else this.dire('oeil', [x, z]);
     this.dire('chanson', k); return true;
   },
 

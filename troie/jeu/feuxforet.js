@@ -14,7 +14,7 @@ export const FeuxForet = {
     for (let i = 0; i < 60 && A.length; i++) { const a = A[R() * A.length | 0], d = Math.hypot(a.x - (ou?.[0] ?? D.x), a.z - (ou?.[1] ?? D.z)); if (ou ? d > 30 : d < 62 || d > 210) continue; const n = Math.min(12, this.voisins(a, 11).length) * (1.4 - d / 260); if (n > m) { m = n; r = a; } }
     if (!r || m < 3) return false; this.foyer_ = { x: r.x, z: r.z, n: 0, max: [15, 21, 28][this.niv], nom: 'La forêt' };
     this.enflammer(r); for (const q of this.voisins(r, 7).slice(0, 2)) this.enflammer(q);
-    const [nom] = COTES.map(([t, x, z]) => [t, (r.x - D.x) * x + (r.z - D.z) * z]).sort((p, q) => q[1] - p[1])[0]; this.auFeu = true; this.dire('alerte', `Feu de forêt ${nom} ! Appelle les seaux avant que le vent ne le pousse plus loin.`); this.dire('ping', [r.x, r.z]); this.son.jouer('tambour'); return true;
+    const [nom] = COTES.map(([t, x, z]) => [t, (r.x - D.x) * x + (r.z - D.z) * z]).sort((p, q) => q[1] - p[1])[0]; this.auFeu = true; this.dire('alerte', `Feu de forêt ${nom} ! ${this.equipes_().length ? 'Envoie tes pompiers' : 'Appelle les seaux'} avant que le vent ne le pousse plus loin.`); this.dire('ping', [r.x, r.z]); this.son.jouer('tambour'); return true;
   },
   enflammer(a) { if (!a || a.feu > 0 || a.suie || a.mort) return; a.feu = .02; a.tF = 0; a.dF = 17 + R() * 9; a.eteint = 0; a.gF = 3 + R() * 2; this.enFeu.push(a); if (this.foyer_) this.foyer_.n++; if (!this.tisFige) this.dire('brule', cle(a)); },
   // ce que l'hôte annonce à ses invités

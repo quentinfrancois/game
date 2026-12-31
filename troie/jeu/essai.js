@@ -19,7 +19,7 @@ export const Essai = {
   // la cité a déjà vécu : quartiers, temples, fontaines, et de quoi bâtir encore
   dresserEssai() {
     const poser = (k, x, z, max = 30) => { const q = this.pres(k, x, z, max); return q && dansEnceinte(q[0], q[1], 1) && this.construire(k, ...q, this.orienter(k, ...q), true); };
-    for (const [k, x, z] of [['temple', -20, 198], ['theatre', -44, 216], ['fontaine', 13, 190], ['jardin', -13, 178], ['tholos', 80, 212], ['taverne', -62, 196], ['autel', 14, 176], ['hospice', 48, 176], ['atelier', 30, 178]]) poser(k, x, z);
+    for (const [k, x, z] of [['temple', -20, 198], ['theatre', -44, 216], ['fontaine', 13, 190], ['vigie', -13, 178], ['jardin', -6, 217], ['tholos', 80, 212], ['taverne', -62, 196], ['autel', 14, 176], ['hospice', 48, 176], ['atelier', 30, 178]]) poser(k, x, z);
     for (const [x, z] of [[44, 206], [84, 196], [-66, 184], [-80, 212], [46, 188], [88, 226], [-84, 226], [30, 244], [-32, 246], [58, 246], [-58, 246]]) poser('maison', x, z);
     const f = this.forts[0]; if (f) { this.installer(f, 3, 'forge', true); this.installer(f, 4, 'hospice', true); this.agrandir(f, true, 2); this.relierFort(f); }
     this.bois = this.pierre = this.nour = this.fer = 2400; this.or = 900; this.gloire = 100; this.proch = 9e9; this.carnet_ = 99; this.irriguer(); this.recenser();
@@ -27,8 +27,11 @@ export const Essai = {
     for (const [t, x, z, n] of [...NOUS, ...DEDANS]) this.creer(t, 1, x, z, Math.PI, n); if (f) this.creer(SORTIE[0], 1, f.x, f.z + 4, f.ry, SORTIE[1]); /* une cavalerie attend dans la cour du fort */ for (const [t, x, z, n] of MURS) this.garnirMur_(this.creer(t, 1, x, z + 8, Math.PI, n), x, z);
     for (const [t, x, z] of [['soigneur', -30, 148], ['soigneur', 2, 148], ['macon', 26, 168]]) this.creer(t, 1, x, z, Math.PI); // ceux qui soignent et ceux qui réparent sont déjà dehors
     if (this.M.troie) this.troyen_ = this.dresserT(...CHEVAL, Math.PI, true);
-    // un toit a déjà pris feu, et la chaîne des seaux s'est formée
-    { const b = this.batis.filter(b => b.genre === 'maison').sort((a, b) => a.z - b.z)[0]; if (b) { this.allumer(b, .3); this.leverSeaux(true); } }
+    // pas de cerfs dans les rues : seules les hardes de la plaine restent
+    this.hardes = this.hardes.filter(h => !dansEnceinte(h.x, h.z, 1)); this.betes = this.betes.filter(b => this.hardes.includes(b.h));
+    // un toit a déjà pris feu, et les pompiers y courent
+    { const v = this.batis.find(b => b.genre === 'vigie'); if (v) this.armerVigie_(v, 2); }
+    { const b = this.batis.filter(b => b.genre === 'maison').sort((a, b) => Math.hypot(a.x - 28, a.z - 198) - Math.hypot(b.x - 28, b.z - 198))[0]; if (b) this.allumer(b, .3); }
     this.siege = { n: 0, L: [], n0: 0, t: 0, reste: 0, k: 0 }; this.ouvrirSiege_(EUX);
   },
   // l'herbe haute reste, les arbres du pré s'en vont : on doit voir la mêlée

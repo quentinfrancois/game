@@ -26,7 +26,7 @@ const LOIN_SOIN = 75, LOIN_OUVRAGE = 130, vif = a => a.etat === 'vif' && a.pv > 
 
 export const Secours = {
   // « va t'occuper de celui-ci » : une troupe à suivre et à soigner, un bâtiment à réparer
-  mander(b, c, k) { if (!b || b.mort || !b.T.soutien || !c) return; b.suit = c; b.voulu = k !== undefined && c.genre === 'fort' && c.pret ? this.pansFort(c)[k] : null; b.ordre = 'garder'; b.cible = null; b.route = []; b.jug = b.routeT = 0; b.rates = null; b.fuite = 0; this.lacherOuvrage_(b); },
+  mander(b, c, k) { if (!b || b.mort || !b.T.soutien || b.T.equipe || !c) return; b.suit = c; b.voulu = k !== undefined && c.genre === 'fort' && c.pret ? this.pansFort(c)[k] : null; b.ordre = 'garder'; b.cible = null; b.route = []; b.jug = b.routeT = 0; b.rates = null; b.fuite = 0; this.lacherOuvrage_(b); },
   lacherOuvrage_(b) { b.soigne = b.ouvrage = b.places_ = b.tombes = b.morc = null; for (const a of b.membres) a.job = a.but_ = null; },
   soutenir(b, dt) {
     const M = SOUTIENS[b.type]; b.fuite = Math.max(0, (b.fuite || 0) - dt); if (!M || !b.membres.length) return; for (const a of b.membres) { a.versX = a.geste = null; a.phGeste = undefined; }
@@ -160,7 +160,7 @@ export const VueSecours = {
   },
   envoyerReparer_(b) { const M = this.reparateurs_(b.x, b.z), V = M.length ? M.slice(0, 1) : this.batisseurs(b.x, b.z, 3); for (const v of V) { v.ordre = 'garder'; v.route = []; this.jeu.batir(v, b); } this.son.jouer(V.length ? 'chantier' : 'non'); if (V.length) this.fermerMenu(); },
   // ce que la flèche vise pour elles : le trait bleuit, comme pour une troupe à protéger
-  aideSous(t, px, py) { if (!t.L.some(b => b.T.soutien)) return null; const u = this.mienSous(px, py, 44, 1); if (u && !u.civ && !t.L.includes(u)) return u; const c = t.L.some(b => b.T.outil) && this.batiSous(px, py); return c && c.genre !== 'route' && (!c.pret || c.pv < c.max) ? c : null; },
+  aideSous(t, px, py) { if (!t.L.some(b => b.T.soutien)) return null; if (t.L.every(b => b.T.equipe)) return this.feuSous(px, py); const u = this.mienSous(px, py, 44, 1); if (u && !u.civ && !t.L.includes(u)) return u; const c = t.L.some(b => b.T.outil) && this.batiSous(px, py); return c && c.genre !== 'route' && (!c.pret || c.pv < c.max) ? c : null; },
   travailSoutien(V, px, py) {
     const j = this.jeu; if (!V.length) return; const s = this.sol(px, py), u = this.mienSous(px, py, 44, 1), c = this.batiSous(px, py); let fait = 0; const L = [];
     for (const b of V) { if (u && !V.includes(u) && !u.civ) { j.mander(b, u); fait = u; } else if (b.T.outil && c?.camp && c.genre !== 'route' && !(c.pret && c.pv >= c.max)) { j.mander(b, c); fait = c; } else L.push(b); }

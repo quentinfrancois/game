@@ -82,7 +82,7 @@ export const PartiesFort = {
   // le feu prend là où le trait s'est planté, et nulle part ailleurs
   allumerFort_(f, q, x, z) {
     if (!f.pret || f.mort) return false; const V = this.pansFort(f).filter(p => !p.mort), p = x === undefined ? V[R() * V.length | 0] : this.panDe(f, x, z, true); if (!p || x !== undefined && Math.hypot(p.x - x, p.z - z) > p.r + 4) return false; if (p.feu > 0) { p.feu = Math.min(this.feuMax_(p), p.feu + q * .15); return true; } if (p.reste < .3 || x !== undefined && R() > .2 + .8 * p.bois) return false; p.feu = .02 + q * .3;
-    if (!this.auFeu) { this.auFeu = true; this.dire('alerte', 'Au feu ! ' + p.nom + ' : les flammes prennent.'); this.dire('ping', [p.x, p.z]); this.son.jouer('tambour'); } return true;
+    if (!this.auFeu) { this.auFeu = true; this.dire('alerte', 'Au feu ! ' + p.nom + (this.equipes_().length ? ' : les pompiers y courent.' : ' : les flammes prennent.')); this.dire('ping', [p.x, p.z]); this.son.jouer('tambour'); } return true;
   },
   feuMax_(p) { return .4 + .6 * p.bois; },
   // le feu mange le bois, noircit la pierre, gagne la partie d'à côté, puis meurt faute de bois. Un mur ne tombe jamais du seul feu ; une porte, si
