@@ -3,7 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { temps } from './troupes.js';
 import { uFi, VEINES } from './veines.js'; import { MAT, uni, SOL_GLSL, TEINTE, SOMMETS, VOILE, MASQUE, masquer } from './nature.js';
-import { COURBE, creteA } from './parois.js';
+import { COURBE, creteA } from './parois.js'; import { SO } from './lumiere.js';
 
 const base = new URL('../donnees/', import.meta.url), V = '?v=2';
 const image = f => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = new URL(f + V, base).href; });
@@ -30,12 +30,13 @@ vec4 mur(vec2 f){ float g = f.x*${(nl * (w - 2 * b)).toFixed(1)}, c = clamp(floo
 export function creerFalaises(sc, M) {
   const { meta: { nc, nr, nl, w: LG, b: BD, h: HT }, bin, t } = D, n = (nc + 1) * nr, pos = new Int16Array(bin, 0, n * 3), uv = new Uint16Array(bin, n * 6, n * 2), ex = new Int8Array(bin, n * 10, n * 4), tg = new Int8Array(bin, n * 14, n * 2);
   const mat = new THREE.MeshLambertMaterial(); mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uFa: { value: t }, uSC: { value: MAT.sol.c }, uSN: { value: MAT.sol.n }, uBr: uni.bruit, uT: temps, uSa: uni.saison, uSo: uni.soleil, uFi }); masquer(s);
+    Object.assign(s.uniforms, { uFa: { value: t }, uSC: { value: MAT.sol.c }, uSN: { value: MAT.sol.n }, uBr: uni.bruit, uTe: uni.teinte, uT: temps, uSa: uni.saison, uSo: uni.soleil, uFi }); masquer(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aE; attribute vec2 aT; varying vec3 vW, vNw; varying vec2 vF, vTa; varying float vK;')
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(aE.xyz);').replace('#include <begin_vertex>', 'vec3 transformed = position; vW = position; vNw = objectNormal; vF = uv; vTa = aT; vK = aE.w;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vNw; varying vec2 vF, vTa; varying float vK; uniform highp sampler2DArray uFa; uniform vec3 uSo; vec3 gN; float gA = 1., gV = 1., gK = 0.;\n' + SOL_GLSL + (SOL_GLSL.includes('vec3 teinte(') ? '' : TEINTE) + '\nvec3 teinteMur(vec2 p){ return teinte(p)*vec3(.95,.94,.86); }\n' + VOILE + MASQUE + LIRE(nl, LG, BD, HT) + VEINES + PIERRE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vNw; varying vec2 vF, vTa; varying float vK; uniform highp sampler2DArray uFa; uniform vec3 uSo; vec3 gN; float gA = 1., gV = 1., gK = 0.;\n' + SOL_GLSL + (SOL_GLSL.includes('vec3 teinte(') ? '' : TEINTE) + '\nvec3 teinteMur(vec2 p){ return teinte(p)*vec3(1.28,1.26,1.16); }\n' + VOILE + MASQUE + LIRE(nl, LG, BD, HT) + VEINES + PIERRE)
       .replace('#include <map_fragment>', `if(masque(vW) > trame()) discard; { vec4 f = mur(vF); vec2 e = f.rg*2.-1.; vec3 ta = normalize(vec3(vTa.x,0.,vTa.y)); vec3 nw = normalize(ta*e.x+vec3(0.,e.y,0.)+vec3(-ta.z,0.,ta.x)*sqrt(max(.02,1.-dot(e,e)))); float k = clamp(vK, 0., 1.); gK = k; vec3 br = texture2D(uBr, vW.xz*.0090+vW.y*.0040).rgb, bf = mix(texture2D(uBr, vec2(vW.x+vW.z,vW.y+vW.x*.4)*.062).rgb, texture2D(uBr, vW.xz*.062).rgb, k), bg = mix(texture2D(uBr, vec2(vW.x-vW.z,vW.y-vW.z*.3)*.33).rgb, texture2D(uBr, vW.zx*.33).rgb, k);
- vec3 vn = normalize(vNw+vec3(bf.r-.5,0.,bf.g-.5)*.5*k); gN = normalize(mix(nw, vn, smoothstep(0.,.5,k))); gA = mix(f.b, .92, smoothstep(0.,.5,k)); gV = mix(f.a, 1., smoothstep(0.,.5,k));
+ vec3 vn = normalize(vNw+vec3(bf.r-.5,0.,bf.g-.5)*.5*k); gN = normalize(mix(nw, vn, smoothstep(0.,.5,k))); gA = mix(f.b, .92, smoothstep(0.,.5,k)); gV = mix(mix(f.a, smoothstep(.22,.74,f.b), smoothstep(.985,.90,dot(uSo,${SO}))), 1., smoothstep(0.,.5,k)); // le soleil gravé vaut pour le matin ; ensuite, seuls les creux restent à l'ombre
+
  vec2 q = k > .5 ? vW.xz : abs(gN.x) > abs(gN.z) ? vW.zy : vW.xy; vec3 d1 = texture(uSN, vec3(q/3.4, 3.)).rgb; gN = normalize(gN+(ta*(d1.r*2.-1.)+vec3(0.,1.-d1.g*2.,0.))*.38*(1.-k)); vec3 c = pierre(vW, gN, gA, br, bf, bg); float mo = smoothstep(2.2,.0,vW.y+(bg.g-.5)*1.6); c *= mix(vec3(1.), vec3(.46,.45,.42), mo); diffuseColor.rgb = c*mix(1., nuage(vW.xz), .75); }`)
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
       .replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= mix(gA*.5+.5, gV*(gA*.35+.65), step(0., dot(gN,uSo))); reflectedLight.indirectDiffuse *= gA*(1.02+.42*clamp(gN.y*.5+.6,0.,1.)); reflectedLight.indirectDiffuse += diffuseColor.rgb*vec3(.30,.22,.12)*(1.-.5*clamp(gN.y,0.,1.))*gA*max(0.,uSo.y)*.62;')
