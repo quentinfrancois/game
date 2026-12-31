@@ -101,7 +101,7 @@ export const PartiesFort = {
     return L.filter(p => p.feu > 0);
   },
   // la suie se pose sur la partie qui a brûlé, et sur elle seule
-  peindrePans_(f) { const P = f.pans; if (!P || !f.mesh) return; let s = 0; P.forEach((p, i) => { P.U.value[i].z = p.suie; s = Math.max(s, p.suie); }); if (s > .01 && !P.peint) { P.peint = true; f.mesh.material = matPans(P.U, f.orne); } else if (s <= .01 && P.peint) { P.peint = false; f.mesh.material = f.orne ? matDore : matBati; } },
+  peindrePans_(f) { const P = f.pans; if (!P || !f.mesh) return; let s = 0; P.forEach((p, i) => { P.U.value[i].z = p.feu > 0 ? p.suie : -p.suie; s = Math.max(s, p.suie); }); if (s > .01 && !P.peint) { P.peint = true; f.mesh.material = matPans(P.U, f.orne); } else if (s <= .01 && P.peint) { P.peint = false; f.mesh.material = f.orne ? matDore : matBati; } },
   oublierPans_(f) { if (f.pans?.peint) f.mesh.material = f.orne ? matDore : matBati; f.pans = null; },
   veillerPans_(f) {
     const P = f.pans; if (!P) return; this.peindrePans_(f); if (P.aFaire?.size && this.gravats?.prets) { this.gravats.preparer(f); for (const p of P.aFaire) if (p.mort) this.gravats.effriter(f, p.i, 0, null, true); P.aFaire.clear(); this.gravats.remettre(f); } // une partie reprise : les ruines étaient déjà là

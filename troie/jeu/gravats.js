@@ -1,6 +1,6 @@
 // Un bâtiment qu'on frappe perd ses blocs un à un, puis s'effondre. Le calcul se fait à part (fil-gravats.js) ; ici, on l'affiche.
 import * as THREE from '../lib/three.module.min.js';
-import { matBati, matPans, suiesLocales } from './bati.js'; import { graver } from './empreintes.js';
+import { matBati, matPans, suiesLocales, suieDe } from './bati.js'; import { graver } from './empreintes.js';
 import { hauteur } from './monde.js';
 
 const R = Math.random, MAX = 8, TIENT = 26, SANS = new Set(['champ', 'route', 'aqueduc', 'captage', 'nef', 'cheval', 'colosse']);
@@ -14,9 +14,9 @@ let enVol = false; export const mesures = { coupe: 0, pas: 0 }; // en millièmes
 const DEFORME = 'vec4 bA = texelFetch(uBl, ivec2(0,int(aB+.5)), 0), bQ = texelFetch(uBl, ivec2(1,int(aB+.5)), 0);', TOURNE = (v) => `${v}+2.*cross(bQ.xyz, cross(bQ.xyz, ${v})+bQ.w*${v})`;
 // la matière des bâtiments, où chaque bloc suit sa propre place ; la pierre garde son grain, il voyage avec elle
 const NET = { value: Array.from({ length: 14 }, () => new THREE.Vector4()) }; // rien n'est noirci
-function matiere(tex, suies = NET) {
-  const m = matBati.clone(), U = { value: tex }; m.userData = { lueur: true }; m.customProgramCacheKey = () => matBati.customProgramCacheKey() + '|blocs';
-  m.onBeforeCompile = (s, r) => { matBati.onBeforeCompile(s, r); suiesLocales(s, suies); s.uniforms.uBl = U; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aB; uniform highp sampler2D uBl;').replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${DEFORME} objectNormal = ${TOURNE('objectNormal')};`).replace('vMo = (modelMatrix*vec4(position,1.)).xyz;', `vMo = (modelMatrix*vec4(position,1.)).xyz; transformed = ${TOURNE('transformed')}+bA.xyz; if(bA.w > .5) transformed = bA.xyz;`); };
+function matiere(tex, suies = NET, b = null) {
+  const m = matBati.clone(), U = { value: tex }, suie = b && suieDe(b); /* un bâtiment ébréché garde ses traînées de suie, aux mêmes endroits */ m.userData = { lueur: true }; m.customProgramCacheKey = () => matBati.customProgramCacheKey() + '|blocs';
+  m.onBeforeCompile = (s, r) => { matBati.onBeforeCompile(s, r); suiesLocales(s, suies); if (b) Object.assign(s.uniforms, suie); s.uniforms.uBl = U; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aB; uniform highp sampler2D uBl;').replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${DEFORME} objectNormal = ${TOURNE('objectNormal')};`).replace('vMo = (modelMatrix*vec4(position,1.)).xyz;', `vMo = (modelMatrix*vec4(position,1.)).xyz; transformed = ${TOURNE('transformed')}+bA.xyz; if(bA.w > .5) transformed = bA.xyz;`); };
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.customProgramCacheKey = () => 'ombre-blocs'; d.onBeforeCompile = s => { s.uniforms.uBl = U; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aB; uniform highp sampler2D uBl;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${DEFORME} transformed = ${TOURNE('transformed')}+bA.xyz; if(bA.w > .5) transformed = bA.xyz;`); };
   return [m, d];
 }
@@ -34,10 +34,10 @@ class Tas {
   }
   recevoir(d) {
     if (this.fini) return; const g = new THREE.BufferGeometry(), G = d.geo; g.setAttribute('position', new THREE.BufferAttribute(G.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(G.N, 3)); g.setAttribute('aUv', new THREE.BufferAttribute(G.U, 2)); g.setAttribute('color', new THREE.BufferAttribute(G.C, 3)); g.setAttribute('aM', new THREE.BufferAttribute(G.M, 1)); g.setAttribute('aB', new THREE.BufferAttribute(G.B, 1)); g.setIndex(new THREE.BufferAttribute(G.I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 4, 0), this.r + 16);
-    this.n = d.n; this.C = d.C; this.tex = texture(d.n); const [m, o] = matiere(this.tex, this.b.pans?.U); this.mat = m; this.ombre = o; const q = this.m = new THREE.Mesh(g, m); q.customDepthMaterial = o; q.position.set(this.x, this.y, this.z); q.castShadow = q.receiveShadow = true; q.userData.mobile = true; q.visible = false; this.G.jeu.sc.add(q); for (const f of this.file) f(); this.file.length = 0;
+    this.n = d.n; this.C = d.C; this.tex = texture(d.n); const [m, o] = matiere(this.tex, this.b.pans?.U, this.b.pans || !this.b.mesh ? null : this.b); this.mat = m; this.ombre = o; const q = this.m = new THREE.Mesh(g, m); q.customDepthMaterial = o; q.position.set(this.x, this.y, this.z); q.castShadow = q.receiveShadow = true; q.userData.mobile = true; q.visible = false; this.G.jeu.sc.add(q); for (const f of this.file) f(); this.file.length = 0;
   }
   // le bâtiment entier laisse la place à ses blocs, au même endroit : l'œil ne voit rien changer
-  montrer() { if (this.vu) return; this.vu = true; const b = this.b, J = this.G.jeu; if (b.suie > .45) this.mat.color.setRGB(.36, .32, .29); this.m.visible = true; if (b.mesh) { J.M.detacher(b.mesh); b.mesh.visible = false; if (b.pans) graver(b.mesh); /* les murs debout arrêtent toujours les hommes */ } if (b.parure) { J.M.detacher(b.parure); b.parure.visible = false; } }
+  montrer() { if (this.vu) return; this.vu = true; const b = this.b, J = this.G.jeu; this.m.visible = true; if (b.mesh) { J.M.detacher(b.mesh); b.mesh.visible = false; if (b.pans) graver(b.mesh); /* les murs debout arrêtent toujours les hommes */ } if (b.parure) { J.M.detacher(b.parure); b.parure.visible = false; } }
   envoyer(o) { fil?.postMessage({ id: this.id, ...o }); this.age = 0; this.dort = false; }
   quand(f) { this.m ? f() : this.file.push(f); }
   bouger(e) { if (this.fini || !this.tex) return; this.tex.image.data.set(e.E); this.tex.needsUpdate = true; this.dort = e.dort; this.chocs.push(...e.chocs); }
@@ -75,7 +75,7 @@ export class Gravats {
       if (T.fini) return false; const b = T.b; T.age += dt;
       for (const [x, y, z, f, v, h, a] of T.chocs) { const X = T.x + x, Z = T.z + z, Y = T.y + y; J.fx.boum(X, Y, Z, Math.min(5, 1 + f * a * .25 | 0)); if (this.tS <= 0) { this.tS = .10 + R() * .1; J.son.jouer(a > 2.5 && f > 7 ? 'chute' : 'pierre', X, Z); } if (h < 2.6 && v > 5 && a > .7) { J.secousse = Math.max(J.secousse, Math.min(.35, f * a * .008)); if (hote) J.autour(X, Z, .9 + Math.sqrt(a) * .45, m => { if (!m.T.hero && !m.T.geant && !m.sur) J.blesser(m, 26 + v * 2.4, null, 0, 0); }); } } T.chocs.length = 0;
       if (T.feu > 0) { T.feu -= dt; J.fx.colonne?.(T, T.x, T.y + .8, T.z, 5 + T.r * 1.3, 10 + T.r * 2.2, .85 * Math.min(1, T.feu * .2), [.076, .068, .062], .8); if (R() < dt * 16) { const a = R() * 6.28, q = Math.sqrt(R()) * T.r * .7; J.fx.incendie(T.x + Math.cos(a) * q, T.y + .4, T.z + Math.sin(a) * q, Math.min(1, T.feu * .2)); } }
-      if (!T.mort) { T.calme = (T.calme || 0) + dt; if (b.mort) { T.mort = true; return true; } if (b.mesh && b.mesh.geometry !== T.geo0 || T.perdus && (b.pans ? b.pans.every(p => !p.nu && p.pv > p.max * .97) : b.pv > b.max * .97)) { this.reparer(T); return false; } if (!T.perdus && T.calme > 50 && T.m) { T.oter(); return false; } if (b.suie > .45 && T.mat) T.mat.color.setRGB(.36, .32, .29); return true; }
+      if (!T.mort) { T.calme = (T.calme || 0) + dt; if (b.mort) { T.mort = true; return true; } if (b.mesh && b.mesh.geometry !== T.geo0 || T.perdus && (b.pans ? b.pans.every(p => !p.nu && p.pv > p.max * .97) : b.pv > b.max * .97)) { this.reparer(T); return false; } if (!T.perdus && T.calme > 50 && T.m) { T.oter(); return false; } return true; }
       // les ruines restent un moment, puis s'enfoncent ; plus tôt si l'on rebâtit dessus
       if (!T.vu || !T.dort && T.age < 12) return true; if (!T.part && (T.age > TIENT || debout > MAX || J.batis.some(q => q !== b && !q.trace && Math.hypot(q.x - T.x, q.z - T.z) < (q.r || 3) + T.r * .5 && q.genre !== 'fort' && q.fo !== b))) { T.part = 1e-3; debout--; } if (T.part) { T.part += dt; T.m.position.y = T.y - T.part * T.part * .22; if (T.part > 4.5) { T.oter(); return false; } } return true;
     });
