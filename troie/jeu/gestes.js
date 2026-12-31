@@ -1,10 +1,11 @@
 // La règle : toucher une troupe la choisit ; glisser depuis la troupe choisie trace sa flèche ; partout ailleurs, glisser déplace la carte. Rien n'attend.
+// Toucher deux fois vite une troupe : toutes celles du même type, à l'écran.
 // L'appui long ne sert qu'au sol : une troupe est choisie, elle s'y rend (ou attaque l'ennemi touché) ; aucune ne l'est, on entoure pour en réunir plusieurs. Deux doigts : zoom et rotation.
 import * as THREE from '../lib/three.module.min.js';
 import { hauteur } from './monde.js'; import { brume } from './brume.js'; import { uni } from './nature.js';
 import { dansTroie, ville, repartir, chemin, droit } from './bataille.js'; import { HEROS } from './heros.js';
 
-const E = document.documentElement.classList.contains('tel') ? .6 : 1, S = 1 / Math.sqrt(E), MAX = 1400;
+const E = document.documentElement.classList.contains('tel') ? .6 : 1, S = 1 / Math.sqrt(E), MAX = 1400, DEUX = 380; // DEUX : le temps, en millièmes, entre deux touches qui n'en font qu'une
 const UN = [[0, 1, 0]], PRISES = [[0, 1.25, .45], [0, 1.25, 0], [0, 1.25, -.5], [0, .55, .6], [0, .55, -.65], [0, 1.65, .75], [0, 1.95, 1.1]]; // le cheval de Troie se prend de la croupe aux oreilles
 const long = P => { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return l; };
 // des points espacés régulièrement, puis lissés : la main tremble, la route non
@@ -82,8 +83,28 @@ export const Gestes = {
   /* ----- toucher : choisir ----- */
   // toucher une troupe ne choisit qu'elle ; à la souris, Majuscule en ajoute une
   unir(b, plus) { const s = [...this.sel].filter(q => !q.mort); this.choisir(plus && s.every(q => !!q.civ === !!b.civ) ? [...s, b] : [b]); },
-  toucherMien(b, plus) {
-    if (plus && this.sel.has(b)) this.basculer(b); else this.unir(b, plus); this.voix(b); if (b.T.equipe) return this.dirait('lance', 'Les pompiers courent seuls au feu. Glisse depuis eux jusqu’à un autre feu pour le leur désigner, ou jusqu’au sol pour les y poster.'); b.T.troie ? this.dirait('chevalT', 'Dans l’Odyssée, Épéios bâtit ce cheval avec l’aide d’Athéna. Glisse vers un ennemi : il charge. Reviens sur lui : son ventre s’ouvre.') : this.dirait('fleche', 'Glisse depuis la troupe : au sol elle y va, sur un ennemi elle charge, et si tu reviens sur elle, elle se replie boucliers levés.');
+  /* ----- toucher deux fois vite : toutes les semblables à l'écran ----- */
+  // le second doigt se pose-t-il aussitôt, et là où le premier vient de se lever ?
+  surLeFait(px, py) { const d = this.bis_; return !!d && this.tPose_ - d.t < DEUX && Math.hypot(px - d.x, py - d.y) < 44 * S; },
+  // retient ce qu'on vient de toucher ; vrai si c'est la deuxième fois de suite. La clé est une troupe, ou un mot pour ce qui n'en est pas une ('cata')
+  deuxFois(cle, px, py) { const oui = this.bis_?.cle === cle && this.surLeFait(px, py); this.bis_ = { cle, x: px, y: py, t: Math.max(this.tPose_ || 0, this.tLeve_ || 0) }; return oui; }, // l'heure du doigt, pas celle du jeu : une image en retard ne casse pas le geste
+  aLecran(x, y, z) { const e = this.ecran(x, y, z); return !!e && e[0] > 0 && e[0] < this.W && e[1] > 0 && e[1] < this.H; },
+  semblables(b) { return this.jeu.bats.filter(q => q === b || q.type === b.type && q.camp === b.camp && !q.cache && !q.decor && !q.mort && q.membres.some(m => this.aLecran(m.x, m.y + 1, m.z))); },
+  // la première touche a désigné la troupe : la seconde peut tomber un peu à côté, les hommes marchent
+  toucherEncore(px, py, plus) {
+    const b = this.bis_?.cle; if (!b?.membres || b.mort || b.cache || !this.surLeFait(px, py)) return false; this.deuxFois(b, px, py); this.prendreSemblables(b, plus); return true;
+  },
+  prendreSemblables(b, plus) {
+    const L = this.semblables(b), s = plus ? [...this.sel].filter(q => !q.mort && !!q.civ === !!b.civ) : []; this.choisir([...s, ...L], true); this.voix(b); navigator.vibrate?.(14); this.apprendre(4); if (this.ecole) this.ecole.geste = 'semblables'; if (L.length > 1) this.dirait('semblables', 'Toutes ensemble ! Glisse depuis l’une d’elles : un seul trait les envoie.'); else if (!b.T.hero) this.dirait('seule', 'Aucune autre du même type à l’écran.');
+  },
+  // le panneau qui s'ouvre au premier toucher ne doit pas voler le second
+  garderSecond(toile) {
+    let pris = 0; const taire = e => { e.stopPropagation(); e.preventDefault(); }, maj = e => e.shiftKey || e.ctrlKey || e.metaKey;
+    addEventListener('pointerdown', e => { pris = 0; this.tPose_ = e.timeStamp; if (e.target !== toile && this.actif() && this.toucherEncore(e.clientX, e.clientY, maj(e))) { pris = performance.now(); taire(e); } }, true);
+    addEventListener('click', e => { if (pris && performance.now() - pris < 700) taire(e); pris = 0; }, true);
+  },
+  toucherMien(b, plus, px, py) {
+    this.deuxFois(b, px, py); if (plus && this.sel.has(b)) this.basculer(b); else this.unir(b, plus); this.voix(b); if (b.T.equipe) return this.dirait('lance', 'Les pompiers courent seuls au feu. Glisse depuis eux jusqu’à un autre feu pour le leur désigner, ou jusqu’au sol pour les y poster.'); b.T.troie ? this.dirait('chevalT', 'Dans l’Odyssée, Épéios bâtit ce cheval avec l’aide d’Athéna. Glisse vers un ennemi : il charge. Reviens sur lui : son ventre s’ouvre.') : this.dirait('fleche', 'Glisse depuis la troupe : au sol elle y va, sur un ennemi elle charge, et si tu reviens sur elle, elle se replie boucliers levés.');
   },
   // toucher le sol ne déplace jamais personne : il libère les troupes choisies
   toucherSol() { this.choisir([]); },

@@ -20,7 +20,7 @@ export const Pencil = {
   appuiFerme(p) {
     if (this.mode !== 'attente' || p.pris || p.pm >= .45 || p.pr < FERME || this.pose || this.trace_ || this.vise || this.viseOeil || Math.hypot(p.x - p.x0, p.y - p.y0) > 9) return false;
     clearTimeout(this.long); p.pris = 1; this.mode = 'appui'; this.ral_ = null; const b = this.mienSous(p.x, p.y, 34, 24);
-    if (b) { const vu = q => { const [x, z] = q.centre(), e = this.ecran(x, 1, z); return e && e[0] > 0 && e[0] < this.W && e[1] > 0 && e[1] < this.H; }; this.choisir(this.miens(b.hab ? 'civ' : b.T.soutien ? 'soutien' : b.T.famille).filter(q => q === b || vu(q))); this.voix(b); }
+    if (b) this.prendreSemblables(b);
     return true;
   },
   // la pointe s'approche sans toucher : la troupe visée s'éclaire, le bâtiment à poser la suit
