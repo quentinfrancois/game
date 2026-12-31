@@ -32,7 +32,7 @@ function corps(Q, p) {
   pose(BASSIN, Mb, pb); pieds.forEach((o, i) => { const [ha, ge, ch, pt] = JAMBE[i], { My, Mf, an, bout, han } = o.q, k = U(P(euler(o.f[2] * .65 + p.b[3] * .35, 0, 0).filter((_, j) => j % 3 === 2), [0, 1, 0], .05)), J = plier(han, an, Q.cuisse, Q.mollet, k), n0 = [1, 0, 0], d0 = [0, -1, 0]; pose(ha, repere(J.d, J.n, d0, n0), han); pose(ge, repere(J.f, J.n, d0, n0), J.c); pose(ch, Mf, J.h); pose(pt, My, bout); });
   // le dos se tord petit à petit, du bassin aux épaules
   let q = os(S1, BASSIN, Mb, pb), M = entre(Mb, Mt, .34); pose(S1, M, q); q = os(S2, S1, M, q); M = entre(Mb, Mt, .7); pose(S2, M, q); q = os(S3, S2, M, q); pose(S3, Mt, q); const p3 = q; q = os(COU, S3, Mt, p3); M = entre(Mt, Mh, .45); pose(COU, M, q); pose(TETE, Mh, os(TETE, COU, M, q));
-  bras(Q, O, Mt, p3, p, 3); porter(Q, O); return O;
+  bras(Q, O, Mt, p3, p, 3); porter(Q, O, p.sans ? 0 : 1); return O;
 }
 // les deux bras, l'arme et le bouclier, depuis des épaules déjà posées ; qui : 1 le bouclier, 2 l'arme, 3 les deux
 function bras(Q, O, Mt, p3, p, qui) {
@@ -40,14 +40,14 @@ function bras(Q, O, Mt, p3, p, qui) {
   BRAS.forEach(([cl, ha, av, ma, c], i) => {
     if (!(qui & 1 << i)) return; const [az, el, al] = i ? p.m : p.s, but = cap(az, el), Mc = mul(vers(ap(Mt, [c, 0, 0]), but, 22 * D, .20), Mt), pc = os(cl, S3, Mt, p3), pe = os(ha, cl, Mc, pc), J = plier(pe, P(pe, but, al * Q.bras), Q.haut, Q.avant, U(i ? p.cm : p.cs)), d0 = [c, 0, 0], n0 = [0, -c, 0], M0 = repere(J.f, J.n, d0, n0); pose(cl, Mc, pc);
     if (i) { // la main tourne autour de l'avant-bras, puis le poignet casse un peu, puis l'arme joue dans la paume
-      const l = cap(...p.a), [ph, force] = autourDe(J.f, ap(M0, Q.lame), l), t = ph * borne(force * 2.2, 0, 1), M1 = mul(autour(J.f, t), M0), Mm = mul(vers(ap(M1, Q.lame), l, 46 * D), M1), Ma = mul(mul(vers(ap(Mm, Q.lame), l), Mm), Q.prise); pose(ha, mul(autour(J.d, t * .12), repere(J.d, J.n, d0, n0)), pe); pose(av, mul(autour(J.f, t * .5), M0), J.c); pose(ma, Mm, J.h); const w = P(P(J.h, ap(Mm, V(Q.paume, r[ma]))), l, p.k[0]), o = ARME * 12; for (let k = 0; k < 3; k++) { O[o + k * 4] = Ma[k * 3]; O[o + k * 4 + 1] = Ma[k * 3 + 1]; O[o + k * 4 + 2] = Ma[k * 3 + 2]; O[o + k * 4 + 3] = w[k]; }
+      const l = cap(...p.a), [ph, force] = autourDe(J.f, ap(M0, Q.lame), l), t = ph * borne(force * 2.2, 0, 1), M1 = mul(autour(J.f, t), M0), Mm = mul(vers(ap(M1, Q.lame), l, 46 * D), M1), Ma = mul(mul(vers(ap(Mm, Q.lame), l), Mm), Q.prise); pose(ha, mul(autour(J.d, t * .12), repere(J.d, J.n, d0, n0)), pe); pose(av, mul(autour(J.f, t * .5), M0), J.c); pose(ma, Mm, J.h); const w = P(P(J.h, ap(Mm, V(Q.paume, r[ma]))), l, p.k[0]), o = ARME * 12, u = p.sans ? 0 : 1 /* les mains nues */; for (let k = 0; k < 3; k++) { O[o + k * 4] = Ma[k * 3] * u; O[o + k * 4 + 1] = Ma[k * 3 + 1] * u; O[o + k * 4 + 2] = Ma[k * 3 + 2] * u; O[o + k * 4 + 3] = w[k]; }
     } else { const nn = cap(...p.n), [t] = autourDe(J.f, ap(M0, Q.face), nn), M1 = mul(autour(J.f, t), M0), M2 = mul(mul(vers(ap(M1, Q.face), nn, 58 * D), M1), Q.sangle), fa = ap(M2, [0, 0, 1]), Me = mul(autour(fa, autourDe(fa, ap(M2, [0, 1, 0]), [0, 1, 0])[0]), M2); // l'emblème reste droit
       pose(ha, repere(J.d, J.n, d0, n0), pe); pose(av, mul(autour(J.f, t * .8), M0), J.c); pose(ma, M1, J.h); let w = P(J.c, ap(M1, V(Q.poignee, r[av]))); const dep = dot(V(J.h, w), fa) + .055, o = ECU * 12; if (dep > 0) w = P(w, fa, dep); // le poing reste derrière le bouclier
-      for (let k = 0; k < 3; k++) { O[o + k * 4] = Me[k * 3]; O[o + k * 4 + 1] = Me[k * 3 + 1]; O[o + k * 4 + 2] = Me[k * 3 + 2]; O[o + k * 4 + 3] = w[k]; } }
+      const s = p.sans ? 0 : 1; for (let k = 0; k < 3; k++) { O[o + k * 4] = Me[k * 3] * s; O[o + k * 4 + 1] = Me[k * 3 + 1] * s; O[o + k * 4 + 2] = Me[k * 3 + 2] * s; O[o + k * 4 + 3] = w[k]; } }
   });
 }
-function porter(Q, O) {
-  for (const [o, h, rel] of Q.porte) { const a = h * 12, b = o * 12; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) O[b + i * 4 + j] = O[a + i * 4] * rel[j] + O[a + i * 4 + 1] * rel[4 + j] + O[a + i * 4 + 2] * rel[8 + j] + (j === 3 ? O[a + i * 4 + 3] : 0); }
+function porter(Q, O, u = 1) { // u à 0 : ce qu'il porterait disparaît, mains nues
+  for (const [o, h, rel] of Q.porte) { const a = h * 12, b = o * 12; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) O[b + i * 4 + j] = O[a + i * 4] * rel[j] + O[a + i * 4 + 1] * rel[4 + j] + O[a + i * 4 + 2] * rel[8 + j] + (j === 3 ? O[a + i * 4 + 3] : 0); if (!u) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) O[b + i * 4 + j] = 0; }
 }
 // un geste déjà filmé (la marche, la course, la selle) dont on ne refait que les bras : les jambes et le dos restent ceux du film
 function greffer(Q, F, p, qui) { const O = Float64Array.from(F), o = S3 * 12, M = [0, 1, 2].flatMap(i => [F[o + i * 4], F[o + i * 4 + 1], F[o + i * 4 + 2]]), t = [F[o + 3], F[o + 7], F[o + 11]]; bras(Q, O, M, P(ap(M, Q.r[S3]), t), p, qui); porter(Q, O); return O; }

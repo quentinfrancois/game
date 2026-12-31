@@ -5,7 +5,7 @@ import RAPIER from '../lib/rapier.mjs?v=0.21.0';
 const pret = RAPIER.init(), T = new Map(), G = -13; let graine = 7;
 const R = () => (graine = graine * 16807 % 2147483647) / 2147483647, bas = (v, a, b) => Math.max(a, Math.min(b, v));
 // par matière : épaisseur des morceaux, poids, matière et couleur de la cassure
-const MAT = k => k === 10 ? [.03, .12, 10, null] : k === 1 ? [.12, .7, 1, [.40, .28, .16]] : k === 2 || k === 6 ? [.14, 1.3, 3, [.40, .20, .11]] : k === 3 ? [.24, 2.1, 0, [.66, .60, .48]] : k === 0 || k === 7 || k === 8 || k === 9 ? [.36, 2.2, 0, [.60, .50, .37]] : [0, 1, 3, null];
+const MAT = k => k === 10 ? [.03, .12, 10, null] : k === 1 ? [.12, .7, 1, [.40, .28, .16]] : k === 2 || k === 6 ? [.14, 1.3, 3, [.40, .20, .11]] : k === 3 ? [.24, 2.1, 0, [.66, .60, .48]] : k === 0 || k === 7 || k === 8 || k === 9 ? [.36, 2.2, 0, [.60, .50, .37]] : k === 13 ? [.05, .9, 3, [.30, .20, .12]] : [0, 1, 3, null];
 
 /* ---------- découper ---------- */
 function couper({ P, N, U, C, M, I, n: vise, sol, pans }) {
