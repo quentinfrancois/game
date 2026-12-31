@@ -6,6 +6,12 @@ import { Volutes } from './volutes.js';
 import { Brandons } from './brandons.js';
 import { foyers, allumes } from './foyers.js';
 
+// un vrai bloc de carrière : une boule entaillée de quelques grands éclats, grain et salissures dans la pierre
+function rocher(r) {
+  const g = new THREE.IcosahedronGeometry(1, 3), P = g.attributes.position, c = new Float32Array(P.count * 3); let s = 41; const A = () => (s = (s * 16807) % 2147483647) / 2147483647, T = Array.from({ length: 15 }, () => { const y = A() * 2 - 1, a = A() * 6.283, l = Math.sqrt(1 - y * y); return [Math.cos(a) * l, y, Math.sin(a) * l, .66 + A() * .24]; }), b = (x, y, z) => { const q = Math.sin(x * 12.9 + y * 78.2 + z * 37.7) * 43758.5; return q - Math.floor(q); };
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let k = 1; for (const [u, v, w, d] of T) { const e = x * u + y * v + z * w; if (e > d) k = Math.min(k, d / e); } const n = b(Math.round(x * 40), Math.round(y * 40), Math.round(z * 40)), h = k * (.97 + .06 * n); P.setXYZ(i, x * h * r * 1.12, y * h * r * .98, z * h * r); const j = Math.floor(i / 3), t = (k < .97 ? .92 : .74) * (.86 + .24 * b(j, 1, 2)); c[i * 3] = .275 * t; c[i * 3 + 1] = .240 * t; c[i * 3 + 2] = .180 * t; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
+}
 export class Effets {
   constructor(sc, q) {
     const N = this.N = q.particules; this.i = 0; this.v = new Float32Array(N * 3); this.vie = new Float32Array(N); this.max = new Float32Array(N).fill(1); this.g = new Float32Array(N); this.t0 = new Float32Array(N); this.t1 = new Float32Array(N); this.al = new Float32Array(N);
@@ -28,7 +34,7 @@ void main(){ vec4 m = viewMatrix*vec4(aP, 1.); float z = -m.z; if(aS.x <= 0. || 
     this.fl = new THREE.InstancedMesh(fg, new THREE.MeshBasicMaterial({ color: '#3a2c1c', side: THREE.DoubleSide }), 220); this.fl.frustumCulled = false; this.fl.count = 0; sc.add(this.fl); this.fleches = []; this.rebonds = []; this.volants = []; this.jarres = []; // ce qui vole en flammes : [x, y, z, taille]
    
     this.boules = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.55, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(.55, .16, .03) }), 12); this.boules.frustumCulled = false; this.boules.count = 0; sc.add(this.boules);
-    this.pierres = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.46, 0), new THREE.MeshStandardMaterial({ color: '#8b8272', roughness: .95, flatShading: true }), 24); this.pierres.setColorAt(0, new THREE.Color()); this.pierres.castShadow = true; this.pierres.frustumCulled = false; this.pierres.count = 0; this.pierres.userData.mobile = true; sc.add(this.pierres);
+    this.pierres = new THREE.InstancedMesh(rocher(.50), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .96, flatShading: true }), 24); this.pierres.setColorAt(0, new THREE.Color()); this.pierres.castShadow = true; this.pierres.frustumCulled = false; this.pierres.count = 0; this.pierres.userData.mobile = true; sc.add(this.pierres);
     // cercles au sol
     const rg = new THREE.RingGeometry(.945, 1, 40); rg.rotateX(-Math.PI / 2); this.anneaux = new THREE.InstancedMesh(rg, new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, transparent: true, opacity: .42, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 260); this.anneaux.setColorAt(0, new THREE.Color()); this.anneaux.frustumCulled = false; this.anneaux.renderOrder = 3; this.anneaux.count = 0; sc.add(this.anneaux);
     // halo des troupes choisies : un anneau clair et sa lueur, posés sur le sol

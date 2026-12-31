@@ -1,12 +1,12 @@
-// Pilonner un point : archers, scorpions, catapultes et jarres de feu tirent sur l'endroit montré, jusqu'à nouvel ordre.
+// Pilonner un point : archers, scorpions et jarres de feu tirent sur l'endroit montré, jusqu'à nouvel ordre.
 import { hauteur } from './monde.js';
 import { HTOUR } from './reseau.js';
 
 const R = Math.random, S = Math.sin, C = Math.cos, TAU = 6.28319, $ = id => document.getElementById(id);
 export const RAYON = 5.2;
 // portée et distance minimale de chaque engin
-export const TIR = { guet: [40, 0], scorpion: [52, 0], catapulte: [62, 14], feu: [30, 0] };
-const engins = b => b?.genre === 'fort' ? b.armes || [] : b?.arme && TIR[b.arme] ? [b] : [];
+export const TIR = { guet: [40, 0], scorpion: [52, 0], feu: [30, 0] }; // les catapultes, elles, se visent au doigt (catapultes.js)
+const engins = b => b?.genre === 'fort' ? (b.armes || []).filter(a => TIR[a.arme]) : b?.arme && TIR[b.arme] ? [b] : [];
 const dans = r => { const a = R() * TAU, l = Math.sqrt(R()) * r; return [S(a) * l, C(a) * l]; };
 
 export const Pilonnage = {

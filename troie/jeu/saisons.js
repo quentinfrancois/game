@@ -58,7 +58,7 @@ export const Saisons = {
   // frapper de nuit une troupe qui n'a rien vu venir : cinq secondes de panique
   embuscade(s, c) { if (!this.veille || !s || !c || s.camp === c.camp || s.civ || c.civ) return 1; if (c.surT === undefined || this.t - c.surT > 45) { if (c.cible || c.melee) { c.surT = this.t - 6; return 1; } c.surT = this.t; if (s.camp && !this.muet_) { this.dire('info', 'Embuscade ! ' + c.T.nom + ' : pris par surprise dans la nuit.'); this.gloire = Math.min(100, this.gloire + 4); } else if (!s.camp && c.camp) this.dire('alerte', c.T.nom + ' : attaqués dans le noir !'); } return this.t - c.surT < 5 ? 1.7 : 1; },
   // de nuit, on ne voit sur la carte que ce qui approche de ses troupes et de ses murs
-  apercu(b) { if (!this.veille) return true; const [x, z] = b.centre(); return this.bats.some(q => q.camp && !q.cache && Math.hypot(q.x - x, q.z - z) < 42) || this.batis.some(q => q.camp && !q.trace && Math.hypot(q.x - x, q.z - z) < (q.genre === 'tourGuet' ? 74 : 44)); },
+  apercu(b) { if (!this.veille) return true; const [x, z] = b.centre(); return this.bats.some(q => q.camp && !q.cache && Math.hypot(q.x - x, q.z - z) < 42) || this.batis.some(q => q.camp && !q.trace && Math.hypot(q.x - x, q.z - z) < (q.genre === 'tourGuet' || q.genre === 'tourCatapulte' ? 74 : 44)); },
 };
 
 /* ----- pétales, poussière d'or, feuilles mortes et flocons ----- */

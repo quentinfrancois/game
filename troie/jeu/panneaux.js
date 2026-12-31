@@ -5,10 +5,10 @@ import { hauteur } from './monde.js';
 
 // le nom gravé, le vrai mot grec, l'emblème
 const NOMS = {
-  meule: ['Moulin', 'ΜΥΛΩΝ', 'ble'],  donjon: ['Palais', 'ΑΝΑΚΤΟΡΟΝ', 'couronne'], tente: ['Tente royale', 'ΚΛΙΣΙΗ', 'couronne'], ferme: ['Champ d’orge', 'ΑΓΡΟΣ', 'ble'], bergerie: ['Bergerie', 'ΕΠΑΥΛΙΣ', 'mouton'], entrepot: ['Réserve', 'ΑΠΟΘΗΚΗ', 'entrepot'], caserne: ['Hoplites', 'ΟΠΛΙΤΑΙ', 'casque'], archerie: ['Archers', 'ΤΟΞΟΤΑΙ', 'arc'], haras: ['Écuries', 'ΙΠΠΩΝ', 'cheval'], forge: ['Forge', 'ΧΑΛΚΕΙΟΝ', 'forge'], fort: ['Fort', 'ΦΡΟΥΡΙΟΝ', 'casque'], hospice: ['Asclépios', 'ΑΣΚΛΗΠΙΕΙΟΝ', 'hospice'], temple: ['Temple', 'ΝΑΟΣ', 'temple'], tourGuet: ['Guet', 'ΣΚΟΠΙΑ', 'oeil'],
+  meule: ['Moulin', 'ΜΥΛΩΝ', 'ble'],  donjon: ['Palais', 'ΑΝΑΚΤΟΡΟΝ', 'couronne'], tente: ['Tente royale', 'ΚΛΙΣΙΗ', 'couronne'], ferme: ['Champ d’orge', 'ΑΓΡΟΣ', 'ble'], bergerie: ['Bergerie', 'ΕΠΑΥΛΙΣ', 'mouton'], entrepot: ['Réserve', 'ΑΠΟΘΗΚΗ', 'entrepot'], caserne: ['Hoplites', 'ΟΠΛΙΤΑΙ', 'casque'], archerie: ['Archers', 'ΤΟΞΟΤΑΙ', 'arc'], haras: ['Écuries', 'ΙΠΠΩΝ', 'cheval'], forge: ['Forge', 'ΧΑΛΚΕΙΟΝ', 'forge'], fort: ['Fort', 'ΦΡΟΥΡΙΟΝ', 'casque'], hospice: ['Asclépios', 'ΑΣΚΛΗΠΙΕΙΟΝ', 'hospice'], temple: ['Temple', 'ΝΑΟΣ', 'temple'], tourGuet: ['Guet', 'ΣΚΟΠΙΑ', 'oeil'], tourCatapulte: ['Catapulte', 'ΚΑΤΑΠΕΛΤΗΣ', 'tour'],
   agora: ['Agora', 'ΑΓΟΡΑ', 'temple'], avantposte: ['Avant-poste', 'ΦΡΟΥΡΙΟΝ', 'tous'], ecole: ['Académie', 'ΑΚΑΔΗΜΙΑ', 'villageois'], citerne: ['Citerne', 'ΔΕΞΑΜΕΝΗ', '@eau'], captage: ['Source', 'ΠΗΓΗ', '@eau'], noria: ['Noria', 'ΤΡΟΧΟΣ', '@eau'], dessalement: ['Alambics', 'ΑΛΟΠΗΓΙΟΝ', 'trident'], autel: ['Zeus', 'ΒΩΜΟΣ', 'foudre'], tholos: ['Athéna', 'ΘΟΛΟΣ', 'chouette'], theatre: ['Théâtre', 'ΘΕΑΤΡΟΝ', 'cor'], stade: ['Stade', 'ΣΤΑΔΙΟΝ', 'laurier'], taverne: ['Dionysos', 'ΚΑΠΗΛΕΙΟΝ', '@nour'], fontaine: ['Fontaine', 'ΚΡΗΝΗ', '@eau'],
 };
-const TROYENS = { caserne: ['Garde', 'ΦΥΛΑΚΕΣ', 'casque'] }, LARG = 512, HAUT = 136, COL = 2, LIG = 15, W = 3.0, H = W * HAUT / LARG, RM = .66;
+const TROYENS = { caserne: ['Garde', 'ΦΥΛΑΚΕΣ', 'casque'] }, LARG = 512, HAUT = 136, COL = 2, LIG = 16, W = 3.0, H = W * HAUT / LARG, RM = .66;
 export const PAN = { marque: null, mode: 'nom' }; // marque : genre -> svg, fournie par l'interface ; mode : nom, icone ou rien
 try { const v = localStorage.getItem('kleos-panneaux'); if (v === 'icone' || v === 'rien') PAN.mode = v; } catch { }
 let toileM, texM, matM, cercle, nM = 0, pied1; const casesM = {};
