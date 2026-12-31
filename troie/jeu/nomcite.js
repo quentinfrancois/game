@@ -74,7 +74,7 @@ export const NomCite = {
 /* ---------- l'invitation et la dalle où l'on écrit ---------- */
 export const Baptiser = {
   evtNom(k, o) {
-    if (k === 'fanion') { const n = this.jeu.nomC, D = this.jeu.drapeauPalais; this.son.jouer('hourra'); this.son.jouer('pret'); this.message(n ? `Le fanion de ${n} est hissé !` : 'Ton fanion est hissé !', 'or'); if (D && !this.inc_) this.viser(D.x, D.z, 40); return true; }
+    if (k === 'fanion') { const n = this.jeu.nomC, D = this.jeu.drapeauPalais; this.son.jouer('hourra'); this.son.jouer('pret'); this.message(n ? `Le fanion de ${n} est hissé !` : 'Ton fanion est hissé !', 'or'); if (D && !this.inc_) { const d = Math.min(70, Math.max(54, this.cam.td)), q = Math.max(0, D.y - Math.max(0, hauteur(D.x, D.z)) - 1.3) / Math.tan(this.pente(d)) * .92, A = this.cam.ta; this.viser(D.x - Math.sin(A) * q, D.z - Math.cos(A) * q, d); } return true; }
     if (k === 'baptiser') { this.inviter(); return true; }
     if (k === 'nomme') { this.fermerInvite(); const [nom, A, neuf] = o; if (A && !this.inc_) { this.lacher(); const c = this.cam; this.viser(A.x, A.z, this.W < this.H ? 52 : 40); c.lent = 5; const a0 = A.ry + .32; c.ta = Math.atan2(S(a0), C(a0)); clearTimeout(this.nomR); this.nomR = setTimeout(() => { if (this.jeu.arche === A) { c.lent = 3; c.ta = 0; c.td = 52; } }, 9000); } this.message(neuf ? `Que l’on dise partout son nom : ${nom} !` : `La cité s’appelle désormais ${nom}.`, 'or'); return true; } return false;
   },
