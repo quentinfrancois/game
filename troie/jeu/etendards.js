@@ -17,7 +17,7 @@ export const PATHS = {
 export const Etendards = {
   /* ----- la barre des armées choisies ----- */
   armeeDe(L) { const a = L[0]?.armee; return a && L.every(b => b.armee === a) ? a : null; },
-  barreArmee(L) { const W = L.filter(b => !b.civ); if (!W.length || W.length !== L.length) return ''; const a = this.armeeDe(L), f = (a?.forme || W[0].forme_) ?? 'ligne'; return (W.length > 1 ? `<button id="forme" aria-label="Formation" title="Formation">${this.ico(FORMES[f]?.ico || 'fLigne')}<span>Rangs</span></button>` : '') + (a || W.some(b => !b.T.hero) ? `<button id="etendard" class="${a ? 'or' : ''}" aria-label="${a ? a.nom : 'Fonder une armée'}" title="${a ? a.nom : 'Fonder une armée'}">${this.ico('etendard')}<span>${a ? 'Étendard' : 'Armée'}</span></button>` : ''); },
+  icoForme_(f) { return FORMES[f]?.ico || 'fLigne'; },
   /* ----- fiches ----- */
   ouvrirFiche(m) { this.menu = m; this.cleMenu = ''; this.son.jouer('choix'); this.peindreMenu(); $('menu').hidden = false; document.body.classList.add('menu'); },
   toucherEtendard() { const L = [...this.sel].filter(b => !b.mort && !b.civ), a = this.armeeDe(L); if (a) return this.ouvrirFiche({ armee: a }); const c = this.jeu.chefsLibres(); if (!c.length) { this.son.jouer('non'); return this.message('Tous tes héros mènent déjà une armée.'); } const h = L.find(b => b.T.hero && c.includes(b.type)); this.ouvrirFiche({ fonder: L.filter(b => !b.T.hero && !b.armee), chef: h ? h.type : c[0], saut: 0 }); },
