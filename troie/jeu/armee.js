@@ -1,4 +1,4 @@
-// L'armée, en haut au milieu : le don du dieu d'un côté, le héros de l'autre, entre eux une case par sorte de troupe, et dessous le compte de la bataille.
+// L'armée, sous le bouton « Armée », en haut à droite : le don du dieu d'un côté, le héros de l'autre, entre eux une case par sorte de troupe, et dessous le compte de la bataille.
 // Dessous, une plaque dit ce que l'on a choisi, troupe, ouvrier ou catapulte, et ce qu'on peut lui demander.
 import { CREATURES } from './creatures.js';
 import { TRAITS, SEUIL } from './divin.js';
