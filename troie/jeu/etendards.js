@@ -41,7 +41,10 @@ export const Etendards = {
   ranger(L, forme, x, z, cap) { const P = this.jeu.placer(L, forme, x, z, cap), Q = repartir(x, z, P.map(p => [p[1], p[2]])), lent = Math.min(...L.map(b => b.T.vit * (this.jeu.elan({ ...b, membres: b.membres, T: b.T, pasMax: 0 })))); P.forEach(([b], i) => { b.aller(...Q[i], cap); b.pasMax = lent * 1.08; }); this.jeu.enMarche(L); },
 
   /* ----- marques au-dessus des troupes ----- */
-  marques(x, b, px, py) {
+  marques(V, b, px, py) {
+    const p = b.perche && !b.haut && b.camp ? piece(b.perche === 'bois' ? 'foret' : 'mont') : null, a = b.armee, chef = a && b === (a.hero || a.bats[0]), s = this.sel.has(b), nom = chef && (this.cam.d < 74 || s); if (p?.naturalWidth || nom) V.poser('marque', b, `${b.perche}|${!!p?.complete}|${nom ? a.nom + '|' + a.xp : ''}|${s}`, px, py, 150, 28, 14, x => this.marquer_(x, b, 0, 0));
+  },
+  marquer_(x, b, px, py) {
     const r = 9;
     if (b.perche && !b.haut && b.camp) { const i = piece(b.perche === 'bois' ? 'foret' : 'mont'); if (i.complete && i.naturalWidth) x.drawImage(i, px + 22, py - r + 2, r * 2, r * 2); }
     const a = b.armee; if (a && b === (a.hero || a.bats[0])) { const m = medailleDe(a.xp), s = this.sel.has(b); if (this.cam.d < 74 || s) { x.font = '15px Stele,Georgia,serif'; x.textAlign = 'center'; const y = py - 9; x.lineWidth = 3.5; x.strokeStyle = 'rgba(20,13,6,.82)'; x.strokeText(a.nom, px, y); x.fillStyle = s ? '#fff3cc' : '#f0d9a8'; x.fillText(a.nom, px, y); if (m) { const w = x.measureText(a.nom).width / 2 + 11; x.fillStyle = 'rgba(20,13,6,.85)'; x.beginPath(); x.arc(px - w, y - 5.5, 7, 0, 7); x.fill(); x.fillStyle = m[2]; x.beginPath(); x.arc(px - w, y - 5.5, 5.2, 0, 7); x.fill(); x.fillStyle = 'rgba(60,36,8,.75)'; x.font = '700 9px Georgia'; x.fillText(a.xp, px - w, y - 2.4); } } }
