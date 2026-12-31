@@ -4,7 +4,7 @@ import { matBati, matPans, suiesLocales, suieDe } from './bati.js'; import { gra
 import { hauteur } from './monde.js';
 
 const R = Math.random, MAX = 8, TIENT = 26, SANS = new Set(['champ', 'route', 'aqueduc', 'captage', 'nef', 'cheval', 'colosse']);
-let fil = null, marche = 0, suite = 1; const vivants = new Map(); let patron = null;
+let fil = null, marche = 0, suite = 1; const vivants = new Map();
 // le fil se lance une fois pour toutes, sans bloquer le jeu
 function lancer() {
   if (fil || marche < 0) return; try { const u = import.meta.resolve?.('./fil-gravats.js') ?? new URL('./fil-gravats.js', import.meta.url).href; fil = new Worker(u, { type: 'module' }); } catch { marche = -1; return; }
@@ -44,10 +44,11 @@ class Tas {
   oter() { this.fini = true; vivants.delete(this.id); fil?.postMessage({ t: 'oublier', id: this.id }); if (this.m) { this.G.jeu.sc.remove(this.m); this.m.geometry.dispose(); this.mat.dispose(); this.ombre.dispose(); this.tex.dispose(); } if (this.b.gv === this) this.b.gv = null; }
 }
 
+// un premier bloc minuscule, sous la terre : la carte graphique prépare la matière pendant le chargement, pas au premier mur qui tombe
+export function amorceGravats() { lancer(); const g = new THREE.BufferGeometry(), z = n => new THREE.BufferAttribute(new Float32Array(3 * n), n); for (const [k, n] of [['position', 3], ['normal', 3], ['aUv', 2], ['color', 3], ['aM', 1], ['aB', 1]]) g.setAttribute(k, z(n)); const [m, d] = matiere(texture(1)), q = new THREE.Mesh(g, m); q.customDepthMaterial = d; q.castShadow = q.receiveShadow = true; q.userData.mobile = true; q.position.y = -60; const p = new THREE.Mesh(g, matPans(NET)); p.receiveShadow = true; p.userData.mobile = true; q.add(p); return q; }
+
 export class Gravats {
-  constructor(jeu) { this.jeu = jeu; this.L = []; this.dt = 0; this.tS = 0; lancer(); this.eveiller(); }
-  // un premier bloc minuscule, sous la terre : la carte graphique prépare la matière pendant le chargement, pas en pleine bataille
-  eveiller() { if (patron) return; patron = true; const g = new THREE.BufferGeometry(), z = n => new THREE.BufferAttribute(new Float32Array(3 * n), n); for (const [k, n] of [['position', 3], ['normal', 3], ['aUv', 2], ['color', 3], ['aM', 1], ['aB', 1]]) g.setAttribute(k, z(n)); const [m, d] = matiere(texture(1)), q = new THREE.Mesh(g, m); q.customDepthMaterial = d; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.userData.mobile = true; q.position.y = -60; const p = new THREE.Mesh(g, matPans(NET)); p.frustumCulled = false; p.receiveShadow = true; p.userData.mobile = true; q.add(p); this.jeu.sc.add(q); this.amorce = [q, 40]; }
+  constructor(jeu) { this.jeu = jeu; this.L = []; this.dt = 0; this.tS = 0; lancer(); }
   get mesures() { return mesures; }
   get prets() { return marche > 0; }
   formes(b) { const L = [], O = [b.mesh, b.parure]; for (const o of O) { if (!o) continue; o.updateWorldMatrix(true, true); o.traverse(e => { if (e.isMesh && !e.isInstancedMesh && e.visible && e.geometry.attributes.aM && e.geometry.attributes.aUv) L.push([e.geometry, e.matrixWorld.clone()]); }); } return L; }
@@ -68,7 +69,7 @@ export class Gravats {
   // réparé : le bâtiment retrouve sa forme, les débris sont ramassés
   reparer(T) { const b = T.b, J = this.jeu; for (const p of b.pans || []) p.perdu = 0; if (T.vu && b.mesh) { b.mesh.visible = true; J.M.fixer(b.mesh); if (b.parure) { b.parure.visible = true; J.M.fixer(b.parure); } J.fx.boum(b.x, T.y, b.z, 10); } T.oter(); }
   maj(dt) {
-    if (this.amorce && --this.amorce[1] < 0) { this.jeu.sc.remove(this.amorce[0]); this.amorce = null; } for (const f of this.jeu.batis) if (f.pans && f.genre === 'fort' && !f.mort) this.jeu.veillerPans_(f); if (!this.L.length) return; const J = this.jeu, hote = !J.tisFige; this.dt += dt; this.tS -= dt;
+    for (const f of this.jeu.batis) if (f.pans && f.genre === 'fort' && !f.mort) this.jeu.veillerPans_(f); if (!this.L.length) return; const J = this.jeu, hote = !J.tisFige; this.dt += dt; this.tS -= dt;
     if (!enVol && fil && this.L.some(T => T.vu && !T.dort)) { enVol = true; fil.postMessage({ t: 'pas', dt: Math.min(.06, this.dt) }); this.dt = 0; } else if (this.dt > .1) this.dt = .1;
     let debout = 0; for (let i = this.L.length - 1; i >= 0; i--) if (this.L[i].mort) debout++;
     this.L = this.L.filter(T => {

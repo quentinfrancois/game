@@ -39,10 +39,10 @@ export class SolPeint {
     if (!this.actif || !permis) { if (this.E) this.liberer(); return; } const r = this.r, T = r.getDrawingBufferSize(this.t); if (this.L !== T.x || this.H !== T.y) this.tailler(T.x, T.y);
     const v = this.vue.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), tient = pareil(v, this.der); this.der.copy(v); let [A, B] = this.E; const vif = !(tient && A.ok && pareil(A.m, v));
     const o = cam.position, d = this.oeil ??= o.clone(), file = Math.abs(Math.log(Math.max(1, o.y) / Math.max(1, d.y))) > .018 || d.distanceTo(o) > o.y * .03; d.copy(o);
-    if (this.k < 0 || vif && this.N > VITE || tient && !pareil(B.m, v)) { B.m.copy(v); B.p.copy(cam.position); const c = this.cam; c.projectionMatrix.copy(cam.projectionMatrix); c.projectionMatrixInverse.copy(cam.projectionMatrixInverse); c.matrixWorld.copy(cam.matrixWorld); c.matrixWorldInverse.copy(cam.matrixWorldInverse); c.near = cam.near; c.far = cam.far; this.k = 0; this.N = !vif ? LENT : file ? FILE : VITE; }
+    // un bond de la caméra, un écran neuf : l'ancienne peinture serait floue. On repeint tout le sol, une seule fois, à la place de le faire dans la scène tant que les bandes ne sont pas prêtes
+    const h = A.p.y / Math.max(1, o.y); if (A.ok && (h < .66 || h > 1.5 || A.p.distanceToSquared(o) > (o.y * .8) ** 2)) A.ok = false;
+    if (this.k < 0 || !A.ok || vif && this.N > VITE || tient && !pareil(B.m, v)) { B.m.copy(v); B.p.copy(o); const c = this.cam; c.projectionMatrix.copy(cam.projectionMatrix); c.projectionMatrixInverse.copy(cam.projectionMatrixInverse); c.matrixWorld.copy(cam.matrixWorld); c.matrixWorldInverse.copy(cam.matrixWorldInverse); c.near = cam.near; c.far = cam.far; this.k = 0; this.N = !A.ok ? 1 : !vif ? LENT : file ? FILE : VITE; }
     this.bande(B); if (++this.k === this.N) { this.k = -1; B.ok = true; this.E.reverse(); A = B; }
-    // un bond de la caméra : l'ancienne peinture serait floue, on repeint tout
-    const h = A.p.y / Math.max(1, cam.position.y); if (A.ok && (h < .66 || h > 1.5 || A.p.distanceToSquared(cam.position) > (cam.position.y * .8) ** 2)) A.ok = false;
     PEINT.uPg.value = this.dit_ = !A.ok ? 0 : pareil(A.m, v) ? 2 : 1; PEINT.uPm.value.copy(A.m); PEINT.uPc.value = A.t.textures[0]; PEINT.uPn.value = A.t.textures[1];
   }
   bande(B) {

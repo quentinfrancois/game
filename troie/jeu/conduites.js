@@ -90,8 +90,10 @@ export class Conduites {
     doux(8); for (let k = 0; k < 5; k++) { P = P.map((p, i) => { if (!i || i === P.length - 1) return p; const d = this.rd(...p); if (d < .45 || d > 2.3) return p; const e = .9, gx = (this.rd(p[0] + e, p[1]) - this.rd(p[0] - e, p[1])) / (2 * e), gz = (this.rd(p[0], p[1] + e) - this.rd(p[0], p[1] - e)) / (2 * e), g = Math.hypot(gx, gz); if (g < .45) return p; const s = (VISE - d) * .6 / g; return [p[0] + gx / g * s, p[1] + gz / g * s]; }); doux(4); } doux(3); return re(P, .86);
   }
 
-  // des rubans de lumière sous le pavé
-  refaire(sources, cibles) {
+  // des rubans de lumière sous le pavé. On ne les voit que lorsque l'on regarde l'eau : leur tracé, long à chercher, attend ce moment
+  refaire(sources, cibles) { this.dem = [sources, cibles]; }
+  montrer() {
+    if (!this.dem) return; const [sources, cibles] = this.dem, E = this.M.dalles.EA; this.dem = null; const cle = [E.v, E.n, sources.join(';'), cibles.join(';')].join('|'); if (cle === this.cle) return; this.cle = cle;
     const L = sources.length ? this.tracer(sources, cibles) : [], sig = L.map(l => l.Q.length + ':' + l.Q[0].map(v => v.toFixed(1)) + ':' + l.Q.at(-1).map(v => v.toFixed(1))).join('|'); if (sig === this.sig) return; this.sig = sig; this.lignes = L; this.vider(); if (!L.length) return;
     const p = [], l = [], ix = [], dist = q => Math.min(...sources.map(s => Math.hypot(s[0] - q[0], s[1] - q[1]))); for (const { Q } of L) { let d = 0; for (let i = 0; i < Q.length; i++) { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(Q.length - 1, i + 1)], n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / n * .46, nz = (b[0] - a[0]) / n * .46, D = dist(Q[i]); if (i) d += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]); const j = p.length / 3; for (const e of [-1, 1]) { const x = Q[i][0] + nx * e, z = Q[i][1] + nz * e; p.push(x, sol(x, z) + .14, z); l.push(d, e, D); } if (i) ix.push(j - 2, j - 1, j, j, j - 1, j + 1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aL', new THREE.Float32BufferAttribute(l, 3)); g.setIndex(ix); const m = this.w = new THREE.Mesh(g, matiereConduite()); m.renderOrder = 3; m.visible = false; this.sc.add(m); m.material.side = THREE.DoubleSide;
@@ -99,4 +101,4 @@ export class Conduites {
   vider() { if (this.w) { this.sc.remove(this.w); this.w.geometry.dispose(); this.w = null; } }
 }
 // l'eau gagne la cité de proche en proche ; coupée, elle se retire vite
-export function couler(dt, plein, voir, C_) { FRONT.value = plein ? Math.min(400, Math.max(-2, FRONT.value) + dt * 13) : Math.max(-9, Math.min(90, FRONT.value) - dt * 45); VOIR.value += ((voir ? 1 : 0) - VOIR.value) * Math.min(1, dt * 3.2); if (C_?.w) C_.w.visible = VOIR.value > .02; }
+export function couler(dt, plein, voir, C_) { if (voir) C_?.montrer(); FRONT.value = plein ? Math.min(400, Math.max(-2, FRONT.value) + dt * 13) : Math.max(-9, Math.min(90, FRONT.value) - dt * 45); VOIR.value += ((voir ? 1 : 0) - VOIR.value) * Math.min(1, dt * 3.2); if (C_?.w) C_.w.visible = VOIR.value > .02; }
