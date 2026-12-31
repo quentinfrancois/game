@@ -1,7 +1,7 @@
 // Le noir des terres inconnues : tout ce que les tiens n'ont jamais vu reste caché, et s'éclaire pas à pas quand ils avancent.
 // Une petite carte (une case tous les quatre mètres) est lue par toutes les matières du jeu, au moment où elles posent le lointain.
 import * as THREE from '../lib/three.module.min.js';
-import { LUMIERE, NUEE, SO, AZ } from './lumiere.js';
+import { LUMIERE, NUEE, SO, AZ } from './lumiere.js'; import { ILE } from './chapitre.js'; import { paroi } from './parois.js';
 
 const LX = 262, LZ = 356, G = 4, W = LX * 2 / G, H = LZ * 2 / G, N = W * H;
 const but = new Uint8Array(N), vif = new Float32Array(N), oct = new Uint8Array(N), carre = new THREE.DataTexture(oct, W, H, THREE.RedFormat); carre.minFilter = carre.magFilter = THREE.LinearFilter; carre.generateMipmaps = false; carre.needsUpdate = true;
@@ -36,6 +36,8 @@ function envelopper(f) { const w = function (s, r) { f?.call(this, s, r); Object
 
 /* ---------- la carte ---------- */
 const cel = (x, z) => { const i = Math.floor((x + LX) / G), j = Math.floor((z + LZ) / G); return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; };
+// personne ne monte sur les falaises : la roche et le bord du plateau se découvrent avec la terre qui est à leur pied
+const LIEN = new Int32Array(N).fill(-1), PART = new Float32Array(N); if (!ILE) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let x = (i + .5) * G - LX, z = (j + .5) * G - LZ; const d0 = paroi(x, z); if (d0 > 5 || d0 < -84) continue; for (let n = 0; n < 60; n++) { const e = 9 - paroi(x, z); if (e < .5) break; const gx = paroi(x + 2, z) - paroi(x - 2, z), gz = paroi(x, z + 2) - paroi(x, z - 2), l = Math.hypot(gx, gz) || 1, q = Math.min(3, e); x += gx / l * q; z += gz / l * q; } const k = cel(x, z); if (k >= 0) { LIEN[j * W + i] = k; PART[j * W + i] = 1 - doux(-d0, 40, 84); } }
 let bouge = false, sale = true, force = 0; const toile = document.createElement('canvas'); toile.width = W; toile.height = H; const tx = toile.getContext('2d'), im = tx.createImageData(W, H);
 export const brume = { carre,
   toile, W, H,
@@ -51,7 +53,7 @@ export const brume = { carre,
   // l'image suit la connaissance, en fondu
   maj(dt, voulue, nuit) {
     force += Math.sign(voulue - force) * Math.min(Math.abs(voulue - force), dt * 1.6); U.uBrumeP.value.set(force, (U.uBrumeP.value.y + dt) % 4000, nuit, 0); if (!bouge) return; const p = 235 * dt; let encore = false;
-    for (let k = 0; k < N; k++) { const d = but[k] - vif[k]; if (d) { vif[k] = Math.abs(d) <= p ? but[k] : vif[k] + Math.sign(d) * p; oct[k] = vif[k]; if (vif[k] !== but[k]) encore = true; } else oct[k] = vif[k]; } bouge = encore; carre.needsUpdate = true; sale = true;
+    for (let k = 0; k < N; k++) { const d = but[k] - vif[k]; if (d) { vif[k] = Math.abs(d) <= p ? but[k] : vif[k] + Math.sign(d) * p; oct[k] = vif[k]; if (vif[k] !== but[k]) encore = true; } else oct[k] = vif[k]; } for (let k = 0; k < N; k++) if (LIEN[k] >= 0) oct[k] = Math.max(oct[k], vif[LIEN[k]] * PART[k]); bouge = encore; carre.needsUpdate = true; sale = true;
   },
   poser(v) { force = v; U.uBrumeP.value.x = v; },
   // la petite carte porte le même noir

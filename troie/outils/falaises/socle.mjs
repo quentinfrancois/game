@@ -1,0 +1,9 @@
+// Le sol au pied des falaises, tous les huitièmes de segment du tracé : sculpter.py y pose la roche. node socle.mjs → socle.json
+import fs from 'fs'; import { fileURLToPath } from 'url'; const ICI = fileURLToPath(new URL('.', import.meta.url));
+globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: (t, k) => k === 'createImageData' || k === 'getImageData' ? (a, b, w, h) => ({ data: new Uint8ClampedArray((w || a) * (h || b) * 4) }) : k in t ? t[k] : () => ({ addColorStop() { }, width: 1 }), set: (t, k, v) => (t[k] = v, true) }), style: {}, addEventListener() { } }), getElementById: () => null, addEventListener() { }, querySelector: () => null, querySelectorAll: () => [] };
+globalThis.window ??= globalThis; globalThis.location ??= { search: '', href: 'http://x/', hash: '' }; globalThis.sessionStorage ??= { getItem: () => null, setItem() { }, removeItem() { } }; globalThis.localStorage ??= globalThis.sessionStorage; globalThis.addEventListener ??= () => { }; globalThis.matchMedia ??= () => ({ matches: false, addEventListener() { } });
+const { COURBE, TRACE } = await import('../../jeu/parois.js'), { relief } = await import('../../jeu/monde.js'), n = TRACE.length, L = [];
+for (let i = 0; i <= (n - 1) * 8; i++) {
+  const t = i / 8; let k = COURBE.findIndex(p => p[3] >= t - 1e-9); if (k < 0) k = COURBE.length - 1; const p = COURBE[k], a = COURBE[Math.max(0, k - 1)], b = COURBE[Math.min(COURBE.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, H = [];
+  for (const e of [1.5, 3, 5, 8]) H.push(relief(p[0] + nx * e, p[1] + nz * e)); L.push(+Math.max(-1, H.reduce((s, h) => s + h, 0) / H.length).toFixed(2)); }
+fs.writeFileSync(ICI + 'socle.json', JSON.stringify(L)); console.log(L.length, 'mesures, de', Math.min(...L), 'à', Math.max(...L)); process.exit(0);

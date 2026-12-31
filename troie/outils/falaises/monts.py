@@ -19,10 +19,10 @@ c = ((np.arange(N) + .5) / N - .5) * ETENDUE; X, Z = np.meshgrid(c, c); w = 55 *
 h = cretes((X + w) / 430 + 3.2, (Z + w2) / 430 + 8.1, 21)
 # le pays est une grande cuvette : l'Ida au nord, deux chaînes de côté, la mer au sud
 # les cimes se tiennent loin, pour que le ciel reste ouvert au-dessus des falaises et que les crêtes s'étagent dans la brume
-R = np.hypot(X * 1.05, (Z + 20) * .95); cuv = doux(R, 360, 1080); nord = doux(-Z, 60, 700); sud = doux(Z, 60, 420)
-H = 95 + 60 * doux(R, 280, 520) + cuv * (40 + 15 * nord) + h * (70 + cuv * (330 + 70 * nord)); H = H * (1 - .80 * sud) + 30 * sud
+R = np.hypot(X * 1.05, (Z + 20) * .95); cuv = doux(R, 400, 1100); nord = doux(-Z, 60, 700); sud = doux(Z, 60, 420)
+H = 34 + 70 * doux(R, 290, 620) + cuv * (70 + 15 * nord) + h * (46 + cuv * (310 + 60 * nord)); H = H * (1 - .80 * sud) + 30 * sud
 for x0, z0, r0, a0 in ((-120, -1040, 230, 230), (470, -1000, 200, 120), (-640, -820, 220, 190), (980, -330, 230, 210), (-1000, -240, 230, 200)): d = np.hypot(X - x0 + w * .8, Z - z0 + w2 * .8) / r0; H += a0 * np.exp(-d * d * 1.5) * (.55 + .9 * h)
-H = np.where(H > 260, 260 + (H - 260) * .68, H).astype(np.float32); pas = ETENDUE / N
+H = np.where(H > 120, 120 + (H - 120) * .80, H); H = np.where(H > 240, 240 + (H - 240) * .72, H).astype(np.float32); pas = ETENDUE / N
 @njit(cache=True)
 def eroder(H, n, graine, pas):
     np.random.seed(graine); N = H.shape[0]

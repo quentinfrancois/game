@@ -12,7 +12,7 @@ export const auFond = (bruit, LZ) => (x, z, y) => { if (z > -LZ - .5) return y; 
 
 /* ----- les eaux : des nappes posées sur la roche, qui en suivent chaque marche ----- */
 // [x, z] le pied, [dx, dz] vers où elle tombe, h0 d'où elle part, demi-largeurs en haut, à mi-pente et en bas
-const CHUTES = [{ x: -202, z: -431, dx: .20, dz: .98, h0: 124, w: [4.4, 6.0, 9.5], n: 28 }, { x: -178.5, z: -420, dx: -.52, dz: .854, h0: 74, w: [.7, 1.2, 1.9], n: 6 }, { x: -221, z: -417, dx: .93, dz: .37, h0: 52, w: [.6, 1.0, 1.6], n: 6 }];
+const CHUTES = [{ x: -202, z: -431, dx: .20, dz: .98, h0: 33, w: [4.4, 6.0, 9.5], n: 28 }, { x: -178.5, z: -420, dx: -.52, dz: .854, h0: 22, w: [.7, 1.2, 1.9], n: 6 }, { x: -221, z: -417, dx: .93, dz: .37, h0: 17, w: [.6, 1.0, 1.6], n: 6 }];
 // l'éboulis, dans le repère de la grande chute : de côté, hauteur, en avant, tailles, tour
 const PORTE = 6, BLOCS = [[-1.5, 4.2, 1.5, 6.6, 7.6, 5.0, .3], [6.8, 2.6, 1.8, 5.2, 6.4, 4.6, 1.9], [-8.6, 2.4, 1.6, 5.4, 5.6, 4.8, 4.1], [2.6, .6, 6.2, 4.2, 4.2, 3.2, 2.7], [-5.4, .4, 6.0, 3.8, 3.4, 3.4, 5.2], [9.4, .2, 6.0, 3.4, 3.2, 3.0, .8], [-6.4, .5, 9.0, 2.9, 3.0, 2.4, 4.4], [5.4, .3, 9.4, 3.1, 2.6, 2.3, 5.0], [-13.6, 1.2, 3.4, 4.6, 6.4, 4.2, 3.3], [14.2, 1.0, 2.6, 4.4, 5.6, 4.0, 1.2], [-1.4, -.4, 9.6, 2.3, 1.7, 1.9, 1.1], [6.2, -.5, 10.0, 1.9, 1.6, 1.6, 3.9], [-9.4, -.4, 9.4, 2.4, 2.1, 2.2, .5], [-16.0, -.2, 9.6, 2.6, 2.4, 2.4, 2.2], [15.8, -.1, 8.6, 2.7, 2.7, 2.4, 4.8], [2.6, -.5, 14.4, 1.2, 1.0, 1.1, 2.0], [-7.0, -.5, 15.2, 1.4, 1.2, 1.2, 3.0], [12.2, -.4, 14.2, 1.8, 1.7, 1.6, 5.6], [-15.0, -.3, 16.2, 1.9, 1.7, 1.7, .9]];
 
@@ -52,7 +52,7 @@ void main(){
   float d = q.x*.75+q.y*.45+f.x*.42+f.y*.35, paq = smoothstep(.34,.66,p); d = max(0., d*mix(.45,1.5,paq)-.30*(1.-.7*bas)-(.25+1.8*smoothstep(26.,11.,vW.y))*e+ch*.9*(.4+q.x*.4))*corps; if(petit > .5) d = max(0., q.x+q.y*.8-.2)*smoothstep(1.1,.3,abs(u)+(p-.5)*.6);
   float a = max(1.-exp(-d*1.25), corps*.34*(1.-e)*(1.-petit)), bl = 1.-exp(-d*.95);
   vec3 c = mix(vec3(.17,.27,.28), vec3(.80,.89,.92), bl); c = mix(c, mix(vec3(.10,.22,.22), vec3(.84,.92,.92), smoothstep(.5,1.6,d)), plat*(1.-ch)*.8);
-  float jour = .56+.44*smoothstep(55.,122.,vW.y)+.20*q.z+.14*f.z+.10*smoothstep(1.,2.4,d); c *= jour*mix(1.,nuage(vW.xz),.5); c = mix(c, c*vec3(1.05,.90,.74), uDo*.5); c *= mix(vec3(1.), vec3(.30,.41,.54), uNu);
+  float jour = .56+.44*smoothstep(12.,30.,vW.y)+.20*q.z+.14*f.z+.10*smoothstep(1.,2.4,d); c *= jour*mix(1.,nuage(vW.xz),.5); c = mix(c, c*vec3(1.05,.90,.74), uDo*.5); c *= mix(vec3(1.), vec3(.30,.41,.54), uNu);
   // la pierre mouillée, de part et d'autre
   float mo = (1.-e)*smoothstep(1.34,.92,abs(u)+(b0-.5)*.5)*.52; vec3 so = vec3(.055,.052,.044)*(1.-.85*uNu); float al = a+mo*(1.-a); c = mix(so, c, a/max(al,.001)); al *= 1.-masque(vW); if(al < .012) discard; gl_FragColor = vec4(c, al);
 #include <tonemapping_fragment>
