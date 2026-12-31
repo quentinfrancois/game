@@ -2,7 +2,7 @@
 import { Fort, pied } from './fort.js'; import { Douves } from './douves.js'; import { PartiesFort } from './partiesfort.js'; import { Gravats } from './gravats.js'; import { Combat2 } from './flancs.js'; import { ILE } from './chapitre.js'; import { Ile, NOMS_ILE } from './cyclope.js';
 import * as THREE from '../lib/three.module.min.js';
 import { ecarter, plein, frole } from './empreintes.js'; import { brume, Eclaireurs } from './brume.js'; import { Mysteres } from './epreuves.js'; import { Debarquement } from './debarquement.js'; import { FeuxForet } from './feuxforet.js'; import { aLEau, coursP, formeT, hauteur, bloque, obstacle, surface, matiere, couvrir, decouvrir, cache, sol, FORT, BASE, TROIE, ALLIES, HUTTES, MOULINS, MINES, ENTREPOT, LX, LZ, lisse, mel } from './monde.js';
-import { Cite, BATIS } from './cite.js'; import { HOMME, FormeTroupe } from './gabarit.js'; import { JOUEUR } from './fanion.js'; import { Chutes, habillerChute, Os } from './chutes.js';
+import { Cite, BATIS } from './cite.js'; import { HOMME, FormeTroupe } from './gabarit.js'; import { JOUEUR, CHEF } from './fanion.js'; import { Chutes, habillerChute, Os } from './chutes.js';
 import { Remparts } from './remparts.js';
 import { Faune } from './faune.js';
 import { HEROS } from './heros.js';
@@ -506,7 +506,7 @@ export class Jeu {
     if (T.geant) return this.pasG(a, g ? 0 : 1);
     if (m !== 1) this.fx.trace(x, z, a.cap, 1, a.ech, m); if (a.v > 2.2 || R() < .35) this.fx.sillage(x, a.y, z, a.vx, a.vz, a.v > 2.2 ? .55 : .30, m); if (m === 0 && a.v > 2.2 && R() < .25) this.fx.brins(x, a.y, z, a.vx, a.vz); }
   commun(a, dt) { this.souffler(a, dt); { const d = a.phB - (a.ph_ ?? a.phB); a.ph_ = a.phB; if (a.mx < 1 && d > -.15 && d < .15 && PAS[a.clA] && PAS[a.clB]) a.phA += d; } if (a.etat !== 'vol' && !a.sur && !a.vole && a.y > .1 && !this.demo) this.M.ancrage?.fouler(a.x, a.z, a.T.geant ? a.ech * .16 : a.T.char ? 1.3 : a.T.cheval && !a.seul ? 1.0 : .5, a.v > .3 || a.etat === 'mort' ? 1 : .8, dt * (this.gb ? .16 : 1) * (a.v > .5 ? a.T.geant ? 3 : a.T.cheval ? 2.2 : 1.0 : .03)); a.eclat = Math.max(0, a.eclat - dt); if (a.mx < 1) a.mx = Math.min(1, a.mx + dt * (a.mvt || 6)); if (a.chM < 1) a.chM = Math.min(1, a.chM + dt * (a.cvt || 3)); if (a.etat === 'mort') { if (a.al === 'death') a.chB = Math.min(.999, a.chB + dt / 1.7); if (a.clB.startsWith('mort')) a.phB = Math.min(.999, a.phB + dt / (a.clB === 'mortA' ? 1.9 : 1.0) / (a.T.geant ? 1.5 : 1)); } }
-  couleur(a) { return a.teinte || (a.T.hero && !a.geo ? HEROS[a.T.geo].tenue : !!a.camp === this.grec ? COUL.joueur : COUL[a.geo || a.T.geo] || COUL.ennemi); }
+  couleur(a) { return a.teinte || (a.T.hero && !a.geo ? a.camp && a.bat && this.grec ? CHEF : HEROS[a.T.geo].tenue : !!a.camp === this.grec ? COUL.joueur : COUL[a.geo || a.T.geo] || COUL.ennemi); }
 }
 
 /* ---------- mise en image ---------- */

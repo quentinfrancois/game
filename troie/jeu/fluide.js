@@ -16,7 +16,7 @@ const CLE = 'kleos-finesse2', JOURS = 3, rang = (L, k) => { const T = Float32Arr
 export class Fluide {
   // appliquer(cran) : met les réglages en place ; doigt : tablette ou téléphone
   constructor(appliquer, doigt) {
-    this.appliquer = appliquer; this.L = []; this.J = []; this.calme = 0; this.mal = 0; this.pause = 1.5; this.cible = 1 / 60; this.t = 0; this.tMonte = -99; this.tSonde = -999; this.ips = 0; this.haut = 0; this.sonde = null; this.limite = false; this.trente = false; this.demi = false;
+    this.appliquer = appliquer; this.L = []; this.J = []; this.calme = 0; this.mal = 0; this.pause = 1.5; this.cible = 1 / 60; this.t = 0; this.tMonte = -99; this.tSonde = -999; this.ips = 0; this.haut = 0; this.sonde = null; this.limite = false; this.trente = false; this.demi = false; this.tDemi = 0;
     let n = 2; this.doigt = doigt; try { const g = JSON.parse(localStorage.getItem(CLE)); if (g) { n = Math.min(CRANS.length - 1, Math.max(0, g.n | 0)); if (Date.now() - g.j < JOURS * 864e5) this.haut = Math.min(n, g.h | 0); } } catch { } this.mettre(n, true);
   }
   mettre(n, muet) { this.n = n; const [dpr, herbe, detail, reflet, taille, carte] = CRANS[n]; this.appliquer({ dpr, points: this.doigt ? 99 : POINTS[n], herbe, detail, reflet, taille, carte }); this.vider(); this.pause = .5; if (!muet) this.retenir(); }
@@ -36,7 +36,10 @@ export class Fluide {
     if ((this.limite || this.trente) && m < .025) { this.limite = this.trente = false; this.cible = 1 / 60; } const but = this.cible;
     if (!this.limite && !this.trente && bas > .0305 && m < .036 && this.t - this.tSonde > 60) { this.vider(); this.sonde = []; return; }
     // un écran à cent vingt battements que l'on ne suit pas toujours : soixante bien réguliers valent mieux
-    if (!this.demi && bas < .0105) { let r = 0; for (const v of L) if (v > bas * 1.5) r++; if (r / n > .08) { this.demi = true; this.vider(); return; } }
+    // Safari donne parfois une image juste après une image en retard : sur un écran ordinaire, ces quelques images courtes ne prouvent rien. Il faut huit images de suite plus rapides que ses soixante battements
+    if (!this.demi && bas < .0105 && this.t > this.tDemi) { let r = 0, s = 0; const H = []; for (let i = 0; i < n; i++) { if (L[i] > bas * 1.5) r++; s += L[i] - (i > 7 ? L[i - 8] : 0); if (i > 6) H.push(s / 8); } if (r / n > .08 && rang(H, .15) < .0133) { this.demi = true; this.vider(); return; } }
+    // une image sur deux, et elles n'arrivent plus qu'à trente : l'écran n'est pas, ou plus, un écran rapide
+    if (this.demi && m > .026) { this.demi = false; this.tDemi = this.t + 30; this.vider(); return; }
     // les retards ; une image longue à calculer, isolée, n'est pas la faute du dessin
     let r = 0; for (let i = 0; i < n; i++) if (L[i] > but * 1.4 && (J[i] < but * .9 || j > but * .7)) r++; r /= n; this.retard = r; this.vider();
     if (r > .05) { this.calme = 0; this.mal += r > .25 ? 2 : 1; if (this.mal >= 2 && this.n === CRANS.length - 1 && !this.trente && bas > .028 && m < .036) { this.trente = true; this.cible = 1 / 30; this.haut = this.mal = 0; return; } // au plus léger, soixante images restent hors de portée : trente bien régulières, et on rend la netteté qu'elles permettent

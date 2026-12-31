@@ -4,13 +4,15 @@ import * as THREE from '../lib/three.module.min.js';
 import { DESSINS, MOTIFS } from './motifs.js';
 
 const CLE = 'kleos-fanion', borne = (v, a, b) => v < a ? a : v > b ? b : v, TAU = Math.PI * 2;
-// la couleur des troupes du joueur, dite à un seul endroit : les boucliers la reconnaissent pour porter son fanion
-export const JOUEUR = [.030, .125, .46];
+// deux couleurs qui servent de noms : les corps des troupes et des chefs du joueur les reçoivent, et le shader y met l'étoffe du fanion
+export const JOUEUR = [.030, .125, .46], CHEF = [.090, .125, .46];
 export const LARG = 768, HAUT = 512; // le drapeau : 3 de large pour 2 de haut, hampe à gauche
 /* ---------- ce que l'on peut choisir ---------- */
 // des teintes que les Anciens savaient faire ; le rouge franc est celui de l'ennemi, il ne sert qu'aux motifs et au dessin
-export const TEINTES = { azur: ['Bleu d’Égypte', '#1b4a8f'], nuit: ['Bleu nuit', '#15213f'], mer: ['Mer', '#16697a'], malachite: ['Malachite', '#22603f'], olive: ['Olive', '#5f682a'], pourpre: ['Pourpre de Tyr', '#50204f'], ocre: ['Ocre', '#bd7f28'], ivoire: ['Lin', '#e9dcb8'], noir: ['Noir de fumée', '#191512'], or: ['Or', '#f0c660'], craie: ['Craie', '#fbf5e4'], argent: ['Argent', '#b4bbc4'], argile: ['Terre cuite', '#c06436'], garance: ['Garance', '#a5261a'] };
+export const TEINTES = { azur: ['Bleu d’Égypte', '#1b4a8f'], nuit: ['Bleu nuit', '#15213f'], mer: ['Mer', '#16697a'], malachite: ['Malachite', '#22603f'], olive: ['Olive', '#5f682a'], pourpre: ['Pourpre de Tyr', '#50204f'], ocre: ['Ocre jaune', '#c4952e'], ivoire: ['Lin', '#e9dcb8'], noir: ['Noir de fumée', '#191512'], or: ['Or', '#f0c660'], craie: ['Craie', '#fbf5e4'], argent: ['Argent', '#b4bbc4'], argile: ['Terre cuite', '#c06436'], garance: ['Garance', '#a5261a'] };
 export const FONDS = ['azur', 'nuit', 'mer', 'malachite', 'olive', 'pourpre', 'ocre', 'ivoire', 'noir'], ENCRES = Object.keys(TEINTES);
+// la même teinture sur une armée, au soleil : plus vive que sur le drapeau, et toujours loin du rouge de l'ennemi
+const ETOFFES = { azur: JOUEUR, nuit: [.024, .040, .135], mer: [.004, .205, .275], malachite: [.004, .150, .048], olive: [.165, .205, .012], pourpre: [.185, .024, .215], ocre: [.72, .39, .035], ivoire: [.80, .72, .52], noir: [.030, .027, .027] };
 export const FORMES_F = { droit: 'Droit', aronde: 'Queue d’aronde', pointe: 'Pointe', flamme: 'Flamme' };
 export const BORDS = { grecque: 'Grecque', vagues: 'Vagues', filet: 'Filet', perles: 'Perles', lauriers: 'Feuilles', sans: 'Sans' };
 export const PARTAGES = { uni: 'Uni', deux: 'Deux', bande: 'Bande', croix: 'Croix', quartiers: 'Quartiers', chevron: 'Chevron', rayons: 'Rayons', raies: 'Raies' };
@@ -116,10 +118,15 @@ const TX = {}; export const couleursFanion = { fond: new THREE.Color(), second: 
 export function texDrapeau(camp) { const k = camp ? 'mien' : 'sien'; if (!TX[k]) { TX[k] = tex(LARG, HAUT); peindreToile(TX[k].x, LARG, HAUT, camp ? fanion : ENNEMI); } return TX[k]; }
 export function texEcu() { if (!TX.ecu) { TX.ecu = tex(512, 512); TX.ecu.flipY = false; peindreEcu(TX.ecu.x, 512, fanion); } return TX.ecu; }
 export function texCape() { if (!TX.cape) { TX.cape = tex(384, 512); TX.cape.flipY = false; peindreCape(TX.cape.x, 384, 512, fanion); } return TX.cape; }
+// l'habit de l'armée : la tunique et le tapis de selle, celui du chef, le panache (la seconde couleur si le fanion en montre deux), le liseré
+export const habits = { tenue: new THREE.Vector3(), chef: new THREE.Vector3(), panache: new THREE.Vector3(), lis: new THREE.Vector3() };
+const vetir = () => { const e = ETOFFES[fanion.fond] || JOUEUR, H = habits, c = couleursFanion.trait; H.tenue.set(...e); H.chef.set(...(e === JOUEUR ? [.10, .24, .62] : e)).multiplyScalar(e === JOUEUR ? 1 : 1.18); H.panache.set(...(fanion.partage === 'uni' ? e : ETOFFES[fanion.second] || e)); H.lis.set(c.r, c.g, c.b).multiplyScalar(.8); };
+export const uHabits = { uMien: { value: new THREE.Vector3(...JOUEUR) }, uChef: { value: new THREE.Vector3(...CHEF) }, uHab: { value: habits.tenue }, uHabC: { value: habits.chef }, uPan: { value: habits.panache }, uLis: { value: habits.lis } };
+export const DECL_HABITS = 'uniform vec3 uMien, uChef, uHab, uHabC, uPan, uLis;', LIRE_HABITS = 'vec3 eq = vec3(vInst.z, floor(vInst.y)/255., fract(vInst.y)), pan = eq; bool mien = distance(eq, uMien) < .012, chef = distance(eq, uChef) < .012; if(mien || chef){ eq = mien ? uHab : uHabC; pan = uPan; }';
 const suivis = new Set();
 function rafraichir() {
   if (TX.mien) { peindreToile(TX.mien.x, LARG, HAUT, fanion); TX.mien.needsUpdate = true; } if (TX.ecu) { peindreEcu(TX.ecu.x, 512, fanion); TX.ecu.needsUpdate = true; } if (TX.cape) { peindreCape(TX.cape.x, 384, 512, fanion); TX.cape.needsUpdate = true; }
-  couleursFanion.fond.set(T_(fanion.fond)); couleursFanion.second.set(T_(fanion.second)); couleursFanion.trait.set(T_(fanion.trait)); ranger(); for (const f of suivis) f(fanion);
+  couleursFanion.fond.set(T_(fanion.fond)); couleursFanion.second.set(T_(fanion.second)); couleursFanion.trait.set(T_(fanion.trait)); vetir(); ranger(); for (const f of suivis) f(fanion);
 }
 export const suivreFanion = f => { suivis.add(f); return () => suivis.delete(f); };
 // hisser un fanion : il devient celui de la cité, partout et tout de suite ; `garder` l'écrit sur l'appareil
