@@ -8,7 +8,7 @@ import { Faune } from './faune.js';
 import { HEROS } from './heros.js';
 import { Histoire } from './histoire.js';
 import { Ouvrages } from './ouvrages.js';
-import { Reseau, PAVE, surRoute, TRACES } from './reseau.js'; import { Rigoles } from './rigoles.js';
+import { Reseau, PAVE, surRoute, TRACES } from './reseau.js'; import { Rigoles } from './rigoles.js'; import { Jonctions } from './jonctions.js';
 import { Places } from './places.js';
 import { Tissu } from './tissu.js'; import { Panneaux } from './panneaux.js'; import { Paves, oublierPaves } from './paveur.js'; import { Marches } from './gestes.js'; import { Quartiers } from './quartiers.js'; import { Peuple } from './peuple.js'; import { Saisons } from './saisons.js';
 import { Polis, METIERS } from './polis.js';
@@ -561,5 +561,5 @@ export class Rendu {
     const e = a.T.hero ? .30 : .28; homme('cocher', -e, .12, 'cocher', 'cocher', a.chB * .5, 0, 1, false); homme(a.T.geo, e + .02, -.10, SURCHAR[a.clB] || 'charRepos', SURCHAR[a.clA] || 'charRepos', a.phB, a.phA, a.mx, CAPE[a.T.geo] !== undefined);
   }
 }
-Object.assign(Jeu.prototype, Cite, Remparts, Faune); for (const M of [Debrouille, Fronts, Escortes, Elans, Ronde, Histoire, Reseau, Rigoles, Places, Tissu, Polis, Memoire, Combat, Troyens, Vie, Panneaux, Paves, Marches, Quartiers, Peuple, Saisons, Eclaireurs, Sourciers, Mysteres, Debarquement, FeuxForet, Ouvrages, Combat2, Fort, Ost, Betail, Envol, Divin, Incarner, NomCite, Douves, Bousculade, Geants, Colosse, GrandeBataille, Essai, Tactique, Pilonnage, Chutes, Culbutes, Parades, ...(ILE ? [Ile] : [])]) Object.defineProperties(Jeu.prototype, Object.getOwnPropertyDescriptors(M));
+Object.assign(Jeu.prototype, Cite, Remparts, Faune); for (const M of [Debrouille, Fronts, Escortes, Elans, Ronde, Histoire, Reseau, Rigoles, Jonctions, Places, Tissu, Polis, Memoire, Combat, Troyens, Vie, Panneaux, Paves, Marches, Quartiers, Peuple, Saisons, Eclaireurs, Sourciers, Mysteres, Debarquement, FeuxForet, Ouvrages, Combat2, Fort, Ost, Betail, Envol, Divin, Incarner, NomCite, Douves, Bousculade, Geants, Colosse, GrandeBataille, Essai, Tactique, Pilonnage, Chutes, Culbutes, Parades, ...(ILE ? [Ile] : [])]) Object.defineProperties(Jeu.prototype, Object.getOwnPropertyDescriptors(M));
 Os.libre = pointLibre; if (ILE) for (const k in NOMS_ILE) TYPES[k].nom = NOMS_ILE[k];
