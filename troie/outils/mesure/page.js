@@ -22,6 +22,14 @@ const envoyer = o => fetch('/resultat', { method: 'POST', body: JSON.stringify(o
     for (const n of [2, 5]) { F.mettre(n, true); await garder('finesse ' + n, 5); await solRefait('finesse ' + n + ' sol refait', 5); } T.stop(); await attendre(.3); const D = []; F.sonde = []; for (let i = 0; i < 240; i++) { const a = performance.now(); T.pas(1 / 60); D.push(performance.now() - a); } F.sonde = null; R.logiqueSeule = { mediane: rang(D, .5), moyenne: moy(D), p95: rang(D, .95), max: rang(D, 1) };
     R.fini = true; await envoyer(R); dire('Mesure terminée, merci. Tu peux fermer cette fenêtre.'); window.mesure_ = R; return;
   }
+  if (P.get('debit')) { // finesse contre netteté : la puce lancée à fond, puis les mêmes réglages en vraie partie
+    const css = innerWidth * innerHeight / 1e6, px = new Uint8Array(4), pas = T.jeu.pas, E = [[7, 3.4], [7, 4.8], [7, 6.4], [2, 3.4], [2, 4.8]], poser = ([n, m]) => { F.mettre(n, true); r.setPixelRatio(Math.sqrt(m * (+P.get('part') || 1) / css)); }, nom = ([n, m]) => `finesse ${n}, ${m} M de points`;
+    for (const e of [...E, E[0]]) { poser(e); await garder('partie, ' + nom(e) + (R.phases['partie, ' + nom(e)] ? ' (fin)' : ''), 5); }
+    T.stop(); await attendre(.3); T.jeu.pas = () => { }; const lire = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px), lot = k => { for (let i = 0; i < k; i++) { T.pas(1e-6); g.flush(); } lire(); }; R.debit = {};
+    for (let t = 0; t < +(P.get('tours') || 3); t++) for (const e of E) { poser(e); lot(6); const a = performance.now(); lot(12); (R.debit[nom(e)] ??= []).push(+((performance.now() - a) / 12).toFixed(2)); await attendre(.1); }
+    { poser(E[0]); lot(6); const D = []; for (let i = 0; i < 40; i++) { const a = performance.now(); T.pas(1e-6); D.push(performance.now() - a); if (i % 8 === 7) lire(); } R.debit.js = rang(D, .5); } T.jeu.pas = pas;
+    R.fini = true; await envoyer(R); dire('Mesure terminée, merci. Tu peux fermer cette fenêtre.'); window.mesure_ = R; return;
+  }
   if (P.get('decoupe')) { // où part le temps de la puce : l'image entière, puis sans chaque morceau, deux tours croisés avec l'image entière pour que la chauffe ne fausse rien
     F.mettre(7, true); const S = document.createElement('style'); document.head.append(S); const jeu = async (nom, css) => { S.textContent = css; await garder(nom, 3); S.textContent = ''; };
     for (let t = 1; t <= +(P.get('tours') || 2); t++) { await jeu('partie ' + t, ''); await jeu('partie sans surcouche ' + t, '#sur{display:none!important}'); await jeu('partie sans rien autour ' + t, 'body>*:not(#toile):not(#mesure_){display:none!important}'); }
