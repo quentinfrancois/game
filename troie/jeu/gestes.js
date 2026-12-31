@@ -83,7 +83,7 @@ export const Gestes = {
   // toucher une troupe ne choisit qu'elle ; à la souris, Majuscule en ajoute une
   unir(b, plus) { const s = [...this.sel].filter(q => !q.mort); this.choisir(plus && s.every(q => !!q.civ === !!b.civ) ? [...s, b] : [b]); },
   toucherMien(b, plus) {
-    if (plus && this.sel.has(b)) this.basculer(b); else this.unir(b, plus); this.voix(b); b.T.troie ? this.dirait('chevalT', 'Dans l’Odyssée, Épéios bâtit ce cheval avec l’aide d’Athéna. Glisse vers un ennemi : il charge. Reviens sur lui : son ventre s’ouvre.') : this.dirait('fleche', 'Glisse depuis la troupe : au sol elle y va, sur un ennemi elle charge, et si tu reviens sur elle, elle se replie boucliers levés.');
+    if (plus && this.sel.has(b)) this.basculer(b); else this.unir(b, plus); this.voix(b); if (b.T.equipe) return this.dirait('lance', 'Les pompiers courent seuls au feu. Glisse depuis eux jusqu’à un autre feu pour le leur désigner, ou jusqu’au sol pour les y poster.'); b.T.troie ? this.dirait('chevalT', 'Dans l’Odyssée, Épéios bâtit ce cheval avec l’aide d’Athéna. Glisse vers un ennemi : il charge. Reviens sur lui : son ventre s’ouvre.') : this.dirait('fleche', 'Glisse depuis la troupe : au sol elle y va, sur un ennemi elle charge, et si tu reviens sur elle, elle se replie boucliers levés.');
   },
   // toucher le sol ne déplace jamais personne : il libère les troupes choisies
   toucherSol() { this.choisir([]); },

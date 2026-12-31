@@ -14,7 +14,7 @@ const LIENS = { // bruit demandé : [prises], volume, écart de hauteur, délai 
 // ce que porte chaque troupe : le bruit qu'on entend quand on la choisit, quand elle part
 const ARMES = { hoplite: 'lourd', garde: 'lourd', dardanien: 'lame', myrmidon: 'lame', archer: 'arc', archerTroyen: 'arc', cavalier: 'cheval', char: 'cheval', charT: 'cheval', amazone: 'lame', chevalT: 'cheval' }, OUTILS = { bois: 'bois', mine: 'pierre', nour: 'champ', gibier: 'arc', eau: 'outil' };
 // la voix de chaque bâtiment, choisi puis achevé
-const VOIX_B = { donjon: 'palais', caserne: 'caserne', archerie: 'tir', haras: 'ecuries', forge: 'forge', temple: 'temple', autel: 'temple', tholos: 'temple', marche: 'marche', agora: 'marche', ferme: 'ferme', bergerie: 'ferme', champ: 'ferme', entrepot: 'depot', mine: 'depot', tour: 'tour', fort: 'fort', avantposte: 'tour', maison: 'maison', theatre: 'theatre', stade: 'stade', ecole: 'biblio', port: 'port', hospice: 'temple', atelier: 'forge', citerne: 'depot', statue: 'merveille', cheval: 'merveille' }, SANS_F = { biblio: 'maison' };
+const VOIX_B = { donjon: 'palais', caserne: 'caserne', archerie: 'tir', haras: 'ecuries', forge: 'forge', temple: 'temple', autel: 'temple', tholos: 'temple', marche: 'marche', agora: 'marche', ferme: 'ferme', bergerie: 'ferme', champ: 'ferme', entrepot: 'depot', mine: 'depot', tour: 'tour', fort: 'fort', avantposte: 'tour', maison: 'maison', theatre: 'theatre', stade: 'stade', ecole: 'biblio', port: 'port', hospice: 'temple', atelier: 'forge', citerne: 'depot', vigie: 'depot', statue: 'merveille', cheval: 'merveille' }, SANS_F = { biblio: 'maison' };
 const SAISON_M = ['printemps', 'ete', 'automne', 'hiver'], BOUCLE = ['titre', 'veille', 'bataille', 'assaut'];
 // les airs de guerre se relaient, d'une bataille à la suivante : une marche et des chœurs pour les grandes batailles, l'urgence quand on est attaqué
 const TOURS = { bataille: ['forge', 'legion', 'hyperion', 'sentinelle'], assaut: ['destin', 'terminus', 'goliath'] };
@@ -145,6 +145,7 @@ export class Son {
       case 'pierre': this.note(t, .10, 170, 70, .13 * v); this.souffle(t, .09, 1500, 500, .10 * v, 1); break;
       case 'chute': this.note(t, .9, 78, 28, .5 * v); this.souffle(t, 1.2, 500, 70, .45 * v, .5, 'lowpass'); break;
       case 'feu': this.souffle(t, .7, 300, 1500, .20 * v, .8); break;
+      case 'vapeur': this.souffle(t, .9 + r() * .5, 5200, 2600, .055 * v, .7, 'highpass'); this.souffle(t + .03, .6, 2600, 900, .05 * v, .9); break; // l'eau sur la braise
       case 'hennir': { const o = this.note(t, .85, 760 + r() * 160, 330, .06 * v, 'sawtooth', .06), l = this.c.createOscillator(), g = this.c.createGain(); l.frequency.value = 17; g.gain.value = 95; l.connect(g).connect(o.frequency); l.start(t); l.stop(t + .9); this.souffle(t + .05, .7, 1700, 800, .05 * v, 2); break; }
       case 'non': this.note(t, .18, 170, 130, .08, 'square'); break;
     }

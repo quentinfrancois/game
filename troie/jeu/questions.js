@@ -59,6 +59,8 @@ export const QUESTIONS = {
     ['Comment Persée regarda-t-il Méduse sans danger ?', ['Dans le reflet de son bouclier', 'Les yeux bandés', 'À travers l’eau d’un lac'], 'Croiser son regard changeait en pierre.'],
     ['Quel cheval naquit du sang de Méduse ?', ['Pégase', 'Bucéphale', 'Xanthos'], 'Bellérophon le monta pour vaincre la Chimère. Bucéphale fut le cheval d’Alexandre.'],
     ['Que cherchaient Jason et les Argonautes ?', ['La Toison d’or', 'Le trident de Poséidon', 'La pomme de Discorde'], 'Elle était gardée en Colchide par un dragon qui ne dormait jamais.'],
+    ['Qui décrivit une pompe à deux pistons contre les incendies ?', ['Héron d’Alexandrie', 'Homère', 'Hésiode'], 'On en attribue l’invention à Ctésibios d’Alexandrie, au IIIe siècle avant notre ère.'],
+    ['Qui veillait contre le feu dans la Rome antique ?', ['Les vigiles', 'Les vestales', 'Les gladiateurs'], 'Auguste les créa en l’an 6 : sept mille hommes, avec des seaux, des haches et des pompes.'],
     ['Quel chien garde les Enfers ?', ['Cerbère', 'Argos', 'Orthos'], 'On lui donne le plus souvent trois têtes. Orthos est son frère.'],
     ['Qui fait passer aux morts le fleuve des Enfers ?', ['Charon', 'Hermès', 'Morphée'], 'Il demande une pièce, l’obole. Hermès, lui, conduit les âmes jusqu’à la rive.'],
     ['Que fit Orphée, alors qu’on le lui avait interdit ?', ['Il se retourna', 'Il chanta', 'Il but au Léthé'], 'Il perdit ainsi Eurydice une seconde fois, à la sortie des Enfers.'],
