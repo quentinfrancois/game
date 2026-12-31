@@ -15,10 +15,10 @@ export const FILONS = [
   ['Astyra', 'Strabon l’écrit : la richesse de Priam venait des mines d’or d’Astyra, près d’Abydos, ici même en Troade.'],
   ['Colchide', 'En Colchide, dit Strabon, on couchait des toisons dans les torrents pour y prendre la poussière d’or. De là viendrait la Toison d’or.'],
   ['Thasos', 'Hérodote a vu les mines de Thasos : une grande montagne, toute retournée par ceux qui cherchaient l’or.'],
-  ['Pactole', 'Le Pactole roulait des paillettes d’or arrachées au mont Tmolos. Crésus, roi de Lydie, leur devait sa fortune.'],
+  ['Pactole', 'Le Pactole roulait des paillettes d’or arrachées au mont Tmolos. De là venait, disait-on, la fortune de Crésus, roi de Lydie.'],
   ['Siphnos', 'Les gens de Siphnos offraient à Apollon la dîme de leur or. Le jour où ils cessèrent, dit Pausanias, la mer noya leurs mines.'],
   ['Skaptè Hylè', 'À Skaptè Hylè, « la forêt creusée », en Thrace, les mines d’or rapportaient quatre-vingts talents par an, selon Hérodote.'],
-  ['Pangée', 'Au pied du mont Pangée, en Thrace, Philippe de Macédoine tira plus tard mille talents d’or par an. Il en paya ses armées.'],
+  ['Pangée', 'Au pied du mont Pangée, en Thrace, Philippe de Macédoine tira plus tard de ses mines d’or plus de mille talents par an, dit Diodore. Il en paya ses mercenaires.'],
   ['Mycènes', 'Homère nomme Mycènes « riche en or ». Dans ses tombes, on a retrouvé des masques d’or encore brillants : l’or ne rouille jamais.'],
 ];
 
