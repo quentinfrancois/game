@@ -1,6 +1,6 @@
 // L'autre côté des murs : défendre Troie, repousser les Achéens, brûler les nefs.
 import * as THREE from '../lib/three.module.min.js';
-import { hauteur, obstacle, couvrir, sol, BASE, poserBase, TROIE, ENCEINTES, dansEnceinte, cote, etendard, HUTTES, MOULINS, bloque } from './monde.js';
+import { hauteur, obstacle, couvrir, sol, BASE, poserBase, TROIE, ENCEINTES, dansEnceinte, cote, HUTTES, MOULINS, bloque } from './monde.js';
 import { TYPES, pointLibre, majPassages } from './bataille.js';
 import { PLANS, BLEU, ROUGE, maille, matSuie, couleursTroyennes } from './bati.js';
 import { BATIS } from './cite.js';
@@ -32,7 +32,7 @@ export const Troyens = {
   // la demeure d'Hector, au pied des murs
   // dès le premier jour, un palais de pierre et de tuiles domine la plage
   batirPalais() { const M = this.M, m = M.donjonMesh; M.detacher?.(m); m.geometry = palais(BLEU, ROUGE).geo(); m.rotation.y = Math.PI; M.fixer?.(m); return m; },
-  megaron() { const [x, z] = BASE.donjon, M = this.M; let y = M.preparer(x, z, 13.5); for (const a of this.arbresSous(x, z, 14)) this.abattre(a, true); const m = maille(PLANS.megaron().hampe(0, 9.6, -1.25, 8.6, 2.1, 0, 0), x, y, z); m.castShadow = m.receiveShadow = true; this.sc.add(m); etendard(m, -7.6, 1.0, 6.4, 8.4, 0, 2.8); etendard(m, 7.6, 1.0, 6.4, 8.4, 0, 2.8); M.fixer(m); for (const [u, v, r] of [[0, -1, 8.4], [-6, -1, 6], [6, -1, 6]]) obstacle(x + u, z + v, r, 1); couvrir(x, z - 1, 9, y + 8); majPassages(x, z, 18); return { mesh: m, y }; },
+  megaron() { const [x, z] = BASE.donjon, M = this.M; let y = M.preparer(x, z, 13.5); for (const a of this.arbresSous(x, z, 14)) this.abattre(a, true); const m = maille(PLANS.megaron().hampe(0, 9.6, -1.25, 8.6, 2.1, 0, 0), x, y, z); m.castShadow = m.receiveShadow = true; this.sc.add(m); M.fixer(m); for (const [u, v, r] of [[0, -1, 8.4], [-6, -1, 6], [6, -1, 6]]) obstacle(x + u, z + v, r, 1); couvrir(x, z - 1, 9, y + 8); majPassages(x, z, 18); return { mesh: m, y }; },
   postesAvances() {
     const M = this.M, niv = this.niv; for (const h of M.huttes) h.visible = true; const L = []; this.coupes ??= []; for (const [nom, p, x0, z0] of AVANT) { const q = this.pres('caserne', x0, z0) || pointLibre(x0, z0), [x, z] = q; for (const a of this.arbresSous(x, z, 9)) this.abattre(a, true); const y = M.preparer(x, z, 8.6), m = maille(PLANS.avantposte(), x, y, z, Math.atan2(-x * .3, -60 - z)); m.castShadow = m.receiveShadow = true; this.sc.add(m); M.fixer(m); obstacle(x, z, 5.2, 1); couvrir(x, z, 5, y + 6); majPassages(x, z, 10); const v = [2200, 3200, 3900][niv]; L.push({ genre: 'hutte', peuple: p, nom, camp: 0, x, z, r: 6.4, pv: v, max: v, h: 7, mesh: m }); } this.batis.push(...L); this.coupes.length = 0; return L;
   },

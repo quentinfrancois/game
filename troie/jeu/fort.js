@@ -15,7 +15,7 @@ export const NIVEAUX = [null,
 const G = f => NIVEAUX[f.nf || 1], SOL = { w: W6 / 2, d: D6 / 2, z0: FOND9 }, SOL_ = { ...SOL, z0: FOND9 - FO_ARR + 2 }, SOL2 = { ...SOL, z0: -D6 / 2 - 2 }; // SOL : tout le terrain que le fort occupera un jour
 export const casesFort = f => f.nf > 2 ? 8 : 6;
 BATIS.fort = { nom: 'Fort', cout: { bois: 180, pierre: 140 }, pv: NIVEAUX[1].pv, temps: 30, r: 30, h: NIVEAUX[1].h, forme: [], cat: 'armee', role: 'Hors de la cité : six emplacements pour ton armée. Il s’améliore deux fois, jusqu’à la forteresse' };
-PLANS.fort = () => plan3D(1); PLANS.fort2 = () => plan3D(2); PLANS.fort3 = () => { const g = plan3D(3).geo(); g.translate(0, 0, -RECUL); g.userData.feux = g.userData.feux?.map(([x, y, z, t]) => [x, y, z - RECUL, t]); return { geo: () => g }; };
+PLANS.fort = () => plan3D(1); PLANS.fort2 = () => plan3D(2); PLANS.fort3 = () => { const g = plan3D(3).geo(); g.translate(0, 0, -RECUL); g.userData.feux = g.userData.feux?.map(([x, y, z, t]) => [x, y, z - RECUL, t]); g.userData.drapeaux = g.userData.drapeaux?.map(([x, y, z, ...r]) => [x, y, z - RECUL, ...r]); return { geo: () => g }; };
 
 export const monde = (f, u, v) => [f.x + u * C(f.ry) + v * S(f.ry), f.z - u * S(f.ry) + v * C(f.ry)], versLocal = (f, x, z) => { const a = x - f.x, b = z - f.z; return [a * C(f.ry) - b * S(f.ry), a * S(f.ry) + b * C(f.ry)]; };
 // à quelle distance du rectangle (négatif : dedans)

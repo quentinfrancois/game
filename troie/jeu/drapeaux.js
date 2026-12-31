@@ -6,7 +6,7 @@ import { Etoffe, FX, FY, NF } from './etoffe.js';
 import { texDrapeau, couleursFanion, suivreFanion, fanion, ENNEMI, TEINTES, peindreCape, broder, tisser } from './fanion.js';
 
 // les étoffes calculées : quelques-unes pour tout le pays, chacune sert à plusieurs drapeaux éloignés. [sorte, combien, taille]
-const LOTS = { petit: [0, 9, 1.1], grand: [0, 5, 2.1], mur: [1, 16, 1.1], flamme: [2, 6, 1.1], port: [3, 10, .62] }, MAX = 320, NM = 80, BAS = 1.02, HAUT = 3.30, TE = .60, TAU = Math.PI * 2; let NS = 0; for (const l of Object.values(LOTS)) { l.push(NS); NS += l[1]; }
+const LOTS = { petit: [0, 4, 1.2], grand: [0, 9, 1.8], mur: [1, 16, 1.1], flamme: [2, 1, 1.1], port: [3, 6, .95] }, MAX = 120, NM = 24, BAS = 1.02, HAUT = 3.30, TE = .92, TAU = Math.PI * 2; let NS = 0; for (const l of Object.values(LOTS)) { l.push(NS); NS += l[1]; }
 const BOULE = new THREE.Sphere(), jeuPan = (j, b, x, z) => j.panDe ? j.panDe(b, x, z) : null, borne = (v, a, b) => v < a ? a : v > b ? b : v, dyn = k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
 
 /* ---------- la bannière : plus haute que large, trois pointes au bas, le même motif ---------- */
@@ -82,17 +82,27 @@ export class Drapeaux {
   }
   // vrai s'il est tombé, brûlé, ou pas encore hissé
   suivre(T, f, dt) {
-    const b = T.b, N = b?.pans || null; if (N !== f.pn) { f.pn = N; f.p = N && jeuPan(this.jeu, b, f.X, f.Z); } const p = f.p; let feu = 0, la = true; if (p) { la = !p.mort && b.pret !== false && !b.mort; feu = p.feu; } else if (b) { la = b.pret !== false && !b.mort && !b.trace && !(b.gv?.vu && b.pv < b.max * .55); feu = b.feu || 0; } if (T.sy < .97 && b) la = false;
+    const b = T.b, N = b?.pans || null; if (N !== f.pn) { f.pn = N; f.p = N && jeuPan(this.jeu, b, f.X, f.Z); } const p = f.p; let feu = 0, la = true; if (p) { la = !p.mort && b.pret !== false && !b.mort; feu = p.feu; } else if (b) { la = b.pret !== false && !b.mort && !(b.gv?.vu && b.pv < b.max * .55); feu = b.feu || 0; } if (T.sy < .97 && b) la = false;
     if (feu > .22) f.f = Math.min(1, f.f + dt * .16 * feu); if (!la) { f.h = Math.max(0, f.h - dt * 1.6); if (!f.h) f.f = 0; } else if (f.f >= 1 || f.f > 0 && !((p || b)?.suie > .12)) { if (feu <= 0) { f.f = 0; f.h = 0; } } // le feu éteint et le mur réparé, on hisse une étoffe neuve
      else if (f.h < 1) f.h = Math.min(1, f.h + dt / 3.2); return f.h <= .02 || f.f >= 1;
   }
   camp(T, f) { const j = this.jeu, c = T.m.userData.camp; return c !== undefined ? c ? 1 : 0 : f.q === 2 ? T.b ? T.b.camp ? 1 : 0 : 1 : (f.q === 1) === !!j.grec ? 1 : 0; }
-  /* ----- le porte-étendard : un homme par troupe, au milieu du deuxième rang ; s'il tombe, un voisin relève l'étendard ----- */
-  static digne(b) { const T = b.T; return !b.civ && !b.cache && !b.decor && b.membres.length > 4 && !(T.hero || T.geant || T.creature || T.char) && PORTENT.has(T.geo); }
+  /* ----- le porte-étendard : un seul par armée, jamais un par troupe. Une armée est celle que le joueur a fondée ; en face, ce sont tous ceux qui viennent à l'assaut.
+     Il marche au milieu du deuxième rang de la troupe la plus nombreuse ; s'il tombe, un voisin relève l'étendard ----- */
+  static digne(b) { const T = b.T; return !b.civ && !b.cache && !b.decor && !b.haut && !b.mort && b.membres.length > 4 && !(T.hero || T.geant || T.creature || T.char) && PORTENT.has(T.geo); }
+  armees(jeu) { const A = new Map(), met = (k, b) => { const L = A.get(k); L ? L.push(b) : A.set(k, [b]); }; for (const b of jeu.bats) { if (!Drapeaux.digne(b)) continue; if (b.armee) met(b.armee, b); else if (jeu.gb) met(b.camp ? 'nous' : 'eux', b); else if (!b.camp && b.ordre !== 'garder' && b.ordre !== 'rempart') met('eux', b); } return A; }
   choisir(jeu, dt) {
-    if (jeu !== this.jeuP) { this.jeuP = jeu; for (const a of this.L) a.enseigne = null; this.L = []; }
-    if (!jeu.demo && (this.attP = (this.attP || 0) - dt) <= 0 && (this.attP = .25)) for (const b of jeu.bats) { const p = b.enseigne; if (p && p.etat !== 'mort' && p.bat === b && p.enseigne || !Drapeaux.digne(b)) continue; const N = b.membres.length, w = b.cav ? N > 9 ? 5 : 4 : b.col || 1, r = Math.min(1, Math.ceil(N / w) - 1), u = (w - 1) / 2; let q = null, k = 1e9; for (const a of b.membres) { if (a.torche || a.enseigne || a.etat === 'mort' || a.rag) continue; const e = Math.hypot(a.i % w - u, (a.i / w | 0) - r); if (e < k) { k = e; q = a; } } if (q) { b.enseigne = q; q.enseigne = { v: 0, k: 0, t: -1, x: 0, z: 0, u: 0, w: 0, o: -1 }; this.L.push(q); } }
-    let n = 0; for (const a of this.L) { const t = a.enseigne, mort = a.etat === 'mort', on = !mort && a.pv > 0 && a.bat?.enseigne === a && a.bat.membres.length > 1 && !jeu.demo; t.v = borne(t.v + dt * (on ? 1.4 : -1.1), 0, 1); t.k = borne(t.k + dt * (mort || a.rag ? 5 : -4), 0, 1); if (!on && !t.v) { if (t.o >= 0) this.S[t.o].a = null; if (!mort) a.enseigne = null; continue; } this.L[n++] = a; } this.L.length = n;
+    if (jeu !== this.jeuP) { this.jeuP = jeu; for (const a of this.L) a.enseigne = null; this.L = []; this.E = new Map(); }
+    if (!jeu.demo && (this.attP = (this.attP || 0) - dt) <= 0 && (this.attP = .25)) {
+      const A = this.armees(jeu), E = this.E; for (const k of E.keys()) if (!A.has(k)) E.delete(k);
+      for (const [k, L] of A) {
+        const p = E.get(k); if (p && p.etat !== 'mort' && p.pv > 0 && p.enseigne && L.includes(p.bat)) continue; const b = p && L.includes(p.bat) ? p.bat : L.reduce((m, b) => b.membres.length > m.membres.length ? b : m);
+        const N = b.membres.length, w = b.cav ? N > 9 ? 5 : 4 : b.col || 1, r = Math.min(1, Math.ceil(N / w) - 1), u = (w - 1) / 2; let q = null, d = 1e9; for (const a of b.membres) { if (a.torche || a.enseigne || a.etat === 'mort' || a.rag) continue; const e = Math.hypot(a.i % w - u, (a.i / w | 0) - r); if (e < d) { d = e; q = a; } }
+        if (q) { E.set(k, q); q.enseigne = { v: 0, k: 0, t: -1, x: 0, z: 0, u: 0, w: 0, o: -1 }; this.L.push(q); }
+      }
+      this.P_ = new Set(E.values());
+    }
+    let n = 0; for (const a of this.L) { const t = a.enseigne, mort = a.etat === 'mort', on = !mort && a.pv > 0 && this.P_?.has(a) && !jeu.demo; t.v = borne(t.v + dt * (on ? 1.4 : -1.1), 0, 1); t.k = borne(t.k + dt * (mort || a.rag ? 5 : -4), 0, 1); if (!on && !t.v) { if (t.o >= 0) this.S[t.o].a = null; if (!mort) a.enseigne = null; continue; } this.L[n++] = a; } this.L.length = n;
   }
   // cet homme vient d'être dessiné : l'étendard est dans sa main, bien droit
   porter(a, rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, m) {

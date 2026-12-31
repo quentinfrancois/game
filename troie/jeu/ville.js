@@ -142,9 +142,7 @@ export function palais(accent = BLEU, vif = ROUGE) {
     for (let i = 0; i < 5; i++) baie(B, s > 0 ? x1 : x0, y + 1.5, -6.3 + i * 2.5, .95, 1.25, s * Math.PI / 2, i % 2 ? accent : null); for (const u of [-1.4, 1.4]) baie(B, (x0 + x1) / 2 + u, y + 1.5, 5.2, .95, 1.25, 0, accent); for (const u of [-1.4, 1.4]) baie(B, (x0 + x1) / 2 + u, y + 1.5, -7.6, .95, 1.25, Math.PI, accent);
     // belvédère à l'arrière de chaque aile
     bloc(B, x0 + .5, -7.2, x1 - .5, -2.8, y + 4.3, y + 8.0, mur, 8, .12); tuiles(B, x0 + .5, -7.2, x1 - .5, -2.8, y + 8.0, tu, mur, true, .24); for (const u of [-1.1, 1.1]) baie(B, (x0 + x1) / 2 + u, y + 5.6, -2.8, .85, 1.35, 0, vif); for (const u of [-1.1, 1.1]) baie(B, s > 0 ? x1 - .5 : x0 + .5, y + 5.6, -5 + u, .85, 1.35, s * Math.PI / 2, null);
-    // bannières, vasques fleuries, lauriers
-    for (const u of [0]) { B.boite((x0 + x1) / 2 + u, y + 3.75, 5.42, 2.0, .10, .10, BOIS, 1); B.drapeau((x0 + x1) / 2 + u, y + 3.80, 5.40, .88, 1); }
-    B.hampe((x0 + x1) / 2, y + 8.3, -5.0, 3.6, .82, 2);
+    // vasques fleuries, lauriers
     B.fut(s * 6.0, -.4, 9.3, .75, .60, 1.5, [.84, .77, .63], 7, 10).fut(s * 6.0, 1.1, 9.3, .28, .66, .55, [.62, .37, .13], 3, 12); touffe(B, s * 6.0, 1.95, 9.3, .62, FEUILLES[0]); touffe(B, s * 6.0, 2.45, 9.3, .34, PETALES[1]); for (const [u, w] of [[8.2, 7.4], [10.8, 7.4], [12.9, 7.4]]) { B.fut(s * u, .4, w, .34, .50, .62, TERRE, 3, 9); touffe(B, s * u, 1.55, w, .58, FEUILLES[0]); touffe(B, s * u, 2.15, w, .36, FEUILLES[1]); } }
   // jardin suspendu à l'arrière
   B.boite(0, .5, -8.75, 24.6, .42, .95, [.86, .80, .66], 7).boite(0, .86, -8.75, 24.8, .10, 1.1, [.93, .88, .76], 3); for (let i = 0; i < 30; i++) { const x = -11.9 + i * .82; touffe(B, x, 1.12 + A() * .1, -8.75 + (A() - .5) * .3, .42 + A() * .16, FEUILLES[i % 3], 5); if (i % 2) for (let q = 0; q < 2; q++) touffe(B, x + (A() - .5) * .7, 1.42 + A() * .18, -8.8 + (A() - .7) * .5, .17 + A() * .08, PETALES[[0, 1, 0, 3, 1, 4][(i >> 1) % 6]], 4); } return B;
