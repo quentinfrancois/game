@@ -52,8 +52,8 @@ export const Secours = {
   relevable_(c, b) { const u = c.bat; return c.camp === b.camp && c.etat === 'mort' && u && !u.mort && !u.cav && !u.T.soutien && !c.seul && !c.T.hero && !c.T.geant && !c.T.creature && !c.T.char && !(c.culb) && c.id % 10 < 6 && u.membres.length < u.N && u.N > 1 && c.t < 9 && !((c.tenu || 0) > 40); },
   jugerSoins_(b) {
     const T = this.corps.filter(c => this.relevable_(c, b)), autres = this.bats.filter(q => q !== b && q.type === b.type && q.camp === b.camp), pris = new Set(); for (const q of autres) for (const a of q.membres) if (a.job) pris.add(a.job.c || a.job.m);
-    let u = b.suit?.membres && !b.suit.T.troie ? b.suit : null; if (!u && (!b.soigne || b.soigne.mort || !b.soigne.membres.length || (b.choixT || 0) <= this.t)) {
-      b.choixT = this.t + 2; let m = .3; const [px, pz] = b.poste; for (const q of this.bats) { if (q === b || q.camp !== b.camp || q.cache || q.haut || q.decor || q.dort || q.main || q.T.troie || !q.membres.length) continue; const [x, z] = q.centre(); if (H(x - px, z - pz) > LOIN_SOIN && q !== b.soigne) continue; let n = this.mal_(q); for (const c of T) if (c.bat === q && !pris.has(c)) n += 1.2; if (n < .15) continue; const s = 1 + Math.min(n, 7) + (q === b.soigne ? 1.2 : 0) - H(x - b.x, z - b.z) / 24 - (q.hab ? 1 : 0) - autres.filter(o => o.soigne === q).length * 3; if (s > m && s - 5 * this.expose_(b, q, x, z) > m) { m = s - 5 * this.expose_(b, q, x, z); u = q; } }
+    let u = b.suit?.membres && !b.suit.T.tour ? b.suit : null; if (!u && (!b.soigne || b.soigne.mort || !b.soigne.membres.length || (b.choixT || 0) <= this.t)) {
+      b.choixT = this.t + 2; let m = .3; const [px, pz] = b.poste; for (const q of this.bats) { if (q === b || q.camp !== b.camp || q.cache || q.haut || q.decor || q.dort || q.main || q.T.tour || !q.membres.length) continue; const [x, z] = q.centre(); if (H(x - px, z - pz) > LOIN_SOIN && q !== b.soigne) continue; let n = this.mal_(q); for (const c of T) if (c.bat === q && !pris.has(c)) n += 1.2; if (n < .15) continue; const s = 1 + Math.min(n, 7) + (q === b.soigne ? 1.2 : 0) - H(x - b.x, z - b.z) / 24 - (q.hab ? 1 : 0) - autres.filter(o => o.soigne === q).length * 3; if (s > m && s - 5 * this.expose_(b, q, x, z) > m) { m = s - 5 * this.expose_(b, q, x, z); u = q; } }
     } else u ??= b.soigne;
     if (u !== b.soigne) { this.lacherOuvrage_(b); b.soigne = u; } if (!u) return this.rentrer_(b); b.tombes = T.filter(c => !pris.has(c) && H(c.x - b.x, c.z - b.z) < 26); // tant qu'ils sont là, ceux qui sont tombés tiennent bon
     // derrière elle, à l'abri : le dos de la troupe, vu de l'ennemi
@@ -96,7 +96,7 @@ export const Secours = {
 
   /* ----- les réparateurs ----- */
   jugerTravaux_(b) {
-    const s = b.suit; if (s?.T?.troie && this.jugerCheval_(b, s)) return; if (s?.membres) { const [x, z] = s.centre(), d = this.dosA_(s, x, z), l = this.terrain(s) + 4; if (b.ouvrage) this.lacherOuvrage_(b); return this.rejoindre_(b, x - d[0] * l, z - d[1] * l, 5); }
+    const s = b.suit; if (s?.T?.tour && this.jugerTour_(b, s)) return; if (s?.membres) { const [x, z] = s.centre(), d = this.dosA_(s, x, z), l = this.terrain(s) + 4; if (b.ouvrage) this.lacherOuvrage_(b); return this.rejoindre_(b, x - d[0] * l, z - d[1] * l, 5); }
     let c = b.ouvrage; const fini = q => !q || q.mort || q.pret && q.pv >= q.max || q.feu > 0 && q !== s; if (s && fini(s)) { if (!s.mort && s.pret) this.dire('info', s.nom + ' : comme neuf.'); b.suit = null; b.poste = [b.x, b.z]; }
     if (b.suit && c !== b.suit) { this.lacherOuvrage_(b); c = b.suit; } else if (!b.suit && (fini(c) || (b.choixT || 0) <= this.t && (!c || !b.membres.some(a => a.geste)))) { b.choixT = this.t + 3; const n = this.choisirOuvrage_(b); if (n !== c) { this.lacherOuvrage_(b); c = n; } }
     if (!c) { b.ouvrage = null; return this.rentrer_(b); } if (c === b.ouvrage && b.places_?.length) { const p = this.morceau_(b, c); if (p === b.morc && (p || c.genre !== 'fort')) return this.surPlace_(b); }
@@ -138,7 +138,7 @@ export const Secours = {
     if (!L.length) return L; L.sort((u, v) => u[4] - v[4]); const P = [L.find(q => droit(b.x, b.z, q[0], q[1])) || L[0]], n = b.membres.length; for (let t = 0; t < 3 && P.length < n; t++) for (const q of L) { if (P.length >= n) break; if (P.every(o => H(o[0] - q[0], o[1] - q[1]) > 1.7) && P.some(o => { const e = H(o[0] - q[0], o[1] - q[1]); return e < 3.4 || e < 7 && droit(o[0], o[1], q[0], q[1]); })) P.push(q); } return P;
   },
   reparerPas_(b, dt) {
-    if (b.suit?.T?.troie) return this.taperCheval_(b, dt); const c = b.ouvrage; if (!c || c.mort) return; let n = 0; for (const a of b.membres) {
+    if (b.suit?.T?.tour) return this.taperTour_(b, dt); const c = b.ouvrage; if (!c || c.mort) return; let n = 0; for (const a of b.membres) {
       const J = a.job; if (!J || !vif(a) || a.v > .9 || H(J[0] - a.x, J[1] - a.z) > 1.5) continue; n++; a.versX = a.x + J[2] * 3; a.versZ = a.z + J[3] * 3; a.geste = 'vBatir'; if (!b.morc) (c.ouvriers ??= new Set()).add(a); a.tape = (a.tape ?? R()) - dt; if (a.tape > 0) continue; a.tape = 1.0 + R() * .25; const x = a.x + J[2] * .8, z = a.z + J[3] * .8, bois = c.genre === 'palissade' || !c.pret;
       if (R() < .7) this.son.jouer('marteau', a.x, a.z); bois || R() < .4 ? this.fx.copeaux(x, a.y + 1.1, z) : this.fx.gravats(x, a.y + 1.1, z); if (R() < .3) this.fx.poussiere(x, a.y + .4, z, 0, 0, .7);
     }
@@ -164,7 +164,7 @@ export const VueSecours = {
   travailSoutien(V, px, py) {
     const j = this.jeu; if (!V.length) return; const s = this.sol(px, py), u = this.mienSous(px, py, 44, 1), c = this.batiSous(px, py); let fait = 0; const L = [];
     for (const b of V) { if (u && !V.includes(u) && !u.civ) { j.mander(b, u); fait = u; } else if (b.T.outil && c?.camp && c.genre !== 'route' && !(c.pret && c.pv >= c.max)) { j.mander(b, c); fait = c; } else L.push(b); }
-    if (fait) { const [x, z] = fait.membres ? fait.centre() : [fait.x, fait.z]; this.fx.onde(x, z, Math.min(9, fait.r || j.terrain(fait) + 1), [.30, .62, 1], .9); this.son.jouer('ordre'); this.message(fait.T?.troie ? V[0].T.outil ? 'Réparateurs : ils réparent le cheval dès qu’il s’arrête.' : 'Ce cheval est en bois : ce sont les réparateurs qui le soignent.' : fait.membres ? `${V[0].T.nom} : ils suivent ${fait.T.hero ? fait.T.nom : 'cette troupe'}${V[0].T.outil ? '.' : ' et la soignent.'}` : `Réparateurs : en route vers ${fait.nom.toLowerCase()}.`, 'or'); } if (!L.length) return;
+    if (fait) { const [x, z] = fait.membres ? fait.centre() : [fait.x, fait.z]; this.fx.onde(x, z, Math.min(9, fait.r || j.terrain(fait) + 1), [.30, .62, 1], .9); this.son.jouer('ordre'); this.message(fait.T?.tour ? V[0].T.outil ? 'Réparateurs : ils reclouent les plaques de la tour dès qu’elle s’arrête.' : 'Une tour ne saigne pas : ce sont les réparateurs qui la remettent en état.' : fait.membres ? `${V[0].T.nom} : ils suivent ${fait.T.hero ? fait.T.nom : 'cette troupe'}${V[0].T.outil ? '.' : ' et la soignent.'}` : `Réparateurs : en route vers ${fait.nom.toLowerCase()}.`, 'or'); } if (!L.length) return;
     L.forEach((b, i) => b.aller(s[0] + (i - (L.length - 1) / 2) * 7, s[1])); this.fx.onde(s[0], s[1], 2.2, [.55, .85, 1], .6); if (!fait) this.son.jouer('ordreCiv');
   },
 };

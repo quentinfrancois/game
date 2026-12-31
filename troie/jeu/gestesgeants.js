@@ -26,8 +26,8 @@ const repos = u => { const w = TAU * u, p = S(w), r = C(w * 3), re = S(w - .8) *
 const suite = (...K) => { let p = DEBOUT; return K.map(([t, o]) => [t, p = { ...p, ...o }]); };
 const FIN = DEBOUT;
 export const GESTES_G = {
-  // un homme se laisse glisser le long d'une corde : la droite la tient au-dessus de sa tête, les pieds la serrent
-  gCorde: { d: 1, loop: 1, n: 24, f: u => { const w = TAU * u, s = S(w); return { ...DEBOUT, b: [.02 * s, -.05, -.04, 6 * s, 4, 3 * s], t: [6 * s, 2, 2 * s], h: [16 * S(w + .6), -14], g: [.045, .20, 6, .30 + .03 * s, 34], d: [-.045, .10, -6, .20 + .03 * s, 42], m: [-4, 82, .97], a: [0, 86], s: [34, 28 + 6 * s, .74], n: [90, -8], cm: [-.8, -.1, -.5], cs: [.7, -.2, -.6] }; } },
+  // un homme pousse une barre de tout son poids : le buste couché, les bras tendus, de petits pas qui mordent la terre
+  gPousse: { d: 1, loop: 1, n: 32, f: u => { const w = TAU * u, p = marche(u, { L: .84, B: .62, haut: .07, buste: 34, coup: .8, traine: 0 }), e = .02 * C(2 * w); return { ...p, b: [p.b[0] * .6, p.b[1] - .035, -.06, p.b[3] * .4, 12, p.b[5] * .5], t: [3 * C(w), 34 + 2 * C(2 * w), -2 * C(w)], h: [0, 18 + 3 * S(w)], sans: 1, m: [...vers(-.12, -.26, 1), .90 + e], s: [...vers(.12, -.26, 1), .90 - e], a: [0, 90], n: [90, 0], cm: [-.7, -.7, 0], cs: [.7, -.7, 0], sol: 0 }; } },
   gRepos: { d: 6, loop: 1, f: repos, n: 72 },
   gMarche: { d: 1.6, loop: 1, f: u => marche(u, { L: 1.12, B: .62 }), n: 56 },
   gPivot: { d: 1.6, loop: 1, f: pivot, n: 40 },

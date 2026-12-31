@@ -5,19 +5,18 @@ import { hauteur, matiere } from './monde.js';
 import { pied } from './fort.js';
 import { Os } from './chutes.js';
 import { FOULEE_G } from './gestesgeants.js';
-import { DUREES_T } from './gestestroie.js'; import { segmentT } from './chevaltroie.js';
 
 const R = Math.random, S = Math.sin, C = Math.cos, TAU = Math.PI * 2, borne = (v, a, b) => v < a ? a : v > b ? b : v, angle = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
 const dh = THREE.DataUtils.fromHalfFloat, L12 = 35 * 12, ARME = 22, PIEDS = [17, 21], MAIN = 9, M = new Float64Array(12);
 // combien de temps dure chaque geste pour un corps haut de deux mètres ; un géant met la racine de sa taille en plus
-const TEMPS = { gRepos: 2.2, gBalaie: 1.12, gMasse: 1.16, gRepousse: 1.02, gPied: .94, gCri: 1.02, gTombe: 1.42, gLance: 1.12, ...DUREES_T };
+const TEMPS = { gRepos: 2.2, gBalaie: 1.12, gMasse: 1.16, gRepousse: 1.02, gPied: .94, gCri: 1.02, gTombe: 1.42, gLance: 1.12 };
 export const dureeG = (k, E) => TEMPS[k] * Math.sqrt(E);
 const VOLENT = 20; // au plus, par coup : au-delà, on tombe sur place
 
 // où est cet os, à cet instant du geste ?
 function lireOs(a, os, ph) { const O = Os[Os.rig(a.geo || a.T.geo)], c = O?.clips[a.clB]; if (!c) return false; const f = c.start + (c.loop ? (ph - Math.floor(ph)) * c.n : borne(ph, 0, 1) * (c.n - 1)), i = Math.floor(f), t = f - i, o = i * L12 + os * 12, D = O.D; for (let k = 0; k < 12; k++) { const u = dh(D[o + k]); M[k] = u + (dh(D[o + L12 + k]) - u) * t; } return true; }
 const placer = (a, x, y, z) => { const E = a.ech, X = M[0] * x + M[1] * y + M[2] * z + M[3], Y = M[4] * x + M[5] * y + M[6] * z + M[7], Z = M[8] * x + M[9] * y + M[10] * z + M[11], s = S(a.cap), c = C(a.cap); return [a.x + (X * c + Z * s) * E, a.y + (a.ty || 0) + Y * E, a.z + (Z * c - X * s) * E]; };
-export const segmentG = (a, quoi, ph) => a.T.troie ? segmentT(a, quoi, ph) : quoi === 'arme' ? lireOs(a, ARME, ph) && [placer(a, 0, 0, .10), placer(a, 0, 0, 1.06)] : lireOs(a, PIEDS[quoi], ph) && (x => [placer(a, x, .02, -.17), placer(a, x, .02, .12)])(quoi ? -.091 : .091);
+export const segmentG = (a, quoi, ph) => quoi === 'arme' ? lireOs(a, ARME, ph) && [placer(a, 0, 0, .10), placer(a, 0, 0, 1.06)] : lireOs(a, PIEDS[quoi], ph) && (x => [placer(a, x, .02, -.17), placer(a, x, .02, .12)])(quoi ? -.091 : .091);
 export const mainG = (a, ph) => lireOs(a, MAIN, ph) && placer(a, .78, 1.44, -.06);
 
 export const Geants = {
@@ -45,11 +44,11 @@ export const Geants = {
   /* ----- choisir où frapper ----- */
   // la direction où l'ennemi est le plus serré, et combien sont déjà dans ses jambes
   viserG(a) {
-    const P = a.T.portee, sect = this.sect_ ??= new Float64Array(16), pres2 = (.66 * a.ech) ** 2; sect.fill(0); let n = 0, pres = 0, px = 0, pz = 0; this.autour(a.x, a.z, P, (q, l) => { if (q.camp === a.camp || q.etat !== 'vif' || q.vole || q.bat.cache || q.bat.paix) return; const w = q.T.hero ? 3 : q.T.geant ? 6 : q.bat.cav ? 1.6 : 1, k = Math.floor((angle(Math.atan2(q.x - a.x, q.z - a.z)) / TAU + 1) * 16 + .5) % 16; sect[k] += w; n++; if (l < pres2) { pres++; px += q.x - a.x; pz += q.z - a.z; } });
+    const P = a.T.portee, sect = this.sect_ ??= new Float64Array(16), pres2 = (.66 * a.ech) ** 2; sect.fill(0); let n = 0, pres = 0, px = 0, pz = 0; this.autour(a.x, a.z, P + 3, (q, l) => { if (l > P * P && !q.T.tour /* une tour se frappe de plus loin : la massue ne la traverse pas */ || q.camp === a.camp || q.etat !== 'vif' || q.vole || q.bat.cache || q.bat.paix) return; const w = q.T.hero ? 3 : q.T.geant ? 6 : q.bat.cav ? 1.6 : 1, k = Math.floor((angle(Math.atan2(q.x - a.x, q.z - a.z)) / TAU + 1) * 16 + .5) % 16; sect[k] += w; n++; if (l < pres2) { pres++; px += q.x - a.x; pz += q.z - a.z; } });
     if (!n) return null; let m = -1, c = 0; for (let i = 0; i < 16; i++) { const v = sect[i] + .8 * (sect[(i + 1) % 16] + sect[(i + 15) % 16]) + .5 * (sect[(i + 2) % 16] + sect[(i + 14) % 16]) - Math.abs(angle(i / 16 * TAU - a.cap)) * .8; if (v > m) { m = v; c = i; } }
     return { n, pres, cap: pres > 1 && pres > n * .3 ? Math.atan2(px, pz) : c / 16 * TAU, dense: sect[c] / n };
   },
-  agirG(a, k, cap, m) { const E = a.ech, f = 1 / Math.sqrt(E); if (k !== 'gTombe' && k !== 'tTombe') a.dernier = k; a.acte = { k, t: 0, d: dureeG(k, E) * (.95 + R() * .1), cap, m, vus: new Set() }; a.clA = a.clB; a.phA = a.phB; a.clB = k; a.phB = 0; a.mx = 0; a.mvt = 5.2 * f; a.v = a.vx = a.vz = 0; this.son.jouer('lourd', a.x, a.z); },
+  agirG(a, k, cap, m) { const E = a.ech, f = 1 / Math.sqrt(E); if (k !== 'gTombe') a.dernier = k; a.acte = { k, t: 0, d: dureeG(k, E) * (.95 + R() * .1), cap, m, vus: new Set() }; a.clA = a.clB; a.phA = a.phB; a.clB = k; a.phB = 0; a.mx = 0; a.mvt = 5.2 * f; a.v = a.vx = a.vz = 0; this.son.jouer('lourd', a.x, a.z); },
   choisirG(a, V) { const b = a.bat; if (!b.vuCri) { b.vuCri = 1; if (V.n > 5 && V.pres < 2) return this.agirG(a, 'gCri', V.cap); } const r = R(), k = V.pres > 1 && V.pres > V.n * .3 ? (r < .30 && a.dernier !== 'gPied' ? 'gPied' : 'gRepousse') : V.dense > .42 && r > .55 || a.dernier === 'gBalaie' && r > .45 ? 'gMasse' : 'gBalaie'; this.agirG(a, k, V.cap + (k === 'gBalaie' ? -.12 : k === 'gPied' ? .10 : .06)); },
 
   /* ----- le coup lui-même ----- */
@@ -82,7 +81,7 @@ export const Geants = {
   ecraserG(a, A) {
     const s = segmentG(a, 'arme', .56); if (!s) return; const E = a.ech, [u, v] = s, ex = v[0] - u[0], ez = v[2] - u[2], L2 = ex * ex + ez * ez, x = u[0] + ex * .6, z = u[2] + ez * .6, y = hauteur(x, z), r1 = .16 * E + .5, r2 = .46 * E, f = E / 9.7;
     this.trembler(x, z, .42 * Math.min(1.5, f)); this.son.jouer('chute', x, z); this.son.jouer('choc', x, z); this.son.pasG?.(x, z, f * 1.8); this.fx.boum(x, y, z, 30 + 10 * f); for (let i = 0; i < 16; i++) { const t = R(), k = i & 1 ? 1 : -1, l = Math.sqrt(L2) || 1, X = u[0] + ex * t + ez / l * k * r1 * .6, Z = u[2] + ez * t - ex / l * k * r1 * .6; this.fx.poussiere(X, y, Z, ez / l * k * 26, -ex / l * k * 26, 1.3 + .4 * f); if (i % 3) this.fx.motte(X, y, Z, ez / l * k * -30, ex / l * k * 30); }
-    this.autour(x, z, r2 + Math.sqrt(L2) * .6, q => { if (q === a || q.camp === a.camp || q.vole) return; const t = borne(((q.x - u[0]) * ex + (q.z - u[2]) * ez) / (L2 || 1), 0, 1), ox = q.x - u[0] - ex * t, oz = q.z - u[2] - ez * t, d = Math.hypot(ox, oz) + .05, c = 1 - borne((d - r1) / (r2 - r1), 0, 1), ux = ox / d, uz = oz / d; if (d > r2) return; if (c < .25 && R() < .5) return; this.emporter(a, q, ux, uz, 4 + 8 * c * (.7 + R() * .5), 3.5 + 7.5 * c * (.6 + R() * .5), a.T.deg * this.forceG(a) * (d < r1 ? 1.1 : .12 + .30 * c), A); });
+    this.autour(x, z, r2 + Math.sqrt(L2) * .6, q => { if (q === a || q.camp === a.camp || q.vole) return; const t = borne(((q.x - u[0]) * ex + (q.z - u[2]) * ez) / (L2 || 1), 0, 1), ox = q.x - u[0] - ex * t, oz = q.z - u[2] - ez * t, d = Math.max(.05, Math.hypot(ox, oz) - (q.T.tour ? q.T.corps : 0)) + .05, c = 1 - borne((d - r1) / (r2 - r1), 0, 1), ux = ox / d, uz = oz / d; if (d > r2) return; if (c < .25 && R() < .5) return; this.emporter(a, q, ux, uz, 4 + 8 * c * (.7 + R() * .5), 3.5 + 7.5 * c * (.6 + R() * .5), a.T.deg * this.forceG(a) * (d < r1 ? 1.1 : .12 + .30 * c), A); });
     this.coucherArbres(x, z, r1, a.cap); if (A.m?.genre) this.fendre(a, A);
   },
   // contre un mur ou une maison
@@ -90,10 +89,10 @@ export const Geants = {
 
   /* ----- vivre et marcher ----- */
   colosse_(a, b, dt) {
-    if (a.T.troie) return this.menerT(a, b, dt);
+    if (a.T.tour) return this.menerH(a, b, dt);
     const T = a.T, E = a.ech; a.rech -= dt; a.coup = 0; a.touche = 0; a.tang = a.pr = a.roul = 0; if (a.acte) { this.jouerActe(a, b, dt); return; } a.oeilT = (a.oeilT || 0) - dt; const c = b.egare > 0 || b.paix ? null : b.cible, libre = b.ordre !== 'aller' && !b.fige && !(b.egare > 0) && !b.paix;
     if (libre && a.rech <= 0 && a.oeilT <= 0) { a.oeilT = .2; const V = this.viserG(a); if (V && (V.n > 1 || !c || c.membres)) return this.choisirG(a, V); const p = c?.genre && !c.mort && pied(c, a.x, a.z); if (p && Math.hypot(p.x - a.x, p.z - a.z) - (p.r || 2) < T.portee * .62) return this.agirG(a, R() < .6 ? 'gMasse' : 'gBalaie', Math.atan2(p.x - a.x, p.z - a.z), c); }
-    let tx = b.x, tz = b.z, arret = .8, face = null; if (c && !c.mort && b.melee) { let m = c, l = 1e9; if (c.membres) for (const q of c.membres) { const d = (q.x - a.x) ** 2 + (q.z - a.z) ** 2; if (d < l) { l = d; m = q; } } if (!c.membres) m = pied(c, a.x, a.z); face = m; tx = m.x; tz = m.z; arret = (c.membres ? m.T?.troie ? 5.4 : 0 : m.r || 2) + T.portee * .52; }
+    let tx = b.x, tz = b.z, arret = .8, face = null; if (c && !c.mort && b.melee) { let m = c, l = 1e9; if (c.membres) for (const q of c.membres) { const d = (q.x - a.x) ** 2 + (q.z - a.z) ** 2; if (d < l) { l = d; m = q; } } if (!c.membres) m = pied(c, a.x, a.z); face = m; tx = m.x; tz = m.z; arret = (c.membres ? m.T?.tour ? 7.8 : 0 : m.r || 2) + T.portee * .52; }
     this.marcherG(a, b, tx, tz, arret, T.vit * (b.bonus > 0 ? 1.15 : 1) * this.elan(b), face, dt);
   },
   // il avance là où il regarde ; pour changer de cap, il tourne en piétinant
@@ -104,7 +103,6 @@ export const Geants = {
     this.animerG(a, fait, dt, charge);
   },
   animerG(a, fait, dt, charge) {
-    if (a.T.troie) return this.animerT(a, fait, dt);
     const E = a.ech, K = Math.sqrt(E), v = fait / Math.max(dt, 1e-3), tourne = Math.abs(a.wG || 0) > .10, g = charge ? 'gCharge' : v > (a.clB === 'gMarche' ? .35 : .7) ? 'gMarche' : tourne ? 'gPivot' : 'gRepos'; if (a.clB !== g) this.anim(a, g, (charge ? .10 : .20) * K, g === 'gRepos' ? 0 : FOULEE_G[a.clB] ? a.phB % 1 : .30);
     if (FOULEE_G[g]) { const k0 = Math.floor((a.phB - .05) * 2); a.phB += fait / (FOULEE_G[g] * E); const k1 = Math.floor((a.phB - .05) * 2); if (k1 !== k0) this.pasG(a, k1 & 1); }
     else if (g === 'gPivot') { const k0 = Math.floor(a.phB * 2); a.phB += dt * Math.min(1, .35 + Math.abs(a.wG)) / (.62 * K); if (Math.floor(a.phB * 2) !== k0) this.pasG(a, k0 & 1); }
@@ -112,9 +110,9 @@ export const Geants = {
   },
 
   /* ----- sa fin ----- */
-  abattreG(a) { if (a.T.troie) return this.abattreT(a); this.agirG(a, 'gTombe'); this.son.criG?.(a.x, a.z, a.ech); },
+  abattreG(a) { if (a.T.tour) return this.abattreH(a); this.agirG(a, 'gTombe'); this.son.criG?.(a.x, a.z, a.ech); },
   tomberG(a, dt) {
-    const A = a.acte; if (!A) return; if (a.T.troie) return this.tomberT(a, dt); const p0 = A.t / A.d; A.t += dt; const p = Math.min(.999, A.t / A.d), E = a.ech, passe = s => p0 < s && p >= s; a.phB = p; a.v = 0;
+    const A = a.acte; if (!A) return; const p0 = A.t / A.d; A.t += dt; const p = Math.min(.999, A.t / A.d), E = a.ech, passe = s => p0 < s && p >= s; a.phB = p; a.v = 0;
     if (passe(.41)) { this.trembler(a.x, a.z, .40); this.son.jouer('chute', a.x, a.z); for (let i = 0; i < 12; i++) { const w = i / 12 * TAU; this.fx.poussiere(a.x + S(w) * E * .22, a.y, a.z + C(w) * E * .22, S(w) * 18, C(w) * 18, 1.6); } }
     if (passe(.775)) {
       const s = S(a.cap), c = C(a.cap); this.trembler(a.x + s * E * .9, a.z + c * E * .9, .85); this.son.jouer('chute', a.x, a.z); this.son.jouer('lourd', a.x, a.z); this.son.pasG?.(a.x, a.z, 3);
