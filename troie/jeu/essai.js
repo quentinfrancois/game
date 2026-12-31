@@ -1,5 +1,5 @@
 // Le mode test : une cité déjà grande, et une armée qui se bat devant ses murs dès la première image. Rien n'y est sauvegardé.
-import { brume } from './brume.js'; import { dansEnceinte } from './monde.js';
+import { brume } from './brume.js'; import { dansEnceinte } from './monde.js'; import { PALIERS } from './vie.js';
 
 const R = Math.random, vit = b => !b.mort && b.membres.length > 0, hommes = L => L.reduce((s, b) => s + b.membres.length, 0);
 // le champ de bataille, au pied de la grande porte ; le fort en garde le flanc droit, tout près de la porte
@@ -65,6 +65,8 @@ export const Essai = {
   rebatirH_() {
     const b = this.tour_; if (!b || vit(b)) return; this.refaitH_ = (this.refaitH_ ?? CHANTIER) - .5; if (this.refaitH_ > 0) return; this.refaitH_ = undefined; this.tour_ = this.dresserH(...this.placeH_({ camp: 0 }, -24, 146), Math.PI); this.dire('info', 'On dresse une nouvelle hélépole, étage par étage. Protège le chantier !');
   },
+  // la cité tient déjà son rang : sinon elle le prenait six secondes après le début, rue, statues et ombres refaites d'un coup en pleine mêlée
+  murirEssai_() { for (let p; (p = PALIERS[this.palier || 0]) && p.buts.every(([, f, n]) => f(this) >= n);) { this.palier = (this.palier || 0) + 1; p.don(this); } if (this.palier) this.embellir(this.palier, true); this.irriguer(); this.recenser(); },
   // la bataille est déjà engagée quand le voile se lève : quelques secondes jouées en silence
-  chaufferEssai(n = 110) { const son = this.son; this.son = Object.assign(Object.create(son), { jouer() { }, unite() { }, batiment() { }, lyre() { } }); try { for (let i = 0; i < n; i++) { this.pas(.033); this.fx.maj(.033); } } finally { this.son = son; } this.evts = this.evts.filter(e => e[0] === 'bataille' || e[0] === 'objectif'); },
+  chaufferEssai(n = 110) { const son = this.son; this.son = Object.assign(Object.create(son), { jouer() { }, unite() { }, batiment() { }, lyre() { } }); try { for (let i = 0; i < n; i++) { this.pas(.033); this.fx.maj(.033); } } finally { this.son = son; } this.murirEssai_(); this.evts = this.evts.filter(e => e[0] === 'bataille' || e[0] === 'objectif'); },
 };

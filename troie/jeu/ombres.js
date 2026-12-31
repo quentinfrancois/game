@@ -46,7 +46,7 @@ export function poserCarte(r, sol, taille) {
 
 // le pays vu du soleil : ses coins, au sol et en haut des falaises
 const COINS = []; for (const [x, z] of [[266, 240], [200, 356]]) for (const a of [-1, 1]) for (const b of [-1, 1]) for (const y of [-6, 48]) COINS.push([x * a, y, z * b]);
-const MORCEAUX = 4, ECART = 5, FONDU = 2, PAS = Math.cos(.45 * Math.PI / 180), SAUT = Math.cos(4 * Math.PI / 180);
+const MORCEAUX = 8, ECART = 3, FONDU = 2, PAS = Math.cos(.45 * Math.PI / 180), SAUT = Math.cos(4 * Math.PI / 180);
 export class OmbresFixes {
   constructor(r, S, taille, foret) {
     this.r = r; this.foret = foret; const W = this.W = Math.min(taille, r.capabilities.maxTextureSize), H = this.H = W * .75;
@@ -78,9 +78,11 @@ export class OmbresFixes {
   // d'un seul coup : tout le pays, ou le rectangle où un bâtiment vient de changer
   refaire(e) {
     const rt = e.rt, b = e.sale; e.sale = null; let z = null; if (b !== 'tout') { z = b; const X = v => ((v - e.c[0]) / e.h[0] + 1) / 2 * this.W, Y = v => ((v - e.c[1]) / e.h[1] + 1) / 2 * this.H, x0 = Math.max(0, Math.floor(X(b[0]))), y0 = Math.max(0, Math.floor(Y(b[1]))), x1 = Math.min(this.W, Math.ceil(X(b[2]))), y1 = Math.min(this.H, Math.ceil(Y(b[3]))); if (x1 <= x0 || y1 <= y0) return; rt.scissorTest = true; rt.scissor.set(x0, y0, x1 - x0, y1 - y0); } else rt.scissorTest = false;
-    this.foret.semerFantomes(this.bois, z, e.R, e.U); this.dessiner(e, this.sc, true); rt.scissorTest = false;
+    this.foret.semerFantomes(this.bois, z, e.R, e.U); if (z) { const C = this.sc.children; this.lot.children = C.filter(m => this.arbre.has(m) ? m.visible : this.touche(m, e, z)); this.dessiner(e, this.lot, true); } else this.dessiner(e, this.sc, true); rt.scissorTest = false;
   }
-  // quatre morceaux de même poids : les bâtiments d'un côté, les arbres espèce par espèce de l'autre
+  // un bâtiment qui change ne fait redessiner que ses voisins : le pays entier, c'est deux millions de triangles, et cela tombait en pleine bataille
+  touche(m, e, z) { const s = m.userData.boule ??= (() => { const b = new THREE.Sphere(); if (m.isInstancedMesh) { m.computeBoundingSphere(); b.copy(m.boundingSphere); } else { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); b.copy(m.geometry.boundingSphere); } return b.applyMatrix4(m.matrixWorld); })(), c = s.center, u = e.R.x * c.x + e.R.z * c.z, v = e.U.x * c.x + e.U.y * c.y + e.U.z * c.z, r = s.radius; return u + r > z[0] && u - r < z[2] && v + r > z[1] && v - r < z[3]; }
+  // des morceaux de même poids : les bâtiments d'un côté, les arbres espèce par espèce de l'autre
   partager() {
     const poids = m => { const g = m.geometry; return (g.index ? g.index.count : g.attributes.position.count) * (m.isInstancedMesh ? m.count : 1); }, L = this.sc.children.filter(m => !this.arbre.has(m)).map(m => [m, poids(m)]), nb = {}; for (const a of this.foret.liste) if (!a.mort && !a.sol) nb[a.esp] = (nb[a.esp] || 0) + 1; for (const n in this.bois) if (nb[n]) L.push([this.bois[n], this.bois[n].geometry.index.count * nb[n], n]);
     const T = this.lots = Array.from({ length: MORCEAUX }, () => ({ p: 0, L: [], esp: [] })); for (const [m, p, n] of L.sort((a, b) => b[1] - a[1])) { const t = T.reduce((a, b) => b.p < a.p ? b : a); t.p += p; t.L.push(m); if (n) t.esp.push(n); }

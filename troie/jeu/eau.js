@@ -1,5 +1,5 @@
 // L'eau : un seul flot, de la source à la mer. Le courant se fond dans la houle, la houle dans l'écume, l'écume dans le sable.
-import * as THREE from '../lib/three.module.min.js';
+import * as THREE from '../lib/three.module.min.js'; import { Etale } from './etaler.js';
 import { temps } from './troupes.js';
 import { MAT, uni, NUAGE, CIEL } from './nature.js';
 
@@ -212,20 +212,28 @@ void main(){ vec2 q = vec2(vU.x*2.6, vU.y*9.5-1.7); float b = texture2D(uBr, vec
 // Le miroir : la scène vue d'en dessous, en petit, recopiée dans une image que l'eau vient lire.
 export class Miroir {
   constructor(r, sc, M, coursX, cote, LZ, ile) {
-    this.r = r; this.sc = sc; this.M = M; this.cam = new THREE.PerspectiveCamera(); this.actif = true; this.neuf = true; this.rythme = 2; this.k = 0; this.taille = .5; this.S = []; for (let z = -LZ + 10; z < cote(-130); z += 22) this.S.push(new THREE.Sphere(new THREE.Vector3(coursX(z), 0, z), 17)); for (let x = -300; x <= 300; x += 40) this.S.push(new THREE.Sphere(new THREE.Vector3(x, 0, cote(x) + 24), 26)); if (ile) for (let z = -300; z <= 260; z += 40) for (const s of [-1, 1]) this.S.push(new THREE.Sphere(new THREE.Vector3(s * 246, 0, z), 26)); this.t = null; this.v = new THREE.Vector3(); this.pl = new THREE.Plane(); this.q = new THREE.Vector4();
+    this.r = r; this.sc = sc; this.M = M; this.cam = new THREE.PerspectiveCamera(); this.actif = true; this.neuf = true; this.rythme = 2; this.k = this.p = 0; this.taille = .5; this.S = []; for (let z = -LZ + 10; z < cote(-130); z += 22) this.S.push(new THREE.Sphere(new THREE.Vector3(coursX(z), 0, z), 17)); for (let x = -300; x <= 300; x += 40) this.S.push(new THREE.Sphere(new THREE.Vector3(x, 0, cote(x) + 24), 26)); if (ile) for (let z = -300; z <= 260; z += 40) for (const s of [-1, 1]) this.S.push(new THREE.Sphere(new THREE.Vector3(s * 246, 0, z), 26)); this.t = null; this.v = new THREE.Vector3(); this.pl = new THREE.Plane(); this.q = new THREE.Vector4();
   }
   voit(fr, cam) { if (cam.position.y > 118) return false; for (const s of this.S) if (!(s.loin && s.center.distanceTo(cam.position) > s.loin) && fr.intersectsSphere(s)) return true; return false; }
+  // deux images : l'eau lit l'une pendant que l'autre se dessine, une part à la fois
+  tailler(W, H) { this.rts ??= [0, 1].map(() => { const t = new THREE.WebGLRenderTarget(W, H, { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: this.r.outputColorSpace, internalFormat: 'RGBA8', stencilBuffer: false }); t.isXRRenderTarget = true; return t; }); for (const t of this.rts) if (t.width !== W || t.height !== H) { t.setSize(W, H); this.neuf = true; } this.rt = this.rts[1]; MI.uRe.value = this.rts[0].texture; }
+  // au chargement : la scène passe une fois par le reflet, pour que tout y soit prêt
+  preparer(cam, cacher) { if (!this.rts) this.tailler(64, 64); this.cote(cam, cacher, () => this.r.render(this.sc, cam)); this.neuf = true; }
+  // un dessin dans l'image qui attend, sans l'eau ni ce qui n'a pas à s'y refléter
+  cote(c, cacher, dessin) { const r = this.r, au = r.shadowMap.autoUpdate, vus = []; for (const o of cacher) if (o && o.visible) { vus.push(o); o.visible = false; } r.shadowMap.autoUpdate = false; r.setRenderTarget(this.rt); try { dessin(); } finally { r.setRenderTarget(null); r.shadowMap.autoUpdate = au; for (const o of vus) o.visible = true; } }
   // fige : rien ne bouge dans le reflet que la caméra elle-même ; tant qu'elle se tient, l'image d'avant reste juste
   maj(cam, fr, cacher, fige) {
-    const A = MI.uReA; if (!this.actif || !this.voit(fr, cam)) { A.value = Math.max(0, A.value - .05); this.neuf = true; return; } A.value = Math.min(1, A.value + .05); // il paraît et s'efface en douceur, jamais d'un coup
-    this.k++; const D = this.der ??= { p: new THREE.Vector3(1e9, 0, 0), q: new THREE.Quaternion() }, tient = fige && D.p.distanceToSquared(cam.position) < 1e-4 && Math.abs(D.q.dot(cam.quaternion)) > 1 - 1e-8; if (!this.neuf && this.k < (tient ? 60 : this.rythme)) return; this.k = 0; this.neuf = false; D.p.copy(cam.position); D.q.copy(cam.quaternion);
-    const r = this.r, W = Math.max(64, Math.floor(r.domElement.width * this.taille)), H = Math.max(64, Math.floor(r.domElement.height * this.taille));
-    // le reflet a sa propre petite image : l'écran n'est jamais relu en cours de route. Marquée comme un écran, elle garde les mêmes programmes
-    if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(W, H, { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: r.outputColorSpace, internalFormat: 'RGBA8', stencilBuffer: false }); this.rt.isXRRenderTarget = true; MI.uRe.value = this.rt.texture; } else if (this.rt.width !== W || this.rt.height !== H) this.rt.setSize(W, H);
-    const c = this.cam, e = cam.matrixWorld.elements; c.position.set(cam.position.x, -cam.position.y, cam.position.z); c.up.set(e[4], -e[5], e[6]); const d = this.v.set(-e[8], -e[9], -e[10]); c.lookAt(c.position.x + d.x, c.position.y - d.y, c.position.z + d.z); c.far = cam.far; c.near = cam.near; c.projectionMatrix.copy(cam.projectionMatrix); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
-    MI.uReM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+    const A = MI.uReA; if (!this.actif || !this.voit(fr, cam)) { A.value = Math.max(0, A.value - .05); this.neuf = true; this.p = 0; return; } A.value = this.neuf ? 0 : Math.min(1, A.value + .05); // il paraît et s'efface en douceur, jamais d'un coup, et jamais avant d'être entier
+    this.k++; if (!this.p) { const D = this.der ??= { p: new THREE.Vector3(1e9, 0, 0), q: new THREE.Quaternion() }, tient = fige && D.p.distanceToSquared(cam.position) < 1e-4 && Math.abs(D.q.dot(cam.quaternion)) > 1 - 1e-8; if (!this.neuf && this.k < (tient ? 60 : this.rythme)) return; this.k = 0; D.p.copy(cam.position); D.q.copy(cam.quaternion); this.viser_(cam); this.N = Math.min(3, Math.max(1, this.rythme)); (this.et ??= new Etale(this.r)).debut(); }
+    const r = this.r, p = this.p++, ac = r.autoClear; r.autoClear = !p; this.cote(this.cam, cacher, () => this.et.part(p, this.N, () => r.render(this.sc, this.cam))); r.autoClear = ac;
+    if (p === this.N - 1) { this.p = 0; this.neuf = false; this.rts.reverse(); this.rt = this.rts[1]; MI.uRe.value = this.rts[0].texture; MI.uReM.value.copy(this.vue); }
+  }
+  // l'oeil passe sous l'eau, une fois pour toutes les parts d'une même image
+  viser_(cam) {
+    const r = this.r, W = Math.max(64, Math.floor(r.domElement.width * this.taille)), H = Math.max(64, Math.floor(r.domElement.height * this.taille)); this.tailler(W, H);
+    const c = this.cam, e = cam.matrixWorld.elements; c.position.set(cam.position.x, -cam.position.y, cam.position.z); c.up.set(e[4], -e[5], e[6]); const d = this.v.set(-e[8], -e[9], -e[10]); c.lookAt(c.position.x + d.x, c.position.y - d.y, c.position.z + d.z); c.far = cam.far; c.near = cam.near; c.projectionMatrix.copy(cam.projectionMatrix); { const P = c.projectionMatrix.elements; P[0] /= 1.08; P[5] /= 1.08; } /* un peu plus large que l'écran : la caméra aura bougé quand on la lira */ c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
+    (this.vue ??= new THREE.Matrix4()).set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
     // tout ce qui est sous l'eau est tranché
     this.pl.set(this.d0 ??= new THREE.Vector3(0, 1, 0), -.04).applyMatrix4(c.matrixWorldInverse); const P = c.projectionMatrix.elements, k = this.pl, q = this.q; q.x = (Math.sign(k.normal.x) + P[8]) / P[0]; q.y = (Math.sign(k.normal.y) + P[9]) / P[5]; q.z = -1; q.w = (1 + P[10]) / P[14]; const cp = new THREE.Vector4(k.normal.x, k.normal.y, k.normal.z, k.constant); cp.multiplyScalar(2 / cp.dot(q)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1; P[14] = cp.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
-    const vus = []; for (const o of cacher) if (o && o.visible) { vus.push(o); o.visible = false; } const au = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.setRenderTarget(this.rt); r.render(this.sc, c); r.setRenderTarget(null); r.shadowMap.autoUpdate = au; for (const o of vus) o.visible = true;
   }
 }

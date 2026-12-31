@@ -81,12 +81,19 @@ export async function chargerTetes(base, suivi) { [T, B] = await Promise.all([fe
   for (const [k, c] of [['gar', 1.53], ['gar2', 1.53], ['fil', 1.485], ['fil2', 1.485]]) { const q = lire(T[k].p), U = 32767 / 3.2, s = .87; for (let i = 0; i < q.length; i += 3) { const y = q[i + 1] / U, w = Math.max(0, Math.min(1, (y - c + .05) / .06)), f = 1 + (s - 1) * w; q[i] *= f; q[i + 1] = (c + (y - c) * f) * U; q[i + 2] = (-.02 + (q[i + 2] / U + .02) * f) * U; } const o = T[k].o; T[k].o = [o[0] * s, c + (o[1] - c) * s, -.02 + (o[2] + .02) * s]; }
  
   // un visage de chaque sorte tout de suite ; les autres arrivent en douceur, avant qu'on en ait besoin
-  defaut.h = await charge_('m20-peau', true); defaut.f = await charge_('f17-peau', true); setTimeout(avancer, 600); }
+  defaut.h = await charge_('m20-peau', true); defaut.f = await charge_('f17-peau', true); setTimeout(avancer, 0); }
 const defaut = { h: null, f: null };
-async function avancer() { const vite = Object.keys(TETES).filter(k => TETES[k][0].startsWith('H_')); for (const k of vite) await Promise.all([charge_(TETES[k][0] + '-peau', true), charge_(TETES[k][0] + '-meches', true)]); const L = [...new Set(Object.keys(TETES).filter(k => /^(hoplite|myrmidon|archer|cavalier|garde|dardanien|archerTroyen|amazone|cocher|villageois|ouvrier|ancien|villageoise|paysanne|matrone|garcon|fille)/.test(k)).map(k => TETES[k][0]))]; for (const k of L) if (T[k]) { await charge_(k + '-peau', true); await charge_(k + '-relief'); if (T[k].meches) await charge_(k + '-meches', true); } }
+// les visages de la troupe et du peuple : tous en place avant de jouer. Envoyés au premier zoom, chacun arrêtait l'image le temps d'être décodé
+const COMMUNS = new Set(Object.keys(TETES).filter(k => /^(hoplite|myrmidon|archer|cavalier|garde|dardanien|archerTroyen|amazone|cocher|villageois|ouvrier|ancien|villageoise|paysanne|matrone|garcon|fille)/.test(k)).map(k => TETES[k][0]));
+const lot = k => [charge_(k + '-peau', true), charge_(k + '-relief'), ...(T[k].meches ? [charge_(k + '-meches', true)] : [])];
+async function avancer() { await Promise.all([...COMMUNS].filter(k => T[k]).flatMap(lot)); for (const k of Object.keys(TETES).filter(k => TETES[k][0].startsWith('H_'))) await Promise.all([charge_(TETES[k][0] + '-peau', true), charge_(TETES[k][0] + '-meches', true)]); }
+// les images des visages communs, et de ces personnages-là, dès qu'elles sont arrivées
+export const visagesPrets = async (noms = null) => (await Promise.all((noms ? noms.filter(n => TETES[n]).map(n => TETES[n][0]) : [...COMMUNS]).filter(k => T?.[k]).flatMap(lot))).filter(Boolean);
 const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = ([o, n, c]) => new Ty[c](B, o, n);
 // une image n'est demandée qu'à la première apparition du personnage
-const charge_ = (nom, srgb) => cache[nom] ??= new Promise(ok => tl.load(new URL('tetes/' + nom + '.webp?v=48', T.base).href, t => { t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, () => ok(null)));
+// un soldat n'est jamais vu d'assez près pour montrer plus de trente points de visage : la moitié de la taille suffit, et pèse quatre fois moins
+const reduire = i => { const L = i.width >> 1, H = i.height >> 1, c = document.createElement('canvas'); c.width = L; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, L, H); const t = new THREE.DataTexture(new Uint8Array(x.getImageData(0, 0, L, H).data.buffer), L, H); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; };
+const charge_ = (nom, srgb) => cache[nom] ??= new Promise(ok => tl.load(new URL('tetes/' + nom + '.webp?v=48', T.base).href, t => { if (COMMUNS.has(nom.slice(0, nom.lastIndexOf('-'))) && !nom.endsWith('-meches')) t = reduire(t.image); t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, () => ok(null)));
 function image(u, k, quoi, srgb) { charge_(k + '-' + quoi, srgb).then(t => { if (t) u.value = t; }); }
 export function teteDe(n) { return T && TETES[n] && T[TETES[n][0]] ? T[TETES[n][0]] : null; }
 export function matiereTete(n) {

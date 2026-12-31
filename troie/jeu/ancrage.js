@@ -1,7 +1,8 @@
 // Ce qui attache les constructions au terrain : ombre et terre tassée au pied des murs, herbes folles, pierres éboulées.
 // Et ce que les armées laissent derrière elles : herbe couchée, sol foulé.
-import * as THREE from '../lib/three.module.min.js';
+import * as THREE from '../lib/three.module.min.js'; import { envoyerLignes } from './envoi.js';
 
+const BANDES = 4;
 export const PIED = { uPi: { value: null }, uFo: { value: null } };
 const R = Math.random;
 export class Ancrage {
@@ -28,5 +29,11 @@ export class Ancrage {
 
   /* ----- sol foulé ----- */
   fouler(x, z, r, f, u0 = 0) { const w = this.w, k = w / (2 * this.LX), u = (x + this.LX) * k - .5, v = (z + this.LZ) * k - .5, R1 = r * k + .7; for (let j = Math.max(0, Math.ceil(v - R1)); j <= Math.min(this.h - 1, v + R1); j++) for (let i = Math.max(0, Math.ceil(u - R1)); i <= Math.min(w - 1, u + R1); i++) { const d = Math.hypot(i - u, j - v) / R1; if (d >= 1) continue; const g = f * Math.min(1, 1.5 * (1 - d)), o = (j * w + i) * 2; if (g > this.a[o]) this.a[o] = g; this.a[o + 1] = Math.min(1, this.a[o + 1] + g * u0); this.vif.add((j >> 4) * this.tw + (i >> 4)); } }
-  maj(dt) { this.tic += dt; if (this.tic < .066) return; const e = this.tic; this.tic = 0; if (!this.vif.size) return; const w = this.w, k0 = Math.exp(-e * .75), k1 = Math.exp(-e / 55); for (const t of this.vif) { const x0 = (t % this.tw) << 4, y0 = (t / this.tw | 0) << 4; let m = 0; for (let j = y0; j < Math.min(this.h, y0 + 16); j++) for (let i = x0; i < Math.min(w, x0 + 16); i++) { const o = (j * w + i) * 2, p = this.a[o] *= k0, u = this.a[o + 1] *= k1; this.f[o] = p * 255; this.f[o + 1] = u * 255; if (p > m) m = p; if (u > m) m = u; } if (m < .012) this.vif.delete(t); } this.q.needsUpdate = true; }
+  // la carte vit bande par bande, une par image : refaite d'un coup, puis renvoyée en entier quinze fois par seconde, elle retardait l'image
+  maj(dt) {
+    this.age_ ??= new Float32Array(BANDES); for (let i = 0; i < BANDES; i++) this.age_[i] += dt; this.sale_ = null; if (!this.vif.size) return; const B = this.b_ = ((this.b_ ?? -1) + 1) % BANDES, e = this.age_[B]; this.age_[B] = 0; const w = this.w, n = Math.ceil(this.h / 16 / BANDES), k0 = Math.exp(-e * .75), k1 = Math.exp(-e / 55); let a = 1e9, b = -1;
+    for (const t of this.vif) { const q = t / this.tw | 0; if ((q / n | 0) !== B) continue; const x0 = (t % this.tw) << 4, y0 = q << 4, y1 = Math.min(this.h, y0 + 16); let m = 0; for (let j = y0; j < y1; j++) for (let i = x0; i < Math.min(w, x0 + 16); i++) { const o = (j * w + i) * 2, p = this.a[o] *= k0, u = this.a[o + 1] *= k1; this.f[o] = p * 255; this.f[o + 1] = u * 255; if (p > m) m = p; if (u > m) m = u; } if (m < .012) this.vif.delete(t); a = Math.min(a, y0); b = Math.max(b, y1); }
+    if (b > a) this.sale_ = [a, b - a];
+  }
+  envoyer(r) { const s = this.sale_; this.sale_ = null; if (s) envoyerLignes(r, this.q, this.f, 2, s[0], s[1]); }
 }
