@@ -8,7 +8,7 @@ const R = Math.random, S = Math.sin, C = Math.cos, H = Math.hypot, TAU = Math.PI
 const LIN = [[.66, .63, .56], [.62, .60, .54], [.64, .60, .50]], OCRE = [[.60, .35, .12], [.52, .29, .10], [.62, .40, .17]];
 
 export const TYPES_S = {
-  soigneur: { nom: 'Soigneurs', pop: 2, famille: 'civ', soutien: 1, geo: 'ancien', geos: ['ancien', 'villageoise', 'ancien', 'paysanne', 'matrone'], teintes: LIN, n: 5, cout: { nour: 70, or: 25 }, cmd: 0, pv: 100, deg: 4, vit: 6.0, portee: 1.6, cad: 1.4, temps: 10, role: 'Suivent tes troupes, referment les plaies et relèvent les hommes à terre' },
+  soigneur: { nom: 'Soigneurs', pop: 2, famille: 'civ', soutien: 1, geo: 'ancien', geos: ['ancien', 'villageoise', 'ancien', 'paysanne', 'matrone'], teintes: LIN, n: 5, cout: { nour: 70, bois: 25 }, cmd: 0, pv: 100, deg: 4, vit: 6.0, portee: 1.6, cad: 1.4, temps: 10, role: 'Suivent tes troupes, referment les plaies et relèvent les hommes à terre' },
   macon: { nom: 'Réparateurs', pop: 2, famille: 'civ', soutien: 1, outil: 1, geo: 'ouvrier', geos: ['ouvrier'], teintes: OCRE, n: 5, cout: { nour: 60, bois: 50 }, cmd: 0, pv: 110, deg: 6, vit: 5.0, portee: 1.6, cad: 1.4, temps: 10, role: 'Réparent les bâtiments, les murs et le fort, et relèvent les brèches' },
 };
 Object.assign(BATIS.hospice, { nom: 'Hôpital d’Asclépios', forme: ['soigneur'], role: 'Forme les soigneurs, guérit les troupes postées alentour et complète leurs rangs' });

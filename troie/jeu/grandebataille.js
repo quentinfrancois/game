@@ -17,7 +17,7 @@ export const GrandeBataille = {
     this.planE = ['phalange', 'tenaille', 'coin'][R() * 3 | 0]; this.planN = 'phalange'; this.dresserArmee(1, 'phalange', 36); this.heros = this.creer(this.ch.hero, 1, X, Z + s * 25, s > 0 ? Math.PI : 0);
     const D = 34; this.dresserArmee(0, this.planE, D); if (this.grec && n) this.creer('cyclope', 0, X, Z - D - 38, 0); const chef = this.creer(this.grec ? 'hector' : 'achille', 0, X, Z - s * (D - 12), s > 0 ? 0 : Math.PI);
     for (const b of this.bats) { b.poste = [b.x, b.z]; b.dec ??= [b.x - X, 0]; b.ordre = 'garder'; if (!b.camp && !b.haut) { b.fige = true; b.gb = 1; } if (b.camp && !b.civ) b.mode = ''; } this.gbE = this.bats.filter(b => b.gb); if (this.M.ombres) this.M.ombres.sale = 'tout'; this.chef_ = chef; brume.zone?.((x, z) => Math.hypot(x - X, z - Z) < r + 50);
-    this.nour = this.bois = this.pierre = this.or = 0; this.gloire = 70; this.gbP = 0; this.gbN = [hommes(this.bats.filter(b => b.camp && !b.civ && !b.decor && !b.haut)), hommes(this.gbE)]; this.obj([`${this.grec ? 'Hector' : 'Achille'} ${PLANS[this.planE].contre}`.split('. ')[0], PLANS[this.planE].contre.split('. ')[1]], 0, 0);
+    this.nour = this.bois = this.pierre = this.fer = this.or = 0; this.gloire = 70; this.gbP = 0; this.gbN = [hommes(this.bats.filter(b => b.camp && !b.civ && !b.decor && !b.haut)), hommes(this.gbE)]; this.obj([`${this.grec ? 'Hector' : 'Achille'} ${PLANS[this.planE].contre}`.split('. ')[0], PLANS[this.planE].contre.split('. ')[1]], 0, 0);
   },
   // les cors : l'ennemi avance d'un même pas, toute la ligne à la fois
   signal() {

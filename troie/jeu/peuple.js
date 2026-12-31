@@ -6,7 +6,7 @@ import { parure } from './modeles.js';
 import { medaille } from './medailles.js';
 import { METIER } from './cite.js';
 
-const $ = i => document.getElementById(i), R = Math.random, K5 = ['nour', 'bois', 'pierre', 'or', 'eau'], NOM = { nour: 'Vivres', bois: 'Bois', pierre: 'Pierre', or: 'Or', eau: 'Eau' };
+const $ = i => document.getElementById(i), R = Math.random, K5 = ['nour', 'bois', 'mine', 'eau'], NOM = { nour: 'Vivres', bois: 'Bois', mine: 'Mine', eau: 'Eau' };
 const dans = (q, x, z, m = 0) => { const c = Math.cos(q.ry), s = Math.sin(q.ry), u = (x - q.x) * c - (z - q.z) * s, v = (x - q.x) * s + (z - q.z) * c; return Math.abs(u) < q.w / 2 + m && Math.abs(v) < q.d / 2 + m; };
 const metier = b => b.tache?.k === 'recolte' ? METIER[b.tache.type]?.q : b.avant?.k === 'recolte' ? METIER[b.avant.type]?.q : null;
 
@@ -26,11 +26,13 @@ export const Peuple = {
   },
 
   /* ----- à chacun sa tâche ----- */
-  bras() { const n = { nour: 0, bois: 0, pierre: 0, or: 0, eau: 0, chantier: 0, libre: 0 }; for (const b of this.bats) if (b.hab && !b.mort) { const k = metier(b); if (b.tache?.k === 'batir') n.chantier++; else if (k) n[k]++; else if (!b.tache) n.libre++; else n.chantier++; } return n; },
+  bras() { const n = { nour: 0, bois: 0, mine: 0, eau: 0, chantier: 0, libre: 0 }; for (const b of this.bats) if (b.hab && !b.mort) { const k = metier(b); if (b.tache?.k === 'batir') n.chantier++; else if (k) n[k]++; else if (!b.tache) n.libre++; else n.chantier++; } return n; },
   // ce dont la cité a besoin, en parts de ses bras
   voeux(sauf) {
-    const n = { nour: 0, bois: 0, or: 0, pierre: 0, eau: 0 }; let t = 1; for (const q of this.bats) if (q.hab && q !== sauf && q.tache?.k === 'recolte') { n[METIER[q.tache.type]?.q || 'bois']++; t++; } const V = { nour: this.nour < 80 ? .55 : .36, bois: .28, or: .15, pierre: .14, eau: Math.min(.36, (this.batis.reduce((s, q) => s + (this.soif(q) && !q.relie ? .34 : 0), 0) + (this.debitEau < this.besoinEau ? 1 : 0)) / Math.max(4, t)) }; for (const k of ['nour', 'bois', 'or', 'pierre']) V[k] *= Math.max(.15, 1.7 - this[k] / 420);  return { V, n, t };
+    const n = { nour: 0, bois: 0, mine: 0, eau: 0 }, G = this.batis.filter(b => b.genre === 'mine' && b.camp && b.pret); let t = 1; for (const q of this.bats) if (q.hab && q !== sauf && q.tache?.k === 'recolte') { n[METIER[q.tache.type]?.q || 'bois']++; t++; } const V = { nour: this.nour < 80 ? .55 : .36, bois: .28, mine: .30, eau: Math.min(.36, (this.batis.reduce((s, q) => s + (this.soif(q) && !q.relie ? .34 : 0), 0) + (this.debitEau < this.besoinEau ? 1 : 0)) / Math.max(4, t)) }; for (const k of ['nour', 'bois', 'mine']) V[k] *= Math.max(.15, 1.7 - this.reserve_(k) / 420); if (G.some(b => b.mi.e)) V.mine = Math.max(V.mine * 1.4, .34); V.mine = Math.min(V.mine, G.reduce((s, b) => s + this.placesMine(b), 0) / Math.max(4, t)); return { V, n, t };
   },
+  // ce qu'il reste d'une récolte ; pour la mine, c'est la pierre ou le fer, selon ce qui manque le plus
+  reserve_(k) { return k === 'mine' ? Math.min(this.pierre, this.fer) : this[k]; },
   affecter(k, d) {
     const V = this.bats.filter(b => b.hab && !b.mort && !b.cache && b.tache?.k !== 'seau' && b.tache?.k !== 'fuit'), n = this.bras();
     if (d > 0) { const note = b => (b.tache ? 0 : 1000) + (b.tache?.k === 'batir' ? -400 : 0) + (b.spec === k ? 300 : 0) + (n[metier(b)] || 0) * 10 - (b.spec && b.spec === metier(b) ? 80 : 0) - (b.part ? 25 : 0), b = V.filter(b => metier(b) !== k).sort((p, q) => note(q) - note(p))[0], s = b && this.source(k, b.x, b.z); if (!s) return false; b.part = k; b.ordre = 'garder'; b.route = []; b.avant = null; this.recolter(b, k, s); return true; }
@@ -46,14 +48,14 @@ export const Peuple = {
   // personne ne reste les bras croisés ; et si un métier déborde, l'un de ses ouvriers va où l'on manque de monde
   equilibrer(dt) {
     if ((this.eqT = (this.eqT ?? 4) - dt) > 0 || this.auFeu || this.veille > .5) return; this.eqT = 2.5; for (const b of this.bats) if (b.hab && !b.mort && !b.cache) { if (b.tache || b.ordre === 'aller') { b.vide = 0; continue; } b.vide = (b.vide || 0) + 2.5; if (b.vide >= (b.pause_ ? 40 : 7)) { b.vide = 0; b.pause_ = 0; this.auto(b); } }
-    if ((this.eqN = (this.eqN || 0) + 1) % 3) return; const { V, n, t } = this.voeux(), T = K5.reduce((s, k) => s + V[k], 0) || 1; let hi = null, lo = null, a = 1.6, c = 1.2; for (const k of K5) { const e = n[k] - V[k] / T * (t - 1); if (e > a) { a = e; hi = k; } if (-e > c) { c = -e; lo = k; } } if (!hi || !lo) return; const trop = this[hi] > 1100 && this[lo] < 260, b = this.bats.find(b => b.hab && !b.part && (b.spec !== hi || trop) && metier(b) === hi && !(b.membres[0]?.charge > 0)); if (b) this.changer_(b, lo);
+    if ((this.eqN = (this.eqN || 0) + 1) % 3) return; const { V, n, t } = this.voeux(), T = K5.reduce((s, k) => s + V[k], 0) || 1; let hi = null, lo = null, a = 1.6, c = 1.2; for (const k of K5) { const e = n[k] - V[k] / T * (t - 1); if (e > a) { a = e; hi = k; } if (-e > c) { c = -e; lo = k; } } if (!hi || !lo) return; const trop = this.reserve_(hi) > 1100 && this.reserve_(lo) < 260, b = this.bats.find(b => b.hab && !b.part && (b.spec !== hi || trop) && metier(b) === hi && !(b.membres[0]?.charge > 0)); if (b) this.changer_(b, lo);
   },
 };
 
 /* ----- à l'écran : la répartition, les maisons, les pinceaux ----- */
 const OUTIL = { embellir: ['Améliorer', 'Passe sur les toits à parer de marbre et d’or', 'perle'], demolir: ['Démolir', 'Passe sur ce qu’il faut raser, puis valide', 'croix'] };
 export const Pinceaux = {
-  cleRepartir(j) { const n = j.bras(); return Object.values(n).join('.') + K5.map(k => j[k] / 50 | 0).join('.'); },
+  cleRepartir(j) { const n = j.bras(); return Object.values(n).join('.') + K5.map(k => j.reserve_(k) / 50 | 0).join('.'); },
   dureeVivres() { const j = this.jeu, m = j.nour / Math.max(.01, j.appetit) / 60; return m < 1 ? 'moins d’une minute' : m > 20 ? 'plus de vingt minutes' : `${Math.round(m)} minute${m >= 1.5 ? 's' : ''}`; },
   // ce que le peuple mange, écrit tout petit à côté des vivres
   majAppetit() { const j = this.jeu, e = document.getElementById('appetit'), v = '−' + Math.round(j.appetit * 60); if (e.textContent !== v) { e.textContent = v; e.title = 'Vivres mangés chaque minute'; } e.parentNode.classList.toggle('manque', j.nour < Math.max(25, j.appetit * 60)); },
@@ -62,7 +64,7 @@ export const Pinceaux = {
   },
   ficheFoyer(j, q, ligne) { const n = j.foyer(q), p = j.prixOrTissu(q); return [q.k === 'i' ? 'Maisons du peuple' : 'Placette', 'F' + q.x + q.z + !!q.or + !!j.manque(p), q.k === 'i' ? `<p><b>${n} habitant${n > 1 ? 's' : ''}</b> logé${n > 1 ? 's' : ''} ici, comme dans une demeure.</p>` + (q.or ? `<p class="dore">${this.ico('laurier')}Marbre et or${this.ico('laurier')}</p>` : ligne('perle', 'Améliorer', 'Murs de marbre, toits d’or, guirlandes et massifs de fleurs', p, 'ornerFoyer', j.manque(p)).replace('<button ', '<button class="embellir" ')) + ligne('croix', 'Démolir', 'La place reste libre cinq minutes pour tes propres plans', null, 'raserFoyer', '') : '<p>Un coin d’ombre entre les maisons.</p>']; },
   agirPeuple(a, b) {
-    const j = this.jeu; if (a.startsWith('part:')) { const [, d, k] = a.split(':'); const ok = j.affecter(k, +d); this.son.jouer(ok ? 'ordreCiv' : 'non'); if (!ok) this.message(k === 'eau' ? 'Aucun point d’eau où puiser : bâtis une prise d’eau ou une citerne.' : 'Personne à déplacer pour le moment.'); } else if (a === 'repartir') { j.repartirTout(); this.son.jouer('ordreCiv'); this.message('Chacun rejoint la tâche où la cité a besoin de bras.', 'or'); }
+    const j = this.jeu; if (a.startsWith('part:')) { const [, d, k] = a.split(':'); const ok = j.affecter(k, +d); this.son.jouer(ok ? 'ordreCiv' : 'non'); if (!ok) this.message(k === 'eau' ? 'Aucun point d’eau où puiser : bâtis une prise d’eau ou une citerne.' : k === 'mine' && d > 0 && !j.mineLibre(0, 0) ? 'Plus de place dans tes mines : ouvres-en une autre, au pied d’une falaise.' : 'Personne à déplacer pour le moment.'); } else if (a === 'repartir') { j.repartirTout(); this.son.jouer('ordreCiv'); this.message('Chacun rejoint la tâche où la cité a besoin de bras.', 'or'); }
     else if (a === 'ornerFoyer') { if (!j.ornerIci(b.foyer.x, b.foyer.z)) this.son.jouer('non'); } else if (a === 'raserFoyer') { j.raserLot(JSON.stringify([['t', b.foyer.x, b.foyer.z]])); this.fermerMenu(); return true; } else return false; this.cleMenu = ''; this.peindreMenu(); return true;
   },
 

@@ -57,7 +57,7 @@ export function enigme(vues = new Set()) {
   ];
   for (let n = 0; n < 30; n++) { const q = un(G)(), c = q[0] + q[1].filter(r => r[1])[0][0]; if (vues.has(c)) continue; vues.add(c); return { q: q[0], R: q[1], dit: q[2], k: q[3] }; } vues.clear(); return enigme(vues);
 }
-const DONS = [['or', 90], ['bois', 110], ['pierre', 90], ['nour', 120]], NOMS = { or: 'or', bois: 'bois', pierre: 'pierre', nour: 'nourriture' };
+const DONS = [['or', 50], ['fer', 90], ['bois', 110], ['pierre', 90], ['nour', 120]], NOMS = { or: 'or', fer: 'fer', bois: 'bois', pierre: 'pierre', nour: 'nourriture' };
 export const Sphinx = {
   majSphinx(dt) {
     const j = this.jeu, b = $('sphinx'); if (j.demo || j.fin || j.cine || j.acte > 3 || j.carnet_ < 1) { if (!b.hidden) b.hidden = true; return; } this.sphT = (this.sphT ?? 70) - dt; if (this.sphT > 0) return; if (b.hidden && !this.menu?.enigme) { b.hidden = false; this.sphT = 50; this.son.jouer('choix'); if (!this.sphDit) { this.sphDit = 1; this.message('Le Sphinx a une énigme pour toi. Une bonne réponse vaut un cadeau.', 'or'); } } else { b.hidden = true; this.sphT = 130; }

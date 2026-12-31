@@ -2,7 +2,7 @@
 // La même roche que la gorge de l'accueil. Vue de derrière, elle s'efface : la caméra n'est jamais enfermée dans la montagne.
 import * as THREE from '../lib/three.module.min.js';
 import { temps } from './troupes.js';
-import { MAT, uni, SOL_GLSL, TEINTE, SOMMETS, VOILE, MASQUE, masquer } from './nature.js';
+import { uFi, VEINES } from './veines.js'; import { MAT, uni, SOL_GLSL, TEINTE, SOMMETS, VOILE, MASQUE, masquer } from './nature.js';
 import { COURBE, creteA } from './parois.js';
 
 const base = new URL('../donnees/', import.meta.url), V = '?v=2';
@@ -22,6 +22,7 @@ vec3 pierre(vec3 w, vec3 n, float ao, vec3 br, vec3 bf, vec3 bg){ vec2 q = n.y >
  vec3 c = mix(vec3(.445,.325,.200), vec3(.570,.480,.355), smoothstep(.34,.62,lit)); c = mix(c, vec3(.480,.450,.400), smoothstep(.48,.70,br.g)*.62); c = mix(c, vec3(.560,.335,.170), smoothstep(.50,.72,br.b*.6+bf.b*.4)*.45); c *= .80+.40*lit2;
  vec3 g1 = loin(3, q, 6.2), g2 = loin(3, q.yx+3.7, 2.1); float gr = dot(g1, vec3(.33))*.55+dot(g2, vec3(.33))*.45; c *= .56+1.45*gr;
  float cou = texture2D(uBr, vec2((w.x+w.z)*.085, w.y*.011)).g; c *= 1.-.24*smoothstep(.52,.74,cou)*(1.-smoothstep(.45,.8,n.y)); c = mix(c, c*vec3(.74,.64,.55), 1.-smoothstep(.20,.70,ao));
+ if(gK < .5) c = mix(veiner(c, w, n), c, smoothstep(.05,.45,gK));
  float ve = smoothstep(.60,.80, n.y+.06-.42*smoothstep(.05,.30,gK)+.62*smoothstep(.55,1.,gK)+1.1*(bf.g-.5)+.9*(bg.b-.5)); if(gK > .05){ float fe = min(abs(texture2D(uBr, w.xz*.055+.3).g-.5), abs(texture2D(uBr, w.zx*.080+.7).r-.5)*1.2); c *= mix(1., .80*(.72+.28*smoothstep(.0,.030,fe))*(.62+.80*bg.r), smoothstep(.05,.35,gK)); } if(ve > .01){ vec3 he = mix(loin(0, w.xz, 7.), loin(1, w.xz, 11.), smoothstep(.30,.66,br.g*.5+bf.b*.5))*teinteMur(w.xz); he = saisonHerbe(he, bf.b); c = mix(c, he, ve*.94); } return mix(c, NEIGE*(.88+.2*bf.g), uSa.w*smoothstep(.34,.60,n.y+.2*(bf.g-.5))*.95); }`;
 // la colonne voulue dans la bonne couche, sans couture au passage de l'une à l'autre
 const LIRE = (nl, w, b, h) => `
@@ -29,10 +30,10 @@ vec4 mur(vec2 f){ float g = f.x*${(nl * (w - 2 * b)).toFixed(1)}, c = clamp(floo
 export function creerFalaises(sc, M) {
   const { meta: { nc, nr, nl, w: LG, b: BD, h: HT }, bin, t } = D, n = (nc + 1) * nr, pos = new Int16Array(bin, 0, n * 3), uv = new Uint16Array(bin, n * 6, n * 2), ex = new Int8Array(bin, n * 10, n * 4), tg = new Int8Array(bin, n * 14, n * 2);
   const mat = new THREE.MeshLambertMaterial(); mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uFa: { value: t }, uSC: { value: MAT.sol.c }, uSN: { value: MAT.sol.n }, uBr: uni.bruit, uT: temps, uSa: uni.saison, uSo: uni.soleil }); masquer(s);
+    Object.assign(s.uniforms, { uFa: { value: t }, uSC: { value: MAT.sol.c }, uSN: { value: MAT.sol.n }, uBr: uni.bruit, uT: temps, uSa: uni.saison, uSo: uni.soleil, uFi }); masquer(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aE; attribute vec2 aT; varying vec3 vW, vNw; varying vec2 vF, vTa; varying float vK;')
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(aE.xyz);').replace('#include <begin_vertex>', 'vec3 transformed = position; vW = position; vNw = objectNormal; vF = uv; vTa = aT; vK = aE.w;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vNw; varying vec2 vF, vTa; varying float vK; uniform highp sampler2DArray uFa; uniform vec3 uSo; vec3 gN; float gA = 1., gV = 1., gK = 0.;\n' + SOL_GLSL + (SOL_GLSL.includes('vec3 teinte(') ? '' : TEINTE) + '\nvec3 teinteMur(vec2 p){ return teinte(p)*vec3(.95,.94,.86); }\n' + VOILE + MASQUE + LIRE(nl, LG, BD, HT) + PIERRE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vNw; varying vec2 vF, vTa; varying float vK; uniform highp sampler2DArray uFa; uniform vec3 uSo; vec3 gN; float gA = 1., gV = 1., gK = 0.;\n' + SOL_GLSL + (SOL_GLSL.includes('vec3 teinte(') ? '' : TEINTE) + '\nvec3 teinteMur(vec2 p){ return teinte(p)*vec3(.95,.94,.86); }\n' + VOILE + MASQUE + LIRE(nl, LG, BD, HT) + VEINES + PIERRE)
       .replace('#include <map_fragment>', `if(masque(vW) > trame()) discard; { vec4 f = mur(vF); vec2 e = f.rg*2.-1.; vec3 ta = normalize(vec3(vTa.x,0.,vTa.y)); vec3 nw = normalize(ta*e.x+vec3(0.,e.y,0.)+vec3(-ta.z,0.,ta.x)*sqrt(max(.02,1.-dot(e,e)))); float k = clamp(vK, 0., 1.); gK = k; vec3 br = texture2D(uBr, vW.xz*.0090+vW.y*.0040).rgb, bf = mix(texture2D(uBr, vec2(vW.x+vW.z,vW.y+vW.x*.4)*.062).rgb, texture2D(uBr, vW.xz*.062).rgb, k), bg = mix(texture2D(uBr, vec2(vW.x-vW.z,vW.y-vW.z*.3)*.33).rgb, texture2D(uBr, vW.zx*.33).rgb, k);
  vec3 vn = normalize(vNw+vec3(bf.r-.5,0.,bf.g-.5)*.5*k); gN = normalize(mix(nw, vn, smoothstep(0.,.5,k))); gA = mix(f.b, .92, smoothstep(0.,.5,k)); gV = mix(f.a, 1., smoothstep(0.,.5,k));
  vec2 q = k > .5 ? vW.xz : abs(gN.x) > abs(gN.z) ? vW.zy : vW.xy; vec3 d1 = texture(uSN, vec3(q/3.4, 3.)).rgb; gN = normalize(gN+(ta*(d1.r*2.-1.)+vec3(0.,1.-d1.g*2.,0.))*.38*(1.-k)); vec3 c = pierre(vW, gN, gA, br, bf, bg); float mo = smoothstep(2.2,.0,vW.y+(bg.g-.5)*1.6); c *= mix(vec3(1.), vec3(.46,.45,.42), mo); diffuseColor.rgb = c*mix(1., nuage(vW.xz), .75); }`)

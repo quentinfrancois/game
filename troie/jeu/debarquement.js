@@ -7,7 +7,7 @@ const S = Math.sin, C = Math.cos, R = Math.random, mel = (a, b, t) => a + (b - a
 // les deux nefs qui accostent : [numéro, x]
 const NEFS = [[2, -14], [4, 14]], K = 1.12, PONT = 1.36, ESCALE = 9.2, GEOS = {};
 const coque = v => GEOS[v] ??= (() => { const b = new Bati().echelle(K); nef(b, { voile: v }); return b.geo(); })();
-export const PALAIS = { pierre: 220, bois: 180, or: 80 };
+export const PALAIS = { pierre: 260, bois: 200, fer: 60 };
 
 export const Debarquement = {
   // le camp de toile : la tente royale tient lieu de palais, deux nefs au lieu de sept
@@ -22,7 +22,7 @@ export const Debarquement = {
   // ceux qui arrivent
   equipage() {
     const niv = this.niv; this.heros = this.creer(this.ch.hero, 1, 13, 236, Math.PI); this.creer('hoplite', 1, 21, 243, Math.PI); this.creer('archer', 1, 32, 240, Math.PI);
-    [['nour', -20, 238], ['nour', -23, 236], ['nour', -26, 239], ['bois', -31, 236], ['bois', -33, 239], ['bois', -30, 241], ['pierre', -24, 243], ['or', -20, 244], ['', -16, 238], ['', -17, 241]].forEach(([t, x, z]) => { const v = this.creer('villageois', 1, x, z, Math.PI); if (t) { v.spec = t; this.teindre(v); } });
+    [['nour', -20, 238], ['nour', -23, 236], ['nour', -26, 239], ['bois', -31, 236], ['bois', -33, 239], ['bois', -30, 241], ['mine', -24, 243], ['mine', -20, 244], ['', -16, 238], ['', -17, 241]].forEach(([t, x, z]) => { const v = this.creer('villageois', 1, x, z, Math.PI); if (t) { v.spec = t; this.teindre(v); } });
     for (const b of this.bats) if (b.camp) b.cache = true; this.enMer = true;
   },
   auTravail() { for (const b of this.bats) if (b.camp && b.civ && b.spec) this.recolter(b, b.spec, this.source(b.spec, b.x, b.z)); },

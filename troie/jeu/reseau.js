@@ -21,10 +21,10 @@ export const TRACES = {
 };
 export const TOURS = {
   guet: { nom: 'Tour de guet', cout: { bois: 60, pierre: 30 }, role: 'Des archers y tirent sur ce qui approche', temps: 14 },
-  scorpion: { nom: 'Scorpion d’Artémis', cout: { bois: 80, or: 60 }, role: 'Traits rapides et précis, contre les chars et les héros', temps: 18 },
-  catapulte: { nom: 'Tour à catapulte', cout: { bois: 110, pierre: 60, or: 60 }, role: 'Lente, mais elle écrase tout un groupe. Bien meilleure quand tu lui montres où tirer', temps: 24 },
-  feu: { nom: 'Feu d’Héphaïstos', cout: { bois: 70, pierre: 50, or: 90 }, role: 'Jarres ardentes, courte portée : le sol brûle, tes maisons aussi', temps: 22 },
-  apparat: { nom: 'Tour d’apparat', cout: { pierre: 110, or: 260 }, role: 'Dorures et statue d’un dieu : la beauté de la cité', temps: 26 },
+  scorpion: { nom: 'Scorpion d’Artémis', cout: { bois: 80, fer: 60 }, role: 'Traits rapides et précis, contre les chars et les héros', temps: 18 },
+  catapulte: { nom: 'Tour à catapulte', cout: { bois: 110, pierre: 60, fer: 60 }, role: 'Lente, mais elle écrase tout un groupe. Bien meilleure quand tu lui montres où tirer', temps: 24 },
+  feu: { nom: 'Feu d’Héphaïstos', cout: { bois: 70, pierre: 50, fer: 90 }, role: 'Jarres ardentes, courte portée : le sol brûle, tes maisons aussi', temps: 22 },
+  apparat: { nom: 'Tour d’apparat', cout: { pierre: 110, or: 160 }, role: 'Dorures et statue d’un dieu : la beauté de la cité', temps: 26 },
 };
 for (const k in TOURS) BATIS['t_' + k] = { ...TOURS[k], pv: k === 'apparat' ? 2600 : 1900, r: 2.6, h: 9, forme: [], arme: k };
 for (const k in TRACES) BATIS[k] = { ...TRACES[k], forme: [], trace: 1 };
@@ -192,7 +192,7 @@ export const Reseau = {
   toutRelier(type) {
     const eau = false, B = this.batis.filter(b => b.camp && b.pret && !b.mort && !b.trace && !b.tourDe && b.genre !== 'cheval'), R_ = [], cit = B.filter(b => b.genre === 'citerne'), r_ = b => b.genre === 'donjon' ? 15 : b.r, sert = b => cit.length ? this.M.servi(b.x, b.z, r_(b)) : this.desservi(b); let N, C;
     N = cit.map(b => ({ x: b.x, z: b.z, r: b.r })); if (!cit.length) { const d = this.devant(15); N.push({ x: d[0], z: d[1], r: 0 }); } for (const c of this.traces) if (c.type === 'route') for (const q of c.P) if (!cit.length || this.M.servi(q[0], q[1], 0, .8)) N.push({ x: q[0], z: q[1], r: 0 });
-    C = B.filter(b => b.genre !== 'citerne' && (cit.length || b.genre !== 'donjon') && !['captage', 'dessalement', 'avantposte'].includes(b.genre) && !sert(b) && N.some(n => Math.hypot(n.x - b.x, n.z - b.z) < 95)).map(b => b.genre === 'donjon' ? { x: b.x, z: b.z, r: 15 } : b);
+    C = B.filter(b => b.genre !== 'citerne' && (cit.length || b.genre !== 'donjon') && !['captage', 'dessalement', 'avantposte', 'mine'].includes(b.genre) && !sert(b) && N.some(n => Math.hypot(n.x - b.x, n.z - b.z) < 95)).map(b => b.genre === 'donjon' ? { x: b.x, z: b.z, r: 15 } : b);
     let garde = 40; while (C.length && R_.length < 16 && garde--) { let m = 1e9, n = null, b = null; for (const q of C) for (const k of N) { const d = Math.hypot(k.x - q.x, k.z - q.z) - k.r - q.r; if (d < m) { m = d; n = k; b = q; } } C.splice(C.indexOf(b), 1); const l = Math.hypot(b.x - n.x, b.z - n.z) || 1, ux = (b.x - n.x) / l, uz = (b.z - n.z) / l, e = eau ? 1.6 : 2.6, p = n.r ? [n.x + ux * (n.r + 1), n.z + uz * (n.r + 1)] : [n.x, n.z], q = [b.x - ux * (b.r + e), b.z - uz * (b.r + e)]; let P = this.tracerEntre(type, p, q); if (type === 'route') P = this.rogner(P); const Q = this.piliers(type, P); if (Q.length < 2) continue; let ok = true; for (let i = 1; i < Q.length; i++) if (this.bloquePas(type, Q[i - 1], Q[i])) { ok = false; break; } if (!ok) continue; R_.push(Q); for (const k of Q.slice(1)) N.push({ x: k[0], z: k[1], r: 0 }); C = C.filter(c => !Q.some((k, i) => i && Math.hypot((k[0] + Q[i - 1][0]) / 2 - c.x, (k[1] + Q[i - 1][1]) / 2 - c.z) < c.r + (eau ? 3 : 2.2))); }
     return R_;
   },

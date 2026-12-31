@@ -68,7 +68,7 @@ export const brume = { carre,
 let dansEnceinte = () => false, TROIE = { x: 0, z: -250 }; export const lierCarte = o => { ({ dansEnceinte, TROIE } = o); };
 export const Eclaireurs = {
   // au premier jour : la cité, ses abords et la mer derrière elle
-  premierRegard() { brume.noircir(); brume.zone(this.gb ? () => true : this.grec ? (x, z) => dansEnceinte(x, z, 1) || z > 250 && Math.abs(x) < 128 : (x, z) => dansEnceinte(x, z, 0) || Math.hypot(x - TROIE.x, z - TROIE.z) < 106); for (const b of this.batis) if (b.camp) { b.vuB = true; brume.devoiler(b.x, b.z, b.genre === 'fort' ? 58 : 30); } this.regT = 0; this.regarder(1, true); brume.net(); },
+  premierRegard() { brume.noircir(); brume.zone(this.gb ? () => true : this.grec ? (x, z) => dansEnceinte(x, z, 1) || z > 250 && Math.abs(x) < 128 : (x, z) => dansEnceinte(x, z, 0) || Math.hypot(x - TROIE.x, z - TROIE.z) < 106); for (const b of this.batis) if (b.camp) { b.vuB = true; brume.devoiler(b.x, b.z, b.genre === 'fort' ? 58 : 30); } if (this.debarque) this.montrerFalaise_(); this.regT = 0; this.regarder(1, true); brume.net(); },
   // une troupe éclaire autour d'elle ; en exploration, un char ou un cavalier voient plus loin, et l'on voit mieux de haut
   champVu(b) { let r = b.civ ? 24 : b.cav ? 36 : 30; if (b.T.hero) r += 5; if (!b.civ && b.mode === 'explore') r += 7; if (this.veille) r *= .82; if (b.enAir) r += 20; return b.haut || b.perche === 'haut' ? r * 1.5 : r; },
   regarder(dt, tous) {
