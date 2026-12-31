@@ -18,7 +18,9 @@ const contour = C => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const k of
 export const objetsGraves = objets, graver = o => { if (objets.has(o)) return; const L = new Set(); o.updateWorldMatrix(true, true); o.traverse(m => { if (!m.isMesh || m.isSkinnedMesh || m.userData.mobile || !m.castShadow && !m.userData.fixe || !m.geometry.attributes.position) return; if (!m.isInstancedMesh) return relever(m, L); if (m.geometry.attributes.position.count > 200) return; for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, N); relever(m, L, N.premultiply(m.matrixWorld)); } }); if (!L.size) return; const C = Int32Array.from(L); for (const c of C) fin[c]++; objets.set(o, C); return contour(C); };
 export const effacer = o => { const C = objets.get(o); if (!C) return; for (const c of C) fin[c]--; objets.delete(o); return contour(C); };
 // un pan est tombé : là où ici(x, z) est vrai, on passe
-export const percer = (o, ici) => { const C = objets.get(o); if (C) objets.set(o, C.filter(c => { if (!ici((c % FX + .5) / 2 - LX, ((c / FX | 0) + .5) / 2 - LZ)) return true; fin[c]--; return false; })); };
+export const percer = (o, ici) => { const C = objets.get(o), T = []; if (C) objets.set(o, C.filter(c => { if (!ici((c % FX + .5) / 2 - LX, ((c / FX | 0) + .5) / 2 - LZ)) return true; fin[c]--; T.push(c); return false; })); return T; };
+// le pan est relevé : on ne passe plus
+export const boucher = (o, T) => { const C = objets.get(o); if (!C || !T.length) return; for (const c of T) fin[c]++; const N = new Int32Array(C.length + T.length); N.set(C); N.set(T, C.length); objets.set(o, N); };
 // ce point est-il pris, ou frôlé à moins de e ?
 export const plein = (x, z) => { const i = Math.floor((x + LX) * 2), j = Math.floor((z + LZ) * 2); return i >= 0 && j >= 0 && i < FX && j < FZ && fin[j * FX + i] > 0; };
 export const frole = (x, z, e) => plein(x, z) || plein(x + e, z + e) || plein(x + e, z - e) || plein(x - e, z + e) || plein(x - e, z - e);

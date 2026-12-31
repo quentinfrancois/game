@@ -2,9 +2,9 @@
 // L'hôte fait vivre la partie ; les invités voient la même, et leurs ordres lui sont envoyés.
 import { BATIS } from './cite.js';
 import { TYPES } from './bataille.js';
-import { hauteur } from './monde.js';
+import { hauteur } from './monde.js'; import { PartiesFort } from './partiesfort.js';
 
-const VER = 14, PREF = 'kleos-ensemble-v' + VER + '-', r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, LOT = 11000, NT = Object.keys(TYPES), ORD = ['garder', 'aller', 'attaquer', 'assaut', 'rempart', 'defile'];
+const VER = 15, PREF = 'kleos-ensemble-v' + VER + '-', r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, LOT = 11000, NT = Object.keys(TYPES), ORD = ['garder', 'aller', 'attaquer', 'assaut', 'rempart', 'defile'];
 const DITS = ['recit', 'info', 'alerte', 'vague', 'camera', 'moulin', 'geste', 'oeil', 'geant', 'chanson', 'palais', 'brule', 'eteint', 'creature', 'bataille', 'oeuvre'], COULEURS = ['#ffd98a', '#8fd0ff', '#ffa07a', '#b7e08a'];
 
 /* les ordres qu'un joueur peut donner ; tout le reste vient de l'hôte */
@@ -95,7 +95,7 @@ export class Ensemble {
   }
   etat(j) { return [j.or, j.bois, j.nour, j.pierre, j.eau, j.gloire].map(v => Math.round(v)).concat([j.acte, j.palier || 0, j.vague, Math.min(9999, Math.round(j.proch)), r1(j.t), j.corT | 0, j.objectif ? [j.objectif.titre, j.objectif.texte, j.objectif.n || 0, j.objectif.max || 0, r2(j.objectif.p || 0)] : 0, Object.values(j.am), r2(j.debitEau), (j.dedans || []).length, j.tues, j.pertes, r1(j.sortie_ || 0), r2(j.porteT || 0), r2(j.tourN ? j.tourN.pv / j.tourN.max : 1), j.moulins.map(q => q.camp), r1(j.cycle || 0), j.etatMysteres(), j.nomC || 0]); }
   unite(j, b) { const c = b.cible, t = b.tache, R_ = b.route.length ? b.route.slice(0, 3).concat(b.route.length > 3 ? [b.route.at(-1)] : []).flatMap(q => q.map(Math.round)) : 0; return [b.id, NT.indexOf(b.type), b.camp ? 1 : 0, r1(b.x), r1(b.z), r2(b.cap), b.membres.length, r2(b.pv * b.N / b.membres.length), ORD.indexOf(b.ordre), c ? c.membres ? c.id : [c.genre, r1(c.x), r1(c.z)] : 0, R_, b.civ ? (t ? t.k === 'batir' ? ['b', t.bati.genre, r1(t.bati.x), r1(t.bati.z)] : [t.k === 'recolte' ? 'r' : t.k, t.type || 0, r1(t.src?.x || 0), r1(t.src?.z || 0)] : 0) : b.mode || 0, (b.haut ? 1 : 0) + (b.cache ? 2 : 0) + (b.dort ? 4 : 0) + (b.fougue > 0 ? 8 : 0) + (b.commando ? 16 : 0), b.N, b.spec || 0, b.forme_ || 0]; }
-  bati(b) { return [b.genre, r1(b.x), r1(b.z), r2(b.ry || 0), b.pret ? 1 : r2(b.avance || 0), r2(b.pv / b.max), b.orne ? 1 : 0, r2(b.jarre ?? 1), b.feu > 0 ? r2(b.feu) : 0, b.file?.length ? b.file.map(f => ({ ...f, t: r2(f.t) })) : 0, b.camp ? 1 : 0, b.va || 0, b.ral ? b.ral.map(Math.round) : 0, b.fo ? b.fi + 1 : 0, b.nf || 0, b.douves?.combles.length ? b.douves.combles.map(c => [r1(c.s), r2(c.p)]) : 0]; }
+  bati(b) { return [b.genre, r1(b.x), r1(b.z), r2(b.ry || 0), b.pret ? 1 : r2(b.avance || 0), r2(b.pv / b.max), b.orne ? 1 : 0, r2(b.jarre ?? 1), b.feu > 0 ? r2(b.feu) : 0, b.file?.length ? b.file.map(f => ({ ...f, t: r2(f.t) })) : 0, b.camp ? 1 : 0, b.va || 0, b.ral ? b.ral.map(Math.round) : 0, b.fo ? b.fi + 1 : 0, b.nf || 0, b.douves?.combles.length ? b.douves.combles.map(c => [r1(c.s), r2(c.p)]) : 0, b.genre === 'fort' && PartiesFort.photoPans(b) || 0]; }
   // les tracés et les arbres : seulement ce qui a changé
   differences(c, j) {
     if (c.tisV !== j.tisV) { c.tisV = j.tisV; this.envoyer(c, { V: j.photoTissu() }); } if ((c.nP || 0) < (j.paves || []).length) { const L = j.paves.slice(c.nP || 0, (c.nP || 0) + 40); c.nP = (c.nP || 0) + L.length; this.envoyer(c, { Y: L }); }
@@ -133,10 +133,10 @@ export class Ensemble {
     if (t[0] === 'r') { if (a?.k === 'recolte' && a.type === t[1] && (!a.src || Math.hypot(a.src.x - t[2], a.src.z - t[3]) < 9)) return; const s = this.decoder({ s: [t[2], t[3], t[1] === 'or' ? 'or' : t[1] === 'pierre' ? 'pierre' : t[1] === 'gibier' ? 'bete' : 'arbre'] }), f = t[1] === 'champ' ? this.decoder({ d: ['ferme', t[2], t[3]] }) || this.decoder({ d: ['champ', t[2], t[3]] }) : s; Object.getPrototypeOf(j).recolter.call(j, b, t[1], f || undefined); }
   }
   recevoirBatis(j, L) {
-    const P = Object.getPrototypeOf(j), vus = new Set([j.donjon]); for (const q of L) { const [g, x, z, ry, av, pv, orne, jarre, feu, file, camp, va, ral, fi, nf, cb] = q; let m = 3, b = null; for (const c of j.batis) if (c.genre === g && !c.trace && !c.tourDe && !vus.has(c)) { const d = Math.hypot(c.x - x, c.z - z); if (d < m) { m = d; b = c; } }
+    const P = Object.getPrototypeOf(j), vus = new Set([j.donjon]); for (const q of L) { const [g, x, z, ry, av, pv, orne, jarre, feu, file, camp, va, ral, fi, nf, cb, pa] = q; let m = 3, b = null; for (const c of j.batis) if (c.genre === g && !c.trace && !c.tourDe && !vus.has(c)) { const d = Math.hypot(c.x - x, c.z - z); if (d < m) { m = d; b = c; } }
       if (!b) { if (!camp || !BATIS[g]) continue; if (g === 'maison') j.nMais = va - 1; if (g === 'statue') j.nStat = va - 1; const F = fi && j.forts.reduce((r, f) => !r || Math.hypot(f.x - x, f.z - z) < Math.hypot(r.x - x, r.z - z) ? f : r, null); b = F ? P.installer.call(j, F, fi - 1, g, 'sauve') : P.construire.call(j, g, x, z, ry, 'chantier'); if (!b) continue; } if (nf > (b.nf || 9)) P.agrandir.call(j, b, true, nf); if (b.douves && (cb || b.douves.combles.length)) j.recevoirCombles_(b, cb || []); vus.add(b); if (!b.pret) { b.avance = Math.min(.99, av); if (av >= 1) P.finirBati.call(j, b, true); else if (g === 'cheval') j.M.coupe.constant = b.y + .4 + 12.2 * av; else if (b.mesh) b.mesh.scale.y = .02 + .98 * av * av * (3 - 2 * av); }
-      b.pv = b.max * pv; b.jarre = jarre; b.feu = feu; b.file = file || []; if (ral) b.ral = ral; else if (b.ral) b.ral = null; if (orne && !b.orne) P.orner.call(j, b, true); }
-    for (const b of [...j.batis]) if (!b.trace && !b.tourDe && !vus.has(b) && b.genre !== 'donjon' && b.genre !== 'tour' && (b.orph = (b.orph || 0) + 1) > (b.camp ? 3 : 0)) P.detruire.call(j, b); j.brasiers = j.batis.filter(b => b.feu > 0); j.auFeu = j.brasiers.length > 0 || j.enFeu.length > 0;
+      b.pv = b.max * pv; if (g === 'fort' && b.pret && (pa || b.pans)) P.reprendrePans.call(j, b, pa || null, false); b.jarre = jarre; b.feu = feu; b.file = file || []; if (ral) b.ral = ral; else if (b.ral) b.ral = null; if (orne && !b.orne) P.orner.call(j, b, true); }
+    for (const b of [...j.batis]) if (!b.trace && !b.tourDe && !vus.has(b) && b.genre !== 'donjon' && b.genre !== 'tour' && (b.orph = (b.orph || 0) + 1) > (b.camp ? 3 : 0)) P.detruire.call(j, b); j.brasiers = [...j.batis.filter(b => b.feu > 0), ...j.partsEnFeu()]; j.auFeu = j.brasiers.length > 0 || j.enFeu.length > 0;
   }
   recevoirTraces(j, m) {
     const P = Object.getPrototypeOf(j), meme = (c, q) => c.type === q.type && Math.hypot(c.P[0][0] - q.P[0][0], c.P[0][1] - q.P[0][1]) < 1.2 && Math.hypot(c.P.at(-1)[0] - q.P.at(-1)[0], c.P.at(-1)[1] - q.P.at(-1)[1]) < 1.2 && c.pas.length === q.pas.length;

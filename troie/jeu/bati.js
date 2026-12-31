@@ -143,6 +143,9 @@ export const matMontee = () => { const m = matBati.clone(), u = { value: 0 }; m.
 export const matSuie = matBati.clone(); matSuie.onBeforeCompile = (s, r) => { matBati.onBeforeCompile(s, r); s.uniforms.uSuie = { value: 1 }; }; matSuie.customProgramCacheKey = () => matBati.customProgramCacheKey();
 // pendant qu'il brûle, la suie gagne peu à peu : la même matière, avec son propre avancement
 export const matBrule = () => { const m = matBati.clone(), u = { value: 0 }; m.onBeforeCompile = (s, r) => { matBati.onBeforeCompile(s, r); s.uniforms.uSuie = u; }; m.customProgramCacheKey = () => matBati.customProgramCacheKey(); m.u = u; return m; };
+// un fort brûle partie par partie : chacune a sa place, son étendue et sa suie (x, z, suie, rayon)
+export const suiesLocales = (s, U) => { s.uniforms.uPan = U; const D = 'uniform float uNu, uDore, uSuie, uBra;', V = 'if(voile(vMo)*.93 > trame()) discard;', [a, b] = s.fragmentShader.split(D); s.fragmentShader = a + D + ' uniform vec4 uPan[14]; float sL = 0.;' + b.replaceAll('uSuie', 'sL').replace(V, V + ' sL = uSuie; { float n_ = (texture2D(uBr, vMo.xz*.053+vMo.y*.021).g-.5)*9.; for(int i = 0; i < 14; i++){ vec4 p_ = uPan[i]; if(p_.z > .001) sL = max(sL, p_.z*smoothstep(p_.w+3.5, p_.w-4.5, distance(vMo.xz, p_.xy)+n_)); } }'); };
+export const matPans = (U, dore) => { const m = matBati.clone(); m.onBeforeCompile = (s, r) => { (dore ? matDore : matBati).onBeforeCompile(s, r); suiesLocales(s, U); }; m.customProgramCacheKey = () => matBati.customProgramCacheKey() + '|pans'; return m; };
 export const maille = (B, x = 0, y = 0, z = 0, ry = 0) => { const m = new THREE.Mesh(B.geo ? B.geo() : B, matBati); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; return m; };
 
 
