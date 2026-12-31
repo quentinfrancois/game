@@ -16,5 +16,5 @@ export class FormeTroupe {
   decor = u; mort = u; armee = u; fougue = u; col0 = u; vuX = u; vuZ = u; ptT = u; pT = u; perche = u; poseT = u; range_ = u; rangeV = u; partie_ = u; im = u; pX = u; pZ = u; dbr = u; plS = u; coT = u; coN = u; coi = u; bute = u;
   sens = u; pA = u; esp = u; attente_ = u; suivi = u; sC = u; sX = u; sZ = u; sT = u; att_ = u; elarg = u; presse_ = u; cotes_ = u; contact_ = u; cot = u; cotT = u; cotL = u; forceT = u; pivT = u; gr = u; gi = u; slx = u; slz = u;
   hate = u; faceT = u; capFin = u; passe = u; passeT = u; egare = u; mur_ = u; but = u; but_ = u; essai = u; phase = u; tM = u; tB = u; fuite = u; tps = u; cp = u; vide = u; rate = u; spec = u; libre = u; tache = u; oisif = u;
-  dec = u; coince = u; tombeT = u; ro = u; postes = u; esc = u; pasG = u;
+  dec = u; coince = u; tombeT = u; ro = u; postes = u; esc = u; pasG = u; gue = u; attP = u; serreT = u; files = u;
 }
