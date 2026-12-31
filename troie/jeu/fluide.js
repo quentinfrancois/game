@@ -7,17 +7,21 @@ const CRANS = [
   [2, 1, 1, 2, .40, 1], [1.85, 1, 1, 2, .38, 1], [1.7, .85, .9, 3, .36, 1], [1.6, .70, .85, 3, .32, .84],
   [1.5, .55, .8, 4, .30, .84], [1.4, .40, .7, 6, .26, .67], [1.3, .30, .6, 0, 0, .67], [1.15, .20, .5, 0, 0, .5],
 ];
-const CLE = 'kleos-finesse', JOURS = 3, rang = (L, k) => { const T = Float32Array.from(L).sort(); return T[Math.min(T.length - 1, T.length * k | 0)]; };
+// une grande fenêtre d'ordinateur peut demander treize millions de points par image, plus du double d'une tablette : là, c'est leur nombre (en millions) qui compte
+const POINTS = [6.4, 5.6, 4.8, 4.3, 3.9, 3.5, 3.1, 2.7];
+// la netteté à donner à une fenêtre de L sur H ; jamais moins d'un point par point de page
+export const netteteDe = (dpr, points, L, H) => Math.min(dpr, Math.max(1, Math.sqrt(points * 1e6 / Math.max(1, L * H))));
+const CLE = 'kleos-finesse2', JOURS = 3, rang = (L, k) => { const T = Float32Array.from(L).sort(); return T[Math.min(T.length - 1, T.length * k | 0)]; };
 
 export class Fluide {
   // appliquer(cran) : met les réglages en place ; doigt : tablette ou téléphone
   constructor(appliquer, doigt) {
-    this.appliquer = appliquer; this.L = []; this.J = []; this.calme = 0; this.mal = 0; this.pause = 1.5; this.cible = 1 / 60; this.t = 0; this.tMonte = -99; this.tSonde = -999; this.ips = 0; this.haut = 0; this.sonde = null; this.limite = false; this.demi = false;
-    let n = doigt ? 2 : 0; try { const g = JSON.parse(localStorage.getItem(CLE)); if (g) { n = Math.min(CRANS.length - 1, Math.max(0, g.n | 0)); if (Date.now() - g.j < JOURS * 864e5) this.haut = Math.min(n, g.h | 0); } } catch { } this.mettre(n, true);
+    this.appliquer = appliquer; this.L = []; this.J = []; this.calme = 0; this.mal = 0; this.pause = 1.5; this.cible = 1 / 60; this.t = 0; this.tMonte = -99; this.tSonde = -999; this.ips = 0; this.haut = 0; this.sonde = null; this.limite = false; this.trente = false; this.demi = false;
+    let n = 2; this.doigt = doigt; try { const g = JSON.parse(localStorage.getItem(CLE)); if (g) { n = Math.min(CRANS.length - 1, Math.max(0, g.n | 0)); if (Date.now() - g.j < JOURS * 864e5) this.haut = Math.min(n, g.h | 0); } } catch { } this.mettre(n, true);
   }
-  mettre(n, muet) { this.n = n; const [dpr, herbe, detail, reflet, taille, carte] = CRANS[n]; this.appliquer({ dpr, herbe, detail, reflet, taille, carte }); this.vider(); this.pause = .5; if (!muet) this.retenir(); }
+  mettre(n, muet) { this.n = n; const [dpr, herbe, detail, reflet, taille, carte] = CRANS[n]; this.appliquer({ dpr, points: this.doigt ? 99 : POINTS[n], herbe, detail, reflet, taille, carte }); this.vider(); this.pause = .5; if (!muet) this.retenir(); }
   retenir() { try { localStorage.setItem(CLE, JSON.stringify({ n: this.n, h: this.haut, j: Date.now() })); } catch { } }
-  vider() { this.L.length = this.J.length = 0; }
+  vider() { this.L.length = this.J.length = this.dur = 0; }
   get nettete() { return CRANS[this.n][0]; }
   // l'écran revient d'une veille, d'un menu ou d'un chargement : ces images-là ne comptent pas
   souffler(s = 1) { this.pause = Math.max(this.pause, s); this.sonde = null; this.vider(); }
@@ -27,15 +31,16 @@ export class Fluide {
   sonder(dt) { this.sonde.push(dt); if (this.sonde.length < 7) return; const v = rang(this.sonde.slice(3), .4); this.sonde = null; this.tSonde = this.t; this.vider(); if (v > .025) { this.limite = true; this.cible = 1 / 30; this.mal = 0; } else this.baisser(2); }
   // dt : temps entre deux images ; js : ce que le jeu a mis à préparer la sienne
   noter(dt, js) {
-    this.t += dt; if (this.sonde) return dt > .25 ? this.souffler() : this.sonder(dt); if (this.pause > 0) { this.pause -= dt; return; } if (dt > .25) return this.souffler(); this.L.push(dt); this.J.push(js); if (this.L.length < 60) return;
+    this.t += dt; if (this.sonde) return dt > .25 ? this.souffler() : this.sonder(dt); if (this.pause > 0) { this.pause -= dt; return; } if (dt > .25) return this.souffler(); this.L.push(dt); this.J.push(js); this.dur += dt; if (this.L.length < 60 && !(this.L.length > 17 && this.dur > 1.3)) return; // très lent : on n'attend pas soixante images pour réagir
     const { L, J } = this, n = L.length, bas = rang(L, .15), m = rang(L, .5), j = rang(J, .5); this.ips = n / L.reduce((s, v) => s + v, 0);
-    if (this.limite && m < .025) { this.limite = false; this.cible = 1 / 60; } const but = this.cible;
-    if (!this.limite && bas > .0305 && m < .036 && this.t - this.tSonde > 60) { this.vider(); this.sonde = []; return; }
+    if ((this.limite || this.trente) && m < .025) { this.limite = this.trente = false; this.cible = 1 / 60; } const but = this.cible;
+    if (!this.limite && !this.trente && bas > .0305 && m < .036 && this.t - this.tSonde > 60) { this.vider(); this.sonde = []; return; }
     // un écran à cent vingt battements que l'on ne suit pas toujours : soixante bien réguliers valent mieux
     if (!this.demi && bas < .0105) { let r = 0; for (const v of L) if (v > bas * 1.5) r++; if (r / n > .08) { this.demi = true; this.vider(); return; } }
     // les retards ; une image longue à calculer, isolée, n'est pas la faute du dessin
     let r = 0; for (let i = 0; i < n; i++) if (L[i] > but * 1.4 && (J[i] < but * .9 || j > but * .7)) r++; r /= n; this.retard = r; this.vider();
-    if (r > .05) { this.calme = 0; this.mal += r > .25 ? 2 : 1; if (this.mal >= 2) this.baisser(r > .5 ? 2 : 1); return; }
+    if (r > .05) { this.calme = 0; this.mal += r > .25 ? 2 : 1; if (this.mal >= 2 && this.n === CRANS.length - 1 && !this.trente && bas > .028 && m < .036) { this.trente = true; this.cible = 1 / 30; this.haut = this.mal = 0; return; } // au plus léger, soixante images restent hors de portée : trente bien régulières, et on rend la netteté qu'elles permettent
+      if (this.mal >= 2) this.baisser(r < .5 ? 1 : m > but * 3.2 && j < m * .6 ? 4 : m > but * 2.2 && j < m * .6 ? 3 : 2); return; } // deux ou trois fois trop lent à cause du dessin : on va droit au bon cran
     this.mal = Math.max(0, this.mal - .5); if (r > .017) { this.calme = 0; return; } this.calme += n * m;
     if (this.calme > 12 && this.n > this.haut && !this.limite && j < but * .62) { this.calme = 0; this.tMonte = this.t; this.mettre(this.n - 1); }
   }
