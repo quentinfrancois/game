@@ -131,7 +131,7 @@ function poserOs(c) {
 // les poses des corps qui tombent partent en un seul envoi, avant tout dessin, au lieu d'une soixantaine au milieu de l'image
 export function envoyerPoses(r) {
   for (const k in Os) { const O = Os[k]; if (!(O?.y1 >= O?.y0)) continue; const t = r.properties.get(O.table).__webglTexture, g = r.getContext(), { width: w, height: h } = O.table.image, a = O.y0, n = Math.min(h - 1, O.y1) - a + 1; O.y0 = 1e9; O.y1 = 0; if (!t) { O.table.needsUpdate = true; continue; }
-    r.state.activeTexture(g.TEXTURE0); r.state.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.pixelStorei(g.UNPACK_ALIGNMENT, 4); g.texSubImage2D(g.TEXTURE_2D, 0, 0, a, w, n, g.RGBA, g.HALF_FLOAT, O.D, a * w * 4); r.state.unbindTexture(); }
+    r.state.activeTexture(g.TEXTURE0); r.state.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.pixelStorei(g.UNPACK_ALIGNMENT, 4); g.texSubImage2D(g.TEXTURE_2D, 0, 0, a, w, n, g.RGBA, g.HALF_FLOAT, O.D.subarray(a * w * 4, (a + n) * w * 4)); r.state.unbindTexture(); }
 }
 function coucher(b, genre, sol) {
   const k = b * 12, x = LIG[k + 3], z = LIG[k + 11], g = sol(x, z); if (LIG[k + 7] < g + .05) LIG[k + 7] = g + .05; const h = LIG[k + 7] - g; for (let u = 0; u < 3; u++) for (let j = 0; j < 3; j++) rt[j * 3 + u] = LIG[k + u * 4 + j]; let ax, ay, az, cible;
