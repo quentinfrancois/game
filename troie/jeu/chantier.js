@@ -103,7 +103,7 @@ export const Chantier = {
   ligneBreche(j, s, ligne) { const n = j.breches(s.trace).length; return n ? ligne('marteau', 'Relever les brèches', n > 1 ? n + ' pans sont tombés' : 'Un pan est tombé', j.prixBreches(s.trace), 'relever', j.manque(j.prixBreches(s.trace))) : ''; },
   // l'eau d'un bâtiment, en une ligne
   ficheEau(j, b) {
-    if (BATIS[b.genre]?.cuve) return `<p class="${j.eau <= 0 ? 'alerte' : ''}">Réserve : <b>${Math.floor(j.eau)} sur ${j.cuve}</b>. ${j.debitEau > 0 ? `La source apporte ${Math.round(j.debitEau * 60)} par minute, la cité en boit ${Math.round(j.besoinEau * 60)}.` : 'Aucun aqueduc ne la remplit : les porteurs vont à la rivière.'}</p>`;
+    if (BATIS[b.genre]?.cuve) return `<p class="${j.eau <= 0 ? 'alerte' : ''}">Réserve : <b>${Math.floor(j.eau)} sur ${j.cuve}</b>. ${j.debitEau > 0 ? `La source apporte ${Math.round(j.debitEau * 60)} par minute, la cité en boit ${Math.round((j.besoinEau || j.soifPeuple) * 60)}, dont ${Math.round(j.soifPeuple * 60)} pour les habitants et les soldats.` : 'Aucun aqueduc ne la remplit : les porteurs vont à la rivière.'}</p>`;
     if (!j.soif(b)) return ''; const v = b.jarre ?? 1; return `<p class="${v <= 0 ? 'alerte' : ''}">${v <= 0 ? 'À sec : le travail y est dix fois plus lent. ' : `Eau : <b>${Math.round(v * 100)} %</b>. `}${b.relie ? 'Servi par la citerne, sous les rues.' : 'Trop loin de la citerne : les porteurs d’eau font le trajet. Une rue ou une seconde citerne les libérerait.'}</p>`;
   },
   /* ----- la fiche de la cité ----- */
