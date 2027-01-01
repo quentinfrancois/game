@@ -5,7 +5,7 @@ import { BATIS } from './cite.js';
 import { TYPES } from './bataille.js';
 import { hauteur } from './monde.js'; import { PartiesFort } from './partiesfort.js';
 
-const VER = 25, PREF = 'kleos-ensemble-v' + VER + '-', r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, LOT = 11000, NT = Object.keys(TYPES), ORD = ['garder', 'aller', 'attaquer', 'assaut', 'rempart', 'defile'];
+const VER = 26, PREF = 'kleos-ensemble-v' + VER + '-', r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, LOT = 11000, NT = Object.keys(TYPES), ORD = ['garder', 'aller', 'attaquer', 'assaut', 'rempart', 'defile'];
 const DITS = ['recit', 'info', 'alerte', 'vague', 'camera', 'moulin', 'geste', 'oeil', 'geant', 'chanson', 'palais', 'brule', 'eteint', 'creature', 'bataille', 'oeuvre', 'filon'], COULEURS = ['#ffd98a', '#8fd0ff', '#ffa07a', '#b7e08a'];
 
 /* les ordres qu'un joueur peut donner ; tout le reste vient de l'hôte */
