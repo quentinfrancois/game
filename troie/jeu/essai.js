@@ -11,11 +11,11 @@ const DEDANS = [['hoplite', 6.5, 161, 18], ['archer', -6.5, 161, 14]]; // la gar
 const EUX = suivre([['garde', -59, 111, 24], ['garde', -41, 113, 24], ['garde', -21, 108, 24], ['garde', -2, 113, 24], ['dardanien', -32, 98, 22], ['dardanien', -8, 98, 22], ['archerTroyen', -20, 86, 16], ['amazone', -77, 100, 10], ['charT', 2, 82, 8], ['cyclope', -46, 74, 1]]);
 // ceux qui arrivent derrière, sans fin apparente : une colonne dès que la ligne s'éclaircit
 const COLONNES = [[['garde', -14, 0, 24], ['dardanien', 14, 0, 24], ['archerTroyen', 0, -14, 16]], [['dardanien', -14, 0, 24], ['garde', 14, 0, 24], ['amazone', 34, -4, 12]], [['garde', 0, 0, 24], ['cyclope', 22, -8, 1], ['archerTroyen', -16, -12, 16]], [['charT', -30, 0, 10], ['garde', -8, 0, 24], ['dardanien', 14, 0, 24]]];
-const RESERVE = [210, 300, 470], SEUIL = [130, 150, 190], TREVE = 75;
+const RESERVE = [180, 240, 390], SEUIL = [130, 150, 190], TREVE = 75;
 // notre colosse à nous est une machine, l'hélépole, au milieu de la ligne ; détruite, elle est rebâtie près de la porte au bout de CHANTIER secondes
-const TOUR = [-21, 129 - AVANCE], CHANTIER = 110, ARRIVEE = 6 - AVANCE; // ARRIVEE : d'où montent les renforts
+const TOUR = [-21, 129 - AVANCE], CHANTIER = 110, ROULANTES = [[-46, 150 - AVANCE], [10, 149 - AVANCE]], ARRIVEE = 6 - AVANCE; // ROULANTES : deux catapultes sur roues, derrière les rangs ; ARRIVEE : d'où montent les renforts
 // la cité : le long des deux rues, autour de la place de la porte et au pied du rempart. Le reste, ce sont les maisons du peuple, qui poussent d'elles-mêmes entre les monuments
-const MONUMENTS = [['temple', -20, 198], ['statue', -11, 151.5], ['statue', 11, 151.5], ['statue', -11, 173], ['statue', 11, 173], ['theatre', -44, 216], ['fontaine', 13, 190], ['vigie', -22, 179], ['jardin', -6, 217], ['stade', 74, 179], ['tholos', -25, 149], ['tholos', 80, 212], ['jardin', -39, 151], ['jardin', 50, 151], ['taverne', -62, 196], ['autel', 23, 176], ['hospice', 48, 176], ['atelier', 45, 195], ['fontaine', -74, 172], ['jardin', -84, 178]];
+const MONUMENTS = [['temple', -20, 198], ['statue', -11, 151.5], ['statue', 11, 151.5], ['statue', -11, 173], ['statue', 11, 173], ['theatre', -44, 216], ['fontaine', 13, 190], ['vigie', -22, 179], ['jardin', -6, 217], ['stade', 74, 179], ['tholos', -25, 149], ['tholos', 80, 212], ['jardin', -39, 151], ['jardin', 50, 151], ['taverne', -62, 196], ['autel', 23, 176], ['hospice', 48, 176], ['atelier', 45, 195], ['siege', 0, 230], ['fontaine', -74, 172], ['jardin', -84, 178]];
 const DEMEURES = [[44, 206], [84, 196], [-80, 212], [88, 226], [-84, 226], [30, 244], [-32, 246]], OLIVIERS = [[-49, 151], [-54, 153.5], [-60, 155], [-66, 156.5], [59, 152], [64, 154.5], [70, 156.5], [-55, 170], [-57, 177], [-55, 184]], TOURS = [[-37, 139], [37, 139], [-62, 147], [62, 147], [-84, 159], [84, 159]];
 
 export const Essai = {
@@ -34,7 +34,7 @@ export const Essai = {
     for (const b of this.bats.filter(b => b.camp && !b.civ && !b.haut)) this.retirer(b); this.degagerPre_(); this.heros = this.creer(this.ch.hero, 1, 0, 137 - AVANCE, Math.PI);
     for (const [t, x, z, n] of [...NOUS, ...DEDANS]) this.creer(t, 1, x, z, Math.PI, n); if (f) this.creer(SORTIE[0], 1, f.x, f.z + 4, f.ry, SORTIE[1]); /* une cavalerie attend dans la cour du fort */ for (const [t, x, z, n] of MURS) this.garnirMur_(this.creer(t, 1, x, z + 8, Math.PI, n), x, z);
     this.creer('macon', 1, 26, 168, Math.PI); for (let k = 0; k < 2; k++) { const b = this.creer('soigneur', 1, 40, 170, Math.PI), [x, z] = this.abri_(b); for (const a of b.membres) { a.x += x - b.x; a.z += z - b.z; } b.x = x; b.z = z; b.poste = [x, z]; } // les soigneurs attendent devant l'hôpital la fin de la bataille
-    this.tour_ = this.dresserH(...TOUR, Math.PI, true);
+    this.tour_ = this.dresserH(...TOUR, Math.PI, true); for (const [x, z] of ROULANTES) this.creer('catapulte', 1, x, z, Math.PI);
     // pas de cerfs dans les rues : seules les hardes de la plaine restent
     this.hardes = this.hardes.filter(h => !dansEnceinte(h.x, h.z, 1)); this.betes = this.betes.filter(b => this.hardes.includes(b.h));
     // un toit a déjà pris feu, et les pompiers y courent

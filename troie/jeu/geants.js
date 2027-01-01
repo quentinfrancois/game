@@ -89,10 +89,10 @@ export const Geants = {
 
   /* ----- vivre et marcher ----- */
   colosse_(a, b, dt) {
-    if (a.T.tour) return this.menerH(a, b, dt);
+    if (a.T.tour) return a.T.cata ? this.menerCataR_(a, b, dt) : this.menerH(a, b, dt);
     const T = a.T, E = a.ech; a.rech -= dt; a.coup = 0; a.touche = 0; a.tang = a.pr = a.roul = 0; if (a.acte) { this.jouerActe(a, b, dt); return; } a.oeilT = (a.oeilT || 0) - dt; const c = b.egare > 0 || b.paix ? null : b.cible, libre = b.ordre !== 'aller' && !b.fige && !(b.egare > 0) && !b.paix;
     if (libre && a.rech <= 0 && a.oeilT <= 0) { a.oeilT = .2; const V = this.viserG(a); if (V && (V.n > 1 || !c || c.membres)) return this.choisirG(a, V); const p = c?.genre && !c.mort && pied(c, a.x, a.z); if (p && Math.hypot(p.x - a.x, p.z - a.z) - (p.r || 2) < T.portee * .62) return this.agirG(a, R() < .6 ? 'gMasse' : 'gBalaie', Math.atan2(p.x - a.x, p.z - a.z), c); }
-    let tx = b.x, tz = b.z, arret = .8, face = null; if (c && !c.mort && b.melee) { let m = c, l = 1e9; if (c.membres) for (const q of c.membres) { const d = (q.x - a.x) ** 2 + (q.z - a.z) ** 2; if (d < l) { l = d; m = q; } } if (!c.membres) m = pied(c, a.x, a.z); face = m; tx = m.x; tz = m.z; arret = (c.membres ? m.T?.tour ? 7.8 : 0 : m.r || 2) + T.portee * .52; }
+    let tx = b.x, tz = b.z, arret = .8, face = null; if (c && !c.mort && b.melee) { let m = c, l = 1e9; if (c.membres) for (const q of c.membres) { const d = (q.x - a.x) ** 2 + (q.z - a.z) ** 2; if (d < l) { l = d; m = q; } } if (!c.membres) m = pied(c, a.x, a.z); face = m; tx = m.x; tz = m.z; arret = (c.membres ? m.T?.tour ? m.T.cata ? 1.5 : 7.8 : 0 : m.r || 2) + T.portee * .52; }
     this.marcherG(a, b, tx, tz, arret, T.vit * (b.bonus > 0 ? 1.15 : 1) * this.elan(b), face, dt);
   },
   // il avance là où il regarde ; pour changer de cap, il tourne en piétinant
@@ -110,7 +110,7 @@ export const Geants = {
   },
 
   /* ----- sa fin ----- */
-  abattreG(a) { if (a.T.tour) return this.abattreH(a); this.agirG(a, 'gTombe'); this.son.criG?.(a.x, a.z, a.ech); },
+  abattreG(a) { if (a.T.tour) return a.T.cata ? this.abattreCataR_(a) : this.abattreH(a); this.agirG(a, 'gTombe'); this.son.criG?.(a.x, a.z, a.ech); },
   tomberG(a, dt) {
     const A = a.acte; if (!A) return; const p0 = A.t / A.d; A.t += dt; const p = Math.min(.999, A.t / A.d), E = a.ech, passe = s => p0 < s && p >= s; a.phB = p; a.v = 0;
     if (passe(.41)) { this.trembler(a.x, a.z, .40); this.son.jouer('chute', a.x, a.z); for (let i = 0; i < 12; i++) { const w = i / 12 * TAU; this.fx.poussiere(a.x + S(w) * E * .22, a.y, a.z + C(w) * E * .22, S(w) * 18, C(w) * 18, 1.6); } }
