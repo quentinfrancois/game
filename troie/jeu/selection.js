@@ -31,6 +31,6 @@ export const Selection = {
   contours_() { if (this.cont_?.sc === this.jeu.sc) return this.cont_; if (this.cont_) this.cont_.sc.remove(this.cont_.m); return this.cont_ = new Contours(this.jeu.sc); },
   // largeur du trait : toujours aussi lisible, de près comme de loin
   largeur_() { return borne(this.cam.d * .0038, .09, .46) * (this.H < 520 || this.W < 520 ? 1.35 : 1); },
-  majZones(dt) { const Z = this.contours_(); this.zonesPilon?.(Z, this.largeur_(), dt); this.zonesTir?.(Z, this.largeur_()); Z.finir(); },
+  majZones(dt) { const Z = this.contours_(); this.zonesPilon?.(Z, this.largeur_(), dt); this.zonesTir?.(Z, this.largeur_()); this.zonesNefs?.(Z, this.largeur_()); Z.finir(); },
 };
 export { BRAISE, ROUGE };
