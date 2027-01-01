@@ -148,6 +148,7 @@ export class Son {
       case 'vapeur': this.souffle(t, .9 + r() * .5, 5200, 2600, .055 * v, .7, 'highpass'); this.souffle(t + .03, .6, 2600, 900, .05 * v, .9); break; // l'eau sur la braise
       case 'hennir': { const o = this.note(t, .85, 760 + r() * 160, 330, .06 * v, 'sawtooth', .06), l = this.c.createOscillator(), g = this.c.createGain(); l.frequency.value = 17; g.gain.value = 95; l.connect(g).connect(o.frequency); l.start(t); l.stop(t + .9); this.souffle(t + .05, .7, 1700, 800, .05 * v, 2); break; }
       case 'non': this.note(t, .18, 170, 130, .08, 'square'); break;
+      case 'siffle': this.note(t, .22, 1500, 2300, .05 * v, 'sine', .03); this.note(t + .26, .42, 2350, 1450, .055 * v, 'sine', .03); this.souffle(t, .6, 3200, 2400, .012 * v, 3); break; // deux notes entre les dents, et le cheval lève la tête
     }
   }
 }

@@ -234,13 +234,13 @@ export async function chargerCheval(suivi) {
   const at = { position: new THREE.BufferAttribute(P, 3), uv: new THREE.BufferAttribute(U, 2), aOs: new THREE.BufferAttribute(serrer(Float32Array.from(lire('jo'))), 4), aPoids: new THREE.BufferAttribute(Float32Array.from(lire('we'), v => v / 255), 4) };
   const nb = lire('nor'), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) N[i * 3 + k] = nb[i * 4 + k] / 127; at.normal = new THREE.BufferAttribute(N, 3);
   const geos = [0, 1, 2].map(l => { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(new THREE.BufferAttribute(endroit(lire('idx' + l)), 1)); return g; });
-  const dl = derouler(lire('os'), meta.os, meta.clips, meta.assise), os = dl.os;
+  const dl = derouler(lire('os'), meta.os, meta.clips, meta.assise, 3), os = dl.os; // trois lignes libres : les poses calculées du cheval que l'on monte
   // de près, la selle est un vrai objet : on ne la peint sur la robe que de loin
   const nue = ROBE_FRAG.replace(/  \/\/ tapis de selle brodé[\s\S]*?(?=  diffuseColor\.rgb = robe;)/, '');
   const fab = (nm) => habiller(new THREE.MeshStandardMaterial({ map: robe, normalMap: nm ? relief : null, normalScale: new THREE.Vector2(1.15, 1.15), roughness: .52, metalness: 0 }), os, {
     fragDecl: ROBE_DECL, frag: nm ? nue : ROBE_FRAG, rug: 'roughnessFactor = gOeil>.5 ? .30 : gOr>.5 ? .38 : gDrap>.5 ? .92 : gCuir>0. ? .5 : roughnessFactor;',
   });
-  return { os, meta, geos, mats: [fab(true), fab(true), fab(false)], crins: crins(P, at, os, meta), selle: await selle(meta, os, base, P), clips: dl.clips, assise: dl.assise };
+  return { os, meta, geos, mats: [fab(true), fab(true), fab(false)], crins: crins(P, at, os, meta), selle: await selle(meta, os, base, P), clips: dl.clips, assise: dl.assise, D: dl.D, fin: dl.fin, libres: 3 };
 }
 
 /* Selle, étriers, bride et rênes : cuir, laiton et drap aux couleurs du cavalier */

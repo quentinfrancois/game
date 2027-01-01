@@ -1,7 +1,8 @@
 // Les nouveautés à tester, à droite du menu. À chaque mise en ligne, ajoute UNE ligne en haut de la liste :
-// [le jour, un titre court, ce qu'il y a à essayer en une phrase, où l'essayer : 'essai', 'libre' ou 'campagne']
+// [le jour, un titre court, ce qu'il y a à essayer en une phrase, où l'essayer : 'essai', 'libre', 'campagne' ou 'explorer']
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
+  ['2027-01-01', 'La chevauchée', 'Explore tout le pays à cheval, sans la guerre, et entre à Troie. Ton héros garde aussi son cheval en bataille.', 'explorer'],
   ['2027-01-01', 'La petite carte dorée', 'En bas à droite, claire et serrée sur ce que tu connais. Touche-la : la vue y va.', 'essai'],
   ['2027-01-01', 'L’armée au milieu', 'Tes troupes sur une ligne fine, leurs ordres juste dessous, et les rayons de Bâtir toujours en vue.', 'essai'],
   ['2027-01-01', 'Une tenue par métier', 'Chapeau de paille aux champs, bonnet de feutre au bois, cuir à la mine, jarre à la fontaine.', 'essai'],
