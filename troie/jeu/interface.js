@@ -93,7 +93,7 @@ export class Interface {
   get jeu() { return this.lireJeu(); }
 
   /* ----- caméra ----- */
-  viser(x, z, d, vite) { const c = this.cam; c.lent = 0; c.tx = borne(x, -BX + 2, BX - 2); c.tz = borne(z, -BZ + 8, this.jeu?.flotte?.length ? 340 : 302); if (d) c.td = d; if (vite) { c.x = c.tx; c.z = c.tz; c.d = c.td; } }
+  viser(x, z, d, vite) { const c = this.cam; c.lent = 0; c.tx = borne(x, -BX + 2, BX - 2); c.tz = borne(z, -BZ + 8, this.jeu?.flotte?.length ? ILE ? 340 : 384 : 302); if (d) c.td = d; if (vite) { c.x = c.tx; c.z = c.tz; c.d = c.td; } }
   // l'inclinaison selon la distance. Au-delà d'un certain point, pincer ne rapproche plus : la vue s'abaisse au ras des hommes, à une distance où ils restent beaux
   pente(d) { return (d < PRES ? 22 - 8 * (PRES - d) / (PRES - ZOOM[0]) : this.jeu.gb ? 22 + 19 * Math.pow(borne((d - PRES) / 100, 0, 1), 1.35) : 22 + 32 * borne((d - PRES) / 82, 0, 1)) * Math.PI / 180; }
   // le point du sol sous le doigt, vu de la caméra : la carte suit le doigt au pixel près
