@@ -26,7 +26,7 @@ export const SEUILS = { chef: [0, 0, 0], ruse: [0, 0, 0] }, RANGS = ['un camp', 
 
 export const Vie = {
   manqueRang(q) { const n = SEUILS[q][this.niv ?? 1]; return (this.palier || 0) >= n ? '' : RANGS[n]; },
-  vivre(dt) { if (this.acte < 4 && !this.cine) { this.promener(dt); this.tenirTerres(dt); this.grandir(dt); this.tisser(dt); } this.foyers(dt); },
+  vivre(dt) { this.fetes(this.acte < 4 ? dt : -1); if (this.acte < 4 && !this.cine) { this.promener(dt); this.tenirTerres(dt); this.grandir(dt); this.tisser(dt); } this.foyers(dt); },
 
   /* ----- les terres : un camp planté là rapporte ----- */
   tenirTerres(dt) {

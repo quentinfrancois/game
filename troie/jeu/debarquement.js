@@ -22,7 +22,7 @@ export const Debarquement = {
   // ceux qui arrivent
   equipage() {
     const niv = this.niv; this.heros = this.creer(this.ch.hero, 1, 13, 236, Math.PI); this.creer('hoplite', 1, 21, 243, Math.PI); this.creer('archer', 1, 32, 240, Math.PI);
-    [['nour', -20, 238], ['nour', -23, 236], ['nour', -26, 239], ['bois', -31, 236], ['bois', -33, 239], ['bois', -30, 241], ['mine', -24, 243], ['mine', -20, 244], ['', -16, 238], ['', -17, 241]].forEach(([t, x, z]) => { const v = this.creer('villageois', 1, x, z, Math.PI); if (t) { v.spec = t; this.teindre(v); } });
+    [['nour', -20, 238], ['nour', -23, 236], ['nour', -26, 239], ['bois', -31, 236], ['bois', -33, 239], ['bois', -30, 241], ['mine', -24, 243], ['mine', -20, 244], ['', -16, 238], ['', -17, 241]].forEach(([t, x, z]) => { const v = this.creer('villageois', 1, x, z, Math.PI); if (t) v.spec = t; });
     for (const b of this.bats) if (b.camp) b.cache = true; this.enMer = true;
   },
   auTravail() { for (const b of this.bats) if (b.camp && b.civ && b.spec) this.recolter(b, b.spec, this.source(b.spec, b.x, b.z)); },

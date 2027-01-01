@@ -80,7 +80,7 @@ export const Rigoles = {
     this.ecarterEchelles_(); this.nouerMurs_(P);
     const par = new Map(); for (const q of P) for (const c of q.C) { const T = c.s.trace; if (!par.has(T)) par.set(T, []); par.get(T).push({ i: c.i, h: c.n.y + (c.m.E?.includes(c) ? .10 : -.20), bout: c.bout, m: c.m, n: c.n }); }
     for (const c of this.traces || []) { if (!TRACES[c.type].eau) continue; const L = (par.get(c) || []).sort((a, b) => a.i - b.i), V = c.voies = L.length ? c.voies || [] : []; c.liens = L; const cle = [...L.map(q => [q.i.toFixed(2), q.h.toFixed(2), q.bout, q.n.x.toFixed(1), q.n.z.toFixed(1), q.m.nv, q.m.f?.douves ? 1 : 0].join()), ...V.map(v => [v.k, v.i0, v.g, v.vers ? 1 : 0, v.vide ? 'v' : v.h.toFixed(2) + v.b.map(t => t.toFixed(1)).join(' ')].join())].join(';');
-      if (cle !== (c.cleM || '')) { c.cleM = cle; c.H = this.niveaux(c.P, 1, [...V.filter(v => !v.vide).map(v => ({ i: v.k, h: v.h + (v.vers ? .10 : -.10) })), ...L.filter(q => q.m.f)].sort((a, b) => a.i - b.i)); c.sale = true; } this.tenirPiles_(c, this.sautes_(c).pile); }
+      if (cle !== (c.cleM || '')) { c.cleM = cle; c.H = this.niveaux(c.P, 1, [...(c.joints || []), ...V.filter(v => !v.vide).map(v => ({ i: v.k, h: v.h + (v.vers ? .10 : -.10) })), ...L.filter(q => q.m.f)].sort((a, b) => a.i - b.i)); c.sale = true; } this.tenirPiles_(c, this.sautes_(c).pile); }
   },
 
   /* ----- le raccord d'un fort : du dernier pilier à ses murs ----- */
