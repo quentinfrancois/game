@@ -1,18 +1,19 @@
 // La mémoire du jeu : photographier une partie, la ranger dans l'appareil, la rebâtir à l'identique.
 import { BATIS } from './cite.js'; import { pied } from './fort.js'; import { brume } from './brume.js'; import { HEROS } from './heros.js';
-import { hauteur, obstacle, decouvrir, paroi } from './monde.js'; import { CHAP, ILE } from './chapitre.js';
+import { hauteur, obstacle, decouvrir, paroi } from './monde.js'; import { CHAP, ILE } from './chapitre.js'; import { MISSIONS } from './missions.js';
 
 const CLES = { partie: 'kleos-partie', etape: 'kleos-etape' }, r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
-const TITRES = ['La plage de Troie', 'Hector', 'La ruse d’Ulysse', 'Dans le ventre du cheval'], NIV = ['Récit', 'Aventure', 'Épopée'], TITRES2 = ['L’île du Cyclope', 'Polyphème', 'L’épieu d’Ulysse', 'Le géant aveugle'], cle = (k, c = CHAP) => CLES[k] + (c === 2 ? '-2' : ''); // chaque chapitre garde sa partie
+const TITRES = ['La plage de Troie', 'Hector', 'La ruse d’Ulysse', 'Dans le ventre du cheval'], NIV = ['Récit', 'Aventure', 'Épopée'], TITRES2 = ['L’île du Cyclope', 'Polyphème', 'L’épieu d’Ulysse', 'Le géant aveugle'], cle = (k, c = campagne ? 'h' : CHAP) => CLES[k] + (c === 'h' ? '-h' : c === 2 ? '-2' : ''); // chaque chapitre garde sa partie, et la campagne la sienne
+let campagne = false; export const ranger = h => { campagne = !!h; };
 // un héros retiré du jeu laisse sa place à un autre du même camp
 const relever = (s, o) => { const vus = new Set([o.ch?.hero, ...(o.armees || []).map(a => a.chef)]); for (const h of vus) if (h && !HEROS[h]) { const r = Object.keys(HEROS).find(q => HEROS[q].jouable && HEROS[q].camp === (o.ch.camp ?? 1) && !s.includes(`"${q}"`)) || 'achille'; s = s.replaceAll(`"${h}"`, `"${r}"`); } return JSON.parse(s); };
 export const lirePartie = (k, c) => { try { const s = localStorage.getItem(cle(k, c)), o = JSON.parse(s); return o?.v === 2 ? relever(s, o) : null; } catch { return null; } };
 export const ecrirePartie = (k, o) => { try { localStorage.setItem(cle(k), JSON.stringify(o)); return true; } catch { return false; } };
 export const oublierPartie = (...L) => { for (const k of L.length ? L : Object.keys(CLES)) try { localStorage.removeItem(cle(k)); } catch { } };
 // la partie la plus récente, tous chapitres confondus
-export const derniere = c => (c ? [c] : [1, 2]).map(k => { const o = lirePartie('partie', k); return o && { o, chap: k }; }).filter(Boolean).sort((a, b) => b.o.quand - a.o.quand)[0];
+export const derniere = c => (c ? [c] : [1, 2, 'h']).map(k => { const o = lirePartie('partie', k); return o && { o, chap: k === 'h' ? o.ch.chap || 1 : k, histoire: k === 'h' ? o.ch.histoire : undefined }; }).filter(Boolean).sort((a, b) => b.o.quand - a.o.quand)[0];
 // ce que le menu en dit
-export const resumer = o => { if (!o) return null; const d = new Date(o.quand), j = new Date(), h = `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`, m = Math.floor(o.t / 60); return { hero: o.ch.hero, titre: (o.nomC ? o.nomC + ', ' : '') + (o.ch.chap === 2 ? TITRES2 : o.ch.camp === 0 ? ['Les murs de Troie', '', 'Brûle les nefs'] : TITRES)[o.acte] + `, ${m} min de jeu`, quand: d.toDateString() === j.toDateString() ? 'Aujourd’hui à ' + h : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + h }; };
+export const resumer = o => { if (!o) return null; const d = new Date(o.quand), j = new Date(), h = `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`, m = Math.floor(o.t / 60); return { hero: o.ch.hero, titre: (o.nomC ? o.nomC + ', ' : '') + (o.ch.histoire ? [MISSIONS.find(m => m.k === o.ch.histoire)?.nom || 'La campagne'] : o.ch.chap === 2 ? TITRES2 : o.ch.camp === 0 ? ['Les murs de Troie', '', 'Brûle les nefs'] : TITRES)[o.ch.histoire ? 0 : o.acte] + `, ${m} min de jeu`, quand: d.toDateString() === j.toDateString() ? 'Aujourd’hui à ' + h : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' + h }; };
 
 export const Memoire = {
   // les forts d'avant étaient plus petits : si le nouveau ne tient plus entre ses voisins, il se décale au plus près, avec sa garnison

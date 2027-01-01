@@ -117,7 +117,7 @@ function nymphe(j, r, [x, z]) {
 
 /* ---------- la mission ---------- */
 export const PREMIER = {
-  n: 1, titre: 'Le premier à terre', voix: ['thetis', 'achille', 'demodocos', 'protesilas', 'ulysse', 'idaia', 'cycnos'],
+  titre: 'Le premier à terre', vue: [CAMP.x, CAMP.z + 16, 62], voix: ['thetis', 'achille', 'demodocos', 'protesilas', 'ulysse', 'idaia', 'cycnos'],
   victoire: ['La plage est à toi', 'Cycnos est tombé sous la pierre, et les siens ont fui vers Troie. Ce soir, autour des feux, on dit ton nom pour la première fois.'], defaite: ['Les nefs brûlent', 'Ta tente est prise. Protésilas est mort pour cette plage : reviens la prendre.'],
   preparer(j, r) {
     TYPES.cycnos ??= CYCNOS; r.tM = 0; j.creer('myrmidon', 1, 2, 240, Math.PI).cache = true; const D = j.donjon.mesh; j.M.detacher(D); D.visible = false; mouiller(j, r); palissade(j, r); decharger(j, { bois: 520, pierre: 420, nour: 420 });
