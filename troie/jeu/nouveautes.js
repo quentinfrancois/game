@@ -2,6 +2,7 @@
 // [le jour, un titre court, ce qu'il y a à essayer en une phrase, où l'essayer : 'essai', 'libre' ou 'campagne']
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
+  ['2027-01-01', 'De vrais visages en 3D', 'Thétis, Idaia, les nymphes et les héros ont le visage de leur portrait, un regard vivant, des cheveux et des habits qui flottent au vent. Relance la première mission.', 'campagne'],
   ['2027-01-01', 'Thétis, les nymphes et Ulysse', 'Des plans plus proches, une lumière sur les visages, et une image bien plus nette sur iPhone. Ulysse débarque avec toi et se bat. Relance la première mission.', 'campagne'],
   ['2027-01-01', 'Cape au vent et grand galop', 'Incarne un héros : casque à cimier à ta couleur, cape, crinière et queue en vrai tissu dans le vent, et un cheval bien plus rapide.', 'essai'],
   ['2027-01-01', 'La flotte à l’aube', 'Plus de mille nefs devant Troie, une volée de flèches, toute une armée qui débarque. Relance la première mission.', 'campagne'],

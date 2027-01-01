@@ -11,9 +11,18 @@ Il faut Python avec `bpy`, `numpy`, `scipy`, `pillow` et `meshoptimizer`, et les
 4. `tout_h.sh` : `homme.py` (cuirasse, corselet, tunique, ptéryges, jambières, brassards, sandales, épée), puis `exporter_h.py`. Chaque type de soldat est une tenue partagée suivie de ses pièces à lui (casque, armes, bouclier).
 5. `node outils/tasser.mjs nymphes hommes soldats heros`, puis `node outils/versions.mjs`.
 
+6. `visages.py thetis idaia naiade dryade oreade charite baigneuse ondine` (depuis `/tmp/tete3d`), puis `node outils/tasser.mjs nymphes` : la tête du portrait, ses cils, ses cheveux et une robe plus fine. Il repart toujours des corps d'un même commit (`ORIGINE`), on peut donc le relancer. Il se sert de :
+   - `chevelures.py` : des mèches plates qui tombent sur la tête, les épaules et la robe sans y entrer. La carte graphique y dessine les fils (`FILS` dans `jeu/figures.js`) ;
+   - `coiffes.py` : diadème, laurier d'or, couronnes de fleurs et de feuilles ;
+   - `etoffer.py` : la robe adoucie et affinée, ses plis ombrés.
+   Les têtes viennent de `outils/portraits/tetes3d` (partie 4 de son mode d'emploi). Ne pas lancer `visages.py` et `rubans.py` en même temps : tous deux écrivent `tetes.json`.
+
 `voir_f.py` et `voir_h.py` donnent une image de contrôle sans ouvrir le jeu.
 
 À savoir :
 - L'ordre et le nombre des os ne changent jamais : les gestes et la monture les appellent par leur numéro.
 - `aTete.x` (× 8) dit ce qu'est un sommet : 0 parure ou métal, 1 peau, 2 étoffe teinte, 3 voile, 4 cheveux, 5 pièce d'avant. `aVie.w` vaut 6 pour une jupe ou une robe, 7 pour des cheveux libres.
 - La peau de loin est un maillage à part (`peau_loin`) : réduite avec le reste, elle perdrait les pieds et l'encolure.
+- Une mèche (classe 4) : `uv.x` = (numéro + travers) / 64, `uv.y` = racine → pointe, `aTete.y` = lumière reçue, `aTete.w` × 3 = sorte (0 fond, 1 mèche, 2 fils fous) ; `aVie` = souplesse, hasard, longueur libre (127 = 60 cm), 7.
+- Une peau marquée `aTete.y` = 1 est peinte en chiton sous la robe, .75 en bandeau, .30 est une jambe que la robe cache toujours.
+- Une tête de portrait porte dans `aTete.w` l'ombre des narines et des lèvres.
