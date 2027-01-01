@@ -23,6 +23,6 @@ Il faut Python avec `bpy`, `numpy`, `scipy`, `pillow` et `meshoptimizer`, et les
 - L'ordre et le nombre des os ne changent jamais : les gestes et la monture les appellent par leur numéro.
 - `aTete.x` (× 8) dit ce qu'est un sommet : 0 parure ou métal, 1 peau, 2 étoffe teinte, 3 voile, 4 cheveux, 5 pièce d'avant. `aVie.w` vaut 6 pour une jupe ou une robe, 7 pour des cheveux libres.
 - La peau de loin est un maillage à part (`peau_loin`) : réduite avec le reste, elle perdrait les pieds et l'encolure.
-- Une mèche (classe 4) : `uv.x` = (numéro + travers) / 64, `uv.y` = racine → pointe, `aTete.y` = lumière reçue, `aTete.w` × 3 = sorte (0 fond, 1 mèche, 2 fils fous) ; `aVie` = souplesse, hasard, longueur libre (127 = 60 cm), 7.
+- Une mèche (classe 4) : `uv.x` = (numéro + travers) / 64, `uv.y` = racine → pointe, `aTete.y` = lumière reçue, `aTete.w` × 3 = sorte (0 fond, 1 mèche, 2 fils fous) ; `aVie` = souplesse, hasard (positif : mèche de devant, qui ne passe jamais d'un côté à l'autre du cou), longueur libre (127 = 60 cm), 7.
 - Une peau marquée `aTete.y` = 1 est peinte en chiton sous la robe, .75 en bandeau, .30 est une jambe que la robe cache toujours.
 - Une tête de portrait porte dans `aTete.w` l'ombre des narines et des lèvres.
