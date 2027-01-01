@@ -11,7 +11,7 @@ const DEDANS = [['hoplite', 9, 204, 18], ['archer', -9, 204, 14]];
 const EUX = [['garde', -59, 111, 24], ['garde', -41, 113, 24], ['garde', -21, 108, 24], ['garde', -2, 113, 24], ['dardanien', -32, 98, 22], ['dardanien', -8, 98, 22], ['archerTroyen', -20, 86, 16], ['amazone', -77, 100, 10], ['charT', 2, 82, 8], ['cyclope', -46, 74, 1]];
 // ceux qui arrivent derrière, sans fin apparente : une colonne dès que la ligne s'éclaircit
 const COLONNES = [[['garde', -14, 0, 24], ['dardanien', 14, 0, 24], ['archerTroyen', 0, -14, 16]], [['dardanien', -14, 0, 24], ['garde', 14, 0, 24], ['amazone', 34, -4, 12]], [['garde', 0, 0, 24], ['cyclope', 22, -8, 1], ['archerTroyen', -16, -12, 16]], [['charT', -30, 0, 10], ['garde', -8, 0, 24], ['dardanien', 14, 0, 24]]];
-const RESERVE = [170, 215, 350], SEUIL = [130, 150, 190], TREVE = 75;
+const RESERVE = [180, 240, 390], SEUIL = [130, 150, 190], TREVE = 75;
 // notre colosse à nous est une machine, l'hélépole, au milieu de la ligne ; détruite, elle est rebâtie près de la porte au bout de CHANTIER secondes
 const TOUR = [-21, 129], CHANTIER = 110, ROULANTES = [[-46, 150], [10, 149]]; // et deux catapultes sur roues, derrière les rangs
 
