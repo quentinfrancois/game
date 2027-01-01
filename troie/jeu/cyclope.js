@@ -12,7 +12,7 @@ export const Ile = {
   // la cité est déjà grande : la première grande armée arrive dès le deuxième assaut
   grande(k) { return k % 3 === 2; },
   gardesDesMurs() { this.roT = { P: [], cum: [0], total: 0, occ: [], marches: [], bati: null }; },
-  debuter() { this.dedans = []; this.obj(FRERES, 0, 3); },
+  debuter() { this.dedans = []; if (!this.gb) this.obj(FRERES, 0, 3); },
   fleches_d_Apollon() { },
   rangPasse() { },
   // les gardiens de l'île au premier jour
@@ -37,7 +37,7 @@ export const Ile = {
     if (n === 2) this.dire('recit', ['Ulysse', 'La terre a grondé. Là-haut, quelque chose a compté ses frères, et il en manque un.']);
   },
   histoire(dt) {
-    this.t0 += dt; this.traitsDivins(dt); this.foudroyer(dt); this.fumer(dt); const p = this.polypheme;
+    if (this.gb) return this.menerBataille(dt); this.t0 += dt; this.traitsDivins(dt); this.foudroyer(dt); this.fumer(dt); const p = this.polypheme;
     if (this.acte === 0) { if (this.batis.some(b => b.genre === 'hutte')) return; if (this.eveil === undefined) { this.eveil = 9; this.secousse = .8; this.son.jouer('chute', ...TROIE.palais); this.dire('alerte', 'La montagne tremble. Polyphème se réveille !'); this.obj(['Polyphème s’éveille', 'Ramène tes troupes devant la cité'], 0, 0); } else if ((this.eveil -= dt) <= 0) this.sortirPolypheme(); return; }
     if (this.acte === 1 && p) { this.objectif.p = p.membres[0].pv / p.T.pv; if (p.fuit) this.rentrer(p); else { this.lancerRoc(p, dt); this.suivreChemin(p); if (p.membres[0].pv < p.T.pv * .45) this.fairefuir(p); } }
     if (this.acte === 2) this.guetterAntre(dt);
@@ -74,13 +74,13 @@ export const Ile = {
   // il avance à tâtons : tantôt vers la mer, tantôt vers un bruit
   tatonner(p, dt) { this.lancerRoc(p, dt, R() < .6); p.tat = (p.tat ?? 5) - dt; if (p.tat < 0) { p.tat = 6 + R() * 5; const a = p.membres[0], t = (R() - .5) * 2.2; p.cible = null; p.route = [pointLibre(borne(a.x + S(t) * 20, -90, 90), a.z + C(t) * 22)]; this.secousse = Math.max(this.secousse, .2); if (R() < .4) this.son.jouer('tonnerre', a.x, a.z); } },
   apresMort(b) {
-    if (b.type === 'polypheme') { if (this.acte === 3) return this.finir(true); this.acte = 2; this.t0 = 0; this.objPieu(); return; }
+    if (this.gb) return; if (b.type === 'polypheme') { if (this.acte === 3) return this.finir(true); this.acte = 2; this.t0 = 0; this.objPieu(); return; }
     if (b.type === 'ulysse' && b.camp && b !== this.heros) this.dire('alerte', 'Ulysse est blessé.');
   },
 
   /* ----- les razzias : les Cicones par la plaine, un Cyclope de temps en temps ----- */
   ennemi(dt) {
-    if (this.acte > 0 || this.eveil !== undefined) return; const hut = this.batis.filter(b => b.genre === 'hutte'), cic = hut.find(h => h.peuple === 'lyciens'), cyc = hut.filter(h => h.peuple !== 'lyciens');
+    if (this.gb || this.acte > 0 || this.eveil !== undefined) return; const hut = this.batis.filter(b => b.genre === 'hutte'), cic = hut.find(h => h.peuple === 'lyciens'), cyc = hut.filter(h => h.peuple !== 'lyciens');
     this.renfort -= dt; if (this.renfort <= 0) { this.renfort = [100, 70, 55][this.niv]; if (hut.length && this.bats.filter(b => b.garnison && !b.haut).length < [6, 9, 12][this.niv]) { const h = hut[R() * hut.length | 0], L = h === cic ? ['archerTroyen', 'garde', 'dardanien'] : ['dardanien', 'archerTroyen'], b = this.creer(L[R() * L.length | 0], 0, h.x + (R() - .5) * 8, h.z + 15, 0); b.garnison = true; } }
     if (this.proch > 42 && this.proch - dt <= 42) this.guet(); this.proch -= dt; if (this.proch > 0) return;
     this.vague++; const k = this.vague, n = this.niv, comp = []; let bud = (3.7 + k * [.80, 1.12, 1.32][n]) * [.8, 1, 1.15][n] * (cic ? 1 : .55) * this.ampleur(k); bud = this.douceur_(k, bud); if (cyc.length && k > 2 && this.grande(k)) { comp.push('cyclope'); bud -= 1.2; } const L = ['dardanien', 'archerTroyen', 'garde', 'dardanien', 'amazone', 'garde', 'charT']; let i = 0; while (bud > .6 && comp.length < this.plusGrand(k)) { const t = L[(i++ + (k > 2 ? k : 0)) % L.length]; if (t === 'charT' && k < 4 || t === 'amazone' && k < 2) continue; comp.push(t); bud -= t === 'charT' ? 1.6 : t === 'amazone' ? 1.2 : 1; }
