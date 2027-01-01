@@ -32,7 +32,7 @@ export const PLAN = [
   { vz: -100, x: [-93, 78], vivres: [-74, -9, -97, -52], armes: [9, 70, -97, -52], moulin: [-42, -76.5], place: [40, -70] },
   { vz: 212, x: [-101, 101], vivres: [-88, -9, 156, 209], armes: [9, 88, 156, 209], moulin: [-41, 185], place: [44, 177] },
   // la grande cité du mode test : une seconde rue et sa place, juste derrière la porte ; le peuple bâtit partout, sauf autour du moulin
-  { vz: 212, x: [-102, 102], rues: [162], xr: [-84, 84], vivres: [-62, -20, 167, 205], armes: [20, 40, 141, 156], moulin: [-41, 185], place: [30, 149] }];
+  { vz: 212, x: [-102, 102], rues: [162], xr: [-84, 84], vivres: [-62, -20, 167, 205], armes: [-68, -48, 236, 257], moulin: [-41, 185], place: [-58, 247] }];
 export const plan = j => PLAN[j.grec ? j.essai ? 2 : 1 : 0];
 // au chapitre II, la montagne de feu et l'antre de Polyphème se dressent à la place de la ville
 export const TROIE = ILE ? { x: 0, z: -244, r: 82, porte: [0, -152], place: [0, -150], palais: [0, -172], h: 5 } : { x: 0, z: -250, r: 84, porte: [0, -166], place: [0, -208], palais: [0, -300], h: 10 };
