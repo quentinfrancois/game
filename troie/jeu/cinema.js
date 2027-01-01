@@ -50,7 +50,7 @@ void main(){ vec3 c = texture2D(uIm, vU).rgb; if(uK < .999) c = sqrt(mix(pow(tex
  vec2 g = vU*uTa; float n = gr(g*.92+uT*vec2(37.1,17.7))*.75+gr(g*.43+uT*vec2(-11.3,29.9))*.45; c += n*vec3(1.,.96,1.06)*mix(.060, .026, smoothstep(.05,.85,L))*uNoir; gl_FragColor = vec4(c, 1.); }`, { uIm: null, uAv: null, uTa: new V2(), uT: 0, uK: 1, uNoir: 1 });
   }
   // l'heure de la prochaine image : vingt-quatre par seconde, tenues à l'horloge de l'écran ; en retard, on n'essaie pas de rattraper
-  tic(t) { t /= 1000; if (t < this.suite - .005) return 0; if (!this.suite || t - this.suite > .5) this.suite = t; const tard = t - this.suite, n = 1 + Math.floor(tard / PAS + .1); this.suite += n * PAS; if (tard > PAS * .7) { if (++this.lent > 14 && this.ech > .55) { this.ech *= .82; this.lent = 0; this.w = 0; } } else this.lent = Math.max(0, (this.lent || 0) - .25); return Math.min(.1, n * PAS); }
+  tic(t) { t /= 1000; if (t < this.suite - .005) return 0; if (!this.suite || t - this.suite > .5) { this.suite = t; this.chauffe = t + 2.5; } const tard = t - this.suite, n = 1 + Math.floor(tard / PAS + .1); this.suite += n * PAS; if (tard > PAS * .7) { if (t > this.chauffe && ++this.lent > 14 && this.ech > .55) { this.ech *= .82; this.lent = 0; this.w = 0; } } else this.lent = Math.max(0, (this.lent || 0) - .25); return Math.min(.1, n * PAS); }
   tailler(L, A) {
     const w = Math.round(Math.min(LARGE, L) * this.ech / 8) * 8, h = Math.round(w / A / 8) * 8; if (this.w === w && this.h === h) return; this.jeter(); this.w = w; this.h = h;
     const P = { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, D = new THREE.DepthTexture(w, h, THREE.UnsignedInt248Type); D.format = THREE.DepthStencilFormat;
@@ -60,7 +60,7 @@ void main(){ vec3 c = texture2D(uIm, vU).rgb; if(uK < .999) c = sqrt(mix(pow(tex
   // la taille d'un grain de lumière à un mètre, en points de cette image
   echelle(cam) { const E = this.r.domElement, K = cadre(E.width, E.height); this.tailler(K.w, K.a); return this.h / (2 * Math.tan(cam.fov * Math.PI / 360)); }
   jeter() { for (const k of ['rt', 'a1', 'a2', 'h1', 'h2', 'ra', 'g1', 'g2']) { this[k]?.depthTexture?.dispose(); this[k]?.dispose(); this[k] = null; } this.w = this.h = 0; }
-  fermer() { if (!this.ouvert) return false; this.ouvert = false; this.jeter(); this.suite = 0; this.noir = 0; this.plan = null; return true; }
+  fermer() { if (!this.ouvert) return false; this.ouvert = false; this.jeter(); this.suite = this.lent = 0; this.ech = Math.min(1, this.ech / .82); /* une scène trop lourde n'abîme pas toutes les suivantes */ this.noir = 0; this.plan = null; return true; }
   // une seule fois : cette puce sait-elle rendre la profondeur de la scène ? Sinon, sans lissage des bords ; et sinon encore, l'image nue dans son cadre
   sonder_() {
     const g = this.r.getContext(), { width: w, height: h } = this.a1, P = new Uint8Array(w * 4); let a = 255, b = 0; for (const y of [.25, .45, .6, .8]) { this.r.readRenderTargetPixels(this.a1, 0, Math.floor(h * y), w, 1, P); for (let i = 3; i < P.length; i += 4) { a = Math.min(a, P[i]); b = Math.max(b, P[i]); } }
