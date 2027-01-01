@@ -163,7 +163,7 @@ export const Catapultes = {
   ecraser_(p, x, z) {
     const L = [], y = p.pos[1], F = p.R, E = F * 1.65; this.autour(x, z, E, (a, q) => { if (a.etat !== 'mort' && Math.abs(a.y - y) < 4) L.push([a, Math.sqrt(q)]); }); let eux = 0, nous = 0; const cap = Math.atan2(p.v[0], p.v[2]);
     for (const [a, l] of L) {
-      const n = l + .15, u = (a.x - x) / n * .85 + S(cap) * .3, w = (a.z - z) / n * .85 + C(cap) * .3; if (l > F) { const q = 1 - (l - F) / (E - F); this.renverser_(a, u, w, 2.2 + 2.6 * q, 1.6 + 2.2 * q); continue; }
+      const n = l + .15, u = (a.x - x) / n * .85 + S(cap) * .3, w = (a.z - z) / n * .85 + C(cap) * .3; if (l > F) { a.bat?.sonner?.(a); const q = 1 - (l - F) / (E - F); this.renverser_(a, u, w, 2.2 + 2.6 * q, 1.6 + 2.2 * q); continue; }
       const k = l < F * .42 ? 1 : 1 - .66 * (l - F * .42) / (F * .58); p.vus.add(a); a.rouleT = this.t; this.frapperRoc_(p, a, p.D * k, u, w, 4 + 5 * k * (.7 + .6 * R()), 2.6 + 6.4 * k * (.65 + .7 * R())); if (a.etat === 'mort' || a.pv <= 0) a.camp ? nous++ : eux++; else if (a.camp && !a.bat?.civ) nous += .3;
     }
     p.eux = eux; if (nous > .5) { if (!p.seul && this.t - (this.amiT_ ?? -99) > 9) { if (this.amiDit) this.dire('alerte', 'Ton rocher est tombé sur les tiens !'); else this.ami({ camp: 1 }); this.amiT_ = this.t; } } else if (!p.seul && eux > 7) this.beauTir_(x, z, eux);

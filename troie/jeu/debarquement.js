@@ -6,7 +6,7 @@ import { nef, Bati, matBati } from './bati.js';
 const S = Math.sin, C = Math.cos, R = Math.random, mel = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
 // les deux nefs qui accostent : [numéro, x]
 const NEFS = [[2, -14], [4, 14]], K = 1.12, PONT = 1.36, ESCALE = 9.2, GEOS = {};
-const coque = v => GEOS[v] ??= (() => { const b = new Bati().echelle(K); nef(b, { voile: v }); return b.geo(); })();
+export const coque = v => GEOS[v] ??= (() => { const b = new Bati().echelle(K); nef(b, { voile: v }); return b.geo(); })();
 export const PALAIS = { pierre: 260, bois: 200, fer: 60 };
 
 export const Debarquement = {
@@ -29,6 +29,7 @@ export const Debarquement = {
 
   /* ----- la traversée, filmée ----- */
   lancerArrivee() {
+    if (this.recit?.m.ouvrir) return this.recit.m.ouvrir(this, this.recit);
     const c = this.cine = { t: 0, k: 0, mer: true, fig: [], cam: [[34, 13, 352], [0, 3, 300]] }, D = this.donjon.mesh; this.M.detacher(D); D.visible = false;
     for (const n of this.navires) { this.M.detacher(n.m); n.m.geometry = coque(2); }
     const civ = [], sol_ = []; for (const b of this.bats) if (b.camp) for (const a of b.membres) (b.civ ? civ : sol_).push([b, a]);
@@ -47,15 +48,7 @@ export const Debarquement = {
       else if (!n.touche) { n.touche = true; m.geometry = coque(1); fx.gerbe(p.x, p.z - 9, 1.2); fx.gerbe(p.x - 2, p.z - 6, .8); fx.gerbe(p.x + 2, p.z - 6, .8); this.secousse = .5; this.son.jouer('chute', p.x, p.z); }
     });
     // à bord, puis d'un bond sur le sable, puis chacun gagne sa place
-    let reste = 0; const V = c.v ??= new THREE.Vector3();
-    for (const f of c.fig) {
-      f.mx = Math.min(1, f.mx + dt * 4); this.souffler?.(f, dt); const m = f.n.m; if (!f.ph) { m.updateMatrix(); V.set(f.place[0], PONT / K * K, f.place[1] * K).applyMatrix4(m.matrix); f.x = V.x; f.y = V.y; f.z = V.z; f.cap = m.rotation.y; f.phB += dt / 5; reste++; if (t > f.saut) { f.ph = 1; f.d = 0; } continue; }
-      if (f.ph === 1) { // le long du pont, vers la proue
-        reste++; f.d += dt * 4.2; const z = Math.min(8.2, f.place[1] + f.d), x = f.place[0] * (1 - doux((z - 5) / 3.4) * .55); V.set(x, PONT + .5 * doux((z - 6) / 2.2), z * K).applyMatrix4(m.matrix); f.x = V.x; f.y = V.y; f.z = V.z; f.v = 3.6; this.pasFig(f, dt); if (z >= 8.2) { f.ph = 2; f.t = 0; f.o = [f.x, f.y, f.z]; const s = Math.sign(f.place[0]); f.s = [f.x + s * (1.0 + R() * 1.4), f.z - 3.4 - R() * 1.2]; f.cap = Math.atan2(f.s[0] - f.x, f.s[1] - f.z); }
-      } else if (f.ph === 2) { reste++; f.t += dt / .62; const u = Math.min(1, f.t); f.x = mel(f.o[0], f.s[0], u); f.z = mel(f.o[2], f.s[1], u); f.y = mel(f.o[1], hauteur(f.s[0], f.s[1]), u * u) + .8 * u * (1 - u); if (u >= 1) { f.ph = 3; f.R = [[f.n.x * 1.35 + (R() - .5) * 3, 257], f.but]; if (f.s[1] > cote(f.x) - 1) fx.gerbe(f.x, f.z, .3); else fx.poussiere(f.x, f.y, f.z, 0, -1, .6); if (R() < .4) this.son.jouer('pied', f.x, f.z); } }
-      else if (f.R.length) { reste++; const [x, z] = f.R[0], dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz), v = Math.min(f.civil ? 3.3 : 3.7, .8 + d * 1.6); if (d < .3) { f.R.shift(); if (!f.R.length) { f.v = 0; f.clA = f.clB; f.phA = f.phB; f.clB = f.civil ? 'vRepos' : f.T.famille === 'arc' ? 'repos' : 'lanceRepos'; f.phB = R(); f.mx = 0; } continue; } let e = Math.atan2(dx, dz) - f.cap; e = Math.atan2(S(e), C(e)); f.cap += e * Math.min(1, dt * 7); f.x += dx / d * v * dt; f.z += dz / d * v * dt; f.y = hauteur(f.x, f.z); f.v = v; this.pasFig(f, dt); }
-      else f.phB += dt / 5;
-    }
+    this.sauterATerre_(c, dt, t);
     // la tente royale se dresse
     const D = this.donjon.mesh, u = doux((t - ESCALE - 9.2) / 2.8); D.visible = u > 0; D.scale.y = Math.max(.02, u); if (u > 0 && u < 1 && R() < dt * 30) fx.poussiere(D.position.x + (R() - .5) * 20, FORT.h + .3, D.position.z + (R() - .5) * 14, 0, 0, 1.3);
     // des plans de film : la mer, le héros à la proue, les visages à bord, l'échouage, les soldats, les habitants, la ville au loin, la tente
@@ -71,6 +64,19 @@ export const Debarquement = {
     P[0][0] += main[0]; P[0][1] += main[1]; P[2] = F;
     P[0][1] = Math.max(P[0][1], hauteur(P[0][0], P[0][2]) + 1.6); c.cam = P;
     if (c.fig.every(f => f.ph === 3) && t > ESCALE + 14.4 || t > ESCALE + 17) this.finArrivee();
+  },
+  // du pont au sable, pour chaque figurant de la scène : à bord, le long du pont, d'un bond, puis à sa place
+  sauterATerre_(c, dt, t) {
+    const V = c.v ??= new THREE.Vector3(), fx = this.fx; let reste = 0;
+    for (const f of c.fig) {
+      f.mx = Math.min(1, f.mx + dt * 4); this.souffler?.(f, dt); const m = f.n.m; if (!f.ph) { m.updateMatrix(); V.set(f.place[0], PONT / K * K, f.place[1] * K).applyMatrix4(m.matrix); f.x = V.x; f.y = V.y; f.z = V.z; f.cap = m.rotation.y; f.phB += dt / 5; reste++; if (t > f.saut) { f.ph = 1; f.d = 0; } continue; }
+      if (f.ph === 1) { // le long du pont, vers la proue
+        reste++; f.d += dt * 4.2; const z = Math.min(8.2, f.place[1] + f.d), x = f.place[0] * (1 - doux((z - 5) / 3.4) * .55); V.set(x, PONT + .5 * doux((z - 6) / 2.2), z * K).applyMatrix4(m.matrix); f.x = V.x; f.y = V.y; f.z = V.z; f.v = 3.6; this.pasFig(f, dt); if (z >= 8.2) { f.ph = 2; f.t = 0; f.o = [f.x, f.y, f.z]; const s = Math.sign(f.place[0]); f.s = [f.x + s * (1.0 + R() * 1.4), f.z - 3.4 - R() * 1.2]; f.cap = Math.atan2(f.s[0] - f.x, f.s[1] - f.z); }
+      } else if (f.ph === 2) { reste++; f.t += dt / .62; const u = Math.min(1, f.t); f.x = mel(f.o[0], f.s[0], u); f.z = mel(f.o[2], f.s[1], u); f.y = mel(f.o[1], hauteur(f.s[0], f.s[1]), u * u) + .8 * u * (1 - u); if (u >= 1) { f.ph = 3; f.R = [[f.n.x * 1.35 + (R() - .5) * 3, 257], f.but]; if (f.s[1] > cote(f.x) - 1) fx.gerbe(f.x, f.z, .3); else fx.poussiere(f.x, f.y, f.z, 0, -1, .6); if (R() < .4) this.son.jouer('pied', f.x, f.z); } }
+      else if (f.R.length) { reste++; const [x, z] = f.R[0], dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz), v = Math.min(f.civil ? 3.3 : 3.7, .8 + d * 1.6); if (d < .3) { f.R.shift(); if (!f.R.length) { f.v = 0; f.clA = f.clB; f.phA = f.phB; f.clB = f.civil ? 'vRepos' : f.T.famille === 'arc' ? 'repos' : 'lanceRepos'; f.phB = R(); f.mx = 0; } continue; } let e = Math.atan2(dx, dz) - f.cap; e = Math.atan2(S(e), C(e)); f.cap += e * Math.min(1, dt * 7); f.x += dx / d * v * dt; f.z += dz / d * v * dt; f.y = hauteur(f.x, f.z); f.v = v; this.pasFig(f, dt); }
+      else f.phB += dt / 5;
+    }
+    return reste;
   },
   pasFig(f, dt) { const cl = f.civil ? f.v > 2.5 ? 'vCourse' : 'vMarche' : f.T.famille === 'arc' || f.T.hero ? f.v > 2.5 ? 'course' : 'marche' : f.v > 2.5 ? 'lanceCourse' : 'lanceMarche'; if (f.clB !== cl) { const loco = /arche|ourse/.test(f.clB); f.clA = f.clB; f.phA = f.phB; f.clB = cl; f.phB = loco ? f.phB % 1 : 0; f.mx = 0; } f.phB += f.v * dt / ((/arche/.test(cl) ? 1.31 : 2.7) * f.ech); },
   // tout le monde est à terre : la partie commence

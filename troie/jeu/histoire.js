@@ -23,11 +23,11 @@ export const Histoire = {
   posterMur(g) { const n = Math.min(7, g.length); if (!n) return; const b = this.creer('archerTroyen', this.grec ? 0 : 1, TROIE.x, TROIE.z + 20, 0, n); b.membres.forEach((a, i) => { const [k, p] = g[Math.floor((i + .5) * g.length / n)]; a.x = p[0]; a.z = p[1]; a.y = p[2]; a.sur = true; a.post = k; a.rail = null; a.bas = false; a.ri = k; }); b.ro = this.roT; b.haut = true; b.ordre = 'rempart'; b.garnison = true; b.decor = !this.grec; b.mur_ = g; b.esc = { pied: [0, -120], pts: [], k: 0 }; b.postes = []; return b; },
 
   /* ----- le fil du récit ----- */
-  debuter() { if (this.gb) return; if (!this.grec) return this.obj(['Défends Troie', 'Détruis les trois avant-postes achéens'], 0, 3); this.obj(['Tiens la plage', 'Détruis les trois camps alliés de Troie'], 0, 3); },
+  debuter(charge) { if (this.ouvrirRecit_(charge?.recit)) return; if (this.gb) return; if (!this.grec) return this.obj(['Défends Troie', 'Détruis les trois avant-postes achéens'], 0, 3); this.obj(['Tiens la plage', 'Détruis les trois camps alliés de Troie'], 0, 3); },
   obj(t, n, max) { this.objectif = { titre: t[0], texte: t[1], n, max }; this.dire('objectif'); },
   allieTombe(b) { this.gloire = Math.min(100, this.gloire + 30); const n = this.batis.filter(q => q.genre === 'hutte').length; this.dire('info', b.nom + ' : pris ! Les dieux applaudissent.'); if (this.acte === JOUR) this.obj(this.grec ? ['Tiens la plage', 'Détruis les trois camps alliés de Troie'] : ['Défends Troie', 'Détruis les trois avant-postes achéens'], 3 - n, 3); },
   histoire(dt) {
-    if (this.gb) return this.menerBataille(dt); if (!this.grec) return this.histoireT(dt);
+    if (this.recit) return this.menerRecit_(dt); if (this.gb) return this.menerBataille(dt); if (!this.grec) return this.histoireT(dt);
     this.t0 += dt; this.sortie_ = Math.max(0, (this.sortie_ || 0) - dt); if (this.acte < OFFRANDE) this.fleches_d_Apollon(dt); this.traitsDivins(dt); this.foudroyer(dt);
     if (this.acte === JOUR) { const n = this.batis.filter(b => b.genre === 'hutte').length; const mq = this.manqueRang('chef'); if (n <= 1 && mq && this.hT === undefined && !this.guette_) { this.guette_ = true; this.dire('alerte', 'Hector t’observe du haut des murs.'); this.obj(['Hector attend', 'Il sortira t’affronter quand ton camp sera devenu ' + mq + '. Bâtis !'], 0, 0); } if (this.hT === undefined && (n <= 1 && !mq || this.vague >= [10, 9, 8][this.niv])) { this.hT = 14; this.dire('alerte', 'Les cors de Troie résonnent… Hector s’arme.'); this.son.jouer('tambour'); } if (this.hT !== undefined && (this.hT -= dt) <= 0) this.sortirHector(); }
     if (this.acte === RUSE || this.acte === EMBARQUER) { this.surveillerCheval(dt); this.escarmouches(dt); }
@@ -41,7 +41,7 @@ export const Histoire = {
     this.dire('alerte', 'Hector sort de Troie à cheval !'); this.dire('camera', [0, z + 14, 40]); this.son.jouer('cor'); this.obj(['Hector', 'Le plus grand des Troyens marche sur tes nefs : arrête-le'], 0, 0);
   },
   apresMort(b) {
-    if (!this.grec) return this.apresMortT(b);
+    if (this.recit) return this.recit.m.mort?.(this, this.recit, b); if (!this.grec) return this.apresMortT(b);
     if (b === this.hector && this.acte === HECTOR) { this.gloire = 100; this.acte = RUSE; this.t0 = 0; this.or += 150; this.fer += 200; this.dire('info', 'Hector est tombé. Troie pleure et s’enferme derrière ses murs.'); this.son.jouer('hourra', b.x, b.z); this.arriverUlysse(); }
     if (b === this.ulysse && this.ch.hero !== 'ulysse' && this.acte < OFFRANDE) { this.ulysse = null; this.ulT = 35; this.dire('alerte', 'Ulysse est blessé. Il reviendra au palais.'); }
     if (this.acte === NUIT && !this.bats.some(q => q.camp && q.commando)) this.finir(false);
@@ -89,7 +89,7 @@ export const Histoire = {
     if (a[0] === 9.61) { c.cam[0][2] = z - 24 + q * 1.5; c.cam[1][2] = z - 8; } if (c.cam[0][1] < 5) { c.cam[0][0] += .03 * Math.sin(t * 1.7); c.cam[0][1] += .025 * Math.sin(t * 2.3 + 1); for (const p of [c.cam[0], c.cam[1]]) p[1] += Math.max(0, hauteur(p[0], p[2])); }
     this.nuitVers = t > 33 ? 1 : 0; if (t > 34) dire(4, 'Toute la soirée, Troie danse et boit. Puis la ville s’endort.'); if (t > 39.5) dire(5, 'Dans le ventre du cheval, Ulysse retient son souffle.'); if (t > 44) this.debutNuit();
   },
-  passerCine() { if (this.cine?.mer) return this.finArrivee(); if (this.acte === OFFRANDE) this.debutNuit(); },
+  passerCine() { if (this.cine?.passer) return this.cine.passer(); if (this.cine?.mer) return this.finArrivee(); if (this.acte === OFFRANDE) this.debutNuit(); },
 
   /* ----- la nuit : ouvrir les portes de l'intérieur ----- */
   debutNuit() {
