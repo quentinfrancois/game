@@ -44,7 +44,7 @@ export const Tactique = {
   },
   zoneDe(x, z) { const s = this.grec ? 1 : -1; return [borne(x, PLAINE.x - 62, PLAINE.x + 62), PLAINE.z + s * borne((z - PLAINE.z) * s, 14, 78)]; },
   // la place change d'un coup, les hommes y courent : personne ne glisse sur l'herbe
-  placerTroupe(b, x, z, cap) { b.x = x; b.z = z; b.route = []; b.marche = false; b.gr = null; b.trace = []; b.poste = [x, z]; b.ordre = 'garder'; b.cible = null; b.hate = this.t + 12; if (cap !== undefined) b.cap = cap; for (const a of b.membres) { a.det = null; a.pl = false; } },
+  placerTroupe(b, x, z, cap) { if (this.tisFige) b.poseT_ = performance.now() + 1600; b.x = x; b.z = z; b.route = []; b.marche = false; b.gr = null; b.trace = []; b.poste = [x, z]; b.ordre = 'garder'; b.cible = null; b.hate = this.t + 12; if (cap !== undefined) b.cap = cap; for (const a of b.membres) { a.det = null; a.pl = false; } },
   majPlacement() { for (const b of this.bats) { const g = b.glisse; if (!g) continue; b.glisse = null; this.placerTroupe(b, g.x, g.z, g.cap); if (!b.cav) b.ranger(b.cap); } },
   // l'ordre de marche de l'ennemi, selon sa disposition
   menerPlan(L) {
@@ -81,5 +81,5 @@ export const VueTactique = {
   suitePlace(p) { const P = this.place_, j = this.jeu; if (!P) return; const [x, z] = this.sol(p.x, p.y); P.L.forEach((b, i) => { const [u, v] = j.zoneDe(x + P.O[i][0], z + P.O[i][1]); if (!bloque(u, v)) j.placerTroupe(b, u, v); }); },
   // avant le signal, l'appui long sur le sol y place les troupes choisies
   poserEnPlace(F) { const j = this.jeu; for (const [b, x, z] of F) { const [u, v] = j.zoneDe(x, z); if (!bloque(u, v)) j.placerTroupe(b, u, v); } this.place_ = { L: F.map(f => f[0]) }; this.finPlace(); },
-  finPlace() { const P = this.place_, j = this.jeu; this.place_ = null; if (!P) return; if (this.ecole) this.ecole.geste = 'place'; j.planN = ''; this.peindreTactique(); j.grp = new Set(P.L); j.grpN = (j.grpN || 0) + 1; for (const b of P.L) { const [x, z] = j.placeLibre(b, b.x, b.z); b.poste = [x, z]; b.dec = [x - PLAINE.x, 0]; if (Math.hypot(x - b.x, z - b.z) > .3) b.glisse = { x, z }; } j.grp = null; this.son.jouer('ordre'); },
+  finPlace() { const P = this.place_, j = this.jeu; this.place_ = null; if (!P) return; if (this.ecole) this.ecole.geste = 'place'; j.planN = ''; this.peindreTactique(); j.grp = new Set(P.L); j.grpN = (j.grpN || 0) + 1; for (const b of P.L) { const [x, z] = j.placeLibre(b, b.x, b.z); b.poste = [x, z]; b.dec = [x - PLAINE.x, 0]; if (Math.hypot(x - b.x, z - b.z) > .3) b.glisse = { x, z }; } j.grp = null; if (j.tisFige) j.poserTroupes_(P.L.map(b => [b, b.glisse?.x ?? b.x, b.glisse?.z ?? b.z])); this.son.jouer('ordre'); },
 };

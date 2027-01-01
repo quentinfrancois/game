@@ -14,9 +14,9 @@ export const DECORS = {
 };
 export const HEURES = { matin: ['Matin', 66, 'au matin'], midi: ['Midi', 270, 'en plein midi'], soir: ['Soir', 452, 'au soir'], nuit: ['Nuit', 600, 'de nuit'] };
 export const BUTS = {
-  bataille: { nom: 'Écraser l’armée', dit: 'Deux lignes face à face. Brise la leur.' },
-  chasse: { nom: 'Abattre le monstre', dit: 'Il tombe, ou c’est toi.' },
-  tenir: { nom: 'Tenir la cité', dit: 'Ils montent à l’assaut de tes murs. Ne cède pas.' },
+  bataille: { nom: 'Bataille', dit: 'Deux armées face à face. Brise leurs lignes.' },
+  chasse: { nom: 'Monstre', dit: 'Il tombe, ou c’est toi.' },
+  tenir: { nom: 'Siège', dit: 'Ils montent à l’assaut de tes murs. Ne cède pas.' },
 };
 // ce qu'une armée peut aligner : le nom par camp, et combien d'hommes dans une troupe
 export const GENRES = {
@@ -40,6 +40,7 @@ const armee = (c, moi) => { const o = {}; let n = 0; for (const k of KG) { o[k] 
 export function normaliser(q = {}) {
   const but = BUTS[q.but] ? q.but : 'bataille', camp = but === 'tenir' ? 1 : q.camp === 0 ? 0 : 1, lieu = but === 'tenir' ? 'cite' : DECORS[q.lieu] && q.lieu !== 'cite' ? q.lieu : 'plaine', J = jouables(camp), E = jouables(1 - camp), D = dieux(camp), hero = J.includes(q.hero) ? q.hero : J[0];
   const o = { but, camp, lieu, saison: entier(q.saison, 3), heure: HEURES[q.heure] ? q.heure : 'matin', hero, dieu: D.includes(q.dieu) ? q.dieu : D[0], niv: q.niv === undefined ? 1 : entier(q.niv, 2), amis: [...new Set(q.amis || [])].filter(k => J.includes(k) && k !== hero).slice(0, 2), chefs: [...new Set(q.chefs || [])].filter(k => E.includes(k)).slice(0, 3), nous: armee(q.nous || DEFAUT, true), eux: armee(q.eux || DEFAUT, false), assauts: borne(Math.round(+q.assauts) || 2, 1, 4) };
+  o.qui = [...new Set(q.qui || [])].filter(k => o.amis.includes(k) || but !== 'tenir' && o.chefs.includes(k)).slice(0, 3); // les héros tenus par un ami ; les autres sont joués par l'ordinateur
   if (!nbTroupes(o.nous)) o.nous.lance = 1; if (but === 'chasse' && !nbMonstres(o.eux)) o.eux.cyclope = 1; if (but === 'tenir') o.eux.polypheme = 0; if (but !== 'chasse' && nbTroupes(o.eux) < 1 && !nbMonstres(o.eux)) o.eux.lance = 1; if (but === 'tenir' && nbTroupes(o.eux) < 1) o.eux.lance = 1;
   if (q.nom) o.nom = String(q.nom).replace(/[<>&"]/g, '').trim().slice(0, 32); if (q.id) o.id = String(q.id).slice(0, 20); return o;
 }
@@ -82,6 +83,7 @@ export function dire(o, v) {
   const c = o.chefs?.length ? HEROS[o.chefs[0]].nom : '', M = KM.find(k => o.eux?.[k]), m = M ? maj(MONSTRES[M].un) : '';
   if (o.but === 'chasse') return v ? [`${m} est tombé`, M === 'polypheme' ? 'La terre tremble une dernière fois. Au large, Poséidon a entendu tomber son fils.' : 'On viendra de loin voir ce que tu as abattu. Et l’on demandera ton nom.'] : [`${m} est resté debout`, 'Tes rangs ont volé comme la paille. Reviens avec des arcs, et moins de hâte.'];
   if (o.but === 'tenir') return v ? ['La cité a tenu', 'Ils ont tout jeté contre tes murs, et tes murs sont debout. Ce soir, les lampes restent allumées.'] : ['Ta cité est tombée', 'Le palais est pris. Une autre fois, garde tes archers sur le mur et ta cavalerie au repos.'];
+  if (v && o.eux && !nbTroupes(o.eux)) return [nbMonstres(o.eux) > 1 ? 'Ils sont tombés' : `${m} est tombé`, 'La terre ne tremble plus. On viendra de loin voir ce que tu as abattu. Et l’on demandera ton nom.'];
   const L = { plaine: ['La plaine est à toi', 'La plaine est perdue'], murs: o.camp ? ['Troie ferme ses portes', 'Les murs ont vaincu'] : ['Les murs sont sauvés', 'L’ennemi est à la porte'], fleuve: ['Le gué est à toi', 'Le fleuve emporte tes morts'], nefs: o.camp ? ['Les nefs sont sauvées', 'Les nefs brûlent'] : ['Les nefs brûlent', 'Repoussés des nefs'], ile: ['La vallée est à toi', 'La vallée est perdue'] }[o.lieu] || ['La plaine est à toi', 'La plaine est perdue'];
   return [L[v ? 0 : 1], v ? `${c ? `${c} recule, et les siens avec lui.` : o.lieu === 'ile' ? 'L’ennemi s’enfuit par la vallée.' : o.camp ? 'Les Troyens refluent vers leurs murs.' : 'Les Achéens refluent vers leurs nefs.'} Ce soir, on chantera ton nom autour des feux.` : 'Tes lignes ont cédé. Demain, tu les placeras autrement.'];
 }
