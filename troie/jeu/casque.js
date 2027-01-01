@@ -1,0 +1,57 @@
+// Le casque du héros à cheval : un casque attique de bronze doré, battu dans une feuille. Il laisse le visage libre : sourcils repoussés et volutes au front, joues mobiles, couvre-nuque évasé, porte-cimier peint à la couleur de la cité.
+// Il est dessiné dans le repère de la tête au repos ; le crin qu'il porte est calculé dans parure.js.
+import * as THREE from '../lib/three.module.min.js';
+import { ombrer } from './ombres.js'; import { uni } from './nature.js'; import { habits, couleursFanion } from './fanion.js';
+const S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, borne = (v, a, b) => v < a ? a : v > b ? b : v, mel = (a, b, t) => a + (b - a) * t, lisse = (t, a = 0, b = 1) => { t = borne((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, cloche = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+const CX = [0, 1.715, -.022], LA = .109, HA = .146, AV = .120, AR = .133; // le centre du crâne ; largeur, hauteur, avant, arrière
+const ETR = -1.02, FIN = 2.05, arc = u => mel(ETR, FIN, u); // le cimier, du front à la nuque
+const surArc = a => { const z = S(a) > 0 ? AR : AV; return [0, CX[1] + C(a) * HA, CX[2] - S(a) * z]; }, normArc = a => { const y = C(a) / HA, z = -S(a) / (S(a) > 0 ? AR : AV), l = Math.hypot(y, z); return [0, y / l, z / l]; };
+export const CASQUE = {
+  centre: CX, taille: { h: 1, f: .965 },
+  crete(u) { const a = arc(u), p = surArc(a), n = normArc(a); return [0, p[1] + n[1] * .024, p[2] + n[2] * .024]; }, sens: u => normArc(arc(u)),
+  long: u => .115 + .065 * lisse(u, 0, .22) + .50 * lisse(u, .60, 1),
+};
+// jusqu'où descend la feuille de bronze, tout autour : au-dessus des sourcils, derrière l'oreille, sur la nuque
+const bord = t => { const a = Math.abs(t); return 1.7415 + .010 * cloche(a, 0, .16) - .006 * cloche(a, .42, .22) - .078 * lisse(a, .84, 1.12) - .104 * lisse(a, 1.62, 2.25); };
+// un point de la calotte : t, l'azimut (0 devant) ; v, du sommet (0) au bord (1) ; e, ce qui dépasse de la feuille
+function calotte(t, v, o) {
+  const s = S(t), c = C(t), R = c > 0 ? AV : AR, yb = bord(t), a = Math.abs(t); let x, y, z; const vm = .68; // au-dessus du front, tout est coupole ; derrière, la feuille continue vers le bas
+  if (yb >= CX[1]) { const f = Math.acos(borne((yb - CX[1]) / HA, -1, 1)) * v; x = S(f) * s * LA; y = CX[1] + C(f) * HA; z = CX[2] + S(f) * c * R; }
+  else if (v < vm) { const f = PI / 2 * v / vm; x = S(f) * s * LA; y = CX[1] + C(f) * HA; z = CX[2] + S(f) * c * R; }
+  else { const q = (v - vm) / (1 - vm), d = CX[1] - yb; y = CX[1] - d * q; const nu = lisse(a, 1.5, 2.3), k = 1 - .055 * lisse(q, 0, 1) * (1 - nu) - nu * (.17 * lisse(q, .05, .62) - .36 * Math.max(0, q - .55) ** 1.5 * 2.2); x = s * LA * k; z = CX[2] + c * R * k; }
+  o[0] = x; o[1] = y; o[2] = z; return o;
+}
+const BRONZE = [.80, .50, .185], OR = [1.0, .70, .27], SOMBRE = [.30, .165, .055];
+export function casque() {
+  const P = [], K = [], M = [], I = [], w = [0, 0, 0], pose = (p, k, m = 1) => { P.push(p[0], p[1], p[2]); K.push(...k); M.push(m); return P.length / 3 - 1; }, teinte = (a, b, t) => [mel(a[0], b[0], t), mel(a[1], b[1], t), mel(a[2], b[2], t)], grille = (d, nu, nv, inv) => { for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = d + j * (nu + 1) + i, b = a + nu + 1; inv ? I.push(a, a + 1, b, a + 1, b + 1, b) : I.push(a, b, a + 1, a + 1, b, b + 1); } };
+  // la calotte et son relief : des sourcils qui finissent en volutes, un filet, une palmette au milieu du front
+  const NU = 128, NV = 56, d0 = P.length / 3; for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+    const t = i / NU * TAU - PI, v = (j / NV) ** .88; calotte(t, v, w); const a = Math.abs(t), yb = bord(t), h = (w[1] - yb), q = [w[0] - CX[0], w[1] - CX[1], w[2] - CX[2]], l = Math.hypot(...q); let e = 0, or = 0, so = 0;
+    const av = 1 - lisse(a, .95, 1.15), sY = .020 + .016 * S(Math.min(a, .95) / .95 * PI) + .010 * lisse(a, .55, .95); const s1 = cloche(h, sY, .0055) * av * lisse(a, .02, .10), s2 = cloche(h, sY + .016, .0035) * av * lisse(a, .05, .16); e += .0052 * s1 + .0026 * s2; or = Math.max(or, s1, s2 * .8); so = Math.max(so, cloche(h, sY + .0085, .003) * av * .8); // les sourcils
+    { const vx = (a - 1.02) * LA, vy = w[1] - 1.752, r = Math.hypot(vx, vy), g = Math.atan2(vy, vx), sp = ((r / .0085 - g / TAU) % 1 + 1) % 1, on = 1 - lisse(r, .021, .025); const c = cloche(sp, .5, .22) * on; e = mel(e, .0050 * c + .001, on); or = mel(or, c, on); so = mel(so, 1 - c, on * .8); } // les volutes
+    { const vx = t * AV, vy = h - .040, r = Math.hypot(vx, vy + .018), g = Math.atan2(vx, vy + .018), on = (1 - lisse(r, .036 + .006 * C(g * 9), .040 + .006 * C(g * 9))) * (1 - lisse(Math.abs(g), 1.15, 1.35)) * lisse(r, .004, .010), c = .5 + .5 * C(g * 9); e = mel(e, .0016 + .0042 * c, on); or = mel(or, .25 + .75 * c, on); so = mel(so, (1 - c) * .9, on); } // la palmette
+    const f1 = cloche(w[1], 1.800 - .020 * lisse(a, 1.3, PI), .0030) * lisse(a, .42, .60), f2 = cloche(w[1], 1.792 - .020 * lisse(a, 1.3, PI), .0022) * lisse(a, .42, .60); e += .0022 * f1; or = Math.max(or, f1 * .9); so = Math.max(so, f2 * .7); // le filet qui fait le tour
+    { const nq = lisse(a, 1.75, 2.2), c1 = cloche(h, .016, .0026) * nq, c2 = cloche(h, .024, .0020) * nq; e += .0020 * c1; or = Math.max(or, c1); so = Math.max(so, c2 * .6); }
+    const bo = cloche(h, .0035, .0042); e += .0026 * bo; or = Math.max(or, bo);
+    const k = 1 + e / l; pose([CX[0] + q[0] * k, CX[1] + q[1] * k, CX[2] + q[2] * k], teinte(teinte(BRONZE, OR, borne(or, 0, 1)), SOMBRE, borne(so * (1 - or), 0, 1) * .75)); }
+  grille(d0, NU, NV, false);
+  // l'ourlet du bord : un jonc d'or
+  { const n = 160, m = 6, r = .0042, d = P.length / 3, B = [], x = [0, 0, 0]; for (let i = 0; i <= n; i++) { calotte(i / n * TAU - PI, 1, x); B.push(x.slice()); } for (let i = 0; i <= n; i++) { const a = B[Math.max(0, i - 1)], b = B[Math.min(n, i + 1)], T = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), U = new THREE.Vector3(B[i][0], 0, B[i][2] - CX[2]).normalize(), W = new THREE.Vector3().crossVectors(T, U).normalize(); U.crossVectors(W, T); for (let k = 0; k <= m; k++) { const g = k / m * TAU; pose([B[i][0] + r * (U.x * C(g) + W.x * S(g)), B[i][1] + r * (U.y * C(g) + W.y * S(g)), B[i][2] + r * (U.z * C(g) + W.z * S(g))], OR); } } grille(d, m, n, false); }
+  // les joues : deux plaques courbes qui descendent des tempes, échancrées vers la bouche
+  for (const s of [-1, 1]) { const nu = 22, nv = 26; for (const dedans of [0, 1]) { const d = P.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const v = j / nv, u = i / nu, y = 1.702 - v * .128, ar = mel(1.50, 1.17, lisse(v, .1, 1)) - .10 * cloche(v, .45, .25), de = .80 - .34 * lisse(v, .18, .52) * (1 - .62 * lisse(v, .62, 1)) + .05 * lisse(v, .8, 1), t = mel(ar, de, u), serre = 1 - .20 * lisse(v, .15, 1), R = mel(LA + .004, LA - .004, v) * serre, z = CX[2] + C(t) * (AV + .002) * mel(1, .97, v), pb = Math.min(u, 1 - u, (1 - v) * 1.25) , b = cloche(pb, .045, .045), ro = Math.hypot((u - .5) * 1.0, (v - .46) * 1.25), et = cloche(ro, .20, .035), mi = cloche(ro, 0, .09); const e = (dedans ? -.0022 : .0022 * b + .0020 * et + .0038 * mi); const nx = S(t), nz = C(t); pose([s * (S(t) * R + nx * e), y - .006 * C((u - .5) * PI) * lisse(v, .7, 1), z + nz * e], dedans ? SOMBRE : teinte(BRONZE, OR, Math.max(b, et, mi))); } grille(d, nu, nv, s > 0 ? !dedans : !!dedans); } }
+  // le porte-cimier : une gouttière peinte, cloutée d'or, tenue par un pied à l'avant
+  { const n = 48, d = P.length / 3, prof = [[.0125, .000], [.0125, .016], [.0105, .026], [-.0105, .026], [-.0125, .016], [-.0125, .000]]; for (let i = 0; i <= n; i++) { const u = i / n, a = arc(u * 1.02 - .01), p = surArc(a), N = normArc(a), ga = .55 + .45 * Math.min(1, u * 9, (1 - u) * 14); for (let k = 0; k < prof.length; k++) { const [x, h] = prof[k], c = k === 1 || k === 4; pose([x, p[1] + N[1] * h * ga, p[2] + N[2] * h * ga], c ? OR : k === 0 || k === 5 ? OR : [-1, 0, 0], c || k === 0 || k === 5 ? 1 : 0); } } grille(d, prof.length - 1, n, true);
+    for (let i = 1; i < 15; i++) { const a = arc(i / 15), p = surArc(a), N = normArc(a); for (const s of [-1, 1]) { const c = P.length / 3, o = [s * .0128, p[1] + N[1] * .009, p[2] + N[2] * .009]; pose([o[0] + s * .0030, o[1], o[2]], OR); for (let k = 0; k <= 6; k++) { const g = k / 6 * TAU, r = .0036; pose([o[0], o[1] + C(g) * r, o[2] + S(g) * r], OR); if (k) I.push(c, c + k + (s > 0 ? 0 : 1), c + k + (s > 0 ? 1 : 0)); } } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('aMe', new THREE.Float32BufferAttribute(M, 1)); g.setIndex(I); g.computeVertexNormals(); { const N = g.attributes.normal; for (let j = 0; j <= NV; j++) { const a = d0 + j * (NU + 1), b = a + NU, x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z) || 1; N.setXYZ(a, x / l, y / l, z / l); N.setXYZ(b, x / l, y / l, z / l); } } return g;
+}
+export function matCasque() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .27, metalness: 1, envMapIntensity: 2.3, side: THREE.DoubleSide });
+  m.onBeforeCompile = s => { s.uniforms.uPan = { value: habits.panache }; s.uniforms.uTrait = { value: couleursFanion.trait }; s.uniforms.uLune = uni.nuit; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aMe; varying float vMe; varying vec3 vLo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMe = aMe; vLo = position;'); ombrer(s, null, true);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying float vMe; varying vec3 vLo; uniform vec3 uPan, uTrait; uniform float uLune; float k3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); } float kn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(k3(i),k3(i+vec3(1,0,0)),f.x),mix(k3(i+vec3(0,1,0)),k3(i+vec3(1,1,0)),f.x),f.y),mix(mix(k3(i+vec3(0,0,1)),k3(i+vec3(1,0,1)),f.x),mix(k3(i+vec3(0,1,1)),k3(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat uz = kn(vLo*70.)*.6+kn(vLo*190.)*.4; diffuseColor.rgb *= .84+.30*uz; if(vMe < .5) diffuseColor.rgb = uPan*(.8+.3*uz);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vMe < .5 ? .6 : .22+.20*uz;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vMe;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 gx = dFdx(-vViewPosition), gy = dFdy(-vViewPosition); float he = kn(vLo*95.)*.0011*(1.-smoothstep(.002,.006,length(gx)+length(gy))), hx = dFdx(he), hy = dFdy(he); vec3 r1 = cross(gy, normal), r2 = cross(normal, gx); float de = dot(gx, r1); normal = normalize(abs(de)*normal-sign(de)*(hx*r1+hy*r2)*.8); } if(!gl_FrontFacing) diffuseColor.rgb *= .35;')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float ry = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix).y; reflectedLight.directSpecular *= 1.+1.2*metalnessFactor; reflectedLight.indirectSpecular *= mix(vec3(1.), mix(vec3(.50,.40,.30), vec3(1.75,1.68,1.55), smoothstep(-.18,.42,ry)), metalnessFactor); }'); }; m.customProgramCacheKey = () => 'casque'; return m;
+}
