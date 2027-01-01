@@ -63,7 +63,7 @@ export const Fronts = {
   /* ----- aller au contact et y rester : le premier rang sur la ligne, les autres derrière ----- */
   // une troupe à pied ne court pas après des chevaux : elle fait front et les attend
   attendreChevaux_(b, c, dt) {
-    const [x, z] = c.centre(), p = b.esp, d = Math.hypot(x - p.x, z - p.z); if (d > (b.ordre === 'attaquer' ? 17 : 34)) return false; const e = ecart(Math.atan2(x - p.x, z - p.z), b.cap); b.melee = d < 14; if (b.marche || b.route.length) { b.route = []; b.marche = false; b.recaler(); this.pivoter_(b, b.cap); } if (Math.abs(e) > 1.1 && !(b.pivT > this.t) && d < 24) { b.pivT = this.t + 1.8; this.pivoter_(b, b.cap + e); } else b.cap += borne(e, -.8 * dt, .8 * dt); return true;
+    const [x, z] = c.centre(), p = b.esp, d = Math.hypot(x - p.x, z - p.z); if (d > (b.ordre === 'attaquer' ? 17 : 34)) return false; b.guetC_ = b.ordre === 'assaut' && !(c.v > 1.5) ? (b.guetC_ || 0) + dt : 0; /* des cavaliers arrêtés ne viendront pas : au bout de quelques secondes, l'assaillant marche sur eux, sinon les deux se regardent sans fin */ if (d > 5 && (b.guetC_ > 4 || this.enProie_(b, c))) { b.melee = d < 9; b.suivi = (b.suivi || 0) - dt; if (b.suivi <= 0) this.suivre(b, c, x, z, d); return true; } const e = ecart(Math.atan2(x - p.x, z - p.z), b.cap); b.melee = d < 14; if (b.marche || b.route.length) { b.route = []; b.marche = false; b.recaler(); this.pivoter_(b, b.cap); } if (Math.abs(e) > 1.1 && !(b.pivT > this.t) && d < 24) { b.pivT = this.t + 1.8; this.pivoter_(b, b.cap + e); } else b.cap += borne(e, -.8 * dt, .8 * dt); return true;
   },
   // la charge : on traverse d'un trait, on ressort loin derrière, on se reforme, puis on revient
   charger_(b, c, dt) {
