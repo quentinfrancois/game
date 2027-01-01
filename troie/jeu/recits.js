@@ -3,7 +3,7 @@ import { hauteur, obstacle, decouvrir } from './monde.js';
 import { PREMIER } from './premier.js';
 
 // les missions que l'on sait jouer, par leur clé
-export const RECITS = { premier: PREMIER };
+export const RECITS = { plage: PREMIER };
 const R = Math.random, CHIFFRES = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 export const romain = n => CHIFFRES[n] || String(n);
 
@@ -11,10 +11,10 @@ export const Recits = {
   /* ----- ouvrir la mission ----- */
   // la plaine se vide des peuples de l'histoire libre : la mission pose les siens
   ouvrirRecit_() {
-    const m = RECITS[this.ch.histoire]; this.recit = { m, k: -1, t: 0, T: 0, ping: 0, dit: '', vu: {} }; this.proch = this.renfort = 9e9; this.moulins ??= [];
-    for (const b of [...this.bats]) if (!b.camp && !b.haut) this.retirer(b);
+    const m = RECITS[this.ch.histoire]; if (!m) return false; this.recit = { m, k: -1, t: 0, T: 0, ping: 0, dit: '', vu: {} }; this.proch = this.renfort = 9e9; this.moulins ??= [];
+    for (const b of [...this.bats]) if (!b.camp && !b.haut) this.retirer(b); this.creatures = [];
     for (const b of this.batis) if (b.genre === 'hutte') { b.mort = true; decouvrir(b.x, b.z); obstacle(b.x, b.z, 5.2, -1); this.M.detacher(b.mesh); b.mesh.visible = false; } this.batis = this.batis.filter(b => !b.mort);
-    m.preparer?.(this, this.recit);
+    m.preparer?.(this, this.recit); return true;
   },
 
   /* ----- le fil des étapes ----- */

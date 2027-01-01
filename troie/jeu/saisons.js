@@ -28,7 +28,7 @@ export const Saisons = {
   // la part de chaque saison : l'une fond dans l'autre pendant les quarante premières secondes du jour
   poids_() { const p = this.pds_ ??= [1, 0, 0, 0], n = this.iSaison, k = this.jourN ? li(this.heure, 0, 40) : 1; p.fill(0); p[(n + 3) % 4] = 1 - k; p[n] += k; return p; },
   passerTemps(dt) {
-    if (this.demo) return; if (this.acte >= 4) { if (this.veille) { this.veille = 0; this.lever(); } return; } const j0 = this.jourN; this.cycle = (this.cycle || 0) + dt; const h = this.heure, v = h < CREP ? this.jourN ? 1 - li(h, 0, CREP) : 0 : h < JOUR - CREP * .5 ? 0 : h < JOUR + CREP ? li(h, JOUR - CREP * .5, JOUR + CREP) : 1; this.nuitVers = v * .90;
+    if (this.demo) return; if (this.acte >= 4) { if (this.veille) { this.veille = 0; this.lever(); } return; } const j0 = this.jourN; this.cycle = (this.cycle || 0) + dt * (this.mi?.heure ? .15 : 1); const h = this.heure, v = h < CREP ? this.jourN ? 1 - li(h, 0, CREP) : 0 : h < JOUR - CREP * .5 ? 0 : h < JOUR + CREP ? li(h, JOUR - CREP * .5, JOUR + CREP) : 1; this.nuitVers = v * .90;
     const nuit = v > .5 ? 1 : 0; if (nuit !== (this.veille || 0)) { this.veille = nuit; nuit ? this.coucher() : this.lever(); if (!this.muet_) { if (nuit) { this.dire('info', 'La nuit tombe. La cité se repose, les récoltes attendent l’aube.'); this.son.jouer('choix'); } else if (this.jourN > 0) this.annoncer(); } }
     if (this.jourN !== j0) this.eauSale = true;
   },
