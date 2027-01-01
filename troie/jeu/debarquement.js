@@ -2,10 +2,13 @@
 import * as THREE from '../lib/three.module.min.js';
 import { hauteur, sol, cote, obstacle, decouvrir, couvrir, FORT } from './monde.js';
 import { nef, Bati, matBati } from './bati.js';
+import { foulee } from './foulee.js';
+import { AUBE, lent } from './plans.js';
+import { Os } from './chutes.js';
 
 const S = Math.sin, C = Math.cos, R = Math.random, mel = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
 // les deux nefs qui accostent : [numéro, x]
-const NEFS = [[2, -14], [4, 14]], K = 1.12, PONT = 1.36, ESCALE = 9.2, GEOS = {};
+const NEFS = [[2, -14], [4, 14]], K = 1.12, PONT = 1.36, PROUE = 8.2, PESE = 12.5, ESCALE = 9.2, GEOS = {};
 export const coque = v => GEOS[v] ??= (() => { const b = new Bati().echelle(K); nef(b, { voile: v }); return b.geo(); })();
 export const PALAIS = { pierre: 260, bois: 200, fer: 60 };
 
@@ -30,7 +33,7 @@ export const Debarquement = {
   /* ----- la traversée, filmée ----- */
   lancerArrivee() {
     if (this.recit?.m.ouvrir) return this.recit.m.ouvrir(this, this.recit);
-    const c = this.cine = { t: 0, k: 0, mer: true, fig: [], cam: [[34, 13, 352], [0, 3, 300]] }, D = this.donjon.mesh; this.M.detacher(D); D.visible = false;
+    const c = this.cine = { t: 0, k: 0, mer: true, fig: [], cam: [[66, 15, 290], [-16, 5, 322], 36], ...AUBE }, D = this.donjon.mesh; this.M.detacher(D); D.visible = false;
     for (const n of this.navires) { this.M.detacher(n.m); n.m.geometry = coque(2); }
     const civ = [], sol_ = []; for (const b of this.bats) if (b.camp) for (const a of b.membres) (b.civ ? civ : sol_).push([b, a]);
     [civ, sol_].forEach((L, q) => L.forEach(([b, a], i) => {
@@ -51,38 +54,46 @@ export const Debarquement = {
     this.sauterATerre_(c, dt, t);
     // la tente royale se dresse
     const D = this.donjon.mesh, u = doux((t - ESCALE - 9.2) / 2.8); D.visible = u > 0; D.scale.y = Math.max(.02, u); if (u > 0 && u < 1 && R() < dt * 30) fx.poussiere(D.position.x + (R() - .5) * 20, FORT.h + .3, D.position.z + (R() - .5) * 14, 0, 0, 1.3);
-    // des plans de film : la mer, le héros à la proue, les visages à bord, l'échouage, les soldats, les habitants, la ville au loin, la tente
-    const z0 = this.navires[0].p.z, [N0, N1] = this.navires, bord = (n, x, y, z) => { n.m.updateMatrix(); const v = (c.w ??= new THREE.Vector3()).set(x, y, z).applyMatrix4(n.m.matrix); return [v.x, v.y, v.z]; }, A = ESCALE + 1.0, B = A + 2.4, D_ = B + 2.6, E_ = D_ + 3.2, he = c.fig.find(f => f.T.hero), main = [.035 * S(t * 1.7) + .02 * S(t * 3.1 + 1), .03 * S(t * 2.1 + 2) + .015 * S(t * 4.3)]; let P, F = 34;
-    if (t < 4.2) { const e = doux(t / 4.2); P = [[mel(32, 26, e), mel(7.5, 4.2, e), N0.m.position.z + mel(36, 29, e)], [-4, 6, N0.m.position.z - 34]]; }
-    else if (t < 6.7) { const e = (t - 4.2) / 2.5; P = [bord(N1, mel(-3.6, -3.2, e), mel(4.75, 4.6, e), mel(11.6, 11.0, e)), bord(N1, mel(-.1, -.3, e), 4.3, 6.4)]; F = 40; }
-    else if (t < 8.3) { const e = (t - 6.7) / 1.6; const q = N0.m.position; P = [[q.x - mel(15, 12.5, e), mel(2.3, 2.9, e), q.z - mel(19, 17, e)], [q.x - .5, 4.6, q.z - 1]]; F = 40; }
-    else if (t < A) { const e = (t - 8.3) / (A - 8.3); P = [[mel(4, 5.5, e), 2.6, z0 - mel(33, 27, e)], [mel(12, 13, e), 4.6, z0]]; F = 32; }
-    else if (t < B) { const e = (t - A) / 2.4; P = [[mel(5.2, 6.4, e), mel(2.0, 2.4, e), z0 - mel(22, 24.5, e)], [14.6, mel(3.4, 2.4, e), z0 - mel(9, 11, e)]]; F = 27; }
-    else if (t < D_) { const e = (t - B) / 2.6; P = [[mel(-19.5, -20.5, e), mel(2.5, 3.0, e), z0 - mel(23, 28, e)], [-14.2, 2.7, z0 - mel(10, 14, e)]]; F = 25; }
-    else if (t < E_ && he) { const e = doux((t - D_) / 3.2); c.hp ??= [he.x, he.y, he.z, Math.PI]; const q = Math.min(1, dt * 5); c.hp[0] += (he.x - c.hp[0]) * q; c.hp[1] += (he.y - c.hp[1]) * q; c.hp[2] += (he.z - c.hp[2]) * q; const [x, y, z] = c.hp; P = [[x + mel(2.1, 1.3, e), y + mel(3.1, 3.7, e), z + mel(5.6, 6.8, e)], [x - 1.6, y + mel(3.2, 5.2, e), z - 24]]; F = 40; }
-    else { const e = doux((t - E_) / 5.4), w = mel(.75, 2.75, e), d = mel(30, 40, e); P = [[S(w) * d * .95, mel(5, 17, e * e), z0 - 36 + C(w) * d * .9], [0, mel(2.6, 3.2, e), z0 - mel(20, 27, e)]]; }
-    P[0][0] += main[0]; P[0][1] += main[1]; P[2] = F;
-    P[0][1] = Math.max(P[0][1], hauteur(P[0][0], P[0][2]) + 1.6); c.cam = P; c.net = t < 4.2 ? N1.m.position : t < 6.7 ? he : t >= D_ && t < E_ && c.hp ? [c.hp[0], c.hp[1] + 2, c.hp[2]] : null; // le point : la nef de tête, puis le héros qui regarde la ville
-    if (c.fig.every(f => f.ph === 3) && t > ESCALE + 14.4 || t > ESCALE + 17) this.finArrivee();
+    // cinq plans, chacun d'un seul mouvement très lent : les deux nefs devant le soleil qui se lève, la plage qui les attend, le saut du héros, tous à terre, puis la tente et Troie au loin
+    const [N0, N1] = this.navires, z0 = N0.p.z, he = c.fig.find(f => f.T.hero), A = ESCALE - 3.4, B = ESCALE + 2.6, D_ = B + 3.4, E_ = ESCALE + 9.6;
+    if (t < A) { c.cam = lent(t, A, [[66, 15, z0 + 14], [-16, 5, z0 + 46], 36], [[61, 13.5, z0 + 12], [-16, 5, z0 + 30], 36]); c.net = N1.m.position; }
+    else if (t < B) { c.cam = lent(t - A, B - A, [[50, 6, z0 - 27], [-10, 5.4, z0 - 1], 33], [[46.5, 5.6, z0 - 27], [-10, 5.4, z0 - 3], 32]); c.net = N1.m.position; }
+    else if (t < D_) { c.cam = lent(t - B, D_ - B, [[40, 3.2, N1.p.z - 12], [12, 5, N1.p.z - 10.4], 33], [[39, 3.2, N1.p.z - 13.5], [12, 4.4, N1.p.z - 15], 33]); c.net = he || N1.m.position; }
+    else if (t < E_) { c.cam = lent(t - D_, E_ - D_, [[58, 10, z0 - 44], [-12, 6, z0 - 6], 36], [[54, 12.5, z0 - 48], [-12, 6, z0 - 8], 36]); c.net = [4, 2, z0 - 20]; }
+    else { c.cam = lent(t - E_, 8, [[-46, 17, z0 + 2], [6, 3.5, z0 - 46], 38], [[-42, 20, z0 + 5], [6, 3.5, z0 - 46], 38]); c.net = [0, 3, z0 - 36]; } c.flou = .8;
+    if (!c.fin_ && (c.fig.every(f => f.ph === 3) && t > ESCALE + 14.4 || t > ESCALE + 17)) { c.fin_ = t; this.dire('noir', 1); } if (c.fin_ && t > c.fin_ + 1.6) this.finArrivee();
   },
-  // du pont au sable, pour chaque figurant de la scène : à bord, le long du pont, d'un bond, puis à sa place
+  // du pont au sable, pour chaque figurant de la scène : à bord, le long du pont, d'un bond, puis à sa place.
+  // Chacun avance là où il regarde, et le mouvement des jambes suit le chemin vraiment fait : les pieds ne glissent pas
   sauterATerre_(c, dt, t) {
     const V = c.v ??= new THREE.Vector3(), fx = this.fx; let reste = 0;
     for (const f of c.fig) {
-      f.mx = Math.min(1, f.mx + dt * 4); this.souffler?.(f, dt); const m = f.n.m; if (!f.ph) { m.updateMatrix(); V.set(f.place[0], PONT / K * K, f.place[1] * K).applyMatrix4(m.matrix); f.x = V.x; f.y = V.y; f.z = V.z; f.cap = m.rotation.y; f.phB += dt / 5; reste++; if (t > f.saut) { f.ph = 1; f.d = 0; } continue; }
-      if (f.ph === 1) { // le long du pont, vers la proue
-        reste++; f.d += dt * 4.2; const z = Math.min(8.2, f.place[1] + f.d), x = f.place[0] * (1 - doux((z - 5) / 3.4) * .55); V.set(x, PONT + .5 * doux((z - 6) / 2.2), z * K).applyMatrix4(m.matrix); f.x = V.x; f.y = V.y; f.z = V.z; f.v = 3.6; this.pasFig(f, dt); if (z >= 8.2) { f.ph = 2; f.t = 0; f.o = [f.x, f.y, f.z]; const s = Math.sign(f.place[0]); f.s = [f.x + s * (1.0 + R() * 1.4), f.z - 3.4 - R() * 1.2]; f.cap = Math.atan2(f.s[0] - f.x, f.s[1] - f.z); }
-      } else if (f.ph === 2) { reste++; f.t += dt / .62; const u = Math.min(1, f.t); f.x = mel(f.o[0], f.s[0], u); f.z = mel(f.o[2], f.s[1], u); f.y = mel(f.o[1], hauteur(f.s[0], f.s[1]), u * u) + .8 * u * (1 - u); if (u >= 1) { f.ph = 3; f.R = [[f.n.x * 1.35 + (R() - .5) * 3, 257], f.but]; if (f.s[1] > cote(f.x) - 1) fx.gerbe(f.x, f.z, .3); else fx.poussiere(f.x, f.y, f.z, 0, -1, .6); if (R() < .4) this.son.jouer('pied', f.x, f.z); } }
-      else if (f.R.length) { reste++; const [x, z] = f.R[0], dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz), v = Math.min(f.civil ? 3.3 : 3.7, .8 + d * 1.6); if (d < .3) { f.R.shift(); if (!f.R.length) { f.v = 0; f.clA = f.clB; f.phA = f.phB; f.clB = f.civil ? 'vRepos' : f.T.famille === 'arc' ? 'repos' : 'lanceRepos'; f.phB = R(); f.mx = 0; } continue; } let e = Math.atan2(dx, dz) - f.cap; e = Math.atan2(S(e), C(e)); f.cap += e * Math.min(1, dt * 7); f.x += dx / d * v * dt; f.z += dz / d * v * dt; f.y = hauteur(f.x, f.z); f.v = v; this.pasFig(f, dt); }
-      else f.phB += dt / 5;
+      f.mx = Math.min(1, f.mx + dt * 5); this.souffler?.(f, dt); const m = f.n.m; if (!f.ph) { m.updateMatrix(); V.set(f.place[0], PONT, f.place[1] * K).applyMatrix4(m.matrix); f.x = V.x; f.y = V.y; f.z = V.z; f.cap = m.rotation.y; f.phB += dt / 5; reste++; if (t > f.saut) { f.ph = 1; f.d = f.v = 0; } continue; }
+      if (f.ph === 1) { // le long du pont, vers la proue : deux pas pour s'élancer
+        reste++; f.v = Math.min(f.civil ? 3.4 : 4.7, f.v + dt * 7); f.d += f.v * dt; const z = Math.min(PROUE, f.place[1] + f.d / K), x = f.place[0] * (1 - doux((z - 5) / 3.4) * .55); V.set(x, PONT + .5 * doux((z - 6) / 2.2), z * K).applyMatrix4(m.matrix); f.x = V.x; f.y = V.y; f.z = V.z; this.pasFig(f, dt);
+        if (z >= PROUE) { // l'appel : la jambe qui pousse est derrière, l'autre monte
+          const s = Math.sign(f.place[0]) * (.15 + R() * .28), a = m.rotation.y + s, sol_ = d => hauteur(f.x + S(a) * d, f.z + C(a) * d), vy = 2.5 + R() * .5, v = Math.max(3.6, f.v); let T = .8; for (let i = 0; i < 3; i++) T = (vy + Math.sqrt(vy * vy + 2 * PESE * Math.max(.1, f.y - sol_(v * T)))) / PESE;
+          f.ph = 2; f.t = 0; f.T_ = T; f.vy = vy; f.v = v; f.o = [f.x, f.y, f.z]; f.cap = a; f.clA = f.clB; f.phA = f.phB; f.phB = Math.floor(f.phB) + (((f.phB % 1) + 1) % 1 < .5 ? .43 : .93); f.mx = 0;
+        }
+      } else if (f.ph === 2) { // en l'air, une seule longue foulée
+        reste++; f.t = Math.min(f.T_, f.t + dt); const u = f.t / f.T_; f.x = f.o[0] + S(f.cap) * f.v * f.t; f.z = f.o[2] + C(f.cap) * f.v * f.t; f.y = f.o[1] + f.vy * f.t - PESE / 2 * f.t * f.t; f.phB += dt / f.T_ * .11; f.mx = Math.min(1, f.mx + dt * 4);
+        if (u >= 1) { f.ph = 3; f.choc = 0; f.R = [...(f.par || [[f.n.x * 1.35 + (R() - .5) * 3, 257]]), f.but]; if (f.z > cote(f.x) - 1) { fx.gerbe(f.x, f.z, .45); for (let i = 0; i < 6; i++) fx.goutte(f.x, .2, f.z, (R() - .5) * 4, (R() - .5) * 4); } else for (let i = 0; i < 4; i++) fx.poussiere(f.x + (R() - .5), f.y, f.z + (R() - .5), (R() - .5) * 2, -1, .5); if (R() < .4) this.son.jouer('pied', f.x, f.z); }
+      } else if (f.R.length) {
+        reste++; const [x, z] = f.R[0], der = f.R.length === 1, dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz); let e = Math.atan2(dx, dz) - f.cap; e = Math.atan2(S(e), C(e));
+        if (d < (der ? .4 : 2.2) || der && d < 1.6 && Math.abs(e) > 1.2) { f.R.shift(); if (!f.R.length) { f.v = 0; f.clA = f.clB; f.phA = f.phB; f.clB = f.civil ? 'vRepos' : f.T.famille === 'arc' || f.T.hero ? 'repos' : 'lanceRepos'; f.phB = R(); f.mx = 0; } continue; }
+        f.choc = Math.min(1, f.choc + dt * 3.2); f.cap += e * Math.min(1, dt * 4.5); const vite = f.civil ? 4.2 : f.allure || 5.3, v = (der && d < 5 ? Math.min(vite, .7 + d * .9) : vite) * (Math.abs(e) > 1 ? .6 : 1); f.v += (v - f.v) * Math.min(1, dt * 3.5); f.x += S(f.cap) * f.v * dt; f.z += C(f.cap) * f.v * dt; f.y = hauteur(f.x, f.z) - .14 * S(f.choc * Math.PI); this.pasFig(f, dt);
+      } else f.phB += dt / 5;
     }
     return reste;
   },
-  pasFig(f, dt) { const cl = f.civil ? f.v > 2.5 ? 'vCourse' : 'vMarche' : f.T.famille === 'arc' || f.T.hero ? f.v > 2.5 ? 'course' : 'marche' : f.v > 2.5 ? 'lanceCourse' : 'lanceMarche'; if (f.clB !== cl) { const loco = /arche|ourse/.test(f.clB); f.clA = f.clB; f.phA = f.phB; f.clB = cl; f.phB = loco ? f.phB % 1 : 0; f.mx = 0; } f.phB += f.v * dt / ((/arche/.test(cl) ? 1.31 : 2.7) * f.ech); },
+  pasFig(f, dt) {
+    const cours = f.v > (/ourse|brandir/.test(f.clB) ? 2.4 : 2.9), cl = f.civil ? cours ? 'vCourse' : 'vMarche' : f.T.famille === 'arc' || f.T.hero || f.epee ? cours ? f.assaut ? 'brandirEpee' : 'course' : 'marche' : cours ? f.assaut ? 'brandirLance' : 'lanceCourse' : 'lanceMarche';
+    if (f.clB !== cl) { const loco = /arche|ourse|brandir/.test(f.clB); f.clA = f.clB; f.phA = f.phB; f.clB = cl; f.phB = loco ? f.phB % 1 : 0; f.mx = 0; } const a = f.v * dt / (foulee(cl, Os.rig?.(f.geo) || 'h', /arche/.test(cl) ? 1.31 : 2.8) * f.ech); f.phB += a; if (f.mx < 1 && /arche|ourse|brandir/.test(f.clA)) f.phA += a;
+  },
   // tout le monde est à terre : la partie commence
   finArrivee() {
     const c = this.cine?.mer ? this.cine : null; if (!this.enMer) return; this.enMer = false; if (c) { this.cine = null; this.figurants = []; const D = this.donjon.mesh; D.visible = true; D.scale.y = 1; this.M.fixer(D); for (const n of this.navires) { n.m.geometry = coque(1); this.M.detacher(n.m); this.echouer(n); } }
-    if (c) for (const f of c.fig) if (f.ph === 3) { f.a.x = f.x; f.a.z = f.z; f.a.cap = f.cap; } for (const b of this.bats) if (b.camp) { b.cache = false; for (const a of b.membres) a.y = hauteur(a.x, a.z); if (b.civ && b.membres[0]) { b.x = b.membres[0].x; b.z = b.membres[0].z; } } this.auTravail(); if (c) { this.dire('cine', false); this.dire('camera', [0, 244, 52]); }
+    if (c) for (const f of c.fig) if (f.ph === 3) { f.a.x = f.x; f.a.z = f.z; f.a.cap = f.cap; } for (const b of this.bats) if (b.camp) { b.cache = false; for (const a of b.membres) a.y = hauteur(a.x, a.z); if (b.civ && b.membres[0]) { b.x = b.membres[0].x; b.z = b.membres[0].z; } } this.auTravail(); if (c) { this.dire('noir', 0); this.dire('cine', false); this.dire('camera', [0, 244, 52]); }
     this.dire('recit', ['Agamemnon', 'Nous y voilà. Bâtis des maisons, amène l’eau, puis élève un palais à la place de cette tente. Les remparts viendront ensuite : personne ne nous protège encore.']);
   },
 

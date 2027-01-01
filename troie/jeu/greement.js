@@ -49,10 +49,10 @@ function matiereVoile() {
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = decl; d.customProgramCacheKey = () => 'ombre-voiles-nefs'; U.uE.value = texEcu(); return [m, d];
 }
 export class Voiles {
-  constructor(sc) { const g = this.g = formeVoile(); this.A = ['iP', 'iQ', 'iV', 'iW'].map(k => { const a = dyn(MAXV, 4); g.setAttribute(k, a); return a; }); g.instanceCount = 0; const [m, d] = matiereVoile(), q = this.mesh = new THREE.Mesh(g, m); q.customDepthMaterial = d; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.userData.mobile = true; sc.add(q); this.n = 0; }
+  constructor(sc, max = MAXV) { this.max = max; const g = this.g = formeVoile(); this.A = ['iP', 'iQ', 'iV', 'iW'].map(k => { const a = dyn(max, 4); g.setAttribute(k, a); return a; }); g.instanceCount = 0; const [m, d] = matiereVoile(), q = this.mesh = new THREE.Mesh(g, m); q.customDepthMaterial = d; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.userData.mobile = true; sc.add(q); this.n = 0; }
   vider() { this.n = 0; }
   // p : le milieu de la vergue ; q : comment penche le navire ; brasse : l'angle de la vergue ; b : gonflée, f : repliée
-  mettre(p, q, w, h, b, f, style, nous, brasse, ph, bome) { const i = this.n; if (i >= MAXV) return; this.n++; const [P, Q, V, W] = this.A; P.setXYZW(i, p.x, p.y, p.z, nous ? 1 : 0); Q.setXYZW(i, q.x, q.y, q.z, q.w); V.setXYZW(i, w, h, b, f); W.setXYZW(i, style, brasse, ph, bome ? 1 : 0); }
+  mettre(p, q, w, h, b, f, style, nous, brasse, ph, bome) { const i = this.n; if (i >= this.max) return; this.n++; const [P, Q, V, W] = this.A; P.setXYZW(i, p.x, p.y, p.z, nous ? 1 : 0); Q.setXYZW(i, q.x, q.y, q.z, q.w); V.setXYZW(i, w, h, b, f); W.setXYZW(i, style, brasse, ph, bome ? 1 : 0); }
   envoyer() { this.g.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) for (const a of this.A) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; } }
 }
 
