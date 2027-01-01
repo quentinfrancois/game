@@ -1,6 +1,7 @@
 // L'escrime : les coups d'épée et de lance. Quelques poses clés, comme un dessinateur les poserait (le poids, le buste, la lame, le bouclier, les pieds),
 // puis le corps est calculé pour chaque squelette et rangé dans la table des poses. En jeu, un coup ne coûte donc rien de plus qu'avant.
 import * as THREE from '../lib/three.module.min.js';
+import { GREFFES_F } from './gestesfetes.js';
 
 const D = Math.PI / 180, NOS = 35, IPS = 30, borne = (v, a, b) => v < a ? a : v > b ? b : v;
 const BASSIN = 0, S1 = 1, S2 = 2, S3 = 3, COU = 4, TETE = 5, ARME = 22, ECU = 23;
@@ -51,7 +52,7 @@ function porter(Q, O, u = 1) { // u à 0 : ce qu'il porterait disparaît, mains 
   for (const [o, h, rel] of Q.porte) { const a = h * 12, b = o * 12; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) O[b + i * 4 + j] = O[a + i * 4] * rel[j] + O[a + i * 4 + 1] * rel[4 + j] + O[a + i * 4 + 2] * rel[8 + j] + (j === 3 ? O[a + i * 4 + 3] : 0); if (!u) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) O[b + i * 4 + j] = 0; }
 }
 // un geste déjà filmé (la marche, la course, la selle) dont on ne refait que les bras : les jambes et le dos restent ceux du film
-function greffer(Q, F, p, qui) { const O = Float64Array.from(F), o = S3 * 12, M = [0, 1, 2].flatMap(i => [F[o + i * 4], F[o + i * 4 + 1], F[o + i * 4 + 2]]), t = [F[o + 3], F[o + 7], F[o + 11]]; bras(Q, O, M, P(ap(M, Q.r[S3]), t), p, qui); porter(Q, O); return O; }
+function greffer(Q, F, p, qui) { const O = Float64Array.from(F), o = S3 * 12, M = [0, 1, 2].flatMap(i => [F[o + i * 4], F[o + i * 4 + 1], F[o + i * 4 + 2]]), t = [F[o + 3], F[o + 7], F[o + 11]]; bras(Q, O, M, P(ap(M, Q.r[S3]), t), p, qui); porter(Q, O, p.sans ? 0 : 1); return O; }
 // le squelette : ses longueurs, et comment il tient ses armes (lu sur une pose existante)
 function squelette(repos, T) {
   const r = repos, L = (a, b) => lg(V(r[a], r[b])), m = b => [0, 1, 2].flatMap(i => [T[b * 12 + i * 4], T[b * 12 + i * 4 + 1], T[b * 12 + i * 4 + 2]]), t = b => [3, 7, 11].map(i => T[b * 12 + i]), rel = (o, h) => [mul(tr(m(h)), m(o)), ap(tr(m(h)), V(t(o), t(h)))], [prise, paume] = rel(ARME, 13), [sangle, poignee] = rel(ECU, 8);
@@ -114,7 +115,7 @@ COUPS.murLance = souffle(MUR, 2); COUPS.murHaut = souffle({ ...MUR, b: [-.02, -.
 // la lance pointée en marchant, en courant et à cheval : [le film, les bras, qui]
 const EN_HAUT = { m: [-62, -14, .58], a: [3, 40], cm: [-.55, -.3, -.8], k: [0] }, /* les rangs de derrière : la pointe passe au-dessus des têtes */ EN_AVANT = { m: [-62, -34, .58], a: [3, 1], cm: [-.55, -.3, -.8], k: [0] }, EN_CRI = { m: [-58, 52, .86], a: [2, 66], cm: [-.95, .1, -.35], k: [0] }, EN_MUR = { m: MUR.m, a: [3, 0], cm: MUR.cm, s: MUR.s, n: MUR.n, cs: MUR.cs, k: [0] };
 const EN_TUYAU = { m: [-34, -50, .60], a: [6, 10], cm: [-.8, -.3, -.7], s: [-10, -34, .72], n: [0, -60], cs: [.85, -.5, .1], k: [0] };
-const GREFFES = { brandirLance: ['lanceCourse', EN_CRI, 2], brandirEpee: ['course', EN_CRI, 2], brandirSprint: ['sprint', EN_CRI, 2], murMarche: ['defLanceMarche', EN_MUR, 3], lancePointe: ['lanceCourse', EN_AVANT, 2], marchePointe: ['lanceMarche', EN_AVANT, 2], courseHaute: ['lanceCourse', EN_HAUT, 2], marcheHaute: ['lanceMarche', EN_HAUT, 2], murMarcheHaut: ['defLanceMarche', { ...EN_MUR, m: [-66, 4, .60], a: [4, 34] }, 3], selleGarde: ['selleDef', { m: [-58, -38, .60], a: [4, 1], cm: [-.7, -.2, -.7], k: [0] }, 2], vCourseLance: ['vCourse', EN_TUYAU, 3], vMarcheLance: ['vMarche', EN_TUYAU, 3] };
+const GREFFES = { brandirLance: ['lanceCourse', EN_CRI, 2], brandirEpee: ['course', EN_CRI, 2], brandirSprint: ['sprint', EN_CRI, 2], murMarche: ['defLanceMarche', EN_MUR, 3], lancePointe: ['lanceCourse', EN_AVANT, 2], marchePointe: ['lanceMarche', EN_AVANT, 2], courseHaute: ['lanceCourse', EN_HAUT, 2], marcheHaute: ['lanceMarche', EN_HAUT, 2], murMarcheHaut: ['defLanceMarche', { ...EN_MUR, m: [-66, 4, .60], a: [4, 34] }, 3], selleGarde: ['selleDef', { m: [-58, -38, .60], a: [4, 1], cm: [-.7, -.2, -.7], k: [0] }, 2], vCourseLance: ['vCourse', EN_TUYAU, 3], vMarcheLance: ['vMarche', EN_TUYAU, 3], ...GREFFES_F };
 // par-dessus l'épaule du camarade de devant : la main haute, la hampe passe au-dessus des casques
 // les pompiers : la lance à deux mains contre la poussée de l'eau, le tuyau porté à la hanche, la vanne qu'on tourne, la pompe à balancier
 const JET = { ...GARDE, b: [-.01, -.13, .05, -16, 9, 0], t: [-12, 13, 0], h: [6, -6], g: [.13, .38, 6, 0, 0], d: [-.17, -.36, -46, 0, 8], m: [-26, -46, .60], a: [4, 24], cm: [-.8, -.3, -.7], s: [-6, -20, .80], n: [0, -60], cs: [.85, -.5, .1] }, TIENT = { ...JET, b: [-.02, -.10, -.02, -12, 4, 0], t: [-10, 9, 0], h: [6, 0], m: [-38, -56, .66], s: [-22, -40, .82] };
@@ -162,6 +163,6 @@ export function forger(repos, T, films, image, plus) {
   for (const k of gr) { const [de, p, qui] = GREFFES[k], c = films[de]; clips[k] = { ...c, start: o }; for (let i = 0; i < c.n; i++) { const M = greffer(Q, image(c.start + i), p, qui); for (let j = 0; j < M.length; j++) H[(o + i) * NOS * 12 + j] = h(M[j]); } o += c.n; }
   if (!plus) return { H, n, clips };
   const L = Object.entries(plus).map(([k, C]) => [k, C, C.n || 72]), H2 = new Uint16Array((n + L.reduce((s, q) => s + q[2], 0)) * NOS * 12); H2.set(H);
-  for (const [k, C, m] of L) { clips[k] = { start: o, n: m, loop: C.loop || 0 }; for (let i = 0; i < m; i++) { const u = i / (C.loop ? m : m - 1), p = C.f ? C.f(u) : pose(C, u), Z = C.sol; if (Z) p.ras = borne(Math.min(u - Z[0], Z[1] - u) / Z[2], 0, 1); const M = massue(Q, p); for (let j = 0; j < M.length; j++) H2[(o + i) * NOS * 12 + j] = h(M[j]); } o += m; }
+  for (const [k, C, m] of L) { clips[k] = { start: o, n: m, loop: C.loop || 0 }; for (let i = 0; i < m; i++) { const u = i / (C.loop ? m : m - 1), p = C.f ? C.f(u) : pose(C, u), Z = C.sol; if (C.sans) p.sans = 1; if (Z) p.ras = borne(Math.min(u - Z[0], Z[1] - u) / Z[2], 0, 1); const M = massue(Q, p); for (let j = 0; j < M.length; j++) H2[(o + i) * NOS * 12 + j] = h(M[j]); } o += m; }
   return { H: H2, n: o, clips };
 }

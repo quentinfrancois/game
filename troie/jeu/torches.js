@@ -66,6 +66,8 @@ void main(){ vP = position.xy*R; vM = aT.xy+vP; float h = aT.x*1.7+aT.y*.9; vI =
     const X = V.x + D.x * LONG * ec, Z = V.z + D.z * LONG * ec; courir(t, X, Z);
     const F = this.F, o = n * 8; F[o] = X; F[o + 1] = V.y + D.y * LONG * ec; F[o + 2] = Z; F[o + 3] = ec * t.v; F[o + 4] = (a.id * .618) % 1; F[o + 5] = t.u; F[o + 6] = t.w; F[o + 7] = m; this.n++;
   }
+  // un feu sans porteur : l'autel que le vainqueur vient d'allumer
+  brasier(d, cx, cy, cz) { if (this.n >= NB) return; const o = this.n++ * 8, F = this.F; F[o] = d.x; F[o + 1] = d.y; F[o + 2] = d.z; F[o + 3] = 1.42 * d.flamme; F[o + 4] = .37; F[o + 5] = F[o + 6] = 0; F[o + 7] = (d.x - cx) ** 2 + (d.y - cy) ** 2 + (d.z - cz) ** 2; }
   vider() { this.n = this.nf = 0; }
   // tous les hommes sont dessinés : on envoie les flammes et la lumière
   finir(r, dt) {
