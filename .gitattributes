@@ -1,0 +1,2 @@
+# chaque branche ajoute sa ligne en haut de la liste des nouveautés : on garde les deux
+troie/jeu/nouveautes.js merge=union
