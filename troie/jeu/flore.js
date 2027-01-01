@@ -135,4 +135,16 @@ export const FLORE = {
   laurier: { f: laurier, H: 1.55, so: .25, pal: [[.86, .22, .38], [.92, .50, .60], [.94, .88, .86], [.88, .26, .42]], max: [16, 70], bois: 1 },
   thym: { f: thym, H: .22, so: .15, pal: [[1, 1, 1], [1.1, .85, 1], [.85, .9, 1.05], [1, 1, 1]], max: [60, 240], bois: 1 },
 };
+// la même plante vue de plus de vingt mètres : chaque pétale, feuille ou tige de la version légère n'y est plus qu'une ou deux facettes, à la même place, de la même taille et de la même couleur
+export function lointaine(g, bois) {
+  const P = g.attributes.position.array, E = g.attributes.aE.array, N = g.attributes.normal.array, K = g.attributes.aC.array, W = g.attributes.aM.array, I = g.index.array, nb = P.length / 3, pere = [...Array(nb).keys()], tete = i => { while (pere[i] !== i) i = pere[i] = pere[pere[i]]; return i; };
+  for (let i = 0; i < I.length; i += 3) { const a = tete(I[i]); pere[tete(I[i + 1])] = a; pere[tete(I[i + 2])] = a; } const M = new Map(); for (let i = 0; i < nb; i++) { const t = tete(i); (M.get(t) || M.set(t, []).get(t)).push(i); }
+  const o = new Plante(3); let rang = 0; for (const L of M.values()) {
+    const at = i => [P[i * 3] + E[i * 4], P[i * 3 + 1] + E[i * 4 + 1], P[i * 3 + 2] + E[i * 4 + 2]], c = [0, 0, 0], n = [0, 0, 0], co = [0, 0, 0], m = [0, 0, 0, 0], k = 1 / L.length; for (const i of L) { const q = at(i); for (let d = 0; d < 3; d++) { c[d] += q[d] * k; n[d] += N[i * 3 + d]; co[d] += (K[i * 3 + d] / 255) ** 2 * k; } for (let d = 0; d < 4; d++) m[d] += W[i * 4 + d] / 255 * k; }
+    let A = [0, 0, 0], a = 0; for (const i of L) { const q = at(i), v = [q[0] - c[0], q[1] - c[1], q[2] - c[2]], l = Math.hypot(...v); if (l > a) { a = l; A = v; } } if (a < 1e-5) continue; A = unit(A); let B = [0, 0, 0], b = 0; for (const i of L) { const q = at(i), v = [q[0] - c[0], q[1] - c[1], q[2] - c[2]], s = v[0] * A[0] + v[1] * A[1] + v[2] * A[2], w = [v[0] - A[0] * s, v[1] - A[1] * s, v[2] - A[2] * s], l = Math.hypot(...w); if (l > b) { b = l; B = w; } } B = b > 1e-6 ? unit(B) : repere(A)[0]; n.splice(0, 3, ...unit(n));
+    if (L.length === 4 && bois) { if (rang++ % 3) continue; a *= 1.72; b *= 1.72; } /* les feuilles d'un buisson : une sur trois, plus large */
+    const f = (x, y) => [0, 1, 2].map(d => A[d] * a * x + B[d] * b * y); if (a > 3.2 * b) { const k0 = o.s([0, 1, 2].map(d => c[d] - A[d] * a), f(0, .9), b, co, m, n); o.s([0, 1, 2].map(d => c[d] - A[d] * a), f(0, -.9), b, co, m, n); o.s([0, 1, 2].map(d => c[d] + A[d] * a), [0, 0, 0], b, co, m, n); o.t(k0, k0 + 1, k0 + 2); }
+    else { const k0 = o.s(c, f(1, 0), a, co, m, n); o.s(c, f(0, 1), a, co, m, n); o.s(c, f(-1, 0), a, co, m, n); o.s(c, f(0, -1), a, co, m, n); o.t(k0, k0 + 1, k0 + 2, k0, k0 + 2, k0 + 3); }
+  } return o.finir();
+}
 export { hasard };
