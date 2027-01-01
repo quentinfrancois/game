@@ -1,0 +1,23 @@
+// Les nouveautés à tester, à droite du menu. À chaque mise en ligne, ajoute UNE ligne en haut de la liste :
+// [le jour, un titre court, ce qu'il y a à essayer en une phrase, où l'essayer : 'essai', 'libre' ou 'campagne']
+// Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
+export const NOUVEAUTES = [
+  ['2027-01-01', 'Histoire libre', 'Choisis le jeu, le héros, les armées, les monstres, le décor et l’heure.', 'libre'],
+  ['2027-01-01', 'Seul ou à plusieurs', 'Un ami à tes côtés ou en face. L’ordinateur joue les places vides.', 'libre'],
+  ['2027-01-01', 'L’atelier de siège', 'Ses catapultes sur roues suivent ton armée jusqu’aux murs.', 'essai'],
+  ['2027-01-01', 'Le Kléos', 'Un seul nombre dit ce que vaut ta partie. Il monte pendant que tu joues.', 'essai'],
+  ['2027-01-01', 'Une cité plus grande', 'En mode test : une seconde rue, un stade et six tours sur le rempart.', 'essai'],
+  ['2027-01-01', 'Des fiches plus claires', 'Un rond pour former, un carreau pour bâtir, un losange pour améliorer.', 'essai'],
+  ['2027-01-01', 'Le port et ses navires', 'Bâtis un port sur la plage : transport, marchand, trirème et géante.', 'libre'],
+  ['2026-12-31', 'Le soleil tourne', 'Du matin au soir, les ombres s’allongent sur la plaine.', 'essai'],
+];
+
+const CLE = 'kleos-nouveautes', lues = () => { try { return new Set(JSON.parse(localStorage.getItem(CLE)) || []); } catch { return new Set(); } };
+const jour = d => { const [, m, j] = d.split('-').map(Number); return `${j === 1 ? '1er' : j} ${['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][m - 1]}`; };
+// le panneau du menu : les jours les plus récents d'abord, un point d'or devant ce qu'on n'a pas encore vu
+export function peindreNouveautes(max = 8) {
+  const L = lues(); let d = ''; return `<aside class="nouv f"><h3>À tester</h3><div>${NOUVEAUTES.slice(0, max).map(([j, t, x, a]) => { const h = j === d ? '' : `<i>${jour(d = j)}</i>`; return `${h}<button data-a="${a}"${L.has(t) ? '' : ' class="neuf"'}><b>${t}</b><span>${x}</span></button>`; }).join('')}</div></aside>`;
+}
+export const nbNouvelles = () => { const L = lues(); return NOUVEAUTES.filter(q => !L.has(q[1])).length; };
+// on part jouer : ce qui était à l'écran est vu
+export const marquerLues = () => { try { localStorage.setItem(CLE, JSON.stringify(NOUVEAUTES.map(q => q[1]))); } catch { } };

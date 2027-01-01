@@ -10,7 +10,7 @@ export const DECORS = {
   fleuve: { nom: 'Le Scamandre', dit: 'Le fleuve et son pont sur un flanc', de: 'au bord du Scamandre', chap: 1, x: -44, z: 20, r: 60 },
   nefs: { nom: 'Les nefs', dit: 'Le camp achéen et la mer derrière les lignes', de: 'devant les nefs', chap: 1, x: 0, z: 142, r: 58 },
   ile: { nom: 'L’île du Cyclope', dit: 'Une vallée verte sous la montagne qui fume', de: 'sur l’île du Cyclope', chap: 2, x: -14, z: -32, r: 58 },
-  cite: { nom: 'Ta cité', dit: 'Une cité déjà grande, ses murs et sa grande porte', de: 'devant ta cité', chap: 1, x: -20, z: 112, r: 46 },
+  cite: { nom: 'Ta cité', dit: 'Une cité déjà grande, ses murs et sa grande porte', de: 'devant ta cité', chap: 1, x: -20, z: 90, r: 46 },
 };
 export const HEURES = { matin: ['Matin', 66, 'au matin'], midi: ['Midi', 270, 'en plein midi'], soir: ['Soir', 452, 'au soir'], nuit: ['Nuit', 600, 'de nuit'] };
 export const BUTS = {
