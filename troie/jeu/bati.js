@@ -41,7 +41,7 @@ export class Bati {
     const mt = m === 2 ? 1 : m, q = this.v([x, e, z], [0, 1, 0], [wb, db], col, mt); for (let i = 0; i < N; i++) this.v([C[i][0], e, C[i][1]], [0, 1, 0], [C[i][0] - x + wb, db - C[i][1] + z], col, mt); for (let i = 0; i < N; i++) this.i.push(q, q + 1 + (i + 1) % N, q + 1 + i); return this;
   }
   // ici brûle un vrai feu (lueurs.js le trouve dans la forme et y met une flamme) ; t : sa taille
-  feu(x, y, z, t) { const a = new THREE.Vector3(x, y, z).applyMatrix4(this.t); (this.feux ??= []).push([a.x, a.y, a.z, t * this.k]); return this; }
+  feu(x, y, z, t, l = 1) { const a = new THREE.Vector3(x, y, z).applyMatrix4(this.t); (this.feux ??= []).push([a.x, a.y, a.z, t * this.k, l]); return this; } // l : la part de sa lumière, quand plusieurs feux sont proches
   // un drapeau se hisse ici (drapeaux.js) ; t : sa taille ; s : 0 un drapeau, 1 une bannière contre un mur, 2 une longue flamme ; q : 1 aux Achéens, 0 aux Troyens, 2 au maître du bâtiment ; ry : où regarde le mur ; m : ce qu'il gravit
   drapeau(x, y, z, t, s = 0, q = 2, ry = 0, m = 0) { const a = new THREE.Vector3(x, y, z).applyMatrix4(this.t), b = new THREE.Vector3(x + Math.sin(ry), y, z + Math.cos(ry)).applyMatrix4(this.t); (this.drapeaux ??= []).push([a.x, a.y, a.z, t * this.k, s, q, Math.atan2(b.x - a.x, b.z - a.z), m * this.k]); return this; }
   // le mât, sa pomme d'or, et ce qui flotte au bout
@@ -209,8 +209,8 @@ export function vase(B, x, y, z, s = 1, c = BRONZE) {
 // le même sur un socle de marbre : il orne les places et les seuils
 export const cratere = (B, x, y, z, s = 1, c = BRONZE) => vase(socleRond(B, x, y, z, s), x, y + .75 * s, z, s, c);
 // une vasque de bronze pleine de braises, sur son socle de marbre. Le feu est rare dans la cité : l'autel de Zeus, les lieux saints, le seuil de Priam
-export function vasque(B, x, y, z, s = 1, flamme = true) {
-  socleRond(B, x, y, z, s); tourner(B, x, y + .75 * s, z, s, [[.20, 0], [.12, .06], [.12, .14], [.22, .20], [.44, .32], [.56, .47], [.60, .50], [.60, .54], [.50, .541]], BRONZE); tourner(B, x, y + 1.19 * s, z, s, [[.535, 0], [.565, .03]], OR); charbons(B, x, y + 1.24 * s, z, .51 * s); if (flamme) B.feu(x, y + 1.36 * s, z, .56 * s); return B;
+export function vasque(B, x, y, z, s = 1, flamme = true, l = 1) {
+  socleRond(B, x, y, z, s); tourner(B, x, y + .75 * s, z, s, [[.20, 0], [.12, .06], [.12, .14], [.22, .20], [.44, .32], [.56, .47], [.60, .50], [.60, .54], [.50, .541]], BRONZE); tourner(B, x, y + 1.19 * s, z, s, [[.535, 0], [.565, .03]], OR); charbons(B, x, y + 1.24 * s, z, .51 * s); if (flamme) B.feu(x, y + 1.36 * s, z, .56 * s, l); return B;
 }
 // un lit de charbons, noirs le jour, rouges dans les creux la nuit
 export function charbons(B, x, y, z, r) { B.fut(x, y, z, r, r * .9, .05 * r, [.055, .045, .04], 3, 16).fut(x, y + .05 * r, z, r * .72, r * .5, .04 * r, [.62, .13, .015], 4.3, 14); for (let k = 0; k < 30; k++) { const a = k * 2.4, u = Math.sqrt((k + .4) / 30), q = r * .88 * u, t = r * (.17 + .06 * Math.sin(k * 5.1)); B.repere(x + Math.sin(a) * q, y + r * .15 * (1 - u * u), z + Math.cos(a) * q, a * 1.7, .7 * Math.sin(k * 3.3), .7 * Math.cos(k * 2.1)).fut(0, -t * .3, 0, t * .62, t * .42, t * .85, k % 4 ? NOIR : [.20, .185, .17], 3, 5).fin(); } return B; }
