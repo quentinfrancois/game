@@ -38,7 +38,7 @@ const os = (b, R, p) => { const k = b * 12, q = r[b]; for (let i = 0; i < 3; i++
 const jo = (b, q, o) => { const k = b * 12; for (let i = 0; i < 3; i++) o[i] = M[k + i * 4] * q[0] + M[k + i * 4 + 1] * q[1] + M[k + i * 4 + 2] * q[2] + M[k + i * 4 + 3]; return o; };
 // un objet tenu : son centre, son axe long (z) et son dessus (y)
 /* les rênes vont jusqu'au poing de celui que l'on incarne : ce que leur bout doit parcourir depuis l'encolure, dans le repère de son cheval, et où est ce cheval (lu par la selle, dans troupes.js) */
-export const RENE = { uRene: { value: [0, 0, 0, 0] }, uReneP: { value: [0, -999, 0] }, uBou: { value: [0, 0, 0, .46] }, uBouN: { value: [0, 0, 1, 0] } }; // uBou, uBouN : le bouclier pendu dans son dos, centre et rayon, face et présence : la cape passe dessous
+export const RENE = { uRene: { value: [0, 0, 0, 0] }, uReneP: { value: [0, -999, 0] }, uBou: { value: [0, 0, 0, .46] }, uBouN: { value: [0, 0, 1, 0] }, uCasq: { value: [0, 1.715, -.022, 0] } }; // uBou, uBouN : le bouclier pendu dans son dos, centre et rayon, face et présence : la cape passe dessous
 const objet = (b, p, d, up, kz = 1, kx = 1) => { z_[0] = d[0]; z_[1] = d[1]; z_[2] = d[2]; unit(z_); orth(up, z_, y_); croix(y_, z_, x_); const k = b * 12; for (let i = 0; i < 3; i++) { M[k + i * 4] = x_[i] * kx; M[k + i * 4 + 1] = y_[i] * kx; M[k + i * 4 + 2] = z_[i] * kz; M[k + i * 4 + 3] = p[i]; } };
 const long = (i, j) => H(r[i][0] - r[j][0], r[i][1] - r[j][1], r[i][2] - r[j][2]);
 

@@ -19,10 +19,13 @@ export const Faune = {
   toucherBete(b, d, src) { if (b.etat === 'mort') return; b.pv -= d; if (b.pv <= 0) { b.etat = 'mort'; b.v = 0; b.t = 0; this.gesteB(b, 'mort', .12); this.son.jouer('corps', b.x, b.z); } else b.blesse = true; this.effrayer(b.h, src.x, src.z, 24); if (b.blesse) b.t = 1.6; },
   faune(dt) {
     for (const h of this.hardes) { h.t -= dt; if (h.t <= 0) { h.t = 48 + R() * 25; const n = this.betes.reduce((s, b) => s + (b.h === h && b.etat !== 'mort'), 0); if (n > 1 && n < h.max) { const b = this.naitre(h, n > 2 && !this.betes.some(q => q.h === h && q.bete === 'cerf' && q.etat !== 'mort') ? 'cerf' : 'biche', .62); b.gr = 1; } } h.g = (h.g ?? R()) - dt; if (h.g <= 0) { h.g = .4; let p = null; for (const u of this.bats) { const [x, z] = u.centre(), d = u.civ ? 7.5 : 17; for (const b of this.betes) if (b.h === h && b.etat !== 'mort' && b.etat !== 'fuite' && Math.hypot(b.x - x, b.z - z) < d) { p = [x, z]; break; } if (p) break; } if (p) this.effrayer(h, ...p); } }
+    const h0 = this.heros?.main && this.heros.membres[0], cav = h0 && h0.v > 4 && h0.etat === 'vif' ? h0 : null;
     this.betes = this.betes.filter(b => {
       if (b.mx < 1) b.mx = Math.min(1, b.mx + dt * (b.mv || 3)); if (b.gr && b.ech < 1) b.ech += dt * .006; const c = b.clB;
       if (b.etat === 'mort') { b.phB = Math.min(.999, b.phB + dt / .95); b.v = 0; if (b.viande <= 0) { b.t += dt; b.y -= dt * .3; return b.t < 3; } return true; }
       b.t -= dt; let vv = 0, cv = b.cap;
+      // un cavalier au galop droit dessus : la bête l'entend venir de loin et se jette de côté, elle ne passe jamais à travers le cheval
+      if (cav) { const s = Math.sin(cav.cap), c_ = Math.cos(cav.cap), u = b.x - cav.x, w = b.z - cav.z, f = u * s + w * c_, l = u * c_ - w * s, co = l < 0 ? -1 : 1; if (f > -3 && f < 8 + cav.v * 1.6 && Math.abs(l) < 7) { b.etat = 'fuite'; b.t = Math.max(b.t, 1.2); b.dir = cav.cap + co * 1.25; if (Math.abs(l) < 2.6 && f < 6) { const e = (2.6 - Math.abs(l)) * Math.min(1, dt * 10) * co, x = b.x + c_ * e, z = b.z - s * e; if (!bloque(x, z)) { b.x = x; b.z = z; } } } }
       if (b.etat === 'fuite') { vv = b.blesse ? 3.4 : b.E.v; cv = b.dir; if (b.t <= 0) { b.etat = 'pas'; b.but = null; b.t = 9; } }
       else if (b.etat === 'pas') { if (!b.but) b.but = pointLibre(b.h.x + (R() - .5) * 17, b.h.z + (R() - .5) * 17); const dx = b.but[0] - b.x, dz = b.but[1] - b.z, d = Math.hypot(dx, dz); cv = Math.atan2(dx, dz); vv = d > 16 ? 5 : 1.25; if (d < 1 || b.t <= 0) { b.etat = R() < .72 ? 'broute' : 'repos'; b.t = 6 + R() * 12; b.but = null; } }
       else if (b.t <= 0) { b.etat = R() < .65 ? 'pas' : b.etat === 'broute' ? 'repos' : 'broute'; b.t = b.etat === 'pas' ? 14 : 4 + R() * 9; }
