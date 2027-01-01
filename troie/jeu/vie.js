@@ -1,5 +1,5 @@
 // La vie de tous les jours : promeneurs, enfants, fumées des foyers, oiseaux ; les terres à tenir et les étapes d'une cité qui grandit.
-import { ILE } from './chapitre.js'; import { plan } from './monde.js'; import * as THREE from '../lib/three.module.min.js';
+import { ILE } from './chapitre.js'; import { plan, ENCEINTES } from './monde.js'; import * as THREE from '../lib/three.module.min.js';
 import { TYPES, TEINTES, HOMMES, FEMMES, chemin, pointLibre } from './bataille.js';
 import { BATIS } from './cite.js';
 import { hauteur, sol, cote, TROIE, LIEUX, etendard, matBati } from './monde.js';
@@ -44,9 +44,9 @@ export const Vie = {
   embellir(p, muet) {
     if (this.campe) return;
     // le camp est devenu une cité : on éteint les feux de bivouac
-    const D = this.donjon, [, z1] = this.devant(20), f = Math.sign(z1 - D.z), a = 12.5, b = this.plan ? this.grec ? 88 : 84 : 72, M = this.M; if (M.bivouac && this.grec && (p || this.plan)) { M.detacher(M.bivouac); this.sc.remove(M.bivouac); M.bivouac = null; M.feux.splice(0, 2); } M.placette(D.x, D.z, 18.5); M.paver([D.x, D.z + f * a], [D.x, D.z + f * b], this.plan ? 5.2 : 4.7); if (this.plan) this.tracerPlan(p || 0); if (!this.grec) M.paver([D.x, D.z - 14], [D.x, D.z - 24], 3.0);
+    const D = this.donjon, [, z1] = this.devant(20), f = Math.sign(z1 - D.z), a = 12.5, b = this.plan ? this.grec ? Math.round(D.z - ENCEINTES[1].portes[0][1] - 1.5) : 84 : 72, M = this.M; if (M.bivouac && this.grec && (p || this.plan)) { M.detacher(M.bivouac); this.sc.remove(M.bivouac); M.bivouac = null; M.feux.splice(0, 2); } M.placette(D.x, D.z, 18.5); M.paver([D.x, D.z + f * a], [D.x, D.z + f * b], this.plan ? 5.2 : 4.7); if (this.plan) this.tracerPlan(p || 0); if (!this.grec) M.paver([D.x, D.z - 14], [D.x, D.z - 24], 3.0);
     this.eauSale = true; if (!p) return; if (this.rue_) { this.sc.remove(this.rue_); this.rue_.geometry.dispose(); this.rue_ = null; } const B = new Bati(), S_ = [['laurier', 'banc', 'laurier', 'cratere'], ['cypres', 'fleurs', 'cratere', 'cypres', 'banc'], ['colonne', 'cypres', 'dieu', 'fleurs'], ['colonne', 'dieu', 'cypres', 'colonne', 'fleurs']][p - 1], libre = (x, z) => !this.batis.some(q => !q.trace && !q.tourDe && q !== D && Math.hypot(q.x - x, q.z - z) < q.r + 1.1) && !this.batis.some(q => q.trace && Math.hypot(q.x - x, q.z - z) < 3.4) && !surRoute(x, z);
-    let n = 0; for (let d = 17; d < b - 3; d += 6.6, n++) for (const s of [-1, 1]) { const x = D.x + s * (this.plan ? 5.3 : 4.75), z = D.z + f * d; if (libre(x, z) && !(this.plan && Math.abs(z - plan(this).vz) < 11)) { motifRue(B, S_[n % S_.length], x, hauteur(x, z), z, s > 0 ? Math.PI : 0, n + (s > 0 ? 2 : 0)); } }
+    let n = 0; for (let d = 17; d < b - 3; d += 6.6, n++) for (const s of [-1, 1]) { const x = D.x + s * (this.plan ? 5.3 : 4.75), z = D.z + f * d; if (libre(x, z) && !(this.plan && [plan(this).vz, ...plan(this).rues || []].some(v => Math.abs(z - v) < 11))) { motifRue(B, S_[n % S_.length], x, hauteur(x, z), z, s > 0 ? Math.PI : 0, n + (s > 0 ? 2 : 0)); } }
     for (let i = 0; i < 10; i++) { const t = (i + .5) / 10 * TAU, x = D.x + S(t) * 18.6, z = D.z + C(t) * 18.6; if (libre(x, z) && z < cote(x) - 14) motifRue(B, p > 2 ? (i % 2 ? 'colonne' : 'cypres') : p > 1 ? (i % 2 ? 'cypres' : 'fleurs') : i % 2 ? 'laurier' : 'cratere', x, hauteur(x, z), z, t + Math.PI / 2, i); }
     this.eauSale = true; if (B.p.length) { const g = B.geo(); g.userData.bords = []; const m = this.rue_ = new THREE.Mesh(g, matBati); m.castShadow = m.receiveShadow = true; this.sc.add(m); M.fixer(m); }
   },

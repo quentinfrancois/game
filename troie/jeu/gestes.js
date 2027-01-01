@@ -20,19 +20,19 @@ const LARGE = 6; // la lueur déborde du fil : demi-largeur du ruban, en épaiss
 export class Ruban {
   constructor(sc) {
     const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(MAX * 6); this.u = new Float32Array(MAX * 8); this.i = new Uint16Array(MAX * 6); for (const [k, a, n] of [['position', this.p, 3], ['aU', this.u, 4]]) { const b = new THREE.BufferAttribute(a, n); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); } g.setIndex(new THREE.BufferAttribute(this.i, 1)); g.setDrawRange(0, 0);
-    const U = this.U = { uT: { value: 0 }, uF: { value: 0 }, uC: { value: .1 }, uR: { value: 0 }, uB: { value: 0 }, uK: { value: 1 }, uN: uni.nuit }, mat = (fort, f) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, depthFunc: f, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uA: { value: fort } }, vertexShader: 'attribute vec4 aU; varying vec4 vU; void main(){ vU = aU; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec4 vU; uniform float uA, uT, uF, uC, uR, uB, uK, uN;
+    const U = this.U = { uT: { value: 0 }, uF: { value: 0 }, uC: { value: .1 }, uR: { value: 0 }, uB: { value: 0 }, uK: { value: 1 }, uG: { value: 1 }, uQ: { value: 60 }, uN: uni.nuit }, mat = (fort, f) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, depthFunc: f, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uA: { value: fort } }, vertexShader: 'attribute vec4 aU; varying vec4 vU; void main(){ vU = aU; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec4 vU; uniform float uA, uT, uF, uC, uR, uB, uK, uG, uQ, uN;
 float hc(float x){ return fract(sin(x*127.1)*43758.5453); }
-void main(){ // vU : distance, travers (-1 à 1), longueur
- float d = vU.x/uC, L = vU.z/uC, e = abs(vU.y)*${LARGE.toFixed(1)}, a; vec3 c, lu = vec3(0.);
+void main(){ // vU : distance, travers (-1 à 1), longueur ; uG : la part déjà parcourue ; uQ : la queue qui s'estompe
+ float d = vU.x/uC, L = vU.z/uC*uG, e = abs(vU.y)*${LARGE.toFixed(1)}, a; vec3 c, lu = vec3(0.);
  vec3 or1 = vec3(1.,.965,.80), or2 = vec3(1.,.80,.36), or3 = vec3(.80,.48,.10);
  { float e0 = e; e /= uK;
   float r = L-d, H = min(8.5, L*.45), k = r/H, pt = k < 1. ? 3.7*k*smoothstep(1., .93, k)+step(.93,k)*smoothstep(.93,1.,k) : 1.; // la pointe, un triangle franc
   or1 = mix(or1, vec3(1.,.60,.46), uR); or2 = mix(or2, vec3(.98,.13,.07), uR); or3 = mix(or3, vec3(.52,.02,.02), uR); or1 = mix(or1, vec3(.80,.94,1.), uB); or2 = mix(or2, vec3(.26,.62,1.), uB); or3 = mix(or3, vec3(.03,.16,.50), uB);
-  float ne = smoothstep(0., min(60., L*.55), d), fil = smoothstep(pt, pt*.45, e)*step(.001,pt), bord = smoothstep(pt+.95, pt*.8, e)*step(.001,k);
+  float ne = smoothstep(0., min(uQ, L*.55), d)*step(d, L+.01), fil = smoothstep(pt, pt*.45, e)*step(.001,pt), bord = smoothstep(pt+.95, pt*.8, e)*step(.001,k);
   float on = pow(.5+.5*sin(d*.062-uT*5.2), 10.), ec = 0.; // une onde de lumière court vers la pointe
   for(int i=0;i<2;i++){ float l = 17.+float(i)*9., ce = floor(d/l), h = hc(ce+float(i)*57.), v = (h*2.-1.)*3.4, tw = pow(.5+.5*sin(uT*(3.+h*4.)+h*40.), 14.); vec2 q = vec2(d-(ce+.5+(hc(ce+9.)-.5)*.5)*l, vU.y*${LARGE.toFixed(1)}-v); ec += tw*(exp(-dot(q,q)*1.6)+.55*exp(-abs(q.x)*.9-abs(q.y)*7.)+.55*exp(-abs(q.y)*.9-abs(q.x)*7.)); }
   c = mix(or3, mix(or2, or1, clamp(smoothstep(.75,.0,e/max(pt,.01))*.75+on*.5,0.,1.)), fil); a = max(fil*.96, bord*.42); float ha = pow(max(0.,1.-e0/${LARGE.toFixed(1)}), 2.6);
-  lu = or2*ha*(.20+.22*on)+or1*ec*.9; float s = d/L, fo = smoothstep(uF*1.35-.35, uF*1.35, s+.06*sin(d*.7))*(1.-uF*uF*uF); a *= ne*fo; lu *= (.25+.75*ne)*fo;
+  lu = or2*ha*(.20+.22*on)+or1*ec*.9; float s = d/L, fo = smoothstep(uF*1.35-.35, uF*1.35, s+.06*sin(d*.7))*(1.-uF*uF*uF); a *= ne*fo; lu *= (.25+.75*ne)*fo*step(d, L+.01);
  }
  c *= 1.-.45*uN; lu *= 1.-.80*uN; gl_FragColor = vec4(c*a+lu, a)*uA*(1.-.25*uN); }` });
     this.m = [new THREE.Mesh(g, mat(1, THREE.LessEqualDepth)), new THREE.Mesh(g, mat(.22, THREE.GreaterDepth))]; for (const m of this.m) { m.frustumCulled = false; m.renderOrder = 4; m.visible = false; sc.add(m); } this.sc = sc;
@@ -63,7 +63,7 @@ export const Gestes = {
   prise(p) { if (this.pose || this.trace_ || this.vise || this.pave_ || this.brosse_ || p.b) return null; let r = null, m = 1; for (const b of this.sel) if (b.T.tour && b.membres[0] && this.presTour_(b.membres[0], p.x, p.y) < 1) return b; for (const b of this.sel) for (const a of b.membres) { const e = this.ecran(a.x, a.y + 1, a.z), t = (b.civ ? 28 : 40) * S, d = e ? Math.hypot(e[0] - p.x, e[1] - p.y) / t : 9; if (d < m) { m = d; r = b; } } return r || this.mienSous(p.x, p.y, (p.souris ? 22 : 32) * S, (p.souris ? 16 : 24) * S); },
   // appui long, hors de nos troupes : les troupes choisies s'y rendront ; sans troupe choisie, on pourra entourer ; fiche d'un bâtiment ouverte, on fixe son ralliement
   appuiPris(p) {
-    if (this.mode !== 'attente' || this.pose || this.vise || this.viseOeil || this.trace_ || this.pave_ || this.brosse_) return; if (this.ral_) { navigator.vibrate?.(18); return this.debutAppui(p); } if (this.cata_) return this.debutTir(p); if (this.nav_ && !this.sel.size) { navigator.vibrate?.(18); return this.debutNef(p); } // une catapulte est choisie : l'appui la fait viser
+    if (this.mode !== 'attente' || this.pose || this.vise || this.viseOeil || this.trace_ || this.pave_ || this.brosse_) return; if (this.ral_) { navigator.vibrate?.(18); return this.debutAppui(p); } if (this.cata_ && !this.cata_[0].bat) return this.debutTir(p); if (this.nav_ && !this.sel.size) { navigator.vibrate?.(18); return this.debutNef(p); } // une catapulte est choisie : l'appui la fait viser
     this.tenu_ = { x: p.x, y: p.y, t: performance.now() }; navigator.vibrate?.(18); if ([...this.sel].some(b => !b.mort)) return this.debutAppui(p); this.mode = 'tenu'; p.xt = p.x; p.yt = p.y; this.lacher();
   },
   // un anneau s'ouvre sous le doigt quand l'appui est pris
@@ -78,7 +78,7 @@ export const Gestes = {
   },
   suiteAppui(p) { const A = this.appui_; if (A && Math.hypot(A.e[0] - p.x, A.e[1] - p.y) > 3) this.placerAppui(p); },
   finAppui(p) { const A = this.appui_; this.appui_ = null; if (!A) return; if (A.ral) return void this.fixerRalliement(A.ral, p.x, p.y); const j = this.jeu; if (j.gb && !j.gbP && !j.fin) { const F = A.F.filter(f => f[0] && !f[0].civ && !f[0].haut); if (F.length) return this.poserEnPlace(F); } this.ordonner(p.x, p.y); },
-  fixerRalliement(b, px, py) { const [x, z] = this.sol(px, py); if (Math.hypot(b.x - x, b.z - z) >= 240) return false; this.jeu.rallier(b, [x, z]); this.fx.onde(x, z, 2.6, [.95, .80, .42], .8); this.son.jouer('ordre'); this.message(b.nom + ' : ralliement fixé ici.', 'or'); return true; },
+  fixerRalliement(b, px, py) { const [x, z] = this.sol(px, py); if (Math.hypot(b.x - x, b.z - z) >= 240) return false; this.jeu.rallier(b, [x, z]); this.fx.onde(x, z, 2.6, [.95, .80, .42], .8); this.montrerRalliement(b, x, z); this.son.jouer('ordre'); this.message(b.nom + ' : les recrues se rallieront ici.', 'or'); return true; },
   annulerGeste() { this.appui_ = null; this.oterTir(); if (this.routeN_) { this.routeN_ = null; this.majRuban(true); } if (this.chemin_) { this.chemin_ = null; this.majRuban(true); } this.lasso_ = null; },
 
   /* ----- toucher : choisir ----- */
