@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { hauteur } from './monde.js';
 import { uni } from './nature.js';
 import { temps } from './troupes.js';
-import { vent } from './vent.js';
+import { vent } from './vent.js'; import { PRES } from './pre.js';
 import { chemin, pointLibre } from './bataille.js';
 
 export const JOUR = 540, SOMBRE = 180, TOUR = JOUR + SOMBRE, CREP = 26;
@@ -66,10 +66,10 @@ export const Saisons = {
 /* ----- pétales, poussière d'or, feuilles mortes et flocons ----- */
 export class Flocons {
   constructor(sc, n) {
-    const g = new THREE.BufferGeometry(), a = new Float32Array(n * 3), b = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a.set([R(), R(), R()], i * 3); b.set([R(), R(), R(), (i + .5) / n], i * 4); } g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('aR', new THREE.BufferAttribute(b, 4)); this.U = { uT: temps, uAirM: vent.U.uAirM, uSa: uni.saison, uNu: uni.nuit, uC: { value: new THREE.Vector3() }, uE: { value: 800 }, uB: { value: new THREE.Vector3(70, 30, 70) }, uF: { value: 1 } };
-    this.m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.U, vertexShader: `attribute vec4 aR; uniform vec4 uSa; uniform vec2 uAirM; uniform float uT, uE, uF, uNu; uniform vec3 uC, uB; varying vec4 vC; varying vec2 vF; void main(){
+    const g = new THREE.BufferGeometry(), a = new Float32Array(n * 3), b = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a.set([R(), R(), R()], i * 3); b.set([R(), R(), R(), (i + .5) / n], i * 4); } g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('aR', new THREE.BufferAttribute(b, 4)); this.U = { uT: temps, uAirM: vent.U.uAirM, uSa: uni.saison, uNu: uni.nuit, uC: { value: new THREE.Vector3() }, uE: { value: 800 }, uB: { value: new THREE.Vector3(70, 30, 70) }, uF: { value: 1 }, uPres: PRES.uPres };
+    this.m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.U, vertexShader: `attribute vec4 aR; uniform vec4 uSa; uniform vec2 uAirM; uniform float uT, uE, uF, uNu; uniform vec4 uPres; uniform vec3 uC, uB; varying vec4 vC; varying vec2 vF; void main(){
  float hi = uSa.w, au = uSa.z, pr = uSa.x, part = pr*.42+uSa.y*.20+au*.55+hi*1.; float ch = pr*.62+uSa.y*-.10+au*1.05+hi*1.35; vec3 v = vec3(0., -ch*(.7+.6*aR.y), .25*(aR.z-.5)); vec3 p = position*uB+v*uT; p.xz += uAirM*(.12+.10*aR.x); p.x += sin(uT*(.7+aR.x)+aR.y*40.)*(.8*au+.7*pr+.35*hi); p.z += cos(uT*(.6+aR.z)+aR.x*30.)*(.8*au+.7*pr+.35*hi); p = mod(p-uC, uB)-uB*.5; vec3 w = p+uC;
- vec4 m = viewMatrix*vec4(w,1.); gl_Position = projectionMatrix*m; float t = pr*.15+uSa.y*.07+au*.30+hi*.13; gl_PointSize = clamp(t*(.7+.7*aR.z)*uE/max(1.,-m.z), 1.2, 26.); vec3 q = abs(p)/(uB*.5); float bo = (1.-smoothstep(.75,1.,max(q.x,q.z)))*smoothstep(1.,.8,q.y)*smoothstep(2.5,7.,-m.z); vF = vec2(uT*(1.2+2.*aR.x)+aR.y*20., au+pr);
+ vec4 m = viewMatrix*vec4(w,1.); gl_Position = projectionMatrix*m; float t = (pr*.15+uSa.y*.07+au*.30+hi*.13)*mix(1., .26, uPres.x); /* vus d'un cheval, des pétales à leur vraie taille */ gl_PointSize = clamp(t*(.7+.7*aR.z)*uE/max(1.,-m.z), 1.2, mix(26., 9., uPres.x)); vec3 q = abs(p)/(uB*.5); float bo = (1.-smoothstep(.75,1.,max(q.x,q.z)))*smoothstep(1.,.8,q.y)*smoothstep(2.5,7.,-m.z); vF = vec2(uT*(1.2+2.*aR.x)+aR.y*20., au+pr);
  vec3 c = pr*mix(vec3(1.,.72,.80), vec3(1.,.93,.93), aR.z)+uSa.y*vec3(1.2,.90,.45)+au*mix(vec3(.80,.16,.04), vec3(1.,.55,.08), aR.z)+hi*vec3(.93,.96,1.); vC = vec4(c*(1.-.72*uNu), bo*uF*step(aR.w, part)*(pr*.9+uSa.y*.35+au*.95+hi*.85)); }`,
       fragmentShader: `varying vec4 vC; varying vec2 vF; void main(){ if(vC.a < .01) discard; vec2 q = gl_PointCoord*2.-1.; float c = cos(vF.x), s = sin(vF.x); vec2 p = vec2(q.x*c-q.y*s, q.x*s+q.y*c); p.x *= mix(1., 1.9+abs(sin(vF.x*.7))*1.6, vF.y); float r = length(p), a = 1.-smoothstep(mix(.25,.82,vF.y), 1., r); if(a < .02) discard; gl_FragColor = vec4(vC.rgb*(.82+.18*q.y), vC.a*a);
 #include <tonemapping_fragment>
