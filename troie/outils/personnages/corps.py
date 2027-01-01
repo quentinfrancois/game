@@ -83,6 +83,6 @@ if __name__=='__main__':
     dF={c:dict(index=(8,14,10,4),middle=(14,20,14,1),ring=(20,24,16,-2),pinky=(24,26,18,-6),thumb=(0,0,0),pouce=[(12,14,0),(6,2,0),(4,6,0)]) for c in 'lr'}
     F=corps('f',{'caucasian-female-young':1.,'universal-female-young-averagemuscle-averageweight':.55,'universal-female-young-averagemuscle-minweight':.45,'female-young-averagemuscle-averageweight-idealproportions':.55,'female-young-averagemuscle-minweight-idealproportions':.45},dF,1.70,tronc=(1.03,1.0))
     np.savez('f.npz',**{k:v for k,v in F.items() if k!='ferme'})
-    dH={'r':dict(index=(62,80,55),middle=(66,84,58),ring=(68,86,58),pinky=(70,84,58),thumb=(0,0,0),pouce=[(18,34,0),(0,-34,0),(0,-38,0)]),'l':dict(index=(60,78,50),middle=(64,82,54),ring=(66,82,54),pinky=(66,80,54),thumb=(0,0,0),pouce=[(18,34,0),(0,-34,0),(0,-38,0)])}
+    dH={'r':dict(index=(62,80,55),middle=(66,84,58),ring=(68,86,58),pinky=(70,84,58),thumb=(0,0,0),pouce=[(18,34,0),(0,-34,0),(0,-38,0)]),'l':dict(index=(76,92,56),middle=(78,94,58),ring=(78,94,58),pinky=(78,90,58),thumb=(0,0,0),pouce=[(0,-10,30),(0,-45,0),(0,-40,0)])}
     H=corps('h',{'caucasian-male-young':1.,'universal-male-young-maxmuscle-averageweight':.75,'universal-male-young-averagemuscle-averageweight':.25,'male-young-maxmuscle-averageweight-idealproportions':.75,'male-young-averagemuscle-averageweight-idealproportions':.25},dH,1.80,tronc=(1.04,1.0),gros={'calf':1.05})
     np.savez('h.npz',**{k:v for k,v in H.items() if k!='ferme'})

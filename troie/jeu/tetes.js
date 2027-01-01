@@ -17,7 +17,7 @@ export const TETES = {
   // les soldats
   hoplite: ['p06', 'brun'], myrmidon: ['m20', 'brun'], archer: ['m02', 'brun'], cavalier: ['bm06', 'brun'], garde: ['p07', 'noir'], dardanien: ['sm01', 'noir'], archerTroyen: ['sm04', 'noir'], amazone: ['f01', 'chatain'],
   // les nymphes
-  baigneuse: ['f11', 'chatain'], ondine: ['f15', 'roux'], naiade: ['f03', 'brun'], dryade: ['f11', 'roux'], oreade: ['f15', 'chatain'], charite: ['f03', 'blond'], thetis: ['f15', 'chatain'], idaia: ['f03', 'roux'],
+  baigneuse: ['f11', 'chatain'], ondine: ['f15', 'roux'], naiade: ['f03', 'brun'], dryade: ['f11', 'roux'], oreade: ['f15', 'chatain'], charite: ['f03', 'blond'], robe: ['f15', 'roux'], thetis: ['f15', 'chatain'], idaia: ['f03', 'roux'],
   // les poètes et le devin
   homere: ['boucle', 'blanc'], hesiode: ['m05', 'gris'], tiresias: ['m03', 'blanc'],
   // d'autres visages dans les mêmes rangs, visibles de près

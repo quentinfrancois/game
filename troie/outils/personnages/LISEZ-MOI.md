@@ -6,7 +6,8 @@ Il faut Python avec `bpy`, `numpy`, `scipy`, `pillow` et `meshoptimizer`, et les
 
 1. `corps.py` : le corps d'homme et le corps de femme, posés sur le squelette du jeu.
 2. `robe.py` (commandes : `lot2.sh`) : la robe ionienne et le péplos, tombés par simulation de tissu. `cheveux.py` : les coiffures. `bijoux.py` : les parures et les liserés.
-3. `femme.py ionienne peplos`, puis `exporter.py` : les huit femmes.
+   `pose_robe.py` : la robe que la baigneuse a laissée, tombée sur son rocher.
+3. `femme.py ionienne peplos`, puis `exporter.py` : les femmes, les deux baigneuses dans leur drap de bain et la robe posée.
 4. `tout_h.sh` : `homme.py` (cuirasse, corselet, tunique, ptéryges, jambières, brassards, sandales, épée), puis `exporter_h.py`. Chaque type de soldat est une tenue partagée suivie de ses pièces à lui (casque, armes, bouclier).
 5. `node outils/tasser.mjs nymphes hommes soldats heros`, puis `node outils/versions.mjs`.
 
