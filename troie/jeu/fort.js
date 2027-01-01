@@ -3,7 +3,7 @@ import { ILE } from './chapitre.js'; import * as THREE from '../lib/three.module
 import { BATIS } from './cite.js'; import { TYPES, majPassages, pointLibre, poserPortes, separes } from './bataille.js'; import { PLANS, maille } from './bati.js'; import { HTOUR } from './reseau.js'; import { PONT_C } from './catapultes.js';
 import { fort as plan3D, planFort, emplacement, battantFort, CH, HT, CATA_H, HK, EC, ECS, EP, HE, HS, HP, KP, KL, KZ, TP, FL, ESC, PETIT } from './forts.js';
 import { etatPartie } from './partiesfort.js'; import { titreFamille } from './familles.js';
-import { ENCEINTES, hauteur, sol, bloque, obstacle, cote, fleuve, dansEnceinte, pres_, BX, BZ, TROIE, BASE, MOULINS, PONT, GUES, SOURCES } from './monde.js';
+import { ENCEINTES, AVANCE, hauteur, sol, bloque, obstacle, cote, fleuve, dansEnceinte, pres_, BX, BZ, TROIE, BASE, MOULINS, PONT, GUES, SOURCES } from './monde.js';
 
 const S = Math.sin, C = Math.cos, D6 = planFort(6).D, D9 = planFort(8).D, W6 = planFort(6).W, ZT = planFort(6).tour, RECUL = (D9 - D6) / 2; export const FOND9 = -D6 / 2 - RECUL * 2;
 export const EF = .80, ARMEE = ['caserne', 'archerie', 'haras', 'forge', 'hospice'], FO_ARR = KZ + KP + 1.3; // le donjon déborde derrière le mur du fond
@@ -119,7 +119,7 @@ export const Fort = {
   },
   // le flanc droit de la grande porte est la place du fort : la mine et la carrière qui l'occupaient s'ouvrent un peu plus loin à l'est
   degagerFlanc_() {
-    this.flanc = 1; for (const [L, x0, z0, x, z, r] of ILE ? [[this.M.mines, 84, 114, 106, 110, 4.6], [this.M.carrieres, 64, 82, 106, 88, 3.8]] : [[this.M.mines, 78, 104, 104, 108, 4.6], [this.M.carrieres, 44, 86, 102, 84, 3.8]]) { const m = L.find(q => q.x === x0 && q.z === z0); if (!m) continue; for (const a of [...this.M.arbres]) if (Math.hypot(a.x - x, a.z - z) < 9) this.effacer(a); this.M.deblayer?.((u, v) => Math.hypot(u - x, v - z) < 6); this.M.detacher(m.g); obstacle(x0, z0, r, -1); Object.assign(m, { x, z, y: sol(x, z) }); m.g.position.set(x, m.y, z); m.g.updateMatrixWorld(true); obstacle(x, z, r, 1); this.M.fixer(m.g); } return [45, 108];
+    this.flanc = 1; for (const [L, x0, z0, x, z, r] of ILE ? [[this.M.mines, 84, 114, 106, 110, 4.6], [this.M.carrieres, 64, 82, 106, 88, 3.8]] : [[this.M.mines, 78, 104, 104, 108, 4.6], [this.M.carrieres, 44, 86, 102, 84, 3.8]]) { const m = L.find(q => q.x === x0 && q.z === z0); if (!m) continue; for (const a of [...this.M.arbres]) if (Math.hypot(a.x - x, a.z - z) < 9) this.effacer(a); this.M.deblayer?.((u, v) => Math.hypot(u - x, v - z) < 6); this.M.detacher(m.g); obstacle(x0, z0, r, -1); Object.assign(m, { x, z, y: sol(x, z) }); m.g.position.set(x, m.y, z); m.g.updateMatrixWorld(true); obstacle(x, z, r, 1); this.M.fixer(m.g); } return [45, this.essai ? 108 - AVANCE : 108];
   },
   // un fort déjà bâti, au pied des remparts, à côté de la porte
   fonderFort(L, desert) {
