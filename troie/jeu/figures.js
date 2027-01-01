@@ -2,7 +2,7 @@
 // chaque sommet dit ce qu'il est dans aTete.x : 0 parure, 1 peau, 2 étoffe teinte, 3 voile teint, 4 cheveux, 5 une pièce d'avant (casque, arme, bouclier).
 // La tête garde ses propres images.
 export const FIGURE = `if(vTete.z < .3){ int kC = int(vTete.x*8.+.5); vec3 q = c; gRu = ma.g; gMe = ma.b;
- if(kC == 1) q = c*uTon*uHale*uTete.y/vec3(.431,.184,.078);
+ if(kC == 1){ q = c*uTon*uHale*uTete.y/vec3(.431,.184,.078); gE += q*vec3(.050,.018,.008); }
  else if(kC == 4){ if(diffuseColor.a < .38) discard; q = mix(uChA, uChB, clamp(c.g*1.15, 0., 1.))*uTete.y; gRu = .46; gMe = 0.; }
  else if(kC > 1){ q = mix(c*(1.+.5*ma.b), c*1.2*pow(eq, vec3(1.7)), ma.r); gE += q*.035*ma.r; }
  else q = c*(1.+.5*ma.b);
