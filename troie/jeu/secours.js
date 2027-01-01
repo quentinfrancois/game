@@ -143,7 +143,9 @@ export const Secours = {
   },
   // le calme revenu, ils relèvent les pans tombés, si les réserves le permettent
   releverBreche_(b) {
-    if (b.nid !== undefined) return null; for (const q of this.traces || []) { if (!TRACES[q.type]?.mur) continue; const L = this.breches(q); if (!L.length || L.some(s => s.rase || H(s.x - b.poste[0], s.z - b.poste[1]) > LOIN_OUVRAGE || this.dangerPres_(b, s.x, s.z, 24))) continue; const p = this.prixBreches(q); if (Object.keys(p).some(k => this[k] < p[k] + 80)) continue; const N = this.relever(q); if (N?.length) { this.dire('info', N.length > 1 ? 'Les réparateurs relèvent ' + N.length + ' pans de mur.' : 'Les réparateurs relèvent une brèche.'); return N.find(Boolean) || null; } } return null;
+    if (b.nid !== undefined) return null; for (const g of this.trouees()) {
+      if (H(g.x - b.poste[0], g.z - b.poste[1]) > LOIN_OUVRAGE || this.dangerPres_(b, g.x, g.z, 24) || Object.keys(g.prix).some(k => this[k] < g.prix[k] + 80)) continue; const N = this.relever(g.c, g.K); if (N?.length) { this.dire('info', g.eau ? 'Les réparateurs relèvent l’aqueduc.' : N.length > 1 ? 'Les réparateurs relèvent ' + N.length + ' pans de mur.' : 'Les réparateurs relèvent une brèche.'); return N[0]; }
+    } return null;
   },
   // une place où se tient déjà une troupe au repos n'en est pas une
   prise_(b, x, z) { let p = false; this.autour(x, z, 1.35, m => { if (m.bat !== b && m.v < 1.3 && H(m.x - x, m.z - z) < 1.3) p = true; }); return p; },

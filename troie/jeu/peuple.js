@@ -22,7 +22,7 @@ export const Peuple = {
   /* ----- les deux pinceaux, un geste à la fois ----- */
   ornerIci(x, z) { const b = this.batis.find(b => b.camp && this.ornable(b) && Math.hypot(b.x - x, b.z - z) < b.r * .95); if (b) return this.orner(b); return this.ornerTissu(this.tissuA(x, z)); },
   raserLot(s) {
-    let L; try { L = JSON.parse(s); } catch { return 0; } let n = 0; for (const [k, x, z] of L) { if (k === 't') { const q = (this.tissu || []).find(q => Math.hypot(q.x - x, q.z - z) < .6); if (!q) continue; for (let i = 0; i < 14; i++) this.fx.poussiere(q.x + (R() - .5) * q.w, q.y + R() * 3, q.z + (R() - .5) * q.d, (R() - .5) * 3, (R() - .5) * 3, 1.5); (this.friches ??= []).push({ x: q.x, z: q.z, r: Math.max(q.w, q.d) * .62 + 1, t: this.t + 300 }); this.oterTissu(q); n++; } else { const b = this.batis.find(b => b.camp && b.genre !== 'donjon' && !b.mort && Math.hypot(b.x - x, b.z - z) < .6); if (!b) continue; if (!b.trace) (this.friches ??= []).push({ x: b.x, z: b.z, r: b.r + 1, t: this.t + 300 }); if (b.genre === 'ferme' || b.genre === 'champ') this.M.peindreZone(b.x, b.z, b.r); this.demolir(b); n++; } } if (n) this.son.jouer('chute'); return n;
+    let L; try { L = JSON.parse(s); } catch { return 0; } let n = 0; for (const [k, x, z] of L) { if (k === 'r') { const g = this.trouees().find(g => Math.hypot(g.x - x, g.z - z) < 1); if (g) { this.oublierRuine(g.c, g.K); n++; } } else if (k === 't') { const q = (this.tissu || []).find(q => Math.hypot(q.x - x, q.z - z) < .6); if (!q) continue; for (let i = 0; i < 14; i++) this.fx.poussiere(q.x + (R() - .5) * q.w, q.y + R() * 3, q.z + (R() - .5) * q.d, (R() - .5) * 3, (R() - .5) * 3, 1.5); (this.friches ??= []).push({ x: q.x, z: q.z, r: Math.max(q.w, q.d) * .62 + 1, t: this.t + 300 }); this.oterTissu(q); n++; } else { const b = this.batis.find(b => b.camp && b.genre !== 'donjon' && !b.mort && Math.hypot(b.x - x, b.z - z) < .6); if (!b) continue; if (!b.trace) (this.friches ??= []).push({ x: b.x, z: b.z, r: b.r + 1, t: this.t + 300 }); if (b.genre === 'ferme' || b.genre === 'champ') this.M.peindreZone(b.x, b.z, b.r); this.demolir(b); n++; } } if (n) this.son.jouer('chute'); return n;
   },
 
   /* ----- à chacun sa tâche ----- */
@@ -55,7 +55,7 @@ export const Peuple = {
 };
 
 /* ----- à l'écran : la répartition, les maisons, les pinceaux ----- */
-const OUTIL = { embellir: ['Améliorer', 'Passe sur les toits à parer de marbre et d’or', 'perle'], demolir: ['Démolir', 'Passe sur ce qu’il faut raser, puis valide', 'croix'] };
+const OUTIL = { reparer: ['Réparer', 'Passe sur ce qui est tombé ou abîmé'], embellir: ['Améliorer', 'Passe sur les toits à parer de marbre et d’or'], demolir: ['Démolir', 'Passe sur ce qu’il faut raser, puis valide'] };
 export const Pinceaux = {
   cleRepartir(j) { const n = j.bras(); return Object.values(n).join('.') + K5.map(k => j.reserve_(k) / 50 | 0).join('.'); },
   ficheRepartir(j) {
@@ -67,23 +67,38 @@ export const Pinceaux = {
     else if (a === 'ornerFoyer') { if (!j.ornerIci(b.foyer.x, b.foyer.z)) this.son.jouer('non'); } else if (a === 'raserFoyer') { j.raserLot(JSON.stringify([['t', b.foyer.x, b.foyer.z]])); this.fermerMenu(); return true; } else return false; this.cleMenu = ''; this.peindreMenu(); return true;
   },
 
-  /* ----- un pinceau pour embellir, un pinceau pour démolir ----- */
+  /* ----- un pinceau pour réparer, un pour embellir, un pour démolir ----- */
   commencerBrosse(k) {
-    this.fermerMenu(); this.finPose(); this.finTrace(); this.finPavage?.(); this.choisir([]); this.lacher(); this.brosse_ = { k, L: [], n: 0, or: 0, m: null }; document.body.classList.add('pose', 'brosse'); document.body.dataset.brosse = k; $('pose').hidden = false; this.son.jouer('ordre'); this.peindreBrosse();
+    this.fermerMenu(); this.finPose(); this.rangerPinceau_(); this.choisir([]); this.lacher(); this.brosse_ = { k, L: [], n: 0, or: 0, m: null }; document.body.classList.add('brosse'); document.body.dataset.brosse = k; this.son.jouer('ordre'); const b = (q, n, i, plus = '') => `<button data-b="${q}" aria-label="${n}" title="${n}" ${plus}>${this.ico(i)}<span>${n}</span></button>`;
+    this.barrePinceau_(k, OUTIL[k][0], k === 'demolir' ? b('non', 'Tout retirer', 'gomme') + b('oui', 'Raser', 'valide', 'class="plein"') : k === 'reparer' ? b('tout', 'Tout réparer', 'marteau', 'class="plein"') : '', e => this.agirBrosse_(e.dataset.b)); this.peindreBrosse();
+  },
+  agirBrosse_(k) {
+    const t = this.brosse_, j = this.jeu; if (!t) return; if (k === 'non') { t.L = []; this.son.jouer('choix'); } if (k === 'tout') return this.toutReparer_();
+    if (k === 'oui') { const n = j.raserLot(JSON.stringify(t.L.map(q => [q.t, q.o.x, q.o.z]))); t.L = []; if (n) this.message(`${n} bâtiment${n > 1 ? 's' : ''} rasé${n > 1 ? 's' : ''}. La place reste libre cinq minutes.`, 'or'); } this.peindreBrosse();
   },
   peindreBrosse() {
-    const t = this.brosse_; if (!t) return; const [n, d] = OUTIL[t.k], dem = t.k === 'demolir', txt = dem ? t.L.length ? `${t.L.length} à raser, touche encore pour retirer` : d : t.n ? `${t.n} paré${t.n > 1 ? 's' : ''}, ${t.or} d’or offert${t.or > 1 ? 's' : ''}` : d;
-    $('pose').innerHTML = `<div><b>${n}</b><small>${txt}</small></div><span class="calibres">${Object.entries(OUTIL).map(([k, o]) => `<button data-b="${k}" aria-pressed="${k === t.k}" aria-label="${o[0]}" title="${o[0]}">${this.ico(o[2])}<span>${o[0]}</span></button>`).join('')}</span>${dem ? `<button data-b="non" aria-label="Tout retirer" title="Tout retirer">${this.ico('gomme')}</button><button data-b="oui" ${t.L.length ? '' : 'disabled'}>${this.ico('valide')}<span>Raser</span></button>` : ''}<button data-b="fin" aria-label="Terminer" title="Terminer">${this.ico('ferme')}</button>`;
-    $('pose').onclick = e => { const b = e.target.closest('[data-b]'); if (!b || !this.brosse_) return; const k = b.dataset.b; if (k === 'fin') return this.finBrosse(); if (k === 'non') { this.brosse_.L = []; this.son.jouer('choix'); return this.peindreBrosse(); } if (k === 'oui') { const L = this.brosse_.L.map(q => [q.t, q.o.x, q.o.z]), n = this.jeu.raserLot(JSON.stringify(L)); this.brosse_.L = []; if (n) this.message(`${n} bâtiment${n > 1 ? 's' : ''} rasé${n > 1 ? 's' : ''}. La place reste libre cinq minutes.`, 'or'); return this.peindreBrosse(); } this.commencerBrosse(k); };
+    const t = this.brosse_; if (!t) return; const d = OUTIL[t.k][1], q = k => $('pose').querySelector(`[data-b=${k}]`), s = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`; if (t.k === 'demolir') { q('oui').disabled = q('non').disabled = !t.L.length; return this.direPinceau_(t.L.length ? `${t.L.length} à raser, touche encore pour retirer` : d); } if (t.k === 'embellir') return this.direPinceau_(t.n ? `${s(t.n, 'paré')}, ${t.or} d’or offert${t.or > 1 ? "s" : ""}` : d);
+    const R = this.jeu.trouees(), A = this.abimes_(), en = this.jeu.batis.filter(b => b.aRefaire).length; q('tout').disabled = !R.length && !A.length; this.direPinceau_(!R.length && !A.length ? en ? s(en, 'réparation') + ' en cours' : 'Rien à réparer, tout est debout' : [R.length && s(R.length, 'brèche'), A.length && `${s(A.length, 'bâtiment')} abîmé${A.length > 1 ? 's' : ''}`].filter(Boolean).join(', ') + '. Passe le doigt dessus');
   },
-  finBrosse() { if (!this.brosse_) return; this.brosse_ = null; $('pose').hidden = true; $('pose').onclick = null; document.body.classList.remove('pose', 'brosse'); delete document.body.dataset.brosse; },
+  finBrosse() { if (!this.brosse_) return; this.brosse_ = null; this.fermerBarre_(); },
+  abimes_() { const j = this.jeu; return j.batis.filter(b => j.abime_(b) && !b.aRefaire && !(b.feu > 0)); },
+  toutReparer_() {
+    const j = this.jeu, G = j.trouees().filter(g => !g.danger), A = this.abimes_(); let n = 0, non = ''; for (const g of G) { const N = this.releverRuine_(g, true); if (N) n += N.length; else non ||= j.manque(g.prix); } if (A.length) n += j.reparerLot(JSON.stringify(A.map(b => [b.x, b.z]))); this.son.jouer(n ? 'chantier' : 'non'); this.message(n ? non ? `Les bras s’y mettent. ${non} pour le reste.` : 'Les bras s’y mettent, l’un après l’autre.' : (non || 'L’ennemi est trop près') + '.', n && !non ? 'or' : undefined); this.peindreBrosse();
+  },
   // ce que touche le pinceau : un bâtiment, un pan de mur ou une maison du peuple
-  sousBrosse(px, py) { const j = this.jeu, [x, z] = this.sol(px, py), dem = this.brosse_.k === 'demolir'; let r = null, m = 1; for (const b of j.batis) { if (!b.camp || b.mort || b.genre === 'route' || b.genre === 'place' || (dem ? b.genre === 'donjon' : b.trace)) continue; const d = Math.hypot(b.x - x, b.z - z) / (b.trace ? 2.6 : b.tourDe ? 2.2 : b.r * .92); if (d < m) { m = d; r = { t: 'b', o: b }; } } if (r) return r; const q = j.tissuA(x, z); return q && (dem || q.k === 'i') ? { t: 't', o: q } : null; },
+  sousBrosse(px, py) {
+    const j = this.jeu, [x, z] = this.sol(px, py), k = this.brosse_.k, dem = k === 'demolir', rep = k === 'reparer'; if (!rep || !this.ruineSous(px, py)) { let r = null, m = 1; for (const b of j.batis) { if (!b.camp || b.mort || b.genre === 'route' || b.genre === 'place' || (rep ? !j.abime_(b) : dem ? b.genre === 'donjon' : b.trace)) continue; const d = Math.hypot(b.x - x, b.z - z) / (b.trace ? 2.6 : b.tourDe ? 2.2 : b.r * (rep ? 1.1 : .92)); if (d < m) { m = d; r = { t: 'b', o: b }; } } if (r) return r; }
+    if (rep || dem) { const g = this.ruineSous(px, py, true); if (g) return { t: 'r', o: g, cle: g.cle }; if (rep) return null; } const q = j.tissuA(x, z); return q && (dem || q.k === 'i') ? { t: 't', o: q } : null;
+  },
   brosser(px, py, seul) {
-    const t = this.brosse_, j = this.jeu; if (!t) return; t.p = [px, py]; const q = this.sousBrosse(px, py); if (!q) { t.der = null; return; } if (q.o === t.der) return; t.der = q.o;
-    if (t.k === 'demolir') { const i = t.L.findIndex(p => p.o === q.o); if (i >= 0) { if (seul) t.L.splice(i, 1); else return; } else t.L.push(q); navigator.vibrate?.(8); this.son.jouer('choix'); return this.peindreBrosse(); }
+    const t = this.brosse_, j = this.jeu; if (!t) return; t.p = [px, py]; const q = this.sousBrosse(px, py); if (!q) { t.der = null; return; } if ((q.cle || q.o) === t.der) return; t.der = q.cle || q.o; if (t.k === 'reparer') return this.reparerSous_(q);
+    if (t.k === 'demolir') { const i = t.L.findIndex(p => p.o === q.o || q.cle && p.cle === q.cle); if (i >= 0) { if (seul) t.L.splice(i, 1); else return; } else t.L.push(q); navigator.vibrate?.(8); this.son.jouer('choix'); return this.peindreBrosse(); }
     const o = q.o, p = q.t === 't' ? j.prixOrTissu(o) : j.prixOr(o); if (q.t === 't' ? o.or || o.age < 1 : !j.ornable(o)) return; if (j.manque(p)) { if (!t.dit || performance.now() - t.dit > 2500) { t.dit = performance.now(); this.son.jouer('non'); this.message(`Il te faut ${p.or} d’or pour parer ce bâtiment.`); } return; } if (j.ornerIci(o.x, o.z)) { t.n++; t.or += p.or; navigator.vibrate?.(12); this.peindreBrosse(); }
   },
-  cerclesBrosse(n) { const t = this.brosse_; if (!t) return n; if (t.k === 'demolir') { t.L = t.L.filter(q => q.t === 't' ? this.jeu.tissu.includes(q.o) : !q.o.mort); for (const q of t.L) this.fx.anneau(q.o.x, q.o.z, q.t === 't' ? Math.max(q.o.w, q.o.d) * .62 : q.o.trace ? 2.4 : q.o.r, [1.2, .16, .06], n++); } return n; },
+  // une brèche se relève aussitôt ; un bâtiment abîmé attend qu'un bras se libère
+  reparerSous_(q) {
+    const t = this.brosse_, j = this.jeu, o = q.o; if (q.t === 'r') { if (this.releverRuine_(o)) t.n++; return this.peindreBrosse(); } if (o.feu > 0) { this.son.jouer('non'); return this.message('Éteins d’abord le feu.'); } if (o.aRefaire) return; if (j.reparerLot(JSON.stringify([[o.x, o.z]]))) { t.n++; this.son.jouer('chantier'); navigator.vibrate?.(10); this.fx.onde(o.x, o.z, Math.min(9, (o.r || 3) + 2), [1, .82, .35], .8); } this.peindreBrosse();
+  },
+  cerclesBrosse(n) { const t = this.brosse_; if (!t) return n; if (t.k === 'reparer') { if ((t.tR = (t.tR || 0) + 1) % 30 === 0) this.peindreBrosse(); for (const b of this.jeu.batis) if (this.jeu.abime_(b) && n < 160) this.fx.anneau(b.x, b.z, b.trace ? 2.6 : b.r + .6, b.feu > 0 ? [1.2, .3, .1] : b.aRefaire ? [.55, 1, .6] : [1.1, .82, .36], n++); return n; } if (t.k === 'demolir') { t.L = t.L.filter(q => q.t === 'r' ? this.jeu.trouees().some(g => g.cle === q.cle) : q.t === 't' ? this.jeu.tissu.includes(q.o) : !q.o.mort); for (const q of t.L) this.fx.anneau(q.o.x, q.o.z, q.t === 'r' ? 3 : q.t === 't' ? Math.max(q.o.w, q.o.d) * .62 : q.o.trace ? 2.4 : q.o.r, [1.2, .16, .06], n++); } return n; },
   dessinerBrosse(x) { const t = this.brosse_; if (!t) return; const dem = t.k === 'demolir'; if (dem) for (const q of t.L) { const e = this.ecran(q.o.x, hauteur(q.o.x, q.o.z) + 5, q.o.z); if (!e) continue; x.beginPath(); x.arc(e[0], e[1], 13, 0, 7); x.fillStyle = 'rgba(120,18,8,.92)'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#ffd9b0'; x.stroke(); x.beginPath(); x.moveTo(e[0] - 4.5, e[1] - 4.5); x.lineTo(e[0] + 4.5, e[1] + 4.5); x.moveTo(e[0] + 4.5, e[1] - 4.5); x.lineTo(e[0] - 4.5, e[1] + 4.5); x.lineWidth = 2.6; x.lineCap = 'round'; x.stroke(); } if (this.mode === 'brosse' && t.p) { x.beginPath(); x.arc(t.p[0], t.p[1], 24, 0, 7); x.lineWidth = 2.4; x.strokeStyle = dem ? 'rgba(255,120,80,.9)' : 'rgba(255,221,140,.95)'; x.stroke(); x.fillStyle = dem ? 'rgba(180,30,10,.14)' : 'rgba(255,205,96,.16)'; x.fill(); } },
 };
