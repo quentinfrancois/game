@@ -9,7 +9,7 @@ const surArc = a => { const z = S(a) > 0 ? AR : AV; return [0, CX[1] + C(a) * HA
 export const CASQUE = {
   centre: CX, taille: { h: 1, f: .965 },
   crete(u) { const a = arc(u), p = surArc(a), n = normArc(a); return [0, p[1] + n[1] * .024, p[2] + n[2] * .024]; }, sens: u => normArc(arc(u)),
-  long: u => .115 + .065 * lisse(u, 0, .22) + .50 * lisse(u, .60, 1),
+  long: u => .115 + .065 * lisse(u, 0, .22) + .42 * lisse(u, .60, 1),
 };
 // jusqu'où descend la feuille de bronze, tout autour : au-dessus des sourcils, derrière l'oreille, sur la nuque
 const bord = t => { const a = Math.abs(t); return 1.7415 + .010 * cloche(a, 0, .16) - .006 * cloche(a, .42, .22) - .078 * lisse(a, .84, 1.12) - .104 * lisse(a, 1.62, 2.25); };
