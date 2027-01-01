@@ -13,7 +13,7 @@ import { Jeu, Rendu, majPassages } from './bataille.js';
 import { Oiseaux } from './vie.js'; import { graverPlaques, PAN } from './panneaux.js'; import { Flocons, JOUR, SOMBRE } from './saisons.js';
 import { Son } from './son.js';
 import { DIEUX } from './histoire.js';
-import { Lueurs } from './lueurs.js'; import { Torches } from './torches.js'; import { Drapeaux } from './drapeaux.js'; import { Lances } from './lances.js';
+import { Lueurs } from './lueurs.js'; import { Torches } from './torches.js'; import { Drapeaux } from './drapeaux.js'; import { Lances } from './lances.js'; import { Tenues } from './tenues.js';
 import { Accueil, orDesLieux, essai } from './accueil.js';
 import { Ensemble } from './ensemble.js';
 import { lirePartie, ecrirePartie, oublierPartie, resumer, derniere } from './memoire.js'; import { peindreBilan } from './bilan.js';
@@ -57,7 +57,7 @@ async function lancer() {
   M.geos = { cheval: M.geoCheval }; let jeu = new Jeu(M, fx, son, sc, 1, true), pause = false, ui; const fr = new THREE.Frustum(), mt = new THREE.Matrix4();
   ui = new Interface({ toile, sur: $('sur'), camera: cam, son, fx, fond: M.carte, calme, lireJeu: () => jeu, actif: () => !jeu.demo && !pause && !jeu.fin && !jeu.cine, enChoeur: () => !!ens.mode, finPartie: v => setTimeout(() => (finVue || finPartie)(v), v ? 5200 : 3600) }); let finVue = null;
 
-  const lueurs = new Lueurs(sc, fx.uE, doigt ? 800 : 1200); sc.traverse(o => { if (o.isMesh && o !== M.bivouac) Lueurs.feuxDe(o, lueurs.decor); }); const torches = rendu.torches = new Torches(sc, lueurs, fx), drapeaux = rendu.drapeaux = new Drapeaux(sc), lances = rendu.lances = new Lances(sc); lueurs.eclairer(sc); let nIn = -1, nR = 0, iR = 0;
+  const lueurs = new Lueurs(sc, fx.uE, doigt ? 800 : 1200); sc.traverse(o => { if (o.isMesh && o !== M.bivouac) Lueurs.feuxDe(o, lueurs.decor); }); const torches = rendu.torches = new Torches(sc, lueurs, fx), drapeaux = rendu.drapeaux = new Drapeaux(sc), lances = rendu.lances = new Lances(sc); rendu.tenues = new Tenues(sc); lueurs.eclairer(sc); let nIn = -1, nR = 0, iR = 0;
 
   let dpr = 1; const taille = () => { const W = innerWidth, H = innerHeight + (window.BAS || 0); dpr = Math.min(devicePixelRatio || 1, netteteDe(q.dpr, q.points || 99, W, H)) * ECHELLE; r.setPixelRatio(dpr); r.setSize(W, H, false); cam.aspect = W / H; cam.fov = W < H ? 54 : 40; cam.updateProjectionMatrix(); ui.W = W; ui.H = H; const s = $('sur'), d = Math.min(devicePixelRatio || 1, netteteDe(ECHELLE < 1 ? 2.6 : 2, doigt ? 99 : 7, W, H)) * ECHELLE; if (s.width !== (W * d | 0) || s.height !== (H * d | 0)) { s.width = W * d; s.height = H * d; } ui.dprSur = d; ui.dprVign = Math.min(devicePixelRatio || 1, ECHELLE < 1 ? 2.6 : 2) * ECHELLE; fx.uE.value = H * dpr / (2 * Math.tan(cam.fov * Math.PI / 360)); }; addEventListener('resize', taille); taille();
 
