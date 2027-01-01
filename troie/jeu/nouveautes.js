@@ -3,6 +3,8 @@
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
   ['2027-01-01', 'Les médailles du Kléos', 'Bronze, argent, or, puis le laurier d’or : ta gloire se lit d’un coup d’œil.', 'essai'],
+  ['2027-01-01', 'Relever une brèche', 'Aqueduc, mur, porte ou tour tombés : touche la pièce au marteau.', 'essai'],
+  ['2027-01-01', 'Les pinceaux réunis', 'Bâtir, puis Outils : paver, aqueduc, mur, réparer, améliorer, démolir.', 'essai'],
   ['2027-01-01', 'Théâtre et jeux, le soir', 'Chœur masqué, courses aux flambeaux, cortège de Dionysos : va les voir à la nuit.', 'essai'],
   ['2027-01-01', 'Le vent dans les tirs', 'Il emporte rochers et flèches. Lis-le sur les drapeaux du fort, puis vise un peu contre lui.', 'essai'],
   ['2027-01-01', 'Ligne au stylet', 'Avec le Pencil, un trait au sol range tes troupes en ligne.', 'essai'],
