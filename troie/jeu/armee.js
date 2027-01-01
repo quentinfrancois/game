@@ -1,5 +1,5 @@
-// L'armée, sous le bouton « Armée », en haut à droite : le don du dieu d'un côté, le héros de l'autre, entre eux une case par sorte de troupe, et dessous le compte de la bataille.
-// Dessous, une plaque dit ce que l'on a choisi, troupe, ouvrier ou catapulte, et ce qu'on peut lui demander.
+// L'armée, au milieu, sous les réserves, toujours en vue : le don du dieu d'un côté, le héros de l'autre, entre eux une case par sorte de troupe, et dessous le compte de la bataille.
+// La même plaque se déplie pour dire ce que l'on a choisi, troupe, ouvrier ou catapulte, et ce qu'on peut lui demander.
 import { CREATURES } from './creatures.js';
 import { TRAITS, SEUIL } from './divin.js';
 import { HEROS } from './heros.js';
@@ -58,7 +58,7 @@ export const Armee = {
   ditTroupes_(L) {
     const j = this.jeu, civ = L.every(b => b.civ), hab = L.every(b => b.hab), t = new Set(L.map(b => b.type)), ar = this.armeeDe(L), tout = ar && L.length === ar.bats.filter(b => !b.mort).length, un = L.length === 1, T = L[0].T, h = un && T.hero, n = hommes(L), F = new Set(L.map(b => b.T.famille));
     const sorte = T.equipe ? 'équipes' : hab ? 'ouvriers' : T.nom.includes(' ') ? 'troupes' : T.nom.toLowerCase(), nom = tout ? ar.nom : h ? HEROS[L[0].type]?.nom || T.nom : un ? T.nom : L.length === this.miens().length && !civ ? 'Toute l’armée' : F.size === 1 && CORPS[T.famille] && L.length === this.miens(T.famille).length ? CORPS[T.famille] : t.size === 1 ? `${L.length} ${sorte}` : `${L.length} ${civ ? 'groupes' : 'troupes'}`;
-    const o = hab ? L.filter(b => b.oisif).length : 0, dit = hab ? o ? o === L.length ? un ? 'Ne fait rien' : 'Ne font rien' : `${o} ne ${o > 1 ? 'font' : 'fait'} rien` : un ? 'Au travail' : 'Au travail' : h ? HEROS[L[0].type]?.titre || '' : un && T.tour ? L[0].membres[0]?.batir_ ? 'En chantier' : L[0].membres[0]?.salveT > 0 ? 'Machines en charge' : 'Salve prête' : un && T.creature ? 'Créature amie' : `${n} ${civ ? 'personnes' : 'combattants'}`;
+    const o = hab ? L.filter(b => b.oisif).length : 0, dit = hab ? o ? o === L.length ? un ? 'Ne fait rien' : 'Ne font rien' : `${o} ne ${o > 1 ? 'font' : 'fait'} rien` : un ? 'Au travail' : 'Au travail' : h ? HEROS[L[0].type]?.titre || '' : un && T.tour ? L[0].membres[0]?.batir_ ? 'En chantier' : L[0].membres[0]?.salveT > 0 ? 'Machines en charge' : 'Salve prête' : un && T.creature ? 'Créature amie' : civ ? `${n} personnes` : `${n}`;
     const A = [], W = L.filter(b => !b.civ), a = ar, f = (a?.forme || W[0]?.forme_) ?? 'ligne';
     if (h && L[0].type === j.ch.hero) A.push(['cri', HEROS[j.ch.hero].don, 'cri', 'jauge' + (j.corT <= 0 ? ' or' : ''), (1 - Math.max(0, j.corT) / 55) * 100]);
     if (W.length && W.length === L.length) { if (W.length > 1) A.push(['forme', 'Rangs', this.icoForme_(f)]); if (a || W.some(b => !b.T.hero && !b.T.creature && !b.T.tour)) A.push(['etendard', a ? 'Étendard' : 'Armée', 'etendard', a ? 'or' : '']); }
@@ -105,7 +105,5 @@ export const Armee = {
   // cinq fois par seconde
   majArmee() { this.majBustes(); this.cartes(); this.majSel(); },
   /* ----- le compte des combattants ----- */
-  // sur le volet fermé : nos hommes, et ceux d'en face quand on se bat
-  compterVolet_(B) { const E = $('oArmee').querySelector('em'), [a, b] = E.querySelectorAll('b'), n = B ? B.n : hommes(this.miens()); ecrire(a, String(n)); ecrire(b, B ? String(B.e) : ''); marquer(E, 'duel', B); doser(E, B ? B.n / Math.max(1, B.n + B.e) * 100 : 100); marquer($('oArmee'), 'pret', $('divin').classList.contains('pret')); },
-  compter(B) { this.compterVolet_(B); const E = $('bataille'); if (E.hidden === !!B) E.hidden = !B; if (!B) return; const [a, b] = E.querySelectorAll('b'); ecrire(a, String(B.n)); ecrire(b, String(B.e)); E.querySelector('span i').style.width = (B.n / Math.max(1, B.n + B.e) * 100).toFixed(1) + '%'; },
+  compter(B) { const E = $('bataille'); if (E.hidden === !!B) E.hidden = !B; if (!B) return; const [a, b] = E.querySelectorAll('b'); ecrire(a, String(B.n)); ecrire(b, String(B.e)); E.querySelector('span i').style.width = (B.n / Math.max(1, B.n + B.e) * 100).toFixed(1) + '%'; },
 };
