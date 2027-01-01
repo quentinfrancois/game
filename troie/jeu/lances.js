@@ -52,6 +52,9 @@ void main(){ // la même eau calculée que les chutes : lisse à la sortie du br
 }` });
 const COUCHES = [[1, 1.0], [2.3, .62], [3.3, .40], [5.2, .17]]; // le cœur du jet, deux voiles qui s'effilochent, une brume
 
+// la matrice d'un os, à la pose que l'on dessine
+export function lireOs(D_, k, f0, f1, mx, B) { B.fill(0); for (const [f, p] of mx < .995 ? [[f0, 1 - mx], [f1, mx]] : [[f1, 1]]) { const i = Math.floor(f), q = f - i, o = i * L12 + k * 12; for (let j = 0; j < 12; j++) B[j] += p * (q < .001 ? dh(D_[o + j]) : mel(dh(D_[o + j]), dh(D_[o + L12 + j]), q)); } return B; }
+
 export class Lances {
   constructor(sc) {
     this.sc = sc; this.n = 0; this.J = new Map(); this.mat = matiere(); const inst = (g, n) => { const m = new THREE.InstancedMesh(g, this.mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.castShadow = m.receiveShadow = true; sc.add(m); return m; };
@@ -64,7 +67,7 @@ export class Lances {
     g.setIndex(I); g.setDrawRange(0, 0); const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.visible = false; this.sc.add(m); return { m, g, p, n };
   }
   vider() { this.n = 0; }
-  os(D_, k, f0, f1, mx) { B.fill(0); for (const [f, p] of mx < .995 ? [[f0, 1 - mx], [f1, mx]] : [[f1, 1]]) { const i = Math.floor(f), q = f - i, o = i * L12 + k * 12; for (let j = 0; j < 12; j++) B[j] += p * (q < .001 ? dh(D_[o + j]) : mel(dh(D_[o + j]), dh(D_[o + L12 + j]), q)); } return B; }
+  os(D_, k, f0, f1, mx) { return lireOs(D_, k, f0, f1, mx, B); }
   // un pompier vient d'être dessiné : son casque suit sa tête, et l'on retient où sont ses mains
   porter(a, rg, x, y, z, cap, tang, roul, ec, f0, f1, mx) {
     const O = Os[rg], P = O.D; Q.setFromEuler(E.set(tang, cap, roul, 'YXZ')); if (this.n < HOM) { this.os(P, 5, f0, f1, mx); const r = O.r[5]; M.compose(V.set(x, y, z), Q, T.setScalar(ec)); M2.set(B[0], B[1], B[2], B[3], B[4], B[5], B[6], B[7], B[8], B[9], B[10], B[11], 0, 0, 0, 1); M.multiply(M2).multiply(M2.makeRotationX(-.10).setPosition(CAS[0] + r[0], CAS[1] + r[1], CAS[2] + r[2])); this.F.casque.setMatrixAt(this.n++, M); }

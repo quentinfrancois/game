@@ -18,10 +18,10 @@ const pres = (L, x, z, d) => L.some(s => [s.a, s.b].some(q => Math.hypot(q[0] - 
 const paquets = (L, tol) => { const R_ = [], vus = new Set(); for (const s0 of L) { if (vus.has(s0)) continue; const K = [s0]; vus.add(s0); for (let i = 0; i < K.length; i++) for (const t of L) if (!vus.has(t) && [t.a, t.b].some(q => [K[i].a, K[i].b].some(u => Math.hypot(q[0] - u[0], q[1] - u[1]) < tol))) { vus.add(t); K.push(t); } R_.push(K); } return R_; };
 const R = Math.random, borne = (v, a, b) => v < a ? a : v > b ? b : v, mel = (a, b, t) => a + (b - a) * t;
 
-/* métiers appris à l'académie : la couleur de la tunique et le médaillon suivent la ressource */
+/* métiers appris à l'académie : leur tenue est dans tenues.js */
 export const METIERS = {
-  nour: { nom: 'Nourricier', role: 'Champs, chasse et troupeaux', c: [.66, .44, .13] }, bois: { nom: 'Bûcheron', role: 'Abat et porte le bois', c: [.16, .27, .10] },
-  mine: { nom: 'Mineur', role: 'Pierre, fer et or : il creuse la falaise', c: [.52, .33, .17] }, eau: { nom: 'Porteur d’eau', role: 'Porte l’eau de la citerne aux bâtiments assoiffés', c: [.07, .26, .42] },
+  nour: { nom: 'Nourricier', role: 'Champs, chasse et troupeaux' }, bois: { nom: 'Bûcheron', role: 'Abat et porte le bois' },
+  mine: { nom: 'Mineur', role: 'Pierre, fer et or : il creuse la falaise' }, eau: { nom: 'Porteur d’eau', role: 'Porte l’eau de la citerne aux bâtiments assoiffés' },
 };
 Object.assign(BATIS, {
   maison: { nom: 'Pâté de maisons', cout: { bois: 50, pierre: 20 }, pv: 900, temps: 12, r: 6.6, h: 6, forme: [], role: 'Loge 6 habitants. Quand les lits manquent, d’autres maisons naissent au cœur de la cité, jamais dans les champs', loge: 6, cat: 'cite' },
