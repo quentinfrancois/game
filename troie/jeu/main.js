@@ -13,7 +13,7 @@ import { Jeu, Rendu, majPassages } from './bataille.js';
 import { Oiseaux } from './vie.js'; import { graverPlaques, PAN } from './panneaux.js'; import { Flocons, JOUR, SOMBRE } from './saisons.js';
 import { Son } from './son.js';
 import { DIEUX } from './histoire.js';
-import { Lueurs } from './lueurs.js'; import { Torches } from './torches.js'; import { Drapeaux } from './drapeaux.js'; import { Lances } from './lances.js'; import { Tenues } from './tenues.js';
+import { Lueurs } from './lueurs.js'; import { Torches } from './torches.js'; import { Accessoires } from './accessoires.js'; import { Drapeaux } from './drapeaux.js'; import { Lances } from './lances.js'; import { Tenues } from './tenues.js';
 import { noter } from './missions.js'; import { Accueil, orDesLieux, essai } from './accueil.js'; import { PLAINE } from './grandebataille.js'; import './joueurs.js'; import { dire as direFin } from './mission.js';
 import { Ensemble } from './ensemble.js';
 import { lirePartie, ecrirePartie, oublierPartie, resumer, derniere } from './memoire.js'; import { peindreBilan } from './bilan.js';
@@ -57,7 +57,7 @@ async function lancer() {
   M.geos = { cheval: M.geoCheval }; let jeu = new Jeu(M, fx, son, sc, 1, true), pause = false, ui; const fr = new THREE.Frustum(), mt = new THREE.Matrix4();
   ui = new Interface({ toile, sur: $('sur'), camera: cam, son, fx, fond: M.carte, calme, lireJeu: () => jeu, actif: () => !jeu.demo && !pause && !jeu.fin && !jeu.cine, enChoeur: () => !!ens.mode, finPartie: v => setTimeout(() => (finVue || finPartie)(v), v ? 5200 : 3600) }); let finVue = null;
 
-  const lueurs = new Lueurs(sc, fx.uE, doigt ? 800 : 1200); sc.traverse(o => { if (o.isMesh && o !== M.bivouac) Lueurs.feuxDe(o, lueurs.decor); }); const torches = rendu.torches = new Torches(sc, lueurs, fx), drapeaux = rendu.drapeaux = new Drapeaux(sc), lances = rendu.lances = new Lances(sc); rendu.tenues = new Tenues(sc); lueurs.eclairer(sc); let nIn = -1, nR = 0, iR = 0;
+  const lueurs = new Lueurs(sc, fx.uE, doigt ? 800 : 1200); sc.traverse(o => { if (o.isMesh && o !== M.bivouac) Lueurs.feuxDe(o, lueurs.decor); }); const torches = rendu.torches = new Torches(sc, lueurs, fx), drapeaux = rendu.drapeaux = new Drapeaux(sc), lances = rendu.lances = new Lances(sc); rendu.accessoires = new Accessoires(sc); rendu.tenues = new Tenues(sc); lueurs.eclairer(sc); let nIn = -1, nR = 0, iR = 0;
 
   let dpr = 1; const taille = () => { const W = innerWidth, H = innerHeight + (window.BAS || 0); dpr = Math.min(devicePixelRatio || 1, netteteDe(q.dpr, q.points || 99, W, H)) * ECHELLE; r.setPixelRatio(dpr); r.setSize(W, H, false); cam.aspect = W / H; cam.fov = W < H ? 54 : 40; cam.updateProjectionMatrix(); ui.W = W; ui.H = H; const s = $('sur'), d = Math.min(devicePixelRatio || 1, netteteDe(ECHELLE < 1 ? 2.6 : 2, doigt ? 99 : 7, W, H)) * ECHELLE; if (s.width !== (W * d | 0) || s.height !== (H * d | 0)) { s.width = W * d; s.height = H * d; } ui.dprSur = d; ui.dprVign = Math.min(devicePixelRatio || 1, ECHELLE < 1 ? 2.6 : 2) * ECHELLE; fx.uE.value = H * dpr / (2 * Math.tan(cam.fov * Math.PI / 360)); }; addEventListener('resize', taille); taille();
 
@@ -86,7 +86,7 @@ async function lancer() {
   }, doigt); r.shadowMap.autoUpdate = false;
   const oiseaux = new Oiseaux(sc), flocons = new Flocons(sc, doigt ? 420 : 640);
   // le reflet montre le paysage et ceux qui sont tout près ; les rangs lointains, brouillés par les rides, n'y manquent à personne
-  const horsEau = [lances.jet, M.fleuve, M.mer, M.eauMares, M.sillages, M.vives.m, M.vives.ch, M.vives.ru, ...M.herbe.tous.map(l => l.e), fx.pts, fx.vol.nuages, fx.vol.colonnes, fx.brandons.fumee, fx.brandons.feu, fx.anneaux, ...Object.values(M.foret.esp).map(E => E.lots[2])], corps = L => L.flatMap(t => [t.mesh, t.trait]).filter(Boolean), sansFoule = [...horsEau, ...corps(rendu.toutes)], sansLoin = [...horsEau, ...corps([rendu.corpsC[3], ...Object.values(rendu.sol).map(s => s[3]), ...Object.values(rendu.sil)])];
+  const horsEau = [...Object.values(rendu.accessoires.L), lances.jet, M.fleuve, M.mer, M.eauMares, M.sillages, M.vives.m, M.vives.ch, M.vives.ru, ...M.herbe.tous.map(l => l.e), fx.pts, fx.vol.nuages, fx.vol.colonnes, fx.brandons.fumee, fx.brandons.feu, fx.anneaux, ...Object.values(M.foret.esp).map(E => E.lots[2])], corps = L => L.flatMap(t => [t.mesh, t.trait]).filter(Boolean), sansFoule = [...horsEau, ...corps(rendu.toutes)], sansLoin = [...horsEau, ...corps([rendu.corpsC[3], ...Object.values(rendu.sol).map(s => s[3]), ...Object.values(rendu.sil)])];
   M.sansReflet = o => { horsEau.push(o); sansFoule.push(o); sansLoin.push(o); }; // les douves, creusées plus tard
   const semis = [M.ancrage.p, ...sc.children.filter(o => o.isInstancedMesh && o.userData.semis)].map(m => new Semis(m));
   // les pierres éparses s'enlèvent là où l'on bâtit un fort ou creuse ses douves
