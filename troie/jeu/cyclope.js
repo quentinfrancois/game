@@ -27,7 +27,7 @@ export const Ile = {
     for (const [x, z] of [[46, 246], [-34, 246], [66, 190], [84, 196], [28, 190], [-64, 190]]) poser('maison', x, z); poser('temple', 58, 178); poser('agora', -22, 192); poser('taverne', 26, 178); poser('citerne', 34, 176); this.amenerEau(); for (const [x, z] of [[-78, 238], [80, 236], [-62, 214]]) poser('champ', x, z);
     const f = this.forts[0]; if (f) { this.installer(f, 3, 'forge', true); this.installer(f, 4, 'hospice', true); }
     for (const [t, x, z] of [['archer', -9, 226], ['myrmidon', 10, 226], ['hoplite', 0, 232], ['hoplite', 18, 218], ['cavalier', -20, 214], ['archer', 20, 228]]) this.creer(t, 1, x, z, Math.PI);
-    this.bois = this.pierre = this.nour = [2600, 2200, 1800][this.niv]; this.or = [500, 380, 280][this.niv]; this.fer = [1600, 1300, 1000][this.niv]; this.eau = Math.max(this.eau || 0, 200); this.proch *= .75; this.gloire = 60;
+    this.bois = this.pierre = this.nour = [2600, 2200, 1800][this.niv]; this.or = [500, 380, 280][this.niv]; this.fer = [1600, 1300, 1000][this.niv]; this.eau = Math.max(this.eau || 0, 200); this.proch *= .95; this.gloire = 60;
   },
 
   /* ----- le fil du récit ----- */

@@ -274,6 +274,7 @@ export const Flotte = {
     for (const n of F) if (!fixe(n) && !['echouage', 'aborde', 'recule'].includes(n.etat) && !n.auLoin) { const d = large(n.x, n.z) - 14; if (d < 0) { const [u, v] = penteMer(n.x, n.z), k = d < -3 ? .22 : .05; n.x -= u * d * k; n.z -= v * d * k; } }
   },
   lancerNef_(n, dt) {
+    if (n.camp) this.noterEssai_('nef_' + n.k);
     const b = n.port, c = coque(n.k); if (n.k === 'geante' || !b || b.mort) { n.etat = 'mer'; if (!b || b.mort) [n.x, n.z] = auRivage(n.x, n.z, 40); return this.auMouillage_(n); } if (n.t < .9) return; // les cales sautent
     n.gv = Math.min(8.5, n.gv + dt * (n.flot > .8 ? -2.2 : 2.6)); if (n.flot > .8) n.gv = Math.max(4.2, n.gv); n.gl += n.gv * dt; n.v = n.gv; this.poserCale_(n, b, n.gl); n.che += n.gv * dt; const e = c.L * .92, px = n.x + S(n.cap) * e, pz = n.z + C(n.cap) * e; if (large(px, pz) > 1 && large(px, pz) < c.L * 2.2 && R() < dt * 9) this.fx.gerbe(px + (R() - .5) * 5, pz, .5 + R() * .6); if (!n.plouf && large(px, pz) > 9) { n.plouf = 1; for (const s of [-1, 0, 1]) this.fx.gerbe(px + C(n.cap) * s * 4, pz - S(n.cap) * s * 4, 1.5); this.son.jouer('plouf', px, pz); this.secousse = Math.max(this.secousse, .16); }
     if (n.gl > c.L + 24) { n.etat = 'mer'; n.flot = 1; n.tang = 0; n.y = 0; this.auMouillage_(n); }
