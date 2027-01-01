@@ -79,7 +79,8 @@ def pierre(nom,teinte=(1,1,1),blocs=True,normale=None,ech=1.):
     M.l(bu.outputs[0],M.b.inputs['Normal']);return M.m
 ROCHE=roche();P1=pierre('statue');P2=pierre('tete',blocs=False,normale='/tmp/scan/f/Plato_normals.png');P3=pierre('fin',blocs=False);P4=pierre('socle',teinte=(.90,.88,.86))
 D=[];ST={'g':[],'d':[]}
-for c in 'gd':
+LEGER=os.environ.get('LEGER') # essai : sans les parois ni les arbres
+for c in '' if LEGER else 'gd':
     d=np.load(f'/tmp/st/paroi_{c}.npz');D.append(objet(d['v'],d['t'],'paroi_'+c,ROCHE))
 E=1.22;SX,SY,SZ=1.78,.25,1.02
 def charger(qui,cote):
@@ -121,7 +122,7 @@ for n in ('cypres1','cypres2','parasol1','pin1','buisson1','buisson2','olivier1'
     v,i,uv,f,_=arbre(n,1);o=objet(v,i,'m_'+n,FE,uv=uv);o.data.materials.append(EC);o.data.polygons.foreach_set('material_index',np.where(f,0,1).astype(np.int32));ME[n]=o.data;bpy.data.objects.remove(o)
 import mathutils as mu
 RAPP=float(os.environ.get('Q','.6'))
-for c in 'gd':
+for c in '' if LEGER else 'gd':
     v=np.load(f'/tmp/st/paroi_{c}.npz')['v'];NY,NZ=int(1500*RAPP),int(1100*RAPP)
     for noms,nb,e0,nzm in ((('pin1','parasol1','cypres1','cypres2','pin1'),520,.0165,.70),(('buisson1','buisson2','olivier1','buisson1'),1500,.026,.55)):
         P,r=semer(v,NY,NZ,11+ord(c)+nb,nb,nzmin=nzm)
@@ -158,6 +159,8 @@ if out.endswith('.exr'):
             n=len(o.data.vertices);v=np.empty(n*3);o.data.vertices.foreach_get('co',v);v=v.reshape(-1,3)[::7];M4=np.array(PM@VM@o.matrix_world);h=np.c_[v,np.ones(len(v))]@M4.T;pts.append(h[:,:2]/h[:,3:]*.5+.5)
         pts=np.concatenate(pts);a,b=pts.min(0)-.006,pts.max(0)+.006;r.use_border=True;r.use_crop_to_border=True;r.border_min_x,r.border_min_y=max(0,a[0]),max(0,a[1]);r.border_max_x,r.border_max_y=min(1,b[0]),min(1,b[1])
         q=json.load(open(out.replace('.exr','.json')));q['b']=[r.border_min_x,r.border_min_y,r.border_max_x,r.border_max_y];json.dump(q,open(out.replace('.exr','.json'),'w'))
+        if os.environ.get('BORD'): # une partie seulement : x0,y0,x1,y1 dans l'image entière, y vers le haut
+            r.border_min_x,r.border_min_y,r.border_max_x,r.border_max_y=map(float,os.environ['BORD'].split(','));q['b']=[r.border_min_x,r.border_min_y,r.border_max_x,r.border_max_y];json.dump(q,open(out.replace('.exr','.json'),'w'))
     e0=su.energy;f0=bg.inputs[1].default_value
     for lum in ('ciel','soleil'):
         su.energy=e0 if lum=='soleil' else 0;bg.inputs[1].default_value=f0 if lum=='ciel' else 0
