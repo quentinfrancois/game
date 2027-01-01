@@ -139,8 +139,9 @@ function nymphe(j, r, s) {
 /* ---------- Cycnos ---------- */
 // le fer glisse sur lui ; une pierre l'assomme, et alors Achille peut l'étrangler
 function charmer(j, r, b) {
-  b.membres[0].teinte = [.93, .95, 1]; r.max = b.membres[0].T.pv; b.sonner = () => { b.sonne = 16; if (!(j.t - r.sonneD < 20)) { r.sonneD = j.t; j.dire('info', 'La pierre l’a sonné. Achille, maintenant !'); } };
-  b.charme = (a, d, src) => { if (a.parQui === 'roc' || !src) { b.sonner(); return Math.min(d * 1.2, r.max * .42); } if (src.T?.hero) return d * (b.sonne > 0 ? .9 : .16); if (R() < .3) j.son.jouer('pierre', a.x, a.z); return d * (b.sonne > 0 ? .12 : .02); };
+  b.membres[0].teinte = [.93, .95, 1]; r.max = b.membres[0].T.pv; b.sonner = (a, t = 16, mot = 'La pierre l’a sonné. Achille, maintenant !') => { b.sonne = Math.max(b.sonne || 0, +t || 16); r.corps = 0; if (!(j.t - r.sonneD < 20)) { r.sonneD = j.t; j.dire('info', mot); } };
+  b.charme = (a, d, src) => { if (a.parQui === 'roc' || !src) { b.sonner(); return Math.min(d * 1.2, r.max * .42); } if (src.T?.hero) { // Ovide : poussé à reculons, il bute sur une pierre, et Achille lui serre la gorge
+      if (!(b.sonne > 0) && (r.corps = (r.corps || 0) + 1) > 15) b.sonner(a, 7, 'Il recule, et son talon heurte une pierre. Achille, à la gorge !'); return d * (b.sonne > 0 ? .9 : .16); } if (R() < .3) j.son.jouer('pierre', a.x, a.z); return d * (b.sonne > 0 ? .12 : .02); };
 }
 
 /* ---------- la mission ---------- */
@@ -176,8 +177,12 @@ export const PREMIER = {
       for (const [t, x] of [['hoplite', -15], ['archer', 15]]) { const b = j.creer(t, 1, x, 254, Math.PI); b.aller(x * 1.5, 222); } j.son.jouer('cor'); j.parler([['ulysse', 'Les nefs de Salamine ont touché terre. Ajax t’envoie ses lances, et Teucros ses archers. Va leur ouvrir cette palissade.']]); } },
     { titre: 'Ouvre la palissade', texte: 'Appuie longtemps sur le sol : la catapulte y roule. Devant la palissade, tire-la en arrière comme une fronde, et lâche. Le vent pousse la pierre : corrige au tir suivant.', debut(j) { brume.devoiler(CAMP.x, CAMP.z + 8, 52); j.dire('camera', [CAMP.x, CAMP.z + 40, 74]); }, vers: () => [CAMP.x, CAMP.z + CAMP.r], fait: (j, r) => r.pieux.some(b => b.mort), fin(j, r) {
       const p = r.pieux.find(b => b.mort), b = r.cycnos = j.creer('cycnos', 0, CAMP.x, CAMP.z - 3, Math.atan2(p.x - CAMP.x, p.z - CAMP.z)); b.role_ = 'cycnos'; b.ordre = 'assaut'; b.but = j.donjon; b.dec = [0, 0]; b.route = []; charmer(j, r, b);
-      for (const q of r.garde) if (!q.mort) { q.ordre = 'assaut'; q.but = j.donjon; q.dec = [0, 0]; q.route = []; } j.dire('camera', [p.x, p.z + 8, 52]); } },
-    { titre: 'Abats Cycnos', texte: 'Ni lance ni épée ne l’entament. Une pierre, si : vise-le à la catapulte, puis lâche Achille sur lui.', debut: j => { j.gel = true; j.parler([['cycnos', 'Je suis Cycnos, fils de Poséidon. Le bronze ne m’a jamais blessé. Viens, fils de Thétis, essaie.'], ['achille', 'Alors ce sera la pierre.']], () => { j.gel = false; }); }, pas(j, r, dt) { // sonné, il vacille sur place et ne rend plus les coups
-      const b = r.cycnos, a = b?.membres[0]; if (!a || b.mort) return; const s = b.sonne > 0; if (s) { b.sonne -= dt; a.rech = Math.max(a.rech, .5); a.frappe = null; if (R() < dt * 7) j.fx.poussiere(a.x + (R() - .5) * 1.4, a.y + 1.6 + R() * 1.6, a.z + (R() - .5) * 1.4, 0, 0, .5); } b.T.vit = s ? .05 : VIT_C; }, p: (j, r) => 1 - (r.cycnos?.membres[0]?.pv || 0) / r.max, vers: (j, r) => r.cycnos?.mort ? null : r.cycnos.centre(), fait: () => false },
+      // les siens chargent avec lui, mais pas tous : une troupe, deux, puis la garnison entière selon la difficulté
+      const L = r.garde.filter(q => !q.mort && q.membres.length).sort((a, b) => (a.T.famille === 'arc') - (b.T.famille === 'arc')); for (const q of L.slice(0, [1, 2, 9][j.niv])) { q.ordre = 'assaut'; q.but = j.donjon; q.dec = [0, 0]; q.route = []; } j.dire('camera', [p.x, p.z + 8, 52]); } },
+    { titre: 'Abats Cycnos', texte: j => j.bats.some(b => b.camp && b.T.cata) ? 'Ni lance ni épée ne l’entament, et il ne cherche qu’Achille. Attire-le, frappe-le d’une pierre, puis lâche Achille sur lui.' : pose(j, 'siege') ? 'Plus de catapulte : touche l’atelier, il en construit une autre.' : 'Plus de catapulte : qu’Achille le presse, et le fasse reculer jusqu’à ce qu’il trébuche.', debut: j => { j.gel = true; j.parler([['cycnos', 'Je suis Cycnos, fils de Poséidon. Le bronze ne m’a jamais blessé. Viens, fils de Thétis, essaie.'], ['achille', 'Alors ce sera la pierre.']], () => { j.gel = false; }); }, pas(j, r, dt) { // sonné, il vacille sur place et ne rend plus les coups
+      const b = r.cycnos, a = b?.membres[0]; if (!a || b.mort) return; const s = b.sonne > 0, h = j.heros;
+      if ((r.duel = (r.duel || 0) - dt) < 0) { r.duel = 1; if (h && !h.mort && !h.cache && h.membres.length) { if (b.ordre !== 'attaquer' || b.cible !== h) b.attaquer(h); } else if (b.ordre !== 'assaut') { b.ordre = 'assaut'; b.cible = null; b.but = j.donjon; b.dec = [0, 0]; b.route = []; } }
+      if (!r.don && !j.bats.some(b => b.camp && b.T.cata)) { r.don = 1; decharger(j, { nour: 120, bois: 260, pierre: 120, fer: 90 }); }
+      if (s) { b.sonne -= dt; a.rech = Math.max(a.rech, .5); a.frappe = null; if (R() < dt * 7) j.fx.poussiere(a.x + (R() - .5) * 1.4, a.y + 1.6 + R() * 1.6, a.z + (R() - .5) * 1.4, 0, 0, .5); } b.T.vit = s ? .05 : VIT_C; }, p: (j, r) => 1 - (r.cycnos?.membres[0]?.pv || 0) / r.max, vers: (j, r) => r.cycnos?.mort ? null : r.cycnos.centre(), fait: () => false },
   ],
 };
