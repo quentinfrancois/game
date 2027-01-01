@@ -1,6 +1,6 @@
 // Le bilan : ce que la partie compte en silence, et la page qui le raconte à la fin.
 import { TYPES } from './bataille.js'; import { TRACES } from './reseau.js'; import { BATIS } from './cite.js';
-import { FILONS } from './filons.js'; import { HEROS } from './heros.js'; import { medaille } from './medailles.js'; import { ILE } from './chapitre.js'; import { NOMS_K, MED_K } from './gloires.js';
+import { FILONS } from './filons.js'; import { HEROS } from './heros.js'; import { medaille, medailleKleos } from './medailles.js'; import { ILE } from './chapitre.js'; import { NOMS_K, MED_K, MED, rangExploit } from './gloires.js';
 
 const plus = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; }, somme = o => Object.values(o).reduce((s, n) => s + n, 0), BEAUX = ['statue', 'jardin', 'fontaine', 'colosse'];
 // eux : ennemis battus, par sorte ; par : qui les a battus ; rec : troupes formées ; res : récoltes ; cite : la cité à son plus beau jour
@@ -23,6 +23,7 @@ export const Bilan = {
 };
 
 /* ----- raconter ----- */
+const CONSEIL = { battre: 'bats plus d’ennemis', batir: 'bâtis une cité plus grande et plus belle', innover: 'essaie plus de machines et d’ouvrages', or: 'ouvre des mines et trouve l’or' };
 const nb = n => Math.round(n).toLocaleString('fr-FR'), acc = (n, un, des) => `${nb(n)} ${n > 1 ? des : un}`;
 const liste = (o, nom) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => TYPES[k]?.hero ? nom(k) : `${nom(k)} <b>${nb(n)}</b>`).join(', ');
 const ligne = (t, v, d = '') => `<div class="lg"><span>${t}${d && `<small>${d}</small>`}</span><b>${v}</b></div>`, si = (n, ...L) => n > 0 ? ligne(L[0], nb(n), L[1]) : '';
@@ -33,8 +34,9 @@ export function peindreBilan(j) {
   const eux = ILE ? 'Ennemis battus' : j.grec ? 'Troyens battus' : 'Achéens battus', duree = t < 60 ? t + ' s' : t < 3600 ? `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')}` : `${Math.floor(t / 3600)} h ${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
   const phare = (m, v, t) => `<div>${medaille(m)}<b>${v}</b><span>${t}</span></div>`, filons = j.nFil || 0;
   const P = j.gb ? [['attaque', nb(F.tues), eux], ['defense', nb(F.pertes), F.pertes > 1 ? 'Soldats perdus' : 'Soldat perdu'], ['armee', nb(vifs), 'Encore debout']] : [['attaque', nb(F.tues), eux], ['armee', nb(rec), rec > 1 ? 'Soldats formés' : 'Soldat formé'], ['beaute', C ? Math.round(C.beaute * 100) + '<small> %</small>' : '0', 'Beauté de la cité'], ['or', nb(filons), filons > 1 ? 'Filons d’or trouvés' : 'Filon d’or trouvé']];
-  // le chiffre qui compte, en premier et en grand : d'où il vient, puis ce que chaque exploit a donné
-  const E = j.exploits_(), r = j.ramenes_(), nm = j.ch.numero || 0, kleos = `<div class="kleos"><span>Kléos</span><b>${nb(j.kleos())}</b><p>${nb(E.total)} d’exploits × ${r.toFixed(2).replace('.', ',')} pour les hommes ramenés${nm > 1 ? ` × ${nm}, le numéro de la mission` : ''}</p>${F.victoire ? '' : '<p>Une défaite ne compte pas dans ta gloire.</p>'}<div class="jauges">${Object.entries(E.L).map(([k, n]) => `<div>${medaille(MED_K[k])}<span>${NOMS_K[k]}<i><u style="width:${Math.round(n / E.max * 100)}%"></u></i></span><b>${n}</b></div>`).join('')}</div>${E.justes ? `<p>${acc(E.justes, 'bonne réponse', 'bonnes réponses')} : ${nb(E.justes * 50)} points de plus</p>` : ''}</div>`;
+  // ce qui compte, en premier et en grand : la médaille, le chiffre rond, ce que chaque exploit a donné, et ce qui manque pour la suivante
+  const E = j.exploits_(), nm = j.ch.numero || 0, rg = j.rangK_(), part = k => E.L[k] / E.max, faible = Object.keys(E.L).sort((a, b) => part(a) - part(b))[0], manque = j.ramenes_() - 1 < part(faible) ? 'ramène plus d’hommes vivants' : CONSEIL[faible];
+  const kleos = `<div class="kleos">${medailleKleos(rg)}<span>${MED[rg][1] || 'Kléos'}</span><b>${nb(j.kleos())}</b><p>${F.victoire ? `Tes exploits, multipliés par les hommes ramenés${nm > 1 ? ' et par le numéro de la mission' : ''}.` : 'Une défaite ne compte pas dans ta gloire.'}</p><div class="jauges">${Object.keys(E.L).map(k => `<div>${medaille(MED_K[k])}<span>${NOMS_K[k]}<i><u style="width:${Math.round(part(k) * 100)}%"></u></i></span>${medailleKleos(rangExploit(part(k)))}</div>`).join('')}</div>${E.justes ? `<p>${acc(E.justes, 'bonne réponse', 'bonnes réponses')} aux questions : ${nb(E.justes * 50)} points de plus.</p>` : ''}${rg < 4 ? `<p>Pour ${['la médaille de bronze', 'la médaille d’argent', 'la médaille d’or', 'le laurier d’or'][rg]} : ${manque}.</p>` : ''}</div>`;
   const bataille = ligne('Durée', duree) + (j.gb ? '' : ligne('Soldats perdus', nb(F.pertes)) + ligne('Soldats encore debout', nb(vifs))) + si(B.par.heros, 'Battus par ' + H.nom) + si(B.par.roc, 'Écrasés par tes catapultes') + si(B.par.dieu, 'Frappés par les dieux') + si(B.pris, 'Bâtiments ennemis détruits') + (somme(B.eux) ? `<p>Battus : ${liste(B.eux, nom)}</p>` : '');
   if (j.gb) return `${kleos}<div class="phares">${P.map(p => phare(...p)).join('')}</div><div class="volets seul">${volet('La bataille', bataille)}</div>`;
   const axe = (k, n, v) => `<div>${medaille(k)}<span>${n}<i><u style="width:${Math.round(v * 100)}%"></u></i></span><b>${Math.round(v * 100)}</b></div>`;
