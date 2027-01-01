@@ -113,7 +113,7 @@ export const CIEL = `uniform sampler2D uCi; uniform vec3 uSo; uniform float uNu,
 uniform float uAu; float nueA(vec2 p){ return texture2D(uBr, p*vec2(.031,.052)+uT*.0006).g*.52+texture2D(uBr, p.yx*vec2(.105,.066)+.37).r*.27+texture2D(uBr, p*vec2(.19,.29)+.11).b*.15+texture2D(uBr, p*.61+.7).g*.06; }
 vec3 aube(vec3 d){ float y = max(d.y, 0.); vec2 h = normalize(d.xz+1e-4), hs = normalize(uSo.xz); float so = .5+.5*dot(h, hs), s3 = so*so*so, s9 = s3*s3*s3, s = max(dot(d, uSo), 0.);
  vec3 bas = mix(mix(vec3(.24,.23,.34), vec3(.50,.30,.27), smoothstep(.10,.75,so)), vec3(.66,.235,.060), s9), mi = mix(vec3(.15,.20,.33), vec3(.30,.235,.25), s3), c = mix(bas, mi, smoothstep(.0,.13+.11*s3,y)); c = mix(c, vec3(.050,.095,.205), smoothstep(.09,.62,y));
- c += vec3(.62,.25,.06)*(pow(s,10.)*.10+pow(s,70.)*.42+pow(s,500.)*1.1+pow(s,3000.)*2.6)+vec3(9.,5.8,2.9)*smoothstep(.99989,.99994,s);
+ c += vec3(.62,.25,.06)*(pow(s,10.)*.10+pow(s,70.)*.42+pow(s,500.)*1.1+pow(s,3000.)*2.6)+vec3(2.2,1.9,1.2)*smoothstep(.99986,.99995,s);
  vec2 p = d.xz/(y+.085)*1.15; float n = nueA(p), dn = smoothstep(.46,.62,n)*smoothstep(.012,.09,y), ep = smoothstep(.50,.74,n), n2 = nueA(p+hs*.55), li = clamp(.5+(n-n2)*4.6, 0., 1.);
  vec3 om = mix(vec3(.105,.110,.175), vec3(.20,.135,.155), so), cl = mix(vec3(.40,.27,.28), vec3(1.05,.40,.12), so*so); c = mix(c, mix(om, cl, li*(1.-.45*ep)+.25*s9*(1.-ep)), dn*(.70+.28*ep));
  // un banc plus sombre, posé sur l'horizon : le soleil en sort
