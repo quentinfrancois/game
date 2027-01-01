@@ -6,7 +6,7 @@ import { Etoffe, FX, FY, NF } from './etoffe.js'; import { envoyerLignes } from 
 import { texDrapeau, couleursFanion, suivreFanion, fanion, ENNEMI, TEINTES, peindreCape, broder, tisser } from './fanion.js';
 
 // les étoffes calculées : quelques-unes pour tout le pays, chacune sert à plusieurs drapeaux éloignés. [sorte, combien, taille]
-const LOTS = { petit: [0, 4, 1.2], grand: [0, 9, 1.8], mur: [1, 16, 1.1], flamme: [2, 1, 1.1], port: [3, 6, .95] }, MAX = 120, NM = 24, BAS = 1.02, HAUT = 3.30, TE = .92, TAU = Math.PI * 2; let NS = 0; for (const l of Object.values(LOTS)) { l.push(NS); NS += l[1]; }
+const LOTS = { petit: [0, 4, 1.2], grand: [0, 9, 1.8], mur: [1, 16, 1.1], flamme: [2, 2, 1.5], port: [3, 6, .95] }, MAX = 120, NM = 24, BAS = 1.02, HAUT = 3.30, TE = .92, TAU = Math.PI * 2; let NS = 0; for (const l of Object.values(LOTS)) { l.push(NS); NS += l[1]; }
 const enSelle = a => (a.T.cheval || a.monte) && !a.seul && !a.pied, PV = new THREE.Vector3(), PD = new THREE.Vector3(), BOULE = new THREE.Sphere(), jeuPan = (j, b, x, z) => j.panDe ? j.panDe(b, x, z) : null, borne = (v, a, b) => v < a ? a : v > b ? b : v, dyn = k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
 
 /* ---------- la bannière : plus haute que large, trois pointes au bas, le même motif ---------- */

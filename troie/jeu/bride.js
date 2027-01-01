@@ -1,5 +1,5 @@
 // Calmer une créature : trois boucles d'or tracées autour d'elle, au doigt ou au Pencil, pendant qu'elle se débat.
-import { CREATURES } from './creatures.js';
+import { CREATURES } from './creatures.js'; import { franche } from './pencil.js';
 import { hauteur } from './monde.js'; 
 const $ = id => document.getElementById(id), TAU = Math.PI * 2, BOUCLES = 3;
 const FIL = { pegase: 'Passe-lui la bride d’or : trace trois boucles autour de lui.', lion: 'Calme-le : trace trois boucles autour de lui, sans le lâcher.', cerbere: 'Une boucle par tête : trace trois tours autour de lui.', minotaure: 'Enroule le fil d’Ariane : trace trois tours autour de lui.' };
@@ -17,7 +17,7 @@ export const Bride = {
     const q = cv.firstChild, d = Math.min(2, devicePixelRatio || 1); q.width = innerWidth * d; q.height = (innerHeight + (window.BAS || 0)) * d; q.style.width = '100%'; q.style.height = '100%'; cv.hidden = false; cv.children[1].textContent = FIL[b.type]; document.body.classList.add('bride');
     const B = this.bride_ = { b, cv, x: this.W / 2, y: this.H / 2, r: 90, tour: 0, faits: 0, fil: [], t: 0, d: this.W < this.H ? 25 : 21, g: q.getContext('2d'), dpr: d, zoom: q.clientWidth / this.W || 1, eclats: [] }; this.jeu.lent = .55; this.son.jouer('pret');
     const pt = e => { const k = q.getBoundingClientRect(); return [(e.clientX - k.left) * this.W / k.width, (e.clientY - k.top) * this.H / k.height]; };
-    q.onpointerdown = e => { e.preventDefault(); q.setPointerCapture?.(e.pointerId); B.doigt = e.pointerId; const [x, y] = pt(e); B.a = Math.atan2(y - B.y, x - B.x); B.px = x; B.py = y; B.fil = [[x, y, 0]]; };
+    q.ontouchstart = q.ontouchmove = franche; q.onpointerdown = e => { e.preventDefault(); q.setPointerCapture?.(e.pointerId); B.doigt = e.pointerId; const [x, y] = pt(e); B.a = Math.atan2(y - B.y, x - B.x); B.px = x; B.py = y; B.fil = [[x, y, 0]]; };
     q.onpointermove = e => { if (B.doigt !== e.pointerId) return; for (const v of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) this.tournerBride(...pt(v)); };
     q.onpointerup = q.onpointercancel = e => { if (B.doigt === e.pointerId) B.doigt = null; }; cv.lastChild.onclick = () => { b.laisse = this.jeu.t + 6; this.fermerBride(); };
   },

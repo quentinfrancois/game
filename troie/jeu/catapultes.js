@@ -1,10 +1,12 @@
 // Les catapultes : une par tour de fort, d'autres sur les remparts ou seules. Elles chargent lentement, tirent mal toutes seules, et bien mieux quand le doigt leur montre où frapper.
 // La visée : on empoigne le bras. Le doigt tire en arrière, à l'opposé de la cible, et le bras se couche avec lui ; plus on tire, plus le rocher va loin. On voit presque tout le vol, puis un cercle flottant là où il tombera à peu près. Il écrase tout ce qui s'y trouve, les nôtres aussi.
+// Le vent emporte le rocher pendant tout son vol. Le trait de visée montre le tir par air calme : au joueur de lire les drapeaux et de viser un peu contre le vent.
 // Trois servants la rechargent : deux tournent le treuil, un va chercher la pierre et la pose dans la cuiller.
 import * as THREE from '../lib/three.module.min.js';
 import { Bati, maille, PLANS, aspis, BOIS, BOISC, BRONZE, CALC, CALC2, BLEU, ROUGE } from './bati.js';
 import { hauteur, bloque, aLEau, profond, large } from './monde.js';
 import { uni } from './nature.js';
+import { vent, VENT_ROC } from './vent.js';
 import { AXE_T, COTE_T, TIRE, PENCHE, LACHE, PAS_P, pierreLeve, pierrePorte, pierrePose } from './gestesservants.js';
 
 const H_ = Math.hypot, S = Math.sin, C = Math.cos, R = Math.random, TAU = 6.28319, mel = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = (t, a = 0, b = 1) => { t = borne((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -133,14 +135,14 @@ export const Catapultes = {
   boucheC(a, cap = a.engin.rotation.y) { const e = a.eE; return [a.x + S(cap) * .3 * e, a.y + a.hE + (AXE + LONG + LF) * e, a.z + C(cap) * .3 * e]; },
   /* ----- le rocher ----- */
   jeterRoc_(a, o) {
-    const q = R() * TAU, l = Math.sqrt(R()) * o.r, bx = o.x + S(q) * l, bz = o.z + C(q) * l, p0 = this.boucheC(a), y1 = hauteur(bx, bz), d = Math.hypot(bx - p0[0], bz - p0[2]), [T, vy] = envol(p0[1], y1, d), seul = !!o.seul; if (!seul) a.trace = { p: p0.slice(), v: [(bx - p0[0]) / T, vy, (bz - p0[2]) / T], T, x: bx, z: bz, t: this.t };
+    const q = R() * TAU, l = Math.sqrt(R()) * o.r, bx = o.x + S(q) * l, bz = o.z + C(q) * l, p0 = this.boucheC(a), y1 = hauteur(bx, bz), d = Math.hypot(bx - p0[0], bz - p0[2]), [T, vy] = envol(p0[1], y1, d), seul = !!o.seul, w = vent.pousse(VENT_ROC), co = seul ? (.7 + R() * .5) * .5 * T : 0, v = [(bx - p0[0]) / T - w[0] * co, vy, (bz - p0[2]) / T - w[1] * co]; /* seuls, ses servants corrigent le vent, à peu près ; quand le joueur vise, c'est à lui de le faire */ if (!seul) a.trace = { p: p0.slice(), v: v.slice(), w, T, x: bx + w[0] * T * T / 2, z: bz + w[1] * T * T / 2, t: this.t };
     this.son.jouer('lourd', a.x, a.z); for (let i = 0; i < 4; i++) this.fx.poussiere(p0[0], a.y + a.hE + .3, p0[2], (R() - .5) * 3, (R() - .5) * 3, .5); if (!seul) this.secousse = Math.max(this.secousse, .10);
-    const p = { roc: true, t: R() * 9, pos: p0.slice(), v: [(bx - p0[0]) / T, vy, (bz - p0[2]) / T], gros: PIERRE * .84 * a.eE, gros1: 1.18 * a.eE, R: seul ? ECRASE_AUTO : ECRASE, D: seul ? FORCE_AUTO : FORCE, seul, T, age: 0, bonds: 0, vus: new Set(), but: [bx, bz], mene: dt => this.menerRoc_(p, dt) }; const L = this.projectiles ??= []; L.push(p); const vieux = L.filter(q => q.roc && q.dort); if (vieux.length > 9) vieux[0].dort = Math.max(vieux[0].dort, 7);
+    const p = { roc: true, t: R() * 9, pos: p0.slice(), v, w, memo: seul ? null : a.trace, gros: PIERRE * .84 * a.eE, gros1: 1.18 * a.eE, R: seul ? ECRASE_AUTO : ECRASE, D: seul ? FORCE_AUTO : FORCE, seul, T, age: 0, bonds: 0, vus: new Set(), but: [bx, bz], mene: dt => this.menerRoc_(p, dt) }; const L = this.projectiles ??= []; L.push(p); const vieux = L.filter(q => q.roc && q.dort); if (vieux.length > 9) vieux[0].dort = Math.max(vieux[0].dort, 7);
   },
   // il vole, frappe, rebondit, puis roule droit devant lui jusqu'à s'arrêter
   menerRoc_(p, dt) {
     p.age += dt; if (p.gros1 && p.gros < p.gros1) p.gros = Math.min(p.gros1, p.gros + p.gros1 * dt * .9); const v = p.v, q = p.pos, r = .44 * p.gros; if (p.dort) { p.dort += dt; if (p.dort > 9) q[1] -= dt * .5; else if (!this.tisFige) this.ecarterRoc_(p, r, dt); return p.dort < 12; }
-    if (!p.roule) { v[1] -= G_ * dt; q[0] += v[0] * dt; q[1] += v[1] * dt; q[2] += v[2] * dt; p.t += dt * (p.bonds ? 1.6 : .8); if (!p.bonds && (p.tr = (p.tr || 0) + dt) > .035) { p.tr = 0; this.fx.un(q[0] + (R() - .5) * .5, q[1] + (R() - .5) * .5, q[2] + (R() - .5) * .5, v[0] * .06, v[1] * .06, v[2] * .06, .55 + R() * .35, 0, .42, .10, .66, .58, .46, .40); } if (p.bonds) this.faucher_(p, r); const h = hauteur(q[0], q[2]); if (q[1] > h + r * .7) return p.age < 20; return this.toucherTerre_(p, h, r); }
+    if (!p.roule) { if (p.w && !p.bonds) { v[0] += p.w[0] * dt; v[2] += p.w[1] * dt; } v[1] -= G_ * dt; q[0] += v[0] * dt; q[1] += v[1] * dt; q[2] += v[2] * dt; p.t += dt * (p.bonds ? 1.6 : .8); if (!p.bonds && (p.tr = (p.tr || 0) + dt) > .035) { p.tr = 0; this.fx.un(q[0] + (R() - .5) * .5, q[1] + (R() - .5) * .5, q[2] + (R() - .5) * .5, v[0] * .06, v[1] * .06, v[2] * .06, .55 + R() * .35, 0, .42, .10, .66, .58, .46, .40); } if (p.bonds) this.faucher_(p, r); const h = hauteur(q[0], q[2]); if (q[1] > h + r * .7) return p.age < 20; return this.toucherTerre_(p, h, r); }
     const vit = Math.hypot(v[0], v[2]), e = .8, gx = (hauteur(q[0] + e, q[2]) - hauteur(q[0] - e, q[2])) / (2 * e), gz = (hauteur(q[0], q[2] + e) - hauteur(q[0], q[2] - e)) / (2 * e), f = Math.max(0, 1 - dt * (.55 + 2.4 / Math.max(.6, vit))); v[0] = v[0] * f - borne(gx, -.6, .6) * 7 * dt; v[2] = v[2] * f - borne(gz, -.6, .6) * 7 * dt; const x = q[0] + v[0] * dt, z = q[2] + v[2] * dt;
     if (this.murRoc_(p, x, z)) return p.age < 40; q[0] = x; q[2] = z; const h = hauteur(x, z); q[1] = h + r * .86; p.t += dt * vit / (r * 5); if (this.noyerRoc_(p, h)) return false; this.faucher_(p, r); if (R() < dt * vit * 1.4) this.fx.poussiere(x, h, z, v[0], v[2], .55); if (vit < .8 || p.age > 16) p.dort = .01; return true;
   },
@@ -149,7 +151,7 @@ export const Catapultes = {
   noyerRoc_(p, h) { const [x, , z] = p.pos; if (!(aLEau(x, z) || profond(x, z) || large(x, z) > 3 || h < -.3)) return false; this.fx.gerbe(x, z, 1.6); this.son.jouer('plouf', x, z); return true; },
   toucherTerre_(p, h, r) {
     const v = p.v, [x, , z] = p.pos, vit = Math.hypot(v[0], v[2]); p.pos[1] = h + r * .72; if (this.noyerRoc_(p, h)) return false; const n = p.bonds++;
-    if (!n) { p.chu = true; const b = bloque(x, z) && this.batiA_(x, z); this.fx.boum(x, h, z, p.seul ? 24 : 34); this.jaillir_(x, h, z, p.seul ? .7 : 1); this.son.jouer('chute', x, z); this.secousse = Math.max(this.secousse, p.seul ? .18 : .42); this.ecraser_(p, x, z); if (b) { this.heurterBati_(b, p, p.D * 1.5); if (b.genre !== 'palissade') { this.son.jouer('pierre', x, z); for (let i = 0; i < 6; i++) this.fx.poussiere(x + (R() - .5) * 3, h + R() * 2, z + (R() - .5) * 3, 0, 0, 1); return false; } } }
+    if (!n) { p.chu = true; if (p.memo) { p.memo.x = x; p.memo.z = z; } const b = bloque(x, z) && this.batiA_(x, z); this.fx.boum(x, h, z, p.seul ? 24 : 34); this.jaillir_(x, h, z, p.seul ? .7 : 1); this.son.jouer('chute', x, z); this.secousse = Math.max(this.secousse, p.seul ? .18 : .42); this.ecraser_(p, x, z); if (b) { this.heurterBati_(b, p, p.D * 1.5); if (b.genre !== 'palissade') { this.son.jouer('pierre', x, z); for (let i = 0; i < 6; i++) this.fx.poussiere(x + (R() - .5) * 3, h + R() * 2, z + (R() - .5) * 3, 0, 0, 1); return false; } } }
     else { this.fx.poussiere(x, h, z, v[0], v[2], 1); if (n < 3) this.son.jouer('pierre', x, z); }
     v[1] = Math.abs(v[1]) * (n ? .26 : .30); const k = n ? .72 : .46; v[0] *= k; v[2] *= k; if (v[1] < 1.3) { p.roule = true; v[1] = 0; } void vit; return true;
   },
@@ -186,7 +188,7 @@ export const Catapultes = {
 };
 
 /* ---------- les traits : l'envol, la trace du tir d'avant, les deux brins de chanvre que l'on tire. Tous très fins, et de la même finesse à toutes les distances ---------- */
-const NP = 44, NA = 18, GL = 5, LA = 64, LR = 7, ENVOL_ = 0, POINTS_ = 1, CHANVRE_ = 2, ANNEAU_ = 3;
+const NP = 44, NA = 24, GL = 5, LA = 64, LR = 7, ENVOL_ = 0, POINTS_ = 1, CHANVRE_ = 2, ANNEAU_ = 3, BRISE_ = 4;
 class Arc {
   constructor(sc) {
     const g = this.g = new THREE.BufferGeometry(), n = NA * (NP + 1) * 2, ix = []; this.p = new THREE.BufferAttribute(new Float32Array(n * 3), 3); this.u = new THREE.BufferAttribute(new Float32Array(n * 4), 4); this.p.setUsage(THREE.DynamicDrawUsage); this.u.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.p); g.setAttribute('aU', this.u); for (let l = 0; l < NA; l++) for (let i = 0; i < NP; i++) { const a = (l * (NP + 1) + i) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix);
@@ -196,6 +198,7 @@ class Arc {
  if (n < .5) { l = 1.-.42*s; float ne = smoothstep(0.,.05,s)*(1.-smoothstep(.62,1.,s)), g = 1.-smoothstep(0.,.13,abs(s+.15-fract(uT*.5)*1.4)); a = (1.-smoothstep(l-w*.5,l+w*.8,e))*ne*(.66+.34*g)*uK; o = (1.-smoothstep(l,l+2.4,e))*ne*.26*uK; c = mix(vec3(.99,.96,.87), vec3(1.,.36,.24), uR); }
  else if (n < 1.5) { float r = length(vec2((fract(d/9.)-.5)*9., y)); a = (1.-smoothstep(1.-w*.4,1.+w,r))*.62; o = (1.-smoothstep(1.,2.8,r))*.20; c = vec3(.96,.93,.84); }
  else if (n < 2.5) { a = 1.-smoothstep(1.-w*.5,1.+w*.8,e); o = (1.-smoothstep(1.,3.4,e))*.34; float t = .5+.5*sin(d*1.7+y*1.5); c = mix(vec3(.50,.37,.22), vec3(.90,.80,.61), t*.75+.25*(1.-e)); }
+ else if (n > 3.5) { float h = fract(uT*.6+(vU.w-4.)*2.5)*1.9, q = h-s; l = mix(1.,.45,s); a = (1.-smoothstep(l-w*.5,l+w*.8,e))*(1.-smoothstep(.65,1.,s))*(.60+.40*step(0.,q)*exp(-q*4.)); o = (1.-smoothstep(l,l+2.2,e))*a*.4; c = mix(vec3(.99,.97,.90), vec3(1.,.42,.28), uR); }
  else { a = 1.-smoothstep(1.-w*.5,1.+w*.8,e); o = (1.-smoothstep(1.,3.4,e))*.34; c = mix(vec3(.62,.43,.20), vec3(1.,.90,.68), .5+.5*sin(s*6.283+.8)); }
  a *= uA; o *= uA*(1.-a); gl_FragColor = vec4(c*(1.-.42*uN)*a+vec3(.05,.03,.015)*o, a+o); }` });
     this.m = [new THREE.Mesh(g, mat(THREE.LessEqualDepth, 1)), new THREE.Mesh(g, mat(THREE.GreaterDepth, .28))]; for (const m of this.m) { m.frustumCulled = false; m.renderOrder = 5; m.visible = false; m.userData.mobile = true; sc.add(m); } this.sc = sc; this.n = 0; this.lueur_(U);
@@ -214,7 +217,7 @@ class Arc {
   }
   finir() { const n = this.n; for (const m of this.m) m.visible = n > 0; if (n) { this.g.setDrawRange(0, n * NP * 6); this.p.needsUpdate = this.u.needsUpdate = true; } this.n = 0; this.uV.value += ((this.vuL ? 1 : 0) - this.uV.value) * .25; this.lu.visible = this.uV.value > .02; this.vuL = false; }
 }
-const vol = (p, v, T) => k => { const t = k * T; return [p[0] + v[0] * t, p[1] + v[1] * t - .5 * G_ * t * t, p[2] + v[2] * t]; };
+const vol = (p, v, T, w = CALME) => k => { const t = k * T; return [p[0] + v[0] * t + .5 * w[0] * t * t, p[1] + v[1] * t - .5 * G_ * t * t, p[2] + v[2] * t + .5 * w[1] * t * t]; }, CALME = [0, 0];
 
 /* ---------- la visée, au doigt ---------- */
 const IVOIRE_ = [.97, .94, .85], MORT = 24, LENT_ = .32;
@@ -252,19 +255,21 @@ export const Visee = {
     const a = t.a, y = a.y + a.hE, dx = t.e[0] - t.d0[0], dy = t.e[1] - t.d0[1], m = Math.hypot(dx, dy), k = borne((m - MORT) / (this.course_() - MORT), 0, 1); t.non = m < MORT; t.k = t.non ? 0 : k; for (const q of t.L) { q.pointe = true; q.tend = t.k; } if (t.non) return;
     const c = Math.floor(k * 14); if (c !== t.cran) { if (c > t.cran) { this.son.jouer('pose', a.x, a.z); navigator.vibrate?.(4); } t.cran = c; } let e = this.ecran(a.x, y, a.z); const l = 36, ux = dx / m, uy = dy / m; let A = e && this.surPlan_(e[0], e[1], y), B = A && this.surPlan_(e[0] - ux * l, e[1] - uy * l, y); if (!B) { e = [this.W / 2, this.H * .6]; A = this.surPlan_(...e, y); B = this.surPlan_(e[0] - ux * l, e[1] - uy * l, y); } if (!A || !B) return;
     // la main tremble quand elle tient trop longtemps
-    const f = borne((t.tenu - 3.4) / 3.5, 0, 1), n = t.tenu, cap = Math.atan2(B[0] - A[0], B[1] - A[1]) + f * .055 * (S(n * 5.1) + .6 * S(n * 8.3 + 1)), d = borne(jet_(k) * (1 + f * .05 * (S(n * 6.2 + 2) + .5 * S(n * 9.7))), PRES + 1, PORTEE); t.cap = cap; t.d = d; t.x = a.x + S(cap) * d; t.z = a.z + C(cap) * d; for (const q of t.L) q.vise = Math.atan2(t.x - q.x, t.z - q.z);
+    const f = borne((t.tenu - 3.4) / 3.5, 0, 1), n = t.tenu, cap = Math.atan2(B[0] - A[0], B[1] - A[1]) + f * .055 * (S(n * 5.1) + .6 * S(n * 8.3 + 1)), d = borne(jet_(k) * (1 + f * .05 * (S(n * 6.2 + 2) + .5 * S(n * 9.7))), PRES + 1, PORTEE); t.cap = cap; t.d = d; t.x = a.x + S(cap) * d; t.z = a.z + C(cap) * d; t.vent = vent.ecart(VENT_ROC, 1.05 + d / 50); for (const q of t.L) q.vise = Math.atan2(t.x - q.x, t.z - q.z);
   },
   finTir() {
-    const t = this.tir_, j = this.jeu; this.oterTir(); if (!t || t.non || t.x === undefined) { if (t) this.son.jouer('non'); return; } const V = j.catas(), L = t.L.filter(a => V.includes(a)), n = L.length && j.tirerCata(L.map(cle).join(' '), Math.round(t.x * 10) / 10, Math.round(t.z * 10) / 10, L.length > 1 ? 5 : 2); if (!n) return this.son.jouer('non'); if (L.every(a => a.ch < 1)) this.dirait('charge', 'Ses cordes sont des tendons tordus : tes servants finissent de les retendre, et le rocher part aussitôt.');
-    this.son.jouer('ordre'); navigator.vibrate?.(20); this.nTirs_ = (this.nTirs_ || 0) + 1; if (this.nTirs_ > 1) this.dirait('trace', 'Les points clairs gardent ton dernier tir : corrige le suivant.');
+    const t = this.tir_, j = this.jeu; this.oterTir(); if (!t || t.non || t.x === undefined) { if (t) this.son.jouer('non'); return; } const V = j.catas(), L = t.L.filter(a => V.includes(a)), n = L.length && j.tirerCata(L.map(cle).join(' '), Math.round(t.x * 10) / 10, Math.round(t.z * 10) / 10, L.length > 1 ? 5 : 2); if (!n) return this.son.jouer('non');
+    this.son.jouer('ordre'); navigator.vibrate?.(20); const n1 = this.nTirs_ = (this.nTirs_ || 0) + 1, air = H_(...t.vent) > 1.2;
+    // un conseil à la fois, le plus utile d'abord
+    for (const [k, si, mot] of [['charge', L.every(a => a.ch < 1), 'Ses cordes sont des tendons tordus : tes servants finissent de les retendre, et le rocher part aussitôt.'], ['vent', air, 'Regarde les drapeaux : le vent emporte le rocher du côté où ils flottent. Vise un peu contre lui.'], ['trace', n1 > 1, 'Les points clairs gardent ton dernier tir : corrige le suivant.'], ['ida', air && n1 > 3, 'Dans l’Iliade, je lève du mont Ida un vent qui jette la poussière sur les nefs des Grecs. Apprends à lire le mien.']]) if (si && !this.dits?.[k]) return this.dirait(k, mot);
   },
   oterTir() { const t = this.tir_; if (t) for (const a of t.L) { a.pointe = false; a.tend = 0; } this.tir_ = null; if (this.lentC_) { if (this.jeu.lent === this.lentC_) this.jeu.lent = 1; this.lentC_ = 0; } },
   // le temps ralentit d'abord, puis il reprend sa course : on ne vise pas éternellement
   majTir() {
     const t = this.tir_, j = this.jeu; if (this.cata_) { const V = j.catas(); this.cata_ = this.cata_.filter(a => V.includes(a)); if (!this.cata_.length) this.cata_ = null; } for (const a of j.catas()) a.prise_ = !!this.cata_?.includes(a); { const loin = this.cam.d > 92; if (loin !== this.loinC_ || !((this.nC_ = (this.nC_ || 0) + 1) % 40)) { this.loinC_ = loin; for (const a of j.catas()) a.treuil.visible = !loin; } } if (this.cata_ && j.t - (this.gardeT_ ?? -99) > 12) { this.gardeT_ = j.t; j.garderCata(this.cata_.map(cle).join(' ')); } if (!t) return; if (this.mode !== 'tir') return this.oterTir(); { const V = j.catas(); t.L = t.L.filter(a => V.includes(a)); if (!t.L.includes(t.a)) return this.oterTir(); }
     const n = performance.now(), dt = Math.min(.1, (n - t.n) / 1000); t.n = n; t.tenu += dt; t.lent = mel(LENT_, 1, doux(t.tenu, 3, 5.5)); if (this.lentC_ && j.lent === this.lentC_) j.lent = this.lentC_ = t.lent; this.pointerTir_(t);
-    // rouge : des hommes à nous sont dans les parages. À peu près : c'est à l'œil de juger
-    if (n - (t.tn || 0) > 90) { t.tn = n; let c = false; if (!t.non && t.x !== undefined) { const u = S(t.cap), w = C(t.cap); for (const [s, R_] of [[0, ECRASE + 3.4], [8, 4.2]]) j.autour(t.x + u * s, t.z + w * s, R_, q => { if (q.camp && q.etat !== 'mort') c = true; }); } if (c && !t.nous) navigator.vibrate?.(26); t.nous = c; } t.rouge += ((t.nous ? 1 : 0) - t.rouge) * Math.min(1, dt * 12);
+    // rouge : des hommes à nous sont dans les parages, là où le vent le pousse. À peu près : c'est à l'œil de juger
+    if (n - (t.tn || 0) > 90) { t.tn = n; let c = false; if (!t.non && t.x !== undefined) { const u = S(t.cap), w = C(t.cap); for (const [s, R_] of [[0, ECRASE + 3.4], [8, 4.2]]) j.autour(t.x + t.vent[0] + u * s, t.z + t.vent[1] + w * s, R_, q => { if (q.camp && q.etat !== 'mort') c = true; }); } if (c && !t.nous) navigator.vibrate?.(26); t.nous = c; } t.rouge += ((t.nous ? 1 : 0) - t.rouge) * Math.min(1, dt * 12);
   },
   /* ----- ce qu'on voit au sol et dans le ciel ----- */
   zonesTir(Z) {
@@ -272,14 +277,18 @@ export const Visee = {
     if (this.cata_) {
       const c = t ? t.a : this.cata_[0]; Z.cercle(c.x, c.z, PORTEE, px(c.x, c.y, c.z) * 1.7, IVOIRE_, t ? .50 : .34, .05); for (const a of this.cata_) this.cercleC_(Z, a, px);
       // le tir d'avant, en points à peine posés, jusqu'à l'endroit où il est tombé
-      const q = c.trace; if (q && j.t - q.t > q.T) { A.ruban(vol(q.p, q.v, q.T), .95, o, un, POINTS_); Z.cercle(q.x, q.z, ECRASE * .8, px(q.x, 0, q.z) * 1.6, IVOIRE_, .55, .05); }
+      const q = c.trace; if (q && j.t - q.t > q.T) { A.ruban(vol(q.p, q.v, q.T, q.w), .95, o, un, POINTS_); Z.cercle(q.x, q.z, ECRASE * .8, px(q.x, 0, q.z) * 1.6, IVOIRE_, .55, .05); }
       for (const a of this.cata_) if (a.but && !a.but.seul && !t) Z.cercle(a.but.x, a.but.z, ECRASE, px(a.but.x, 0, a.but.z) * 1.9, IVOIRE_, .85, .05, 1.5); // l'ordre donné, en attendant que le rocher parte
     }
     if (t) { A.U.uR.value = t.rouge; const v = t.a.ch >= 1 ? 1 : .60; A.U.uK.value += (v - A.U.uK.value) * .2; } if (t && !t.non && t.x !== undefined) {
       for (const a of t.L.slice(0, 8)) { const p = j.boucheC(a, Math.atan2(t.x - a.x, t.z - a.z)), d = Math.hypot(t.x - p[0], t.z - p[2]); if (t.L.length > 1 && (d < PRES || d > PORTEE + 1)) continue; const [T, vy] = envol(p[1], hauteur(t.x, t.z), d); A.ruban(vol(p, [(t.x - p[0]) / T, vy, (t.z - p[2]) / T], T * .86), 1.15, o, un, ENVOL_); }
-      const n1 = t.L.length > 1, m = t.tenu, g = n1 ? 3 : 2.4; A.poser(t.x + g * S(m * 1.1 + t.ph), t.z + g * C(m * .83 + t.ph * 1.7), ECRASE + (n1 ? 6.4 : 3.0)); // à peu près : le cercle dérive, le vrai point est quelque part dedans
+      const n1 = t.L.length > 1, m = t.tenu, g = n1 ? 3 : 2.4, cx = t.x + g * S(m * 1.1 + t.ph), cz = t.z + g * C(m * .83 + t.ph * 1.7), r = ECRASE + (n1 ? 6.4 : 3.0); A.poser(cx, cz, r); this.brise_(A, cx, cz, r * .88, t.vent, o, un); // à peu près : le cercle dérive, le vrai point est quelque part dedans, avant que le vent ne s'en mêle
     }
     if (t) this.brins_(A, t, o, un); A.finir();
+  },
+  // le vent sur la cible : des filets très fins s'échappent du cercle, du côté où il pousse. Leurs pointes dessinent le cercle tel que le vent le déplace : c'est là que le rocher ira
+  brise_(A, x, z, r, v, o, un) {
+    const l = H_(v[0], v[1]); if (l < .4) return; const dx = v[0] / l, dz = v[1] / l, n = performance.now() / 1000; for (let i = 0; i < 7; i++) { const u = (i - 3) * .27 * r, a = Math.sqrt(r * r - u * u), d = (i * .618) % 1; A.ruban(k => { const s = a + l * k, q = u + .14 * k * S(k * 4 + i * 2.1 - n * 2.3), X = x + dx * s - dz * q, Z = z + dz * s + dx * q; return [X, Math.max(0, hauteur(X, Z)) + .2 + .5 * k, Z]; }, 1.6, o, un, BRISE_ + d * .4); }
   },
   // autour de la machine choisie : un cercle aussi fin que ceux des troupes, pâle tant que ses servants travaillent
   cercleC_(Z, a, px) {
