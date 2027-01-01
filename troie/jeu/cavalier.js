@@ -139,7 +139,7 @@ export function camper(M_, O, V, a, as, dt, arme, bouclier) {
   return M;
 }
 const ECU = .90; // à cheval, un bouclier un peu plus petit que celui du fantassin
-const LANCE_ = 1.62, LAME_ = .68, COUV = V3(-.09, -.07, .03), f_ = V3();
+const LANCE_ = 1.62, LAME_ = .68, COUV = V3(-.06, -.19, .03), f_ = V3();
 
 /* ---------- l'arme que le doigt mène ---------- */
 // la main et l'axe viennent de poigne.js, dans le repère du cheval ; l'encolure et la tête du cheval sont devant : l'arme passe par-dessus

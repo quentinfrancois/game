@@ -295,7 +295,7 @@ export class Interface {
     const x = this.ctx, j = this.jeu, V = this.vign ??= new Vignettes(document.getElementById('vign'));
     // la grande toile ne sert qu'aux tracés du doigt et du plan : vide, elle est retirée de l'écran, car Safari la recompose à chaque image
     if (this.peinte_ === undefined) { const P = CanvasRenderingContext2D.prototype; for (const k of ['fill', 'stroke', 'fillText', 'strokeText', 'drawImage', 'fillRect', 'strokeRect']) x[k] = (...a) => { this.peinte_ = true; P[k].apply(x, a); }; this.peinte_ = this.montree_ = true; }
-    x.setTransform(dpr, 0, 0, dpr, 0, 0); if (this.peinte_) x.clearRect(0, 0, this.W, this.H); this.peinte_ = false; V.debut(this.dprVign || dpr, this.W, this.H); if (!j.demo && !j.cine) this.poserMarques_(x, j, V); V.fin(); if (this.peinte_ !== this.montree_) x.canvas.style.display = (this.montree_ = this.peinte_) ? '' : 'none';
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); if (this.peinte_) x.clearRect(0, 0, this.W, this.H); this.peinte_ = false; V.debut(this.dprVign || dpr, this.W, this.H); if (!j.demo && !j.cine) { if (this.inc_) this.dessinerMysteres(x); /* dans la peau du héros, rien ne flotte sur le pays */ else this.poserMarques_(x, j, V); } V.fin(); if (this.peinte_ !== this.montree_) x.canvas.style.display = (this.montree_ = this.peinte_) ? '' : 'none';
   }
   couronner_(sorte, qui, px, py, r, v, im, o = {}) { const n = Math.round(v * 108), a = r * 1.25 + 2; this.vign.poser(sorte, qui, `${r.toFixed(1)}|${n}|${im ? im.cle_ ??= Math.random() : 0}|${!!im?.complete}|${!!o.perte}|${o.n || 0}`, px, py, a, a, a, x => couronner(x, 0, 0, r, n / 108, im, o)); }
   poserMarques_(x, j, V) {

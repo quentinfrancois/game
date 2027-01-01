@@ -3,8 +3,8 @@ import * as THREE from '../lib/three.module.min.js';
 
 export const SOLEIL = new THREE.Vector3(-.78, .53, -.40).normalize();
 // uNv : le glissement des nuages (x, z), l'hiver, la nuit. Posé sur chaque matière par brume.js
-// uAz : le côté du soleil, vu d'en haut
-export const LUMIERE = { uNv: { value: new THREE.Vector4() }, uAz: { value: new THREE.Vector2(SOLEIL.x, SOLEIL.z).normalize() } };
+// uAz : le côté du soleil, vu d'en haut. uLa, uLb : ce que devient le lointain à l'opposé du soleil et de son côté ; w resserre cette lueur autour de l'astre
+export const LUMIERE = { uNv: { value: new THREE.Vector4() }, uAz: { value: new THREE.Vector2(SOLEIL.x, SOLEIL.z).normalize() }, uLa: { value: new THREE.Vector3(.80, .90, 1.03) }, uLb: { value: new THREE.Vector4(1.06, 1, .90, 1) } };
 
 /* ---------- la course du soleil et de la lune ---------- */
 // La mer est au nord : le soleil se lève à gauche de l'écran, passe au fond à midi, se couche à droite. Il suit un vrai cercle, penché comme sous le ciel de Troie, plus haut l'été, plus bas l'hiver.
