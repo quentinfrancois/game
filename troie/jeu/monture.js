@@ -9,7 +9,7 @@ import { Os } from './chutes.js';
 const R = Math.random, S = Math.sin, C = Math.cos, TAU = Math.PI * 2, borne = (v, a, b) => v < a ? a : v > b ? b : v, mel = (a, b, t) => a + (b - a) * t, lisse = (t, a = 0, b = 1) => { t = borne((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const loin = (a, b, x, z) => Math.hypot(a - x, b - z), angle = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; }, vers = (v, b, p) => v + borne(b - v, -p, p);
 // les vitesses de chaque allure, en mètres par seconde, pour un cheval de héros
-const PAS = 2.3, TROT = 4.9, CANTER = 8.8, GALOP = 14.2, ECH0 = 1.549, CABRE = 1.9;
+const PAS = 2.3, TROT = 4.9, CANTER = 8.8, GALOP = 14.2, ECH0 = 1.549, CABRE = 1.9, PORTEE = 3.5;
 const mur = (x, z) => bloque(x, z) || plein(x, z);
 
 export const Monture = {
@@ -21,6 +21,10 @@ export const Monture = {
     if (a.poH === undefined && !a.sansCavalier && Echine.so) { const g = Echine.so.rig(a.geo || a.T.geo), O = Os[g]; if (O) { a.poHr = g; a.poH = O.libres.length ? O.libres.pop() : this.reprendreLigne(g); } } return a.vie;
   },
   rendrePoses_(a, tout = true) { if (a.poH !== undefined) { Os[a.poHr].libres.push(a.poH); a.poH = undefined; } if (tout) { Echine.rendre(a.poC); a.poC = undefined; a.vie = null; } },
+
+  // le héros que l'on devient monte à cheval, même s'il se battait à pied ; quand on reprend l'armée, il retrouve sa place dans le rang
+  seller_(a) { if (a.T.cheval && !a.pied) return; if (a.pied) { this.oterPied(a); return; } a.monte = true; a.aPied = 1; a.robe ??= 1; if (!/^selle/.test(a.clB)) { a.clA = a.clB = 'selleRepos'; a.mx = 1; } a.al = a.alA = 'idle'; a.chA = a.chB = 0; a.chM = 1; a.coup = 0; for (let i = 0; i < 8; i++) this.fx.poussiere(a.x + (R() - .5) * 3, a.y, a.z + (R() - .5) * 3, 0, 0, 1); },
+  desseller_(a) { if (!a.aPied) return; a.aPied = 0; a.monte = undefined; a.clA = a.clB = 'repos'; a.mx = 1; a.phB = 0; a.tang = a.roul = 0; },
 
   /* ---------- la conduite ---------- */
   // jusqu'où la voie est libre dans cette direction, pour la largeur d'un cheval
@@ -86,37 +90,55 @@ export const Monture = {
   cabrer_(a, V, dt) { let k = 0; if (a.cabre > 0) { a.cabre = Math.max(0, a.cabre - dt); const t = 1 - a.cabre / CABRE; k = lisse(t, 0, .28) * (1 - lisse(t, .62, 1)); } V.cabP = k * .8; V.cabT = a.cabre || 0; },
 
   /* ---------- le cavalier ---------- */
+  // le geste en cours et l'attention ; le corps lui-même est calculé dans cavalier.js
   cavalier_(a, V, dt) {
-    const g = V.w.gallop + V.w.canter * .6, J = a.saut_, but = g * .30 + V.w.trot * .07 - V.frein * .34 + borne(V.acc, 0, 3) * .035 + borne(V.pente || 0, -.4, .4) * .42 + (J ? J.u < .5 ? .34 : -.10 : 0) + (a.cabre > 0 ? .42 * V.cabP / .8 : 0); V.vp = (V.vp || 0) + ((but - (V.penche || 0)) * 70 - (V.vp || 0) * 11 + (V.choc ? 9 / Math.max(dt, .008) * .12 : 0)) * dt; V.choc = 0; V.penche = borne((V.penche || 0) + V.vp * dt, -.5, .75);
-    V.hanche = (V.hanche || 0) + (borne(-a.roul * .55 + V.w_ * -.03, -.3, .3) - (V.hanche || 0)) * Math.min(1, dt * 6); V.vrille = (V.vrille || 0) + (borne((V.e || 0) * .34 * lisse(a.v, 0, 2), -.55, .55) - (V.vrille || 0)) * Math.min(1, dt * 4);
-    if (a.coup > 0) { a.coup -= dt; } else this.anim(a, a.cri > 0 ? 'selleCri' : a.v > 3.1 ? 'selleGalop' : 'selleRepos', .3, V.ph % 1); if (a.cri > 0) a.cri -= dt; a.phB = a.clB === 'selleGalop' ? V.ph + ALLURES.canter.o : a.clB === 'selleFrappe' ? Math.min(.999, a.phB + dt / .8) : a.clB === 'selleCor' ? Math.min(.999, a.phB + dt / 1.7) : a.phB + dt / (a.clB === 'selleCri' ? 1 : 3);
+    if (V.choc) { V.chocC = 1; V.choc = 0; } if (a.cri > 0) a.cri -= dt; if (V.gs) this.gesteSelle_(a, V, dt); if (a.coup > 0) a.coup -= dt;
+    if (a.clB === 'selleCor' && a.phB < .999) a.phB = Math.min(.999, a.phB + dt / 1.7); else if (a.clB !== 'selleRepos') { a.clA = a.clB = 'selleRepos'; a.mx = 1; a.phB = 0; }
   },
   // tout ce qu'un cheval mené fait pendant un instant ; les poses partent ensuite vers la carte graphique
-  vivre_(a, V, dt) { this.asseoirCheval_(a, V, dt); this.volSaut_(a, V, dt); this.cabrer_(a, V, dt); this.jambesVives_(a, V, dt); if (!a.sansCavalier) this.cavalier_(a, V, dt); a.al = V.al === 'canter' && V.w.gallop > V.w.canter ? 'gallop' : V.al; a.chB = V.ph; a.chM = 1; this.poserC_(a, V); },
+  vivre_(a, V, dt) { V.dt = dt; this.asseoirCheval_(a, V, dt); this.volSaut_(a, V, dt); this.cabrer_(a, V, dt); this.jambesVives_(a, V, dt); if (!a.sansCavalier) this.cavalier_(a, V, dt); a.al = V.al === 'canter' && V.w.gallop > V.w.canter ? 'gallop' : V.al; a.chB = V.ph; a.chM = 1; this.poserC_(a, V); },
   poserC_(a, V) { if (a.poC === undefined) return; const ec = a.monte ? 1.4 : a.ech, k = V.cabP; Echine.cheval(a, V, ec, a.poC);
     /* cabré : il bascule sur ses sabots de derrière, qui ne quittent pas leur place */
     if (k > .004) { const t = -k * 1.02, s = S(t), c = C(t), f = Math.min(1, k * 6), dz = (-.66 - V.hy * s - V.hz * c) * ec * f; a.pa = t; V.cx = S(a.cap) * dz; V.cz = C(a.cap) * dz; V.cy = -(V.hy * c - V.hz * s - .03) * ec * f; V.leve = 1; } else if (V.leve) { V.leve = 0; a.pa = 0; }
-    if (a.poH !== undefined && Echine.so) Echine.homme(a, Echine.so, V, a.poH); },
+    if (a.poH !== undefined && Echine.so) { Echine.homme(a, Echine.so, V, a.poH); Echine.siege(a.poC); } },
 
   /* ---------- le héros mène son cheval ---------- */
   chevaucher_(b, a, M, dt) {
     const V = this.animer_(a); if (a.etat !== 'vif') { b.x = a.x; b.z = a.z; this.poserC_(a, V); return; } M.duel = null; a.rech = Math.max(0, (a.rech || 0) - dt);
     /* le pouce dit l'allure : un peu, il marche ; davantage, il trotte ; à fond, il galope ; l'éperon le lance au grand galop */
     let f = M.f; if (M.eperon && f < .5 && !M.tientE) M.eperon = (M.lacheE = (M.lacheE || 0) + dt) > .5 ? 0 : 1; else M.lacheE = 0; const seul = M.tientE && M.eperon && f < .14; if (seul) f = 1; /* le bouton tenu suffit : il file droit devant lui */ const k = Math.sqrt((a.monte ? 1.4 : a.ech) / ECH0); let vv = f < .14 ? 0 : f < .5 ? mel(1.5, PAS, (f - .14) / .36) : f < .9 ? mel(3.5, TROT, (f - .5) / .4) : M.eperon ? GALOP : CANTER; if (M.pasC && vv > PAS) vv = PAS; vv *= k; if (M.veutPied) { vv = 0; M.eperon = 0; }
-    const cv = f >= .14 && !seul ? Math.atan2(M.x, M.z) : a.cap, e = Math.abs(angle(cv - a.cap)); if (a.cabre > 0) vv = 0; const tire = M.veutPied ? .7 : f >= .14 && e > 2.3 ? 1 : 0;
+    let cv = f >= .14 && !seul ? Math.atan2(M.x, M.z) : a.cap; const e = Math.abs(angle(cv - a.cap)), g = V.gs, c_ = g?.attend > 0 && g.m; if (c_ && c_.etat !== 'mort' && e < .9 && a.v > 3) { /* l'arme levée, le cheval se range de lui-même à bonne distance de l'homme visé */ const dx = c_.x - a.x, dz = c_.z - a.z, L = Math.hypot(dx, dz); if (L > 2.6) cv = a.cap + borne(angle(Math.atan2(dx, dz) - g.co * Math.asin(Math.min(.9, 2.1 / L)) - a.cap), -.5, .5) * .75 + angle(cv - a.cap) * .25; } if (a.cabre > 0) vv = 0; const tire = M.veutPied ? .7 : f >= .14 && e > 2.3 ? 1 : 0;
     if (a.saut_ || !(a.v > 5.8 && vv > 5 && e < .5)) V.saute = 0; else if ((M.saT = (M.saT || 0) - dt) < 0) { M.saT = .06; V.saute = this.sautable_(a, Math.min(14, 3 + a.v)); const l = a.v * .22; for (let d = 1.6; d < 1.6 + l; d += .5) if (mur(a.x + S(a.cap) * d, a.z + C(a.cap) * d)) { const q = this.franchir_(a, Math.max(a.v, 6.5)); if (q) { a.v = Math.max(a.v, 6.5); this.sauter_(a, V, q); } break; } }
-    this.mener_(a, V, cv, vv, dt, tire); this.vivre_(a, V, dt); this.pietiner_(b, a, M); this.sabreHeros_(b, a, M, dt); if (M.veutPied && a.v < 1.1 && !a.saut_) { M.veutPied = 0; return this.descendreC_(b, a); }
-    b.x = a.x; b.z = a.z; b.cap = a.cap; b.v = a.v; b.poste = [a.x, a.z]; b.melee = !!this.viserHeros(a, 9, 9); if (!b.melee && a.pv < a.T.pv) a.pv = Math.min(a.T.pv, a.pv + a.T.pv * .02 * dt);
+    this.mener_(a, V, cv, vv, dt, tire); this.ecarterChevaux_(a); this.vivre_(a, V, dt); this.pietiner_(b, a, M); if (M.veutPied && a.v < 1.1 && !a.saut_) { M.veutPied = 0; return this.descendreC_(b, a); }
+    b.x = a.x; b.z = a.z; b.cap = a.cap; b.v = a.v; b.poste = [a.x, a.z]; b.melee = !!this.viserHeros(a, 9, 9); if ((M.gaT = (M.gaT || 0) - dt) < 0) { M.gaT = .25; V.garde = b.melee || this.viserHeros(a, 17, 17) ? 1 : 0; } if (!b.melee && a.pv < a.T.pv) a.pv = Math.min(a.T.pv, a.pv + a.T.pv * .02 * dt);
+  },
+  // deux chevaux ne se traversent pas : chacun s'écarte de l'autre, flanc contre flanc
+  ecarterChevaux_(a) {
+    if (a.saut_) return; const e = (a.monte ? 1.4 : a.ech) * .5, s = S(a.cap) * e, c = C(a.cap) * e; this.autour(a.x, a.z, 4, q => { if (q === a || !(q.T.cheval || q.monte) || q.pied || q.etat !== 'vif' || q.vole || q.T.corps) return; const f = (q.ech || 1.3) * .5, S_ = S(q.cap) * f, C_ = C(q.cap) * f; for (const i of [-1, 1]) for (const j of [-1, 1]) { const dx = q.x + S_ * j - a.x - s * i, dz = q.z + C_ * j - a.z - c * i, l = Math.hypot(dx, dz) || .01, r = 1.25; if (l >= r) continue; const k = (r - l) / l * .3; this.bouger(q, dx * k, dz * k); this.bouger(a, -dx * k * .35, -dz * k * .35); } });
   },
   // ceux qui restent devant un cheval lancé sont renversés ; les siens s'écartent
   pietiner_(b, a, M) {
     if (a.v < 5 || a.saut_) return; const ux = S(a.cap), uz = C(a.cap); this.autour(a.x + ux * 1.3, a.z + uz * 1.3, 3.2, m => { if (m.camp === a.camp || m.etat === 'mort' || m.bat?.paix || m.bat?.cav || this.t - (m.choc || 0) < .7) return; const ex = m.x - a.x, ez = m.z - a.z, av = ex * ux + ez * uz, la = Math.abs(ex * uz - ez * ux); if (av < -.4 || av > 2.3 + (m.T.corps || 0) || la > 1.1 + (m.T.corps || 0)) return; m.choc = this.t; const dg = (20 + a.v * 4.4) * 1.9; if (m.T.geant) { this.blesser(m, dg * 1.3, a, ux, uz); a.v *= .5; a.cabre = 0; } else { const l = Math.sign(ex * uz - ez * ux) || 1; this.projeter(m, ux * .92 + uz * l * (.15 + R() * .5), uz * .92 - ux * l * (.15 + R() * .5), .6 + a.v * .72, { vy: .9 + a.v * .09 + R() * 1.1 }); this.blesser(m, dg, a, ux * 3, uz * 3); a.v *= .965; this.fx.poussiere(m.x, a.y + .4, m.z, a.vx, a.vz, 1.1); this.secousse = Math.max(this.secousse, .12); M.serie = (this.t - (M.sT || -9) < 2.6 ? M.serie : 0) + 1; M.sT = this.t; } this.son.jouer('choc', m.x, m.z); });
   },
-  // un coup du haut de la selle : la vitesse du cheval s'ajoute au bras
-  frapperSelle_(a, M) { if (a.coup > 0 || a.saut_) return; a.coup = .8; a.clB = ''; this.anim(a, 'selleFrappe', .1); a.phB = 0; M.sabre = .30; if (R() < .7) this.son.jouer('souffle', a.x, a.z); },
-  sabreHeros_(b, a, M, dt) {
-    if (!(M.sabre > 0) || (M.sabre -= dt) > 0) return; M.sabre = 0; let n = 0; const f = a.T.deg * (1.25 + a.v * .11); this.autour(a.x + S(a.cap) * 1.4, a.z + C(a.cap) * 1.4, 4.2, (q, l) => { if (q.camp === a.camp || q.etat === 'mort' || q.bat?.paix) return; const e = Math.abs(angle(Math.atan2(q.x - a.x, q.z - a.z) - a.cap)); if (e > 1.9) return; const d = Math.sqrt(l) + .3, ux = (q.x - a.x) / d, uz = (q.z - a.z) / d; n++; if (q.bat && !q.bat.cav && !q.T.geant && R() < .2 + a.v * .06) this.projeter(q, ux, uz, 3 + a.v * .3); this.blesser(q, f, a, ux * 4, uz * 4); this.fx.eclat(q.x, q.y + 1.5, q.z); });
-    if (n) { this.son.jouer(R() < .5 ? 'fer' : 'bouclier', a.x, a.z); this.secousse = Math.max(this.secousse, .2); M.serie = (this.t - (M.sT || -9) < 2.6 ? M.serie : 0) + n; M.sT = this.t; return; } let m = 1e9, c = null; for (const q of this.batis) if (q.camp !== b.camp && !q.mort) { const d = loin(q.x, q.z, a.x, a.z) - (q.r || 2); if (d < m) { m = d; c = q; } } if (c && m < 4.6) { this.frapperBati(c, a.T.deg * 1.5, a); this.fx.eclat(a.x + S(a.cap) * 2.4, a.y + 2, a.z + C(a.cap) * 2.4); this.son.jouer('impact', a.x, a.z); }
+  // un coup du haut de la selle. L'épée taille, la lance frappe d'estoc, de haut en bas, comme sur la stèle de Dexiléos.
+  // On lève l'arme ; si l'ennemi n'est pas encore à portée, le bras attend, le temps ralentit, et le coup part à l'instant où le cheval passe
+  frapperSelle_(a, M) {
+    const V = a.vie; if (!V || a.saut_ || V.gs && !(V.gs.sortie > .25)) return; const c = this.cibleSelle_(a), n = M.nCoup_ = (M.nCoup_ || 0) + 1, lame = Echine.lame(a), co = c ? c.co : n % 2 ? -1 : 1; V.gs = { type: lame ? 'taille' : 'estoc', co, u: 0, d: lame ? .50 : .46, entree: 0, sortie: 0, e: c?.e || 0, attend: c ? Math.min(.95, Math.max(0, c.t)) : 0, m: c?.m, cible: [co * .9, .35, 1.5], pen: .1, vr: 0, ro: 0, M, fait: 0 }; a.coup = .5; V.calme = 0; if (R() < .5) this.son.jouer('souffle', a.x, a.z);
+  },
+  // qui sera à portée, de quel côté, et dans combien de temps
+  cibleSelle_(a) {
+    const s = S(a.cap), c = C(a.cap), v = a.v; let B = null, m0 = 1e9; this.autour(a.x + s * (2 + v * .4), a.z + c * (2 + v * .4), 5 + v * .5, m => { if (m.camp === a.camp || m.etat === 'mort' || m.bat?.paix) return; const dx = m.x - a.x, dz = m.z - a.z, av = dx * s + dz * c, la = dx * c - dz * s, r = PORTEE + (m.T.corps || 0), al = Math.abs(la); if (av < -1.2 || al > r + Math.max(0, av) * .12) return; const pr = Math.sqrt(Math.max(.2, r * r - al * al)) * .72, t = v > 1.5 ? Math.max(0, (av - pr) / v) : av > pr + 1.2 ? 9 : 0; if (t > 1.3) return; const q = t * 2 + al * .25 + Math.abs(av) * .06; if (q < m0) { m0 = q; B = { m, t: t - .20, co: la > .15 ? 1 : la < -.15 ? -1 : -1 }; } }); return B;
+  },
+  // le bras se lève, attend son moment, frappe et revient
+  gesteSelle_(a, V, dt) {
+    const G = V.gs, M = G.M, m = G.m, dr = dt / Math.max(.3, this.lent || 1); G.entree = Math.min(1, G.entree + dr * 6.5); G.attend -= dt; M.vise = G.attend > .05 && G.attend < .5 ? 1 : 0; if (G.attend > 0 && m && m.etat !== 'mort') { const s = S(a.cap), c = C(a.cap), dx = m.x - a.x, dz = m.z - a.z, av = dx * s + dz * c, la = dx * c - dz * s; if (Math.abs(la) > .5) G.co = la > 0 ? 1 : -1; G.attend = av < PORTEE * .8 ? 0 : Math.min(G.attend, (av - PORTEE * .7) / Math.max(2, a.v) - .18); } if (G.attend <= 0) { M.vise = 0; if (G.entree > .55) G.u = Math.min(1, G.u + dt / G.d); }
+    if (G.u >= 1) { G.sortie = Math.min(1, G.sortie + dt / .36); if (G.sortie >= 1) { V.gs = null; return; } } const u = G.u, co = G.co, f = lisse(u, .06, .44), k = 1 - lisse(u, .6, 1) * .5; if (G.type === 'taille') { G.vr = mel(co > 0 ? -.25 : -.55, co > 0 ? .62 : .12, f); G.ro = -co * .36 * f * k; G.pen = mel(-.02, .24, f) * k; } else { G.vr = mel(-.45, co > 0 ? .55 : .30, f) * k; G.ro = -co * .30 * f * k; G.pen = mel(-.05, .30, f) * k; }
+    if (m && m.etat !== 'mort') { const e = a.monte ? 1.4 : a.ech, s = S(a.cap), c = C(a.cap), dx = m.x - a.x, dz = m.z - a.z; G.cible[0] = (dx * c - dz * s) / e; G.cible[2] = (dx * s + dz * c) / e + .115; G.cible[1] = (m.y + (m.ty || 0) + (m.T.geant ? 3.2 : m.T.cheval ? 2.3 : 1.35 * (m.ech || 1)) - a.y) / e - .74; } G.yeux = Math.atan2(G.cible[0], G.cible[2]); if (!G.fait && u > .36) { G.fait = 1; this.toucherSelle_(a, G, M); }
+  },
+  // ce que l'arme rencontre : la vitesse du cheval s'ajoute au bras
+  toucherSelle_(a, G, M) {
+    const b = this.heros; let n = 0, fort = 0; const s = S(a.cap), c = C(a.cap), f = a.T.deg * (1.35 + a.v * .12), taille = G.type === 'taille', r = PORTEE + .35; this.son.jouer('souffle', a.x, a.z); this.autour(a.x + s * 1.1, a.z + c * 1.1, r + 1.6, q => { if (q.camp === a.camp || q.etat === 'mort' || q.bat?.paix) return; const dx = q.x - a.x, dz = q.z - a.z, av = dx * s + dz * c, la = (dx * c - dz * s) * G.co, d = Math.hypot(dx, dz) || .1, tc = q.T.corps || 0; if (q !== G.m && (taille ? av < -.9 || la < -.7 || d > r + tc : av < .2 || Math.abs(Math.atan2(la * G.co, av) - Math.atan2(G.cible[0], G.cible[2])) > .32 || d > r + 1 + tc)) return; if (q === G.m && d > r + 1.2 + tc) return; const ux = dx / d, uz = dz / d; n++; const ko = q.bat && !q.bat.cav && !q.T.geant && (q === G.m ? .45 : .25) + a.v * .05 > R(); if (ko) { fort = 1; this.projeter(q, ux * .6 + s * .6, uz * .6 + c * .6, 2.6 + a.v * .32, { vy: 1 + a.v * .07 }); } this.blesser(q, q === G.m ? f * 1.25 : f, a, ux * 4, uz * 4); const e = a.monte ? 1.4 : a.ech; this.fx.eclat(q.x - ux * .3, q.y + 1.25 * (q.ech || 1), q.z - uz * .3); if (q.T.cheval && !q.pied && R() < .3 + a.v * .03) q.cabre = Math.max(q.cabre || 0, 1.2); });
+    if (n) { this.son.jouer(R() < .5 ? 'fer' : 'bouclier', a.x, a.z); this.secousse = Math.max(this.secousse, .16 + a.v * .008); M.serie = (this.t - (M.sT || -9) < 2.6 ? M.serie : 0) + n; M.sT = this.t; M.toque = (M.toque || 0) + 1; M.fort = fort && a.v > 6 ? 1 : 0; return; } let m = 1e9, k = null; for (const q of this.batis) if (q.camp !== b.camp && !q.mort) { const d = loin(q.x, q.z, a.x, a.z) - (q.r || 2); if (d < m) { m = d; k = q; } } if (k && m < 4.6) { this.frapperBati(k, a.T.deg * 1.5, a); this.fx.eclat(a.x + s * 2.4, a.y + 2, a.z + c * 2.4); this.son.jouer('impact', a.x, a.z); }
   },
   // le bouton du saut : lancé, il saute ; à l'arrêt, il se cabre
   bondir_(h = this.heros) { const a = h?.membres?.[0], V = a?.vie; if (!V || a.etat !== 'vif' || a.saut_ || a.cabre > 0) return; if (a.v > 4.2) { const q = this.franchir_(a, a.v, true); if (q) this.sauter_(a, V, q); return; } if (a.v < 2.6) { a.cabre = CABRE; this.son.jouer('hennir', a.x, a.z); } },
@@ -126,8 +148,8 @@ export const Monture = {
   etrier_(k) { const s = S(k.cap), c = C(k.cap), d = .86 * k.ech; for (const [u, v] of [[d, .1], [-d, .1], [d, -1], [-d, -1], [0, -2.4]]) { const x = k.x + c * u + s * v, z = k.z - s * u + c * v; if (!mur(x, z)) return [x, z]; } return pointLibre(k.x, k.z); },
   selleDe_(k) { const e = k.monte ? 1.4 : k.ech; return [k.x - S(k.cap) * .1 * e, k.y + (k.ty || 0) + .79 * e, k.z - C(k.cap) * .1 * e]; },
   descendreC_(b, a) {
-    const V = a.vie, M = b.main, de = this.selleDe_(a); this.rendrePoses_(a, false); const k = this.monture_ = { ...a, bat: null, sansCavalier: true, poH: undefined, coup: 0, cri: 0, v: 0, vx: 0, vz: 0, saut_: null, cabre: 0, rag: null, culb: null, vient: 0, sou: a.sou ? [...a.sou] : undefined }; V.calme = 0; V.penche = 0; a.poC = undefined; a.vie = null; const [x, z] = this.etrier_(k);
-    a.pied = true; a.echP = a.ech; a.echV = this.balade_ ? a.monte ? 1.4 : a.ech : 1.88; a.ech = a.monte ? 1.4 : a.ech; a.monteP = a.monte; a.monte = undefined; a.tang = a.roul = a.pa = a.pr = 0; a.v = a.vx = a.vz = 0; a.coup = 0; a.capV = undefined; M.coup = M.geste = null; M.vol_ = { t: 0, d: .62, de: [...de, a.cap], vers: [x, hauteur(x, z), z, Math.atan2(k.x - x, k.z - z) + .9], e0: a.ech, e1: a.echV }; a.clA = 'selleRepos'; a.phA = .3; a.clB = 'bond'; a.phB = .42; a.mx = 0; a.mvt = 3.4; this.son.jouer('souffle', a.x, a.z);
+    const V = a.vie, M = b.main, de = this.selleDe_(a); this.rendrePoses_(a, false); const k = this.monture_ = { ...a, bat: null, sansCavalier: true, poH: undefined, coup: 0, cri: 0, v: 0, vx: 0, vz: 0, saut_: null, cabre: 0, rag: null, culb: null, vient: 0, sou: a.sou ? [...a.sou] : undefined }; V.calme = 0; V.gs = null; V.garde = 0; a.poC = undefined; a.vie = null; const [x, z] = this.etrier_(k);
+    a.pied = true; a.echP = a.ech; a.echV = 1.88; a.ech = a.monte ? 1.4 : a.ech; a.monteP = a.monte; a.monte = undefined; a.tang = a.roul = a.pa = a.pr = 0; a.v = a.vx = a.vz = 0; a.coup = 0; a.capV = undefined; M.coup = M.geste = null; M.vol_ = { t: 0, d: .62, de: [...de, a.cap], vers: [x, hauteur(x, z), z, Math.atan2(k.x - x, k.z - z) + .9], e0: a.ech, e1: a.echV }; a.clA = 'selleRepos'; a.phA = .3; a.clB = 'bond'; a.phB = .42; a.mx = 0; a.mvt = 3.4; this.son.jouer('souffle', a.x, a.z);
   },
   // il revient vers l'étrier, puis d'un bond se met en selle
   monterC_(b, a) { const k = this.monture_, M = b.main; if (!k || M.vol_ || a.etat !== 'vif') return false; k.vient = 0; M.coup = M.geste = null; M.duel?.main && this.sortirHeros(M.duel); M.duel = null; M.vol_ = { t: 0, d: .64, monte: 1, de: [a.x, a.y, a.z, a.cap], vers: [...this.selleDe_(k), k.cap], e0: a.ech, e1: k.monte ? 1.4 : k.ech }; this.anim(a, 'selleRepos', .36); this.son.jouer('souffle', a.x, a.z); return true; },
@@ -156,4 +178,4 @@ export const Monture = {
     this.mener_(k, V, cv, vv, dt, vv < k.v - 3 ? .6 : 0); this.vivre_(k, V, dt);
   },
 };
-const V0 = V => { V.brout = 0; V.calme = 0; V.penche = V.vp = V.hanche = V.vrille = 0; };
+const V0 = V => { V.brout = 0; V.calme = 0; V.gs = null; V.cav = undefined; V.film = 1; };

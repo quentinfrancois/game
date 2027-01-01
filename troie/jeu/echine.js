@@ -3,6 +3,7 @@
 // les membres s'allongent avec la vitesse, chaque sabot trouve le sol, et le cavalier encaisse tout cela avec ses reins.
 import * as THREE from '../lib/three.module.min.js';
 import { Os } from './chutes.js';
+import { camper, SIEGE } from './cavalier.js';
 import { hauteur } from './monde.js';
 
 const S = Math.sin, C = Math.cos, borne = (v, a, b) => v < a ? a : v > b ? b : v, lisse = (t, a = 0, b = 1) => { t = borne((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -19,7 +20,6 @@ const MEMBRES = [
   { j: [.13, 1.14, -.56], os: [18, 23, 24, 25], f: [.1, .5, .9, 1], s: [.13, .0, -.66], c: -.58, sab: 25 },
 ];
 const TRONC = [[13, .11], [14, .48], [15, -.38], [19, -.53]], COU = [[16], [3], [0, 1, 2, 4, 5]], JC = [[.01, 1.57, .59], [.03, 1.82, .84], [.03, 1.96, .97]], SELLE_Z = -.08, LONG = 1.16;
-const TENU = [[22, 13], [23, 8], [24, 9], [25, 9], [26, 9], [27, 13], [28, 13], [29, 13], [30, 3], [31, 3], [32, 13], [33, 3], [34, 13]];
 
 /* ---------- petites transformations rigides, en trois lignes de quatre ---------- */
 const T12 = () => new Float64Array(12), IDEM = Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0), t_ = T12(), P3 = new Float64Array(3);
@@ -60,18 +60,18 @@ export const Echine = {
     for (let i = 0; i < 4; i++) { const m = MEMBRES[i], av = i < 2; plie(m.j[2], D0); ou(M, m.sab, m.s, h_); const marche = 1 - V.rep, al = (V.ext - 1) * (h_[2] - m.c) * marche; let fi = -Math.asin(borne(al / LONG, -.5, .5)); if (!air) fi += -a.tang * .62 - V.frein * (av ? .20 : .34); else if (V.cabP > .01) fi += av ? 0 : V.cabP * .80; if (av) fi -= V.brout * .10 * (i ? 1 : -.7); ou(M, m.os[0], m.j, j_); autourDe(D0, j_[0], j_[1], j_[2], 0, fi, 0, D1); if (!av) { V.hy += (D1[4] * h_[0] + D1[5] * h_[1] + D1[6] * h_[2] + D1[7]) * .5; V.hz += (D1[8] * h_[0] + D1[9] * h_[1] + D1[10] * h_[2] + D1[11]) * .5; } /* où sont les sabots de derrière : c'est sur eux qu'il se cabre */
       let dy = 0; if (!air) { const X = h_[0] * ec, Z = (h_[2] + al) * ec, g = (hauteur(a.x + cc * X + sc * Z, a.z - sc * X + cc * Z) - a.y) / ec; dy = borne(g + st * (h_[2] + al) - sr * h_[0], -.16, .24); } V.dy[i] += (dy - V.dy[i]) * .35; for (let q = 0; q < m.os.length; q++) { if (av && q && q < 3 && V.cabP > .01) { /* cabré, il replie les genoux et bat l'air, une jambe après l'autre */ const c = V.cabP / .8, w = S((V.cabT || 0) * 9 + i * 2.6); pli_[0] = m.s[0]; pli_[1] = q === 1 ? .92 : .50; pli_[2] = q === 1 ? .46 : .58; ou(M, m.os[q], pli_, j_); autourDe(D1, j_[0], j_[1], j_[2], 0, (q === 1 ? -.35 - .30 * w : 1.35 + .35 * w) * c, 0, D1); } D2.set(D1); D2[7] += V.dy[i] * m.f[q]; poserOs(M, m.os[q], D2); } }
     /* l'encolure : trois charnières ; elle regarde le virage, se dresse au freinage, s'allonge au galop, descend brouter */
-    plie(.60, D0); D0[7] -= V.brout * .11; D0[11] += V.brout * .03; for (let i = 0; i < 3; i++) { ou(M, COU[i][0], JC[i], j_); const la = V.regard * LA[i]; autourDe(D0, j_[0], j_[1], j_[2], la, V.tete * TA[i] + V.brout * BR[i], -la * .25, D0); for (const b of COU[i]) poserOs(M, b, D0); }
+    plie(.60, D0); D0[7] -= V.brout * .11; D0[11] += V.brout * .03; for (let i = 0; i < 3; i++) { ou(M, COU[i][0], JC[i], j_); const la = V.regard * LA[i]; autourDe(D0, j_[0], j_[1], j_[2], la, V.tete * TA[i] + V.brout * BR[i], -la * .25, D0); for (const b of COU[i]) poserOs(M, b, D0); } ou(M, 16, JC[1], j_); V.ny = j_[1] - 1.82; V.nz = j_[2] - .84; /* ce que l'encolure tire de rênes */
     const k = ligne * LC, D = this.D; for (let q = 0; q < LC; q++) D[k + q] = vh(borne(M[q], -60, 60)); for (let q = 0; q < 4; q++) this.As[ligne * 4 + q] = as[q]; const O = Os.cheval; if (O.table.pret) { O.y0 = Math.min(O.y0, ligne); O.y1 = Math.max(O.y1, ligne); } else O.table.needsUpdate = true;
   },
-  // le cavalier : ses jambes tiennent le cheval, ses reins suivent, sa tête reste droite
+  // le cavalier : son corps est calculé dans cavalier.js ; une pose filmée (le cor, l'instant où il se met en selle) peut encore s'y fondre
   homme(a, so, V, ligne) {
-    const g = a.geo || a.T.geo, rig = so.rig(g), O = Os[rig], D = O.D, K = so.clips[g], im = (cl, ph) => { const c = K[cl]; return c ? c.start + (c.loop ? (ph - Math.floor(ph)) * c.n : borne(ph, 0, 1) * (c.n - 1)) : 0; }, f1 = im(a.clB, a.phB), mx = a.mx < 1 && K[a.clA] ? a.mx * a.mx * (3 - 2 * a.mx) : 1, f0 = mx < 1 ? im(a.clA, a.phA) : f1; M.fill(0, 0, LH);
-    for (const [f, k] of [[f0, 1 - mx], [f1, mx]]) { if (k < .001) continue; const i = Math.floor(f), t = f - i, p = i * LH; for (let q = 0; q < LH; q++) { const u = dh(D[p + q]); M[q] += (t < .002 ? u : u + (dh(D[p + LH + q]) - u) * t) * k; } }
-    D0.set(IDEM); for (let i = 1; i < 4; i++) { ou(M, i, O.r[i], j_); autourDe(D0, j_[0], j_[1], j_[2], V.vrille * .30, V.penche * DOS[i], V.hanche * .33, D0); poserOs(M, i, D0); } D1.set(D0);
-    ou(M, 4, O.r[4], j_); autourDe(D0, j_[0], j_[1], j_[2], V.vrille * .35, -V.penche * .42, -V.hanche * .5, D0); poserOs(M, 4, D0); ou(M, 5, O.r[5], j_); autourDe(D0, j_[0], j_[1], j_[2], V.vrille * .4, -V.penche * .38, -V.hanche * .4, D0); poserOs(M, 5, D0);
-    for (let i = 6; i < 14; i++) poserOs(M, i, D1); for (const [o] of TENU) poserOs(M, o, D1);
-    const k = ligne * LH; for (let q = 0; q < LH; q++) D[k + q] = vh(borne(M[q], -60, 60)); if (O.table.pret) { O.y0 = Math.min(O.y0 ?? 1e9, ligne); O.y1 = Math.max(O.y1 ?? 0, ligne); } else O.table.needsUpdate = true;
+    const g = a.geo || a.T.geo, rig = so.rig(g), O = Os[rig], D = O.D, K = so.clips[g], dt = V.dt || 0, k = ligne * LH, cl = a.clB === 'selleCor' ? 1 : 0; V.dt = 0; V.film = V.film === undefined ? 1 : borne(V.film + (cl - V.film > 0 ? dt * 5 : -dt * 3.2), cl, 1); camper(M, O, V, a, as, dt, LAMES.has(g) ? 'epee' : 'lance', !SANS.has(g));
+    if (V.film > .002 && K[a.clB]) { const c = K[a.clB], f = c.start + (c.loop ? (a.phB - Math.floor(a.phB)) * c.n : borne(a.phB, 0, 1) * (c.n - 1)), i = Math.floor(f), t = f - i, p = i * LH, e = V.film * V.film * (3 - 2 * V.film); for (let q = 0; q < LH; q++) { const u = dh(D[p + q]), x = u + (dh(D[p + LH + q]) - u) * t + (q % 12 === 7 ? as[0] - SIEGE[0] : q % 12 === 11 ? as[1] - SIEGE[1] : 0); M[q] += (x - M[q]) * e; } }
+    for (let q = 0; q < LH; q++) D[k + q] = vh(borne(M[q], -60, 60)); if (O.table.pret) { O.y0 = Math.min(O.y0 ?? 1e9, ligne); O.y1 = Math.max(O.y1 ?? 0, ligne); } else O.table.needsUpdate = true; return V.cav;
   },
+  lame(a) { return LAMES.has(a.geo || a.T.geo); },
+  siege(ligne) { const A = this.As, i = ligne * 4; A[i] = SIEGE[0]; A[i + 1] = SIEGE[1]; A[i + 2] = A[i + 3] = 0; },
 };
-const LA = [.40, .34, .26], TA = [.55, .25, .20], BR = [1.14, .24, -.52], DOS = [0, .42, .34, .24], DX = Float64Array.from(IDEM);
+const LAMES = new Set(['ulysse', 'patrocle', 'penthesilee', 'amazone', 'hermes', 'hephaistos', 'demeter']), SANS = new Set(['nestor', 'paris', 'priam', 'calchas', 'apollon', 'artemis', 'helene', 'cassandre', 'zeus', 'poseidon', 'hera', 'hades', 'dionysos', 'demeter', 'hermes', 'hephaistos', 'aphrodite']);
+const LA = [.40, .34, .26], TA = [.55, .25, .20], BR = [1.14, .24, -.52], DX = Float64Array.from(IDEM);
 const M = new Float64Array(Math.max(LC, LH)), as = new Float64Array(4), D0 = T12(), D1 = T12(), D2 = T12(), h_ = new Float64Array(3), j_ = new Float64Array(3), pli_ = new Float64Array(3);
