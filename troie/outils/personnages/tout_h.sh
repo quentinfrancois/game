@@ -1,0 +1,1 @@
+cd /tmp/pj; (timeout 300 /tmp/vb/bin/python homme.py 2>&1 | grep -v "^Fra\|Warn\|expected\|bake\|Saved\|Baking" | tail -${1:-5}); /tmp/vb/bin/python exporter_h.py | grep "^hoplite\|^garde\|^achille\|rror"; cd /home/user/game/troie; node outils/tasser.mjs hommes soldats heros | tail -1; node outils/versions.mjs
