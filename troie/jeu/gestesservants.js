@@ -1,4 +1,4 @@
-// Les gestes des servants de la catapulte : pousser les barres du treuil, soulever une pierre, la porter contre le ventre, la poser dans la cuiller.
+// Les gestes des servants de la catapulte : pousser les barres du treuil, soulever une pierre, la porter contre le ventre, la poser dans la fronde.
 // Les mains visent un point précis (pm la droite, ps la gauche, en mètres devant l'homme) : elles tiennent vraiment la barre ou la pierre. Le reste du corps suit (voir escrime.js).
 import { marche } from './gestesgeants.js';
 
@@ -14,9 +14,9 @@ const treuil = (u, c) => {
 };
 
 /* ---------- la pierre : où elle est, devant l'homme (hauteur, distance) ---------- */
-const TERRE = [.36, .62], VENTRE = [1.02, .43], HAUTE = [1.24, .70];
-export const LACHE = .52; // l'instant où la cuiller prend la pierre
-export const pierreLeve = u => { const k = lisse(u, .34, .92); return [mel(TERRE[0], VENTRE[0], k), mel(TERRE[1], VENTRE[1], k) + .05 * S(k * Math.PI)]; }, pierrePose = u => { const k = lisse(u, .04, LACHE - .08); return [mel(VENTRE[0], HAUTE[0], Math.pow(k, .8)), mel(VENTRE[1], HAUTE[1], k)]; }, pierrePorte = u => [VENTRE[0] - .02 * C(2 * TAU * u), VENTRE[1]];
+const TERRE = [.36, .62], VENTRE = [1.02, .43], POCHE = [.76, .72];
+export const LACHE = .52; // l'instant où la poche de la fronde prend la pierre
+export const pierreLeve = u => { const k = lisse(u, .34, .92); return [mel(TERRE[0], VENTRE[0], k), mel(TERRE[1], VENTRE[1], k) + .05 * S(k * Math.PI)]; }, pierrePose = u => { const k = lisse(u, .04, LACHE - .08); return [mel(VENTRE[0], POCHE[0], k * k), mel(VENTRE[1], POCHE[1], Math.pow(k, .8))]; }, pierrePorte = u => [VENTRE[0] - .02 * C(2 * TAU * u), VENTRE[1]];
 const tenir = ([y, z], l = .27) => ({ pm: [-l, y - .10, z - .02], ps: [l, y - .10, z - .02] }), PENDU = { pm: [-.25, .82, .10], ps: [.25, .82, .10] }, entre = (A, B, k) => { const o = {}; for (const q of ['pm', 'ps']) o[q] = A[q].map((v, i) => mel(v, B[q][i], k)); return o; };
 const DEBOUT = { ...NU, b: [0, -.02, 0, 0, 2, 0], t: [0, 3, 0], h: [0, 6], g: [.14, .06, 14, 0, 0], d: [-.14, -.03, -16, 0, 0] };
 // il s'accroupit, empoigne, puis se redresse d'un coup de reins
@@ -24,8 +24,8 @@ const leve = u => { const bas = lisse(u, 0, .28) * (1 - lisse(u, .40, .88)), pri
 // il la porte contre lui, renversé en arrière, à petits pas lourds
 export const PAS_P = .84;
 const porte = u => { const p = marche(u, { L: PAS_P, B: .66, haut: .05, buste: -5, coup: .9, traine: 0 }); return { ...p, ...NU, b: [p.b[0] * 1.2, p.b[1], p.b[2], p.b[3] * .5, 0, p.b[5]], t: [p.t[0] * .3, -7, p.t[2] * 1.2], h: [0, 4], ...tenir(pierrePorte(u)) }; };
-// il la hisse à bout de bras, la laisse rouler dans la cuiller, et s'écarte
-const pose = u => { const k = lisse(u, .04, LACHE - .06) * (1 - lisse(u, LACHE + .08, .92)), r = lisse(u, LACHE + .02, .86); return { ...DEBOUT, b: [0, -.02 - .03 * S(Math.PI * k), .07 * k, 0, 2 + 6 * k, 0], t: [0, mel(-7, 3, lisse(u, 0, 1)) + 15 * k, 0], h: [0, 8 - 4 * k], g: [.13, .16, 10, 0, 0], d: [-.14, -.12, -18, 0, 12 * k], ...entre(tenir(pierrePose(Math.min(u, LACHE))), PENDU, r) }; };
+// il se penche, la laisse glisser dans la poche de cuir, et s'écarte
+const pose = u => { const k = lisse(u, .04, LACHE - .06) * (1 - lisse(u, LACHE + .08, .92)), r = lisse(u, LACHE + .02, .86); return { ...DEBOUT, b: [0, -.02 - .12 * k, -.04 * k, 0, 2 + 14 * k, 0], t: [0, mel(-7, 3, lisse(u, 0, 1)) + 30 * k, 0], h: [0, 8 + 10 * k], g: [.13, .16, 10, 0, 0], d: [-.14, -.12, -18, 0, 12 * k], ...entre(tenir(pierrePose(Math.min(u, LACHE))), PENDU, r) }; };
 /* ---------- la rame : assis face à la poupe ; u = 0 quand la pelle mord, 0,5 quand elle sort ---------- */
 const rame = u => {
   const c = C(TAU * u), p = S(TAU * u), z = .44 + .20 * c, y = .60 + .05 * p; // les mains, qui suivent la poignée
