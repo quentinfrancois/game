@@ -14,7 +14,14 @@ export function lisser(P, pas = 2) {
   let R = Q; for (let k = 0; k < 3; k++) R = R.map((p, i) => i && i < R.length - 1 ? [(R[i - 1][0] + p[0] * 2 + R[i + 1][0]) / 4, (R[i - 1][1] + p[1] * 2 + R[i + 1][1]) / 4] : p); return R;
 }
 // on ne garde que les points qui comptent
-function epurer(P, tol) { if (P.length < 3) return P; const [a, b] = [P[0], P[P.length - 1]], u = b[0] - a[0], v = b[1] - a[1], n = u * u + v * v || 1; let m = 0, k = 0; for (let i = 1; i < P.length - 1; i++) { const t = Math.min(1, Math.max(0, ((P[i][0] - a[0]) * u + (P[i][1] - a[1]) * v) / n)), d = Math.hypot(a[0] + u * t - P[i][0], a[1] + v * t - P[i][1]); if (d > m) { m = d; k = i; } } return m < tol ? [a, b] : [...epurer(P.slice(0, k + 1), tol).slice(0, -1), ...epurer(P.slice(k), tol)]; }
+export function epurer(P, tol) { if (P.length < 3) return P; const [a, b] = [P[0], P[P.length - 1]], u = b[0] - a[0], v = b[1] - a[1], n = u * u + v * v || 1; let m = 0, k = 0; for (let i = 1; i < P.length - 1; i++) { const t = Math.min(1, Math.max(0, ((P[i][0] - a[0]) * u + (P[i][1] - a[1]) * v) / n)), d = Math.hypot(a[0] + u * t - P[i][0], a[1] + v * t - P[i][1]); if (d > m) { m = d; k = i; } } return m < tol ? [a, b] : [...epurer(P.slice(0, k + 1), tol).slice(0, -1), ...epurer(P.slice(k), tol)]; }
+
+// le doigt avance, le trait s'allonge ; revenir sur ses pas l'efface. e : l'échelle, 1 pour des hommes, plus pour des navires. Faux si le doigt n'a pas assez bougé
+export function prolonger(P, x, z, e = 1) {
+  const q = P[P.length - 1]; if (Math.hypot(q[0] - x, q[1] - z) < 1.3 * e) return false;
+  if (P.length > 6) { let k = -1; for (let i = P.length - 4; i > 0 && i > P.length - 60; i--) if (Math.hypot(P[i][0] - x, P[i][1] - z) < 2.2 * e) { const a = P[P.length - 1], b = P[P.length - 3], c = [x - a[0], z - a[1]], o = [a[0] - b[0], a[1] - b[1]]; if (c[0] * o[0] + c[1] * o[1] < 0 && long(P.slice(i)) < 40 * e) k = i; break; } if (k > 0) P.length = k; }
+  P.push([x, z]); if (P.length > 700) P.splice(1, P.length - 700); return true;
+}
 
 /* ----- le filet d'or : une lumière qui suit le doigt, puis s'envole en poussière ----- */
 const LARGE = 6; // la lueur déborde du fil : demi-largeur du ruban, en épaisseurs de fil
@@ -153,10 +160,7 @@ export const Gestes = {
     if (!this.sel.has(p.moi)) this.choisir([p.moi]); const T = [...this.sel].filter(q => !q.mort), M = T.filter(q => !q.civ), L = M.length ? M : T; if (!L.length) { this.mode = 'glisse'; return; } const [x, z] = p.moi.centre(); this.lacher(); this.mode = 'chemin'; this.chemin_ = { L, moi: p.moi, civ: !M.length, P: [[x, z]], tF: 0, d0: [p.x0, p.y0] }; this.suiteChemin(p.x, p.y);
   },
   suiteChemin(px, py) {
-    const t = this.chemin_; if (!t) return; this.versSoi(t, px, py); const [x, z] = this.sol(px, py), P = t.P, q = P[P.length - 1]; t.e = [px, py]; t.fin = [x, z]; t.neuf = true; if (Math.hypot(q[0] - x, q[1] - z) < 1.3) return; t.fin = null;
-    // revenir sur ses pas efface le trait
-    if (P.length > 6) { let k = -1; for (let i = P.length - 4; i > 0 && i > P.length - 60; i--) if (Math.hypot(P[i][0] - x, P[i][1] - z) < 2.2) { const a = P[P.length - 1], b = P[P.length - 3], c = [x - a[0], z - a[1]], o = [a[0] - b[0], a[1] - b[1]]; if (c[0] * o[0] + c[1] * o[1] < 0 && long(P.slice(i)) < 40) k = i; break; } if (k > 0) P.length = k; }
-    P.push([x, z]); if (P.length > 700) P.splice(1, P.length - 700); t.neuf = t.bouge = true;
+    const t = this.chemin_; if (!t) return; this.versSoi(t, px, py); const [x, z] = this.sol(px, py), P = t.P; t.e = [px, py]; t.fin = [x, z]; t.neuf = true; if (!prolonger(P, x, z)) return; t.fin = null; t.bouge = true;
   },
   // le but et la place de chacun, relus dix fois par seconde pendant le tracé
   viserChemin(t) { const n = performance.now(); if (!t.bouge || n - t.tF < 95) return; t.tF = n; t.bouge = false; const [x, z] = t.P[t.P.length - 1]; t.cible = t.civ ? null : this.cibleSous(...t.e, x, z); t.danger = this.perilleux(t.L, t.cible); t.ami = t.civ ? this.aideSous(t, ...t.e) : t.cible ? null : this.nefSous(...t.e) || this.amiSous(t, ...t.e); if (t.soi) { t.cible = t.ami = null; t.danger = false; } t.F = t.civ || t.cible || t.ami || t.soi ? null : this.places(t.L, x, z, this.capFin(t.P)); t.neuf = true; },
