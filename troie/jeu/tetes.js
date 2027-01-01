@@ -17,7 +17,7 @@ export const TETES = {
   // les soldats
   hoplite: ['p06', 'brun'], myrmidon: ['m20', 'brun'], archer: ['m02', 'brun'], cavalier: ['bm06', 'brun'], garde: ['p07', 'noir'], dardanien: ['sm01', 'noir'], archerTroyen: ['sm04', 'noir'], amazone: ['f01', 'chatain'],
   // les nymphes
-  baigneuse: ['f08', 'chatain'], ondine: ['f15', 'roux'], naiade: ['f03', 'brun'], dryade: ['fp2', 'roux'], oreade: ['f11', 'chatain'], charite: ['fp1', 'blond'],
+  baigneuse: ['f11', 'chatain'], ondine: ['f15', 'roux'], naiade: ['f03', 'brun'], dryade: ['f11', 'roux'], oreade: ['f15', 'chatain'], charite: ['f03', 'blond'], thetis: ['f15', 'chatain'], idaia: ['f03', 'roux'],
   // les poètes et le devin
   homere: ['boucle', 'blanc'], hesiode: ['m05', 'gris'], tiresias: ['m03', 'blanc'],
   // d'autres visages dans les mêmes rangs, visibles de près
@@ -25,7 +25,7 @@ export const TETES = {
   'villageois~1': ['m13', 'brun'], 'villageois~2': ['m08', 'chatain'], 'ouvrier~1': ['sm01', 'brun'], 'ouvrier~2': ['med1', 'noir'], 'ancien~1': ['m03', 'blanc'], 'villageoise~1': ['f17', 'chatain'], 'villageoise~2': ['f01', 'blond'], 'paysanne~1': ['f11', 'noir'], 'paysanne~2': ['f08', 'brun'], 'garcon~1': ['gar2', 'noir'], 'fille~1': ['fil2', 'blond'], 'amazone~1': ['sf02', 'noir'], 'amazone~2': ['f11', 'noir'],
 };
 // le teint des nymphes, le même du front aux chevilles : clair et rosé, ou doré
-const TEINT = { naiade: [.70, .450, .322], dryade: [.61, .372, .250], oreade: [.66, .415, .288], charite: [.735, .485, .355], baigneuse: [.68, .432, .304], ondine: [.72, .464, .340] };
+const TEINT = { naiade: [.630, .387, .270], dryade: [.549, .320, .210], oreade: [.594, .357, .242], charite: [.661, .417, .298], baigneuse: [.612, .372, .255], ondine: [.648, .399, .286], thetis: [.666, .421, .304], idaia: [.612, .378, .265] };
 export const VISAGES = {}; for (const k in TETES) { const i = k.indexOf('~'); if (i > 0) (VISAGES[k.slice(0, i)] ??= []).push(k); }
 export const DECL_TETE = `
 varying vec4 vTete; uniform sampler2D uTPeau, uTRel, uTMec; uniform vec3 uTon, uHale, uChA, uChB; uniform vec4 uTete; float gTe = 0.;

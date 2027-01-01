@@ -54,7 +54,7 @@ const offrir = (j, x, z, or) => { j.or += or; j.dire('gain', { x, y: hauteur(x, 
 
 /* ---------- le prologue ---------- */
 function prologue(j, r) {
-  const z0 = cote(0), sur = [-2.5, z0 - 8.5], A = j.figurant_(TYPES.achille, 'achille', ...sur, 0, 'repos', { ech: 1.92 }), T = j.figurant_({ nom: 'thetis', geo: 'naiade' }, 'naiade', 5, z0 + 13, Math.PI, 'nMarche', { ech: 1.78, teinte: [.30, .62, .86], camp: 1 });
+  const z0 = cote(0), sur = [-2.5, z0 - 8.5], A = j.figurant_(TYPES.achille, 'achille', ...sur, 0, 'repos', { ech: 1.92 }), T = j.figurant_({ nom: 'thetis', geo: 'thetis' }, 'thetis', 5, z0 + 13, Math.PI, 'nMarche', { ech: 1.78, teinte: [.30, .62, .86], camp: 1 });
   const soeurs = [[-9, 15], [-4, 19], [3, 21], [11, 18], [17, 14]].map(([x, d], i) => j.figurant_({ nom: 'n', geo: i % 2 ? 'ondine' : 'baigneuse' }, i % 2 ? 'ondine' : 'baigneuse', x, z0 + d, Math.PI + S(i) * .3, 'nEau', { ech: 1.5, teinte: [[.26, .70, .86], [.36, .54, .92], [.80, .92, .95]][i % 3], y: -1.5 }));
   const c = j.cine = { t: 0, fig: [A, T, ...soeurs], cam: null, dit: 0, nuit: 1, dore: 0, astres: [[.80, .52, .34], [-.055, .108, .99]] }; j.figurants = c.fig; for (const n of j.navires) n.m.visible = false; for (const n of r.flotte) n.m.visible = false; j.nuitVers = 1; j.nuitNoire = true; j.noircir(1);
   const bas = innerWidth > innerHeight * 1.9 ? 3.1 : 2.3; // la bulle couvre le bas de l'écran, surtout sur téléphone : on les montre plus haut
@@ -123,7 +123,7 @@ const QUIZ = [
 ];
 function nymphe(j, r, s) {
   const [x, z] = s, eau = eauSource(s), V = j.degager_(x, eau, z, 25, 8.5), cap = Math.atan2(V[0] - x, V[2] - z), lieu = (w, d) => [x + S(cap + w) * d, z + C(cap + w) * d], belle = (geo, [u, v], cl, t, ech, y) => j.figurant_({ nom: geo, geo }, geo, u, v, cap, cl, { ech, teinte: t, y });
-  const rive = lieu(-1.15, 6.4), I = belle('dryade', lieu(.15, 2.2), 'nRepos', [.36, .58, .30], 1.66, eau - .5), B = belle('ondine', lieu(1.0, 2.6), 'nEau', [.30, .62, .74], 1.5, eau - 1.0), D = belle('oreade', rive, 'nDanse', [.86, .74, .50], 1.54, hauteur(...rive)), DUREE = { nRepos: 4.7, nEau: 4.2, nDanse: 10.2 };
+  const rive = lieu(-1.15, 6.4), I = belle('idaia', lieu(.15, 2.2), 'nRepos', [.36, .58, .30], 1.66, eau - .5), B = belle('ondine', lieu(1.0, 2.6), 'nEau', [.30, .62, .74], 1.5, eau - 1.0), D = belle('oreade', rive, 'nDanse', [.86, .74, .50], 1.54, hauteur(...rive)), DUREE = { nRepos: 4.7, nEau: 4.2, nDanse: 10.2 };
   const c = j.cine = { t: 0, fig: NYMPHES ? [I, B, D] : [], cam: null }, W = [V[0] + C(cap) * 3.5, V[1] - 2.4, V[2] - S(cap) * 3.5].map((n, i) => mel(n, [x, eau, z][i], i === 1 ? 0 : .14)); j.figurants = c.fig; r.acteurs = []; j.son.jouer('pret', x, z); let n = 0, i = 0;
   const finir = () => { if (c.fini) return; c.fini = 1; j.dire('bulle', null); j.justes = n; j.cine = null; j.figurants = []; j.dire('cine', false); j.dire('camera', [x, z + 5, 46]); if (n) { const or = 60 + n * 60; offrir(j, x, z, or); j.dire('info', `${n} bonne${n > 1 ? 's' : ''} réponse${n > 1 ? 's' : ''} : ${or} d’or, et ton Kléos grandit.`); } j.son.jouer(n ? 'hourra' : 'pret', x, z); };
   const adieu = () => j.parler([['idaia', n === 3 ? 'Tu sais écouter. Peu d’hommes le savent. L’eau est à toi, et cet or aussi.' : n ? 'Tu retiendras le reste. L’eau est à toi, et un peu d’or pour ta peine.' : 'Écoute mieux ce que l’on te raconte. L’eau est à toi quand même : elle n’appartient à personne.']], () => { c.part = c.t; for (const f of [I, B]) j.fx.gerbe(f.x, f.z, .5); });
