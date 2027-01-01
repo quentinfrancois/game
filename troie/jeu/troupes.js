@@ -1,7 +1,7 @@
 // Chevaux et soldats : des centaines de personnages animés, dessinés en quelques appels.
 // Chaque pose est rangée dans une petite texture ; la carte graphique plie les corps elle-même.
 import { Os, preparerChutes } from './chutes.js'; import { ancrer } from './foulee.js'; import * as THREE from '../lib/three.module.min.js';
-import { forger } from './escrime.js'; import { GESTES_G } from './gestesgeants.js'; import { GESTES_S } from './gestesservants.js'; import { GESTES_F, GESTES_FH } from './gestesfetes.js'; import { prendre } from './donnees.js'; import { NYMPHES } from './chapitre.js'; import { alleger, matLoin } from './loin.js'; import './brume.js'; import { ombrer } from './ombres.js'; import { texEcu, texCape, couleursFanion, uHabits, DECL_HABITS, LIRE_HABITS } from './fanion.js'; import { CHAIR, DECL, VENT } from './chairs.js'; import { FIGURE, VENT_FIGURE, HOMME, vetir } from './figures.js'; import { TOURNER, PLACER_TETE, NUQUE } from './regards.js'; import { vent } from './vent.js'; import { uni } from './nature.js'; import { chargerTetes, COLS, teteDe, matiereTete, poserTete, VISAGES, DECL_TETE, POSER, POSER_NYMPHE, RELIEF_TETE, VIVRE } from './tetes.js';
+import { forger } from './escrime.js'; import { RENE } from './cavalier.js'; import { GESTES_G } from './gestesgeants.js'; import { GESTES_S } from './gestesservants.js'; import { GESTES_F, GESTES_FH } from './gestesfetes.js'; import { prendre } from './donnees.js'; import { NYMPHES } from './chapitre.js'; import { alleger, matLoin } from './loin.js'; import './brume.js'; import { ombrer } from './ombres.js'; import { texEcu, texCape, couleursFanion, uHabits, DECL_HABITS, LIRE_HABITS } from './fanion.js'; import { CHAIR, DECL, VENT } from './chairs.js'; import { FIGURE, VENT_FIGURE, HOMME, vetir } from './figures.js'; import { TOURNER, PLACER_TETE, NUQUE } from './regards.js'; import { vent } from './vent.js'; import { uni } from './nature.js'; import { chargerTetes, COLS, teteDe, matiereTete, poserTete, VISAGES, DECL_TETE, POSER, POSER_NYMPHE, RELIEF_TETE, VIVRE } from './tetes.js';
 
 export const temps = { value: 0 };
 
@@ -74,7 +74,7 @@ const BRONZE = `if(metalnessFactor > .02){ float ry = inverseTransformDirection(
 export function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragDecl = '', frag = '', rug = '', jambes = false } = {}) {
   const JB = jambes ? '\n#define JAMBES\n' : '';
   mat.onBeforeCompile = s => {
-    s.uniforms.uOs = { value: os }; s.uniforms.uT = temps; s.uniforms.uAirV = vent.U.uAirV; Object.assign(s.uniforms, uHabits); s.uniforms.uLune = uni.nuit;
+    s.uniforms.uOs = { value: os }; s.uniforms.uT = temps; s.uniforms.uAirV = vent.U.uAirV; Object.assign(s.uniforms, uHabits, RENE); s.uniforms.uLune = uni.nuit;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uT;\n' + JB + GLSL_OS + NAPPES + sommet)
       .replace('#include <beginnormal_vertex>', pos ? pos.normale : GLSL_NORMALE)
@@ -88,7 +88,7 @@ export function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragD
   mat.customProgramCacheKey = () => frag + sommet + (pos ? 'p' + pos.place.length + '/' + pos.normale.length : '') + rug + JB;
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
   d.onBeforeCompile = s => {
-    s.uniforms.uOs = { value: os }; s.uniforms.uT = temps; s.uniforms.uAirV = vent.U.uAirV;
+    s.uniforms.uOs = { value: os }; s.uniforms.uT = temps; s.uniforms.uAirV = vent.U.uAirV; Object.assign(s.uniforms, RENE);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uT;\n' + JB + GLSL_OS + NAPPES + sommet)
       .replace('#include <begin_vertex>', ombre || GLSL_POS_OMBRE);
@@ -267,7 +267,8 @@ async function selle(meta, os, base, C) {
  else { float bx = 1.-abs(q.x), bz = min(q.y,1.-q.y)*1.02/.86; float b = min(bx*1.45, bz), aa = max(fwidth(b), .003); float ga = smoothstep(.030-aa,.030+aa,b)*(1.-smoothstep(.115-aa,.115+aa,b)); ga *= .55+.45*step(.35, abs(sin((q.x+q.y*.7)*46.))); ga = max(ga, smoothstep(.150-aa,.150+aa,b)*(1.-smoothstep(.170-aa,.170+aa,b))); vec2 e = vec2((q.y-.22)*1.02, (abs(q.x)-.60)*1.62); float re = length(e), ar = max(fwidth(re), .004); ga = max(ga, 1.-smoothstep(.012,.012+ar,abs(re-.118))); ga = max(ga, (1.-smoothstep(.0,ar, re-.052-.030*cos(atan(e.y,e.x)*8.)))); float l = .5+.5*sin(p.z*150.)*sin(p.y*150.+p.x*150.); diffuseColor.rgb = mix(eq*(.72+.34*g2+.10*l), vec3(.74,.48,.15)*(.8+.3*g), ga); gRu = mix(.9,.45,ga); gMe = ga*.35; if(mien || chef) gMi = 1.; } }`,
     rug: 'roughnessFactor = gRu;',
   });
-  const ob = paire[0].onBeforeCompile; paire[0].onBeforeCompile = (s, r) => { ob(s, r); s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>').replace('vRepos = position;', 'vRepos = position; vUm = vec3(aU.xy/127., aU.z);'); s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = gMe;'); };
+  const ob = paire[0].onBeforeCompile; paire[0].onBeforeCompile = (s, r) => { ob(s, r); s.vertexShader = s.vertexShader.replace('attribute vec4 aU;', 'uniform vec4 uRene; uniform vec3 uReneP; attribute vec4 aU;').replace('vRepos = position;', 'vRepos = position; vUm = vec3(aU.xy/127., aU.z);').replace(/(vec3 transformed = mM[^;]*;)/, `$1
+ if(uRene.w > .001 && aU.z < .5 && position.z > .21 && position.z < .99 && position.y > 1.70 && distance(iPos.xz, uReneP.xz) < .8){ float kr = clamp(1.-(position.z-.235)/.755, 0., 1.); float kx = smoothstep(.55, 1., kr); transformed += mM*(vec3((uRene.x-sign(position.x-.0235)*.088)*kx, uRene.yz*kr-vec2(.03*sin(kr*3.1416), 0.))*uRene.w*iRot.z); } /* les deux rênes se rejoignent dans le poing du cavalier que l'on incarne */`); s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = gMe;'); };
   return { geos, mats: paire };
 }
 
@@ -298,7 +299,7 @@ vec3 crin(out vec3 nn){
     A = mix(vec3(la*.25,.10,-.52), vec3(la*.35,.30,-.98), e); B = mix(vec3(la*.35,-1.02,.36), vec3(la*.8,-.44,.02), e); o = L*(A*t+B*t*t); float am = L*t*(.35+t)*(.055+.085*e);
     o += am*vec3(sin(w-t*3.4), .55*sin(w*1.31-t*4.1+1.)+iSou.w*.8, 0.); d = normalize(A+2.*B*t); vec3 X = vec3(1.,0.,0.), Y = normalize(cross(d,X)); float an = c0*2.0944+.35; vec3 l = X*cos(an)+Y*sin(an); nn = normalize(cross(d,l)*.55+Y*.6+vec3(0.,.35,0.)); return r+o+l*(u*2.-1.)*aA.w*(1.+.35*(1.-e)*t); }
   if(aB.x < 1.5){ // crinière : chaque point suit ses voisins, l'onde court de la nuque au garrot
-    float r0 = sin(u*9.+aB.z*7.)*.06+sin(u*23.+aB.z*3.)*.035; A = mix(vec3(c0*(.60+r0),.16,-.04), vec3(c0*(.46+r0),.62,-.60), e); B = mix(vec3(-c0*(.14+r0),-1.10,-.02), vec3(c0*.06,-.72,-.42), e); A.x += la*.35+c0*aB.w*(1.-.6*e); o = L*(A*t+B*t*t);
+    float r0 = sin(u*9.+aB.z*7.)*.06+sin(u*23.+aB.z*3.)*.035, me = .5+.5*sin(u*33.+aB.z*11.+w*.13)*sin(u*19.+aB.z*23.); e *= mix(.50, 1.08, me)*(1.-.30*aB.z); /* chaque mèche se soulève à sa façon : une crinière au vent, pas une nappe */ A = mix(vec3(c0*(.60+r0),.16,-.04), vec3(c0*(.42+r0),.50,-.62), e); B = mix(vec3(-c0*(.14+r0),-1.10,-.02), vec3(c0*.10,-.74,-.34), e); A.x += la*.35+c0*aB.w*(1.-.6*e); o = L*(A*t+B*t*t);
     float am = L*t*(.045+.115*e); o += am*vec3(c0*.8*sin(w+u*4.6-t*2.), sin(w*1.17+u*5.4-t*2.6+aB.z*2.)+iSou.w, .45*sin(w*.9+u*3.8)); d = normalize(A+2.*B*t); nn = normalize(cross(vec3(0.,0.,1.), d)*-c0+vec3(c0*.35,.55,0.)+vec3(0.,0.,1.)*r0*4.); return r+o; }
   A = mix(vec3(la*.2,.16,.62), vec3(la*.4,.62,-.10), e); B = mix(vec3(0.,-1.12,.02), vec3(0.,-.62,-.55), e); A.x += (u-.5)*.5; o = L*(A*t+B*t*t)+L*t*(.05+.09*e)*vec3(sin(w+u*2.),sin(w*1.2+u),0.); nn = normalize(vec3((u-.5),.5,.8)); return r+o;
 }`;
@@ -438,7 +439,7 @@ function cape(os, emb, nu = 26, nv = 16) { // les cavaliers portent la même, en
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; id.push(a, a + 1, b, a + 1, b + 1, b); }
   const G = new THREE.BufferGeometry(); G.setIndex(id); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); G.setAttribute('aC', new THREE.Float32BufferAttribute(c, 2)); G.setAttribute('aOs', new THREE.Float32BufferAttribute(jo, 4)); G.setAttribute('aPoids', new THREE.Float32BufferAttribute(we, 4));
   const sommet = `
-attribute vec2 aC; varying vec2 vC; varying float vOmb; float gPli = 0.;
+attribute vec2 aC; varying vec2 vC; varying float vOmb; float gPli = 0.; uniform vec3 uReneP; uniform vec4 uBou, uBouN;
 const float C_L[6] = float[6](1.08, 1.12, 1.28, .62, .70, 1.10); const float C_E[6] = float[6](.13, .22, .26, .15, .10, .16); const float C_M[6] = float[6](0.,1.,1.,0.,0.,0.); const float C_Z[6] = float[6](.205,.205,.175,.180,.190,.215);
 vec3 drap(vec4 a, vec4 b, vec4 c, float u, float v){
   int k = int(mod(iVar.x, 10.)+.5); float L = C_L[k], e = iSou.y, mo = C_M[k], ph = iAnim.w*40.; float g = nappe(iPos.xz); float el = max(mo > .5 ? smoothstep(.10,.62,e) : smoothstep(.08,.48,e)*.72, g*.30*(1.-smoothstep(.72,.25,b.y)));
@@ -452,7 +453,8 @@ vec3 drap(vec4 a, vec4 b, vec4 c, float u, float v){
   if(mo > .5){ // à cheval : au vent quand il court, posée sur le troussequin et la croupe quand il s'arrête
     float lim = mix(1.06, .92, smoothstep(-.28,-.60,q.z))-.12*u*u; float d = lim-q.y; if(d > -.08 && q.z > -1.05){ float s = d < .08 ? (d+.08)*(d+.08)/.32 : d; q.y += s; q.z -= s*.5; }
     float s = L*v; vec2 p1 = vec2(1.085,-.305), p2 = vec2(.965,-.64), p3 = vec2(.74,-.87), g = s < .46 ? mix(P.yz, p1, s/.46) : s < .80 ? mix(p1, p2, (s-.46)/.34) : s < 1.10 ? mix(p2, p3, (s-.80)/.30) : p3-vec2(s-1.10, .02);
-    float ct = smoothstep(.15,.65,s); vec3 r0 = vec3(P.x+u*.15*v+iSou.z*.10*v*v, g.x-.20*u*u*ct+(pli*.8+.012*sin(w*.7-v*3.))*ct, g.y-pli*(1.-ct)); q = mix(r0, q, el); }
+    float ct = smoothstep(.15,.65,s); vec3 r0 = vec3(P.x+u*.15*v+iSou.z*.10*v*v, g.x-.20*u*u*ct+(pli*.8+.012*sin(w*.7-v*3.))*ct, g.y-pli*(1.-ct)); q = mix(r0, q, el);
+    if(uBouN.w > .01 && distance(iPos.xz, uReneP.xz) < .9){ vec3 k_ = q-uBou.xyz; float h_ = dot(k_, uBouN.xyz), r_ = length(k_-h_*uBouN.xyz); q -= uBouN.xyz*max(0., h_+.05)*(1.-smoothstep(uBou.w-.03, uBou.w+.20, r_))*uBouN.w; } } // le bouclier pendu dans le dos la plaque ; elle ne s'envole qu'au-delà de son bord
   q.y = max(q.y, .03+.02*sin(u*6.+v*9.)); return q; }
 vec3 poserDrap(out vec3 nn){ vec4 a,b,c; osser(a,b,c); float e = .04; vec3 q = drap(a,b,c,aC.x,aC.y); vOmb = gPli; vec3 du = drap(a,b,c,aC.x+e,aC.y)-q, dv = drap(a,b,c,aC.x,aC.y+e)-q; nn = normalize(cross(du,dv)+vec3(0.,1e-5,0.)); vC = aC; return q*iRot.z; }`;
   const pos = { normale: 'mat3 mM = poseMonde(); vec3 nC; vec3 pC = poserDrap(nC); vRepos = position; vInst = iVar; vEclat = 0.; vec3 objectNormal = mM*nC;', place: 'vec3 transformed = mM*pC + iPos.xyz;' };
