@@ -558,7 +558,7 @@ html:root{--z:1;--voile:112px;--ombre:linear-gradient(90deg,rgba(26,12,2,.66),rg
   & #sel{height:44px;padding:4px 8px}& #sel .qui b{font:var(--gt) 16px/1 var(--ft);color:var(--orc)}& #sel .actes button{border-radius:3px;height:34px}& #sel .actes svg{color:var(--or)}& #sel .actes span,& #sel .qui small{font:var(--gx) 14.5px/1 var(--fx)}
   & #carte{width:120px;height:162px;padding:7px}
   & #incendie,& #astuce{border-radius:0}
-  & #dock.outils #metiers .brosses{top:calc(100% + 8px);padding:7px;width:180px;border:0 solid transparent;border-image:var(--cadre) 30% fill/20px stretch}& #metiers .brosses svg{color:var(--or)}& #metiers .brosses button{font:var(--gx) 15px/1 var(--fx)}
+  & #dock.outils #metiers .brosses{top:calc(100% + 8px);padding:7px;width:180px}& #metiers .brosses svg{color:var(--or)}& #metiers .brosses button{font:var(--gx) 15px/1 var(--fx)}
   & body.pose #dock{display:none!important}
   /* la consigne en entier se déroule sous le visage, sans rien pousser à droite */
   /* le Kléos : le chiffre qui compte, sous le nom de la bataille */
@@ -592,6 +592,9 @@ html:root{
   & :is(#objectif,#recit,#ecole,#incendie,#astuce,#messages>div,#haut){background:none;border:0;border-radius:0;box-shadow:none;text-shadow:0 0 6px rgba(20,8,0,.95),0 1px 2px #000}
   & :is(#menu.parch,#metiers,#pose,#lieu,#carte,#armee,#sel,#manette .haut,#invite),& #tactique>*,& #metiers .brosses,& #conseil.plan{background:none;border:0 solid transparent;border-image:var(--cadre) 30% fill/20px stretch;border-radius:0;box-shadow:none;text-shadow:0 1px 1px rgba(0,0,0,.6)}
   & :is(#astuce,#messages>div,#incendie,#recit,#ecole){background:var(--ombre)}
+  /* Safari ne peint un cadre en image qu'après coup sur l'élément même qui fond : il est posé sur une couche intérieure, qui paraît et s'efface avec lui */
+  & :is(#menu.parch,#pose,#lieu,#armee,#sel,#invite,#conseil.plan),& #metiers .brosses{border-image:none;isolation:isolate}
+  & :is(#menu.parch,#pose,#lieu,#armee,#sel,#invite,#conseil.plan)::before,& #metiers .brosses::before{content:"";display:block;position:absolute;inset:0;z-index:-1;width:auto;height:auto;aspect-ratio:auto;margin:0;pointer-events:none;background:none;filter:none;border:0 solid transparent;border-image:var(--cadre) 30% fill/20px stretch}
   & body.joue::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(var(--voile) + var(--h));z-index:2;pointer-events:none;background:linear-gradient(rgba(26,12,2,.82),rgba(26,12,2,.50) 42%,transparent)}
   & body:is(.gbat,.oeil,.incarne)::before{height:calc(70px + var(--h))}
   & #haut::before{display:block;content:"";position:absolute;left:-90px;right:-90px;bottom:-2px;top:auto;height:1.5px;width:auto;background:linear-gradient(90deg,transparent,#c9973f 14%,#d8a84e 34%,#fff0bd 50%,#d8a84e 66%,#c9973f 86%,transparent)}
