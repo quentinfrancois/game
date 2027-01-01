@@ -41,7 +41,12 @@ function redresser(O, cl, court) {
   });
   for (let i = 0; i <= n; i++) { const q = (c.start + i) * L12, e = sortie[mod(i)]; for (let k = 0; k < L12; k++) D[q + k] = vh(e[k]); } return R * n;
 }
+// la marche des nymphes levait la main droite d'un bout à l'autre, comme un salut : le bras droit reprend le balancement du gauche, un demi-pas plus tard, attaché à sa propre épaule
+function balancer(O, cl) {
+  const c = O.clips[cl]; if (!c?.loop) return; const n = c.n, r = O.r, D = O.D, E = Array.from({ length: n }, (_, i) => Float64Array.from(D.subarray((c.start + i) * L12, (c.start + i + 1) * L12), dh));
+  for (let i = 0; i <= n; i++) { const a = E[i % n], g = E[(i + (n >> 1)) % n], M = [6, 7, 8, 9].map(b => { const m = g.slice(b * 12, b * 12 + 12); for (const k of [1, 2, 3, 4, 8]) m[k] = -m[k]; return m; }), d = moins(appl(a.subarray(36, 48), r[10]), appl(M[0], r[10])); M.forEach((m, k) => { for (let l = 0; l < 3; l++) m[l * 4 + 3] += d[l]; const q = (c.start + i) * L12 + (10 + k) * 12; for (let e = 0; e < 12; e++) D[q + e] = vh(m[e]); }); }
+}
 // une fois par squelette, au chargement
-export function ancrer(rig) { const O = Os[rig]; if (!O) return; for (const [L, court] of [[COURSES, 1], [MARCHES, 0]]) for (const cl of L) { const p = redresser(O, cl, court); if (p) (PAS[rig] ??= {})[cl] = p; } }
+export function ancrer(rig) { const O = Os[rig]; if (!O) return; for (const [L, court] of [[COURSES, 1], [MARCHES, 0]]) for (const cl of L) { const p = redresser(O, cl, court); if (p) (PAS[rig] ??= {})[cl] = p; } if (rig === 'f') balancer(O, 'nMarche'); }
 // la foulée mesurée, ou celle qu'on croyait
 export const foulee = (cl, rig, sinon) => PAS[rig]?.[cl] ?? sinon;

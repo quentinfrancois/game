@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i);
 // ceux qui parlent dans l'histoire sans être de ceux que l'on joue ; img : le portrait, s'il porte un autre nom
 export const VOIX = {
   thetis: { nom: 'Thétis', titre: 'Déesse de la mer, mère d’Achille', droite: 1 },
-  demodocos: { nom: 'Démodocos', titre: 'L’aède aveugle' },
+  demodocos: { nom: 'Démodocos', titre: 'L’aède aveugle, qui raconte des années plus tard' },
   protesilas: { nom: 'Protésilas', titre: 'Roi de Phylacé', droite: 1 },
   idaia: { nom: 'Idaia', titre: 'Nymphe de l’Ida', droite: 1 },
   cycnos: { nom: 'Cycnos', titre: 'Roi de Colones, fils de Poséidon', droite: 1 },
@@ -27,12 +27,14 @@ const STYLE = `
 .bulleR nav button:active,.bulleR nav button:hover{background:rgba(240,212,140,.24)}.bulleR nav button.juste{background:linear-gradient(#f0d288,#c8963c);color:#2a1804}.bulleR nav button.faux{opacity:.45}
 .bulleR nav.grand button{font-size:23px;min-height:56px}
 .bulleR u{position:absolute;right:17px;bottom:11px;width:9px;height:9px;border:solid var(--or);border-width:0 2px 2px 0;transform:rotate(-45deg);animation:bulleSuite 1.5s ease-in-out infinite}.bulleR.choix u{display:none}
+/* dans une scène, celui qui parle se voit en grand */
+.cine .bulleR{grid-template-columns:188px 1fr}.cine .bulleR.droite{grid-template-columns:1fr 188px}.cine .bulleR .tete{width:188px;height:188px}.cine .bulleR .visage{margin-top:-44px}
 body:not(.cine) .bulleR{width:min(640px,calc(100vw - 28px - var(--g) - var(--d)));grid-template-columns:104px 1fr}body:not(.cine) .bulleR.droite{grid-template-columns:1fr 104px}body:not(.cine) .bulleR .tete{width:104px;height:104px}body:not(.cine) .bulleR .mots{min-height:88px;padding:11px 18px 13px}body:not(.cine) .bulleR p{font-size:18px;line-height:23px}body:not(.cine) .bulleR b{font-size:19px;line-height:22px}
 .bulleR p,.bulleR nav{animation:bulleTexte 1.2s ease-out .45s both}.bulleR.suite .visage,.bulleR.suite .mots{animation:none}
 .bulleR.part{pointer-events:none;animation:bullePart .7s ease-in both}.bulleR.part *{animation:none!important}.bulleR.part u{display:none}.bulleR.part.suite .visage{visibility:hidden}
 body:not(.cine) .bulleR .visage{animation-duration:.45s}body:not(.cine) .bulleR .mots{animation-duration:.45s}body:not(.cine) .bulleR p,body:not(.cine) .bulleR nav{animation-duration:.5s;animation-delay:.1s}
 @keyframes bulleVisage{from{opacity:0;transform:scale(.965)}}@keyframes bulleMots{from{opacity:0}}@keyframes bulleTexte{from{opacity:0;filter:blur(3px)}}@keyframes bullePart{to{opacity:0;filter:blur(2px)}}@keyframes bulleSuite{50%{transform:translateX(4px) rotate(-45deg);opacity:.5}}
-@media(max-width:560px),(max-height:460px){.bulleR,body:not(.cine) .bulleR{grid-template-columns:84px 1fr}.bulleR.droite,body:not(.cine) .bulleR.droite{grid-template-columns:1fr 84px}.bulleR .tete,body:not(.cine) .bulleR .tete{width:84px;height:84px}.bulleR .mots,body:not(.cine) .bulleR .mots{min-height:80px;padding:10px 15px 12px}.bulleR p,body:not(.cine) .bulleR p{font-size:17px;line-height:21px}.bulleR i{margin-bottom:4px;font-size:13px;line-height:15px}.bulleR b{font-size:18px;line-height:20px}}
+@media(max-width:560px),(max-height:460px){.cine .bulleR{grid-template-columns:116px 1fr}.cine .bulleR.droite{grid-template-columns:1fr 116px}.cine .bulleR .tete{width:116px;height:116px}.cine .bulleR .visage{margin-top:-22px}.bulleR,body:not(.cine) .bulleR{grid-template-columns:84px 1fr}.bulleR.droite,body:not(.cine) .bulleR.droite{grid-template-columns:1fr 84px}.bulleR .tete,body:not(.cine) .bulleR .tete{width:84px;height:84px}.bulleR .mots,body:not(.cine) .bulleR .mots{min-height:80px;padding:10px 15px 12px}.bulleR p,body:not(.cine) .bulleR p{font-size:17px;line-height:21px}.bulleR i{margin-bottom:4px;font-size:13px;line-height:15px}.bulleR b{font-size:18px;line-height:20px}}
 #noirR{position:fixed;inset:0 0 calc(0px - var(--m));z-index:3;background:#050302;opacity:0;pointer-events:none;transition:opacity 1.5s ease-in-out}#noirR.plein{opacity:1}
 #cartonR{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;padding:0 24px;text-align:center;word-spacing:.04em;pointer-events:none;animation:cartonR var(--t,5s) ease-in-out both}
 #cartonR small{font:400 clamp(16px,2.2vw,23px)/1.2 var(--ft);letter-spacing:.34em;text-transform:uppercase;text-indent:.34em;color:var(--or)}

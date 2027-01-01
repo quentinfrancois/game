@@ -1,5 +1,6 @@
 // Le cinéma : pendant une scène, l'image passe en 16/9 et à 24 images par seconde, comme sur pellicule. Celui qui joue est net, le reste se fond derrière et devant lui ;
 // une même lumière, un même grain et un léger halo recouvrent tout, pour que personnages, décor et ciel soient de la même matière.
+import { eclairer } from './figures.js';
 import * as THREE from '../lib/three.module.min.js';
 import { uni } from './nature.js';
 const V2 = THREE.Vector2, LARGE = 2560, PAS = 1 / 24, FONDU = 1.1;
@@ -60,7 +61,7 @@ void main(){ vec3 c = texture2D(uIm, vU).rgb; if(uK < .999) c = sqrt(mix(pow(tex
   // la taille d'un grain de lumière à un mètre, en points de cette image
   echelle(cam) { const E = this.r.domElement, K = cadre(E.width, E.height); this.tailler(K.w, K.a); return this.h / (2 * Math.tan(cam.fov * Math.PI / 360)); }
   jeter() { for (const k of ['rt', 'a1', 'a2', 'h1', 'h2', 'ra', 'g1', 'g2']) { this[k]?.depthTexture?.dispose(); this[k]?.dispose(); this[k] = null; } this.w = this.h = 0; }
-  fermer() { if (!this.ouvert) return false; this.ouvert = false; this.jeter(); this.suite = this.lent = 0; this.ech = Math.min(1, this.ech / .82); /* une scène trop lourde n'abîme pas toutes les suivantes */ this.noir = 0; this.plan = null; return true; }
+  fermer() { if (!this.ouvert) return false; this.ouvert = false; eclairer(null); this.jeter(); this.suite = this.lent = 0; this.ech = Math.min(1, this.ech / .82); /* une scène trop lourde n'abîme pas toutes les suivantes */ this.noir = 0; this.plan = null; return true; }
   // une seule fois : cette puce sait-elle rendre la profondeur de la scène ? Sinon, sans lissage des bords ; et sinon encore, l'image nue dans son cadre
   sonder_() {
     const g = this.r.getContext(), { width: w, height: h } = this.a1, P = new Uint8Array(w * 4); let a = 255, b = 0; for (const y of [.25, .45, .6, .8]) { this.r.readRenderTargetPixels(this.a1, 0, Math.floor(h * y), w, 1, P); for (let i = 3; i < P.length; i += 4) { a = Math.min(a, P[i]); b = Math.max(b, P[i]); } }
@@ -69,7 +70,7 @@ void main(){ vec3 c = texture2D(uIm, vU).rgb; if(uK < .999) c = sqrt(mix(pow(tex
   passe(m, vers) { this.q.material = m; this.r.setRenderTarget(vers); this.r.render(this.sc, this.cam); }
   // sur qui faire le point : la scène le dit (cine.net), sinon ce que la caméra regarde ; d'un visage à l'autre, le point glisse, et après une coupe il est déjà fait
   viser(c, cam, dt) {
-    const q = c.net || c.cam[1], v = Array.isArray(q) ? this.v.set(...q) : this.v.set(q.x, q.y + 1.4 * (q.ech || 1), q.z); cam.getWorldDirection(this.a); const d = Math.max(3, this.v.sub(cam.position).dot(this.a)), coupe = !this.ouvert || this.p.distanceTo(cam.position) > 5; this.p.copy(cam.position); this.d = coupe ? d : this.d + (d - this.d) * (1 - Math.exp(-dt * 3.2));
+    const q = c.net || c.cam[1], v = Array.isArray(q) ? this.v.set(...q) : this.v.set(q.x, q.y + 1.4 * (q.ech || 1), q.z); cam.getWorldDirection(this.a); const d = Math.max(3, this.v.sub(cam.position).dot(this.a)), coupe = !this.ouvert || !!c.coupe || this.p.distanceTo(cam.position) > 5; c.coupe = 0; eclairer(c.lampe); this.p.copy(cam.position); this.d = coupe ? d : this.d + (d - this.d) * (1 - Math.exp(-dt * 3.2));
     if (coupe && this.ouvert) this.couper_(c); // un nouveau plan : le précédent s'efface dans le nouveau
     // un vrai objectif voit tout net de loin : flouter un paysage en ferait une maquette. Le flou reste à ce qui frôle la caméra, et au fond des plans serrés
     return .021 * (c.flou ?? 1) * Math.min(1, Math.pow(15 / this.d, 1.35));
