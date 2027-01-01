@@ -2,6 +2,7 @@
 // [le jour, un titre court, ce qu'il y a à essayer en une phrase, où l'essayer : 'essai', 'libre' ou 'campagne']
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
+  ['2027-01-01', 'Un siège sans trêve', 'Les colonnes troyennes se suivent ; des renforts sortent de ta cité.', 'essai'],
   ['2027-01-01', 'Histoire libre', 'Choisis le jeu, le héros, les armées, les monstres, le décor et l’heure.', 'libre'],
   ['2027-01-01', 'Seul ou à plusieurs', 'Un ami à tes côtés ou en face. L’ordinateur joue les places vides.', 'libre'],
   ['2027-01-01', 'Archers prudents', 'Ils tirent de loin et se tiennent à l’écart de la mêlée.', 'essai'],
