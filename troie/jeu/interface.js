@@ -2,7 +2,7 @@
 import { ILE } from './chapitre.js'; import { Visee } from './catapultes.js'; import { Bride } from './bride.js'; import { Dessin } from './dessin.js'; import { Manette } from './manette.js'; import { Baptiser } from './nomcite.js'; import { Blason } from './blason.js'; import { Sculpteur } from './sculpteur.js'; import { VueTactique } from './tactique.js'; import { Selection } from './selection.js'; import { Ecole } from './ecole.js'; import { VuePilon, ICONE } from './pilonner.js'; import { VueBataille } from './grandebataille.js'; import { SEUIL } from './divin.js';
 import { HEROS } from './heros.js'; import { brume } from './brume.js'; import { PetiteCarte } from './petitecarte.js'; import { trembler } from './cadence.js';
 import { Chantier, RAYONS, VOIX } from './chantier.js'; import { VueSecours, savoir } from './secours.js'; import { VueSolaire } from './solaire.js';
-import { medaille } from './medailles.js'; import { famille, ranger } from './familles.js'; import { PAN } from './panneaux.js'; import { decorer, couronne, couronner, FEUILLES } from './decor.js'; import { Vignettes } from './vignettes.js'; import { FlotteVue } from './flottevue.js'; import { VueFeu } from './feuvue.js'; import { Armee } from './armee.js';
+import { medaille, medailleKleos } from './medailles.js'; import { MED } from './gloires.js'; import { famille, ranger } from './familles.js'; import { PAN } from './panneaux.js'; import { decorer, couronne, couronner, FEUILLES } from './decor.js'; import { Vignettes } from './vignettes.js'; import { FlotteVue } from './flottevue.js'; import { VueFeu } from './feuvue.js'; import { Armee } from './armee.js';
 import { Etendards, PATHS } from './etendards.js';
 import { Sphinx } from './savoir.js'; import { Epreuves } from './epreuvesvue.js'; import { PALAIS } from './debarquement.js'; import { Pencil } from './pencil.js'; import { Mineur } from './mineur.js'; import { Commandes } from './commandes.js'; import { EtendardOr } from './etendardor.js'; import { Stratege } from './stratege.js';
 import { TRACES } from './reseau.js';
@@ -285,7 +285,11 @@ export class Interface {
     E.classList.remove('court', 'neuf'); void E.offsetWidth; E.classList.add('neuf'); this.replier();
   }
   // le Kléos, à côté du nom de la bataille : il monte avec tes exploits, il baisse avec tes morts
-  majKleos_(j) { const e = this.kE_ ??= $('objectif').querySelector(':scope>em'); if (j.demo || j.tisFige) { e.hidden = true; return; } if ((this.kN_ = (this.kN_ || 0) + 1) % 5 === 1) this.kV_ = j.kleos(); const v = this.kA_ ?? this.kV_, d = (this.kV_ || 0) - v; this.kA_ = Math.abs(d) < 2 ? this.kV_ : v + d * .35; const s = Math.round(this.kA_ || 0).toLocaleString('fr-FR'); if (e.dataset.v !== s) { e.dataset.v = s; e.innerHTML = `<b>${s}</b><i>Kléos</i>`; } e.hidden = false; }
+  // le Kléos pendant la partie : une médaille, pas un compteur
+  majKleos_(j) {
+    const e = this.kE_ ??= $('objectif').querySelector(':scope>em'); if (j.demo || j.tisFige) { e.hidden = true; return; } if ((this.kN_ = (this.kN_ || 0) + 1) % 5 !== 1) return; const n = j.rangK_(); e.hidden = false; if (this.kR_ === n) return;
+    const neuve = this.kR_ !== undefined && n > this.kR_; this.kR_ = n; e.className = neuve ? 'neuve' : ''; e.innerHTML = `${medailleKleos(n)}<b>${MED[n][1] || 'Kléos'}</b>`; if (neuve) { this.message(MED[n][2]); this.son.jouer('hourra'); }
+  }
   replier() { clearTimeout(this.repT); this.repT = setTimeout(() => $('objectif').classList.add('court'), ECHELLE < 1 ? 9000 : 14000); }
   surcouche(dpr) { // chantiers et cadre de sélection ; rien ne flotte au-dessus des hommes : ni médaillon, ni nom, ni barre, leur anneau pâlit puis rougit quand ils souffrent
     const x = this.ctx, j = this.jeu, V = this.vign ??= new Vignettes(document.getElementById('vign'));

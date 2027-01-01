@@ -2,6 +2,10 @@
 // [le jour, un titre court, ce qu'il y a à essayer en une phrase, où l'essayer : 'essai', 'libre' ou 'campagne']
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
+  ['2027-01-01', 'La petite carte dorée', 'En bas à droite, claire et serrée sur ce que tu connais. Touche-la : la vue y va.', 'essai'],
+  ['2027-01-01', 'L’armée au milieu', 'Toutes tes troupes sur une ligne fine, leurs ordres juste dessous ; les rayons de Bâtir restent en vue.', 'essai'],
+  ['2027-01-01', 'Une tenue par métier', 'Chapeau de paille aux champs, bonnet de feutre au bois, cuir à la mine, jarre à la fontaine.', 'essai'],
+  ['2027-01-01', 'Les médailles du Kléos', 'Bronze, argent, or, puis le laurier d’or : ta gloire se lit d’un coup d’œil.', 'essai'],
   ['2027-01-01', 'Relever une brèche', 'Aqueduc, mur, porte ou tour tombés : touche la pièce au marteau.', 'essai'],
   ['2027-01-01', 'Les pinceaux réunis', 'Bâtir, puis Outils : paver, aqueduc, mur, réparer, améliorer, démolir.', 'essai'],
   ['2027-01-01', 'Théâtre et jeux, le soir', 'Chœur masqué, courses aux flambeaux, cortège de Dionysos : va les voir à la nuit.', 'essai'],
