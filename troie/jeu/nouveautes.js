@@ -4,6 +4,8 @@
 export const NOUVEAUTES = [
   ['2027-01-01', 'Histoire libre', 'Choisis le jeu, le héros, les armées, les monstres, le décor et l’heure.', 'libre'],
   ['2027-01-01', 'Seul ou à plusieurs', 'Un ami à tes côtés ou en face. L’ordinateur joue les places vides.', 'libre'],
+  ['2027-01-01', 'Archers prudents', 'Ils tirent de loin et se tiennent à l’écart de la mêlée.', 'essai'],
+  ['2027-01-01', 'Point de ralliement', 'Une flèche montre où iront les troupes d’un bâtiment.', 'essai'],
   ['2027-01-01', 'L’atelier de siège', 'Ses catapultes sur roues suivent ton armée jusqu’aux murs.', 'essai'],
   ['2027-01-01', 'Le Kléos', 'Un seul nombre dit ce que vaut ta partie. Il monte pendant que tu joues.', 'essai'],
   ['2027-01-01', 'Une cité plus grande', 'En mode test : une seconde rue, un stade et six tours sur le rempart.', 'essai'],
@@ -15,7 +17,7 @@ export const NOUVEAUTES = [
 const CLE = 'kleos-nouveautes', lues = () => { try { return new Set(JSON.parse(localStorage.getItem(CLE)) || []); } catch { return new Set(); } };
 const jour = d => { const [, m, j] = d.split('-').map(Number); return `${j === 1 ? '1er' : j} ${['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][m - 1]}`; };
 // le panneau du menu : les jours les plus récents d'abord, un point d'or devant ce qu'on n'a pas encore vu
-export function peindreNouveautes(max = 8) {
+export function peindreNouveautes(max = 10) {
   const L = lues(); let d = ''; return `<aside class="nouv f"><h3>À tester</h3><div>${NOUVEAUTES.slice(0, max).map(([j, t, x, a]) => { const h = j === d ? '' : `<i>${jour(d = j)}</i>`; return `${h}<button data-a="${a}"${L.has(t) ? '' : ' class="neuf"'}><b>${t}</b><span>${x}</span></button>`; }).join('')}</div></aside>`;
 }
 export const nbNouvelles = () => { const L = lues(); return NOUVEAUTES.filter(q => !L.has(q[1])).length; };
