@@ -56,6 +56,15 @@ def robe(nom,src,r,cible=5200):
     sw=np.clip((1.05-v[:,1])/1.0,0,1)**1.3
     ROBES[nom]=dict(v=v,f=f,n=normales(v,f),uv=cadre(uv,r),w=w,cl=2,s=sw,hv=hv,hf=hf)
 robe('ionienne',sys.argv[1],(0,0,1024,1024));robe('peplos',sys.argv[2],(1024,0,1024,1024))
+# celles qui se baignent ont posé leur robe : un drap noué sous les bras, que l'eau recouvre
+def drap(nom,src,H=1.300):
+    R=ROBES[src];v=R['v'].copy();f=R['f'];f=f[v[f][:,:,1].min(1)<H-.004];S=np.zeros((len(v),3));N=np.zeros(len(v))
+    for a_ in range(3):
+        for b_ in range(3):
+            i,j=f[:,a_],f[:,b_];k=(R['v'][i,1]>H)&(R['v'][j,1]<H);i,j=i[k],j[k];t=((H-R['v'][j,1])/(R['v'][i,1]-R['v'][j,1]))[:,None];np.add.at(S,i,R['v'][j]+(R['v'][i]-R['v'][j])*t);np.add.at(N,i,1)
+    k=N>0;v[k]=S[k]/N[k][:,None];haut_=~k&(v[:,1]>H);assert not haut_[np.unique(f)].any();u,inv=np.unique(f,return_inverse=True);f=inv.reshape(-1,3)
+    ROBES[nom]=dict(R,v=v[u],f=f,n=normales(v[u],f),uv=R['uv'][u],w=R['w'][u],s=R['s'][u]*.4)
+drap('bain','peplos')
 print('robes',{k:(len(q['v']),len(q['f'])) for k,q in ROBES.items()},flush=True)
 # ---------- la peau visible : bras, mains, gorge, pieds et mollets
 def peau(r,cible=3600):
@@ -153,9 +162,29 @@ def p_thetis(P,C,R):bj.diademe(P,C);ceinture(P,R,S_,bj.ARGENT);fibules(P,R,bj.AR
 def p_idaia(P,C,R):bj.couronne(P,C,(bj.OR,),L=.036,l=.015);ceinture(P,R,S_);fibules(P,R);boucles_oreilles(P,C,bj.OR);gorge(P,perle=bj.OR,r=.0036,n=34);bracelets(P)
 def p_fleurs(P,C,R):bj.couronne(P,C,(bj.FEUILLE,),fleurs=11);ceinture(P,R,S_ if R is ROBES['ionienne'] else PE);fibules(P,R);bracelets(P,haut=False)
 def p_feuilles(P,C,R):bj.couronne(P,C,(bj.FEUILLE,),L=.040,l=.017);ceinture(P,R,PE);fibules(P,R);bracelets(P)
+def p_bain(P,C,R):bj.couronne(P,C,(bj.FEUILLE,),fleurs=11);gorge(P);bracelets(P)
+def p_bain2(P,C,R):boucles_oreilles(P,C);gorge(P,perle=bj.OR,r=.0036,n=34);bracelets(P)
 def p_simple(P,C,R):bj.cercle_tete;Pp,dd=bj.cercle_tete(C,1.750,.014,-.040,n=36);P.tube(Pp,.0036,bj.OR,5,K=5,ferme=True,dehors=dd);ceinture(P,R,PE);fibules(P,R);boucles_oreilles(P,C);bracelets(P,haut=False)
 lg=lambda te,dos:longue(te,3,dos=dos,bas=(1.0,1.19));bo=lambda te,dos:longue(te,7,boucle=.007,bas=(1.08,1.26),onde=.085,nb=(36,20),nt=30,tours=3,dos=dos);ci=lambda te,dos:chignon(te)
 modele('thetis','f15','ionienne',lg,p_thetis,'chatain');modele('idaia','f03','ionienne',bo,p_idaia,'roux')
-modele('naiade','f03','peplos',lg,p_fleurs,'brun');modele('dryade','f11','peplos',bo,p_feuilles,'roux');modele('oreade','f15','peplos',ci,p_simple,'chatain');modele('charite','f03','ionienne',ci,p_fleurs,'blond');modele('baigneuse','f11','peplos',ci,p_feuilles,'chatain');modele('ondine','f15','ionienne',lg,p_fleurs,'roux')
+modele('naiade','f03','peplos',lg,p_fleurs,'brun');modele('dryade','f11','peplos',bo,p_feuilles,'roux');modele('oreade','f15','peplos',ci,p_simple,'chatain');modele('charite','f03','ionienne',ci,p_fleurs,'blond');modele('baigneuse','f11','bain',ci,p_bain2,'chatain');modele('ondine','f15','bain',lg,p_bain,'roux')
+# ---------- la robe de la baigneuse, jetée sur un rocher (pose_robe.py) : une figure sans corps, qui ne bouge pas
+def robe_posee(nom):
+    sys.path.insert(0,'/tmp');from os_ import NY,lire
+    M0=lire(NY,'ex_f').view(np.float16).astype(float).reshape(-1,35,3,4)[NY[0]['clips_f']['nRepos']['start'],0];M0=np.r_[M0,[[0,0,0,1]]];I=np.linalg.inv(M0);d=np.load('robe_posee.npz');fixe=lambda v:np.c_[v,np.ones(len(v))]@I[:3].T;os0=lambda n:np.eye(22)[np.zeros(n,int)]
+    r=(1540,1032,200,200);b=lambda s:gaussian_filter(g.normal(size=(200,200)),s,mode='wrap')*s*3.5;L=np.clip(1+.16*b(9)+.14*b(3)+.14*b(1.1)-.35*np.clip(b(2.2)-.9,0,1),.45,1.5);COUL[r[1]:r[1]+200,r[0]:r[0]+200]=srgb(np.clip(np.array([.235,.215,.185])*L[...,None],0,1));MAT[r[1]:r[1]+200,r[0]:r[0]+200]=[0,.92,0];h=gaussian_filter(L,.8);n=np.dstack([-np.gradient(h,axis=1)*3,np.gradient(h,axis=0)*3,np.ones_like(h)]);REL[r[1]:r[1]+200,r[0]:r[0]+200]=n/np.linalg.norm(n,axis=2,keepdims=True)*.5+.5
+    rv,rf=d['rv'],tri(d['rf']) if d['rf'].shape[1]==4 else d['rf'];lo=alleger(rv,rf,np.repeat(rv[rf.ravel()][:,:2],1,0),1100);v,f=lo[0],lo[1];c=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]);ax=np.abs(c).argmax(1);P=v[f.ravel()];A=np.repeat(ax,3);uv=np.where((A==0)[:,None],P[:,[2,1]],np.where((A==1)[:,None],P[:,[0,2]],P[:,[0,1]]));uv=.5+uv/1.15;n=normales_soudees(v,f)[f.ravel()];K_,ia,inv=np.unique(np.round(np.c_[P,uv]*1e5).astype('i8'),axis=0,return_index=True,return_inverse=True);V=P[ia];F=inv.ravel().reshape(-1,3)
+    roc=dict(v=fixe(V),f=F,n=n[ia],uv=cadre(uv[ia],r),w=os0(len(V)),cl=0,s=np.zeros(len(V)),bud={1:420,2:160})
+    hv=lissage(d['v'].astype(float),d['f'],1,.3);U_=d['uv'].reshape(-1,2)*[2,1];v,f,uv,_=alleger(hv,d['f'],U_,4200)
+    q=(1752,1032,288,432);o=objet('toile',hv,d['f'],U_);c=objet('roc',rv.astype(float),rf);A=creux(o,(q[2],q[3]),40,.20);bpy.data.objects.remove(o);bpy.data.objects.remove(c);A=gaussian_filter(np.maximum(A,median_filter(A,5)*.9),.8);fil=g.normal(size=(q[3],q[2]));L=.80*(1+.03*fil)*(.34+.66*np.clip(A,0,1));t=np.ones_like(L);col=np.dstack([L]*3);b_=np.minimum(np.arange(q[3]),np.arange(q[3])[::-1])
+    for k in range(q[3]):
+        m=np.zeros(q[2],bool)
+        if b_[k] in(4,5,22,23):m[:]=True
+        elif 7<=b_[k]<21:m=MEANDRE[6-(b_[k]-7)//2][(np.arange(q[2])//2)%8]>0
+        col[k,m]=np.array([.80,.52,.16])*(L[k,m]/.80)[:,None];t[k,m]=0
+    z=slice(q[1],q[1]+q[3]),slice(q[0],q[0]+q[2]);COUL[z]=srgb(np.clip(col,0,1));REL[z]=[.5,.5,1];MAT[z]=np.dstack([t,np.where(t>.5,.86,.42),np.where(t>.5,0,.85)])
+    toile=dict(v=fixe(v),f=f,n=normales(v,f),uv=cadre(uv,q),w=os0(len(v)),cl=2,s=np.zeros(len(v)),bud={1:1100,2:360})
+    MODELES[nom]=dict(pieces=[roc,toile],tete=None,te='f15',ch='roux');print(nom,len(roc['f']),len(toile['f']),flush=True)
+robe_posee('robe')
 pickle.dump(MODELES,open('femmes.pkl','wb'));np.savez('femmes-im.npz',c=(COUL*255+.5).astype('u1'),r=(np.clip(REL,0,1)*255+.5).astype('u1'),m=(np.clip(MAT,0,1)*255+.5).astype('u1'),a=(ALPHA*255+.5).astype('u1'))
 Image.fromarray((COUL*255).clip(0,255).astype('u1')).resize((1024,1024)).save('f-couleur.jpg');Image.fromarray((REL*255).clip(0,255).astype('u1')).resize((1024,1024)).save('f-relief.jpg')

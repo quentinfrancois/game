@@ -2,6 +2,7 @@
 // [le jour, un titre court, ce qu'il y a à essayer en une phrase, où l'essayer : 'essai', 'libre', 'campagne' ou 'explorer']
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
+  ['2027-01-01', 'Des scènes comme au cinéma', 'Image 16/9, arrière-plans flous, 24 images par seconde et grain de pellicule. Lance la première mission.', 'campagne'],
   ['2027-01-01', 'Des armures et des robes neuves', 'Héros, soldats et nymphes ont un nouveau corps : cuirasses gravées, lanières, vraies robes drapées.', 'campagne'],
   ['2027-01-01', 'La campagne commence', 'Achille choisit son destin, puis prend la plage de Troie. Une nymphe t’attend à sa source.', 'campagne'],
   ['2027-01-01', 'La chevauchée', 'Explore tout le pays à cheval, sans la guerre, et entre à Troie. Ton héros garde aussi son cheval en bataille.', 'explorer'],

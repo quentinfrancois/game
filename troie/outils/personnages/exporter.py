@@ -42,7 +42,7 @@ def ecrire(sortie,MO,atlas,rig,extra=None,tete_lod=None):
         idx=[np.concatenate(i).astype('u4') for i in I];tout=np.concatenate([i.ravel() for i in idx]);_,pr=np.unique(idx[0].ravel(),return_index=True);ordre=idx[0].ravel()[np.sort(pr)];vers=np.zeros(n0,'i8')-1;vers[ordre]=np.arange(len(ordre));s=ordre
         met(nom+'_p',p[s]);met(nom+'_n',nn[s]);met(nom+'_u',np.round(np.clip(np.concatenate(U),0,1)*65535).astype('u2')[s]);met(nom+'_j',np.concatenate(J).astype('u1')[s]);met(nom+'_w',np.concatenate(W).astype('u1')[s]);met(nom+'_t',np.concatenate(TE)[s]);met(nom+'_v',np.concatenate(VI)[s])
         for l,i in enumerate(idx):r=vers[i];r=r[(r>=0).all(1)];met(f'{nom}_i{l}',r.astype('u2'));idx[l]=r
-        Ty[nom]=dict(sommets=int(len(s)),rig=rig,lods=3,neuf=1,**({} if M['tete'] is None else {'entier':1}));print(nom,len(s),[len(i) for i in idx])
+        Ty[nom]=dict(sommets=int(len(s)),rig=rig,lods=3,neuf=1,entier=1);print(nom,len(s),[len(i) for i in idx])
     meta=dict(table=T,types=Ty)
     if extra:extra(B,T,meta,met)
     open(D+sortie+'.bin','wb').write(bytes(B));json.dump(meta,open(D+sortie+'.json','w'),separators=(',',':'));print(sortie,len(B)/1e6,'Mo')
