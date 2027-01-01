@@ -39,13 +39,14 @@ export const Essai = {
     // aucune branche dans les murs ni dans l'aqueduc
     { const P = this.batis.filter(b => b.genre === 'rempart' || b.genre === 'aqueduc' || b.genre === 'porte'), E = this.M.foret.esp; for (const a of [...this.M.arbres]) { const r = 2.4 + E[a.esp].l * (a.ech || 1) * .6; if (P.some(b => Math.hypot(b.x - a.x, b.z - a.z) < r + 1.6)) this.effacer(a); } }
     for (const b of this.bats.filter(b => b.camp && !b.civ && !b.haut)) this.retirer(b); this.degagerPre_(); this.heros = this.creer(this.ch.hero, 1, 0, 137 - AVANCE, Math.PI);
-    const mi = this.mi; if (mi) mi.amis.forEach((k, i) => this.creer(k, 1, i ? 30 : -40, 138 - AVANCE, Math.PI)); for (const [t, x, z, n] of [...(mi ? this.lignes_(mi.nous, 1) : NOUS), ...DEDANS]) this.creer(t, 1, x, z, Math.PI, n); if (f) this.creer(SORTIE[0], 1, f.x, f.z + 4, f.ry, SORTIE[1]); /* une cavalerie attend dans la cour du fort */ for (const [t, x, z, n] of MURS) this.garnirMur_(this.creer(t, 1, x, z + 8, Math.PI, n), x, z);
+    const mi = this.mi; if (mi) mi.amis.forEach((k, i) => this.creer(k, 1, i ? 30 : -40, 138 - AVANCE, Math.PI)); for (const [t, x, z, n] of [...(mi ? this.lignes_(mi.nous, 1) : this.balade_ ? [] : NOUS), ...DEDANS]) this.creer(t, 1, x, z, Math.PI, n); if (f) this.creer(SORTIE[0], 1, f.x, f.z + 4, f.ry, SORTIE[1]); /* une cavalerie attend dans la cour du fort */ for (const [t, x, z, n] of MURS) this.garnirMur_(this.creer(t, 1, x, z + 8, Math.PI, n), x, z);
     this.creer('macon', 1, 26, 168, Math.PI); for (let k = 0; k < 2; k++) { const b = this.creer('soigneur', 1, 40, 170, Math.PI), [x, z] = this.abri_(b); for (const a of b.membres) { a.x += x - b.x; a.z += z - b.z; } b.x = x; b.z = z; b.poste = [x, z]; } // les soigneurs attendent devant l'hôpital la fin de la bataille
-    if (!mi || mi.nous.helepole) { this.tour_ = this.dresserH(...TOUR, Math.PI, true); for (const [x, z] of ROULANTES) this.creer('catapulte', 1, x, z, Math.PI); } if (mi?.nous.minotaure) this.monstre_('minotaure', 1, 26, 126 - AVANCE, Math.PI);
+    if (!this.balade_ && (!mi || mi.nous.helepole)) { this.tour_ = this.dresserH(...TOUR, Math.PI, true); for (const [x, z] of ROULANTES) this.creer('catapulte', 1, x, z, Math.PI); } if (mi?.nous.minotaure) this.monstre_('minotaure', 1, 26, 126 - AVANCE, Math.PI);
     // pas de cerfs dans les rues : seules les hardes de la plaine restent
     this.hardes = this.hardes.filter(h => !dansEnceinte(h.x, h.z, 1)); this.betes = this.betes.filter(b => this.hardes.includes(b.h));
     // un toit a déjà pris feu, et les pompiers y courent
     { const v = this.batis.find(b => b.genre === 'vigie'); if (v) this.armerVigie_(v, 2); }
+    if (this.balade_) return this.ouvrirBalade_();
     { const b = this.batis.filter(b => b.genre === 'maison').sort((a, b) => Math.hypot(a.x - 28, a.z - 198) - Math.hypot(b.x - 28, b.z - 198))[0]; if (b) this.allumer(b, .3); }
     this.siege = { n: 0, L: [], t: 0, tC: 0, k: 0, vide: 0 }; if (mi) this.ouvrirMission_(this.assaut_()); else { this.ouvrirSiege_(); EUX.forEach(([t, x, z, n], i) => this.lancer_(t, x, z, n, i)); } this.bat_.e = this.bat_.e0 = hommes(this.siege.L); brume.zone((x, z) => Math.hypot((x - PRE.x) / 1.8, z - PRE.z) < 76); brume.net(); // au premier regard, tout le champ est déjà clair
   },
