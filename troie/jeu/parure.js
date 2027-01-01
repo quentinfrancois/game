@@ -4,7 +4,7 @@
 // Les autres cavaliers gardent leurs étoffes dessinées (troupes.js) : ce calcul ne sert qu'à celui que l'on suit de près.
 import * as THREE from '../lib/three.module.min.js';
 import { vent } from './vent.js'; import { ombrer } from './ombres.js'; import { Os } from './chutes.js'; import { Echine } from './echine.js'; import { RENE } from './cavalier.js'; import { uni } from './nature.js';
-import { texCape, couleursFanion, habits } from './fanion.js'; import { ROBES } from './troupes.js'; import { NUQUE } from './regards.js'; import { casque, CASQUE, matCasque } from './casque.js';
+import { texCape, couleursFanion, habits } from './fanion.js'; import { ROBES } from './troupes.js'; import { NUQUE } from './regards.js'; import { casque, CASQUE, matCasque } from './casque.js'; import { Armes } from './poigne.js';
 
 const S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, H = Math.hypot, borne = (v, a, b) => v < a ? a : v > b ? b : v, mel = (a, b, t) => a + (b - a) * t, lisse = (t, a = 0, b = 1) => { t = borne((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, dh = THREE.DataUtils.fromHalfFloat;
 const has = n => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }, onde = t => { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); return has(i) + (has(i + 1) - has(i)) * u; }, hz = n => { const v = Math.sin(n * 127.1 + 7.7) * 43758.5453; return v - Math.floor(v); };
@@ -192,7 +192,7 @@ varying vec4 vCr; varying vec3 vTg; varying float vMe; uniform vec3 uCrin, uCim;
       const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + FIL).replace('#include <begin_vertex>', 'vec3 cT, cN_; vec3 transformed = cMeche(cN_, cT);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCr;').replace('#include <map_fragment>', 'if(vCr.x > .9 || fract(vCr.y*2.3+vCr.z*7.) < vCr.x*.6) discard;'); }; d.customProgramCacheKey = () => 'ombre-parure-crins';
       this.mCrins = this.ajouter(this.gC, m, d); }
     /* le casque */
-    { const [g, m] = [casque(), matCasque()]; this.mCasque = this.ajouter(g, m, null); this.mCasque.matrixAutoUpdate = false; }
+    { const [g, m] = [casque(), matCasque()]; this.mCasque = this.ajouter(g, m, null); this.mCasque.matrixAutoUpdate = false; } this.armes = new Armes(this, this.sc);
   }
   ajouter(g, m, d) { const q = new THREE.Mesh(g, m); if (d) q.customDepthMaterial = d; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.userData.mobile = true; q.renderOrder = 2; this.g.add(q); return q; }
   // le corps du cavalier, mesuré une fois par modèle
@@ -211,7 +211,7 @@ varying vec4 vCr; varying vec3 vTg; varying float vMe; uniform vec3 uCrin, uCim;
 
   // tout est dessiné : l'étoffe et les crins vivent jusqu'à maintenant
   finir(jeu) {
-    const a = this.a, on = a && this.vu === 2; if (!on) { this.g.visible = false; this.frais = true; this.a = null; RENE.uCasq.value[3] = 0; return; } this.vu = 1; const dt = borne(jeu.t - this.t0, 0, .1); this.t0 = jeu.t; if (!this.bu || this.de !== a || this.kb !== this.k) { this.bu = this.buste(this.k); this.kb = this.k; if (this.de !== a) this.frais = true; this.de = a; }
+    const a = this.a, on = a && this.vu === 2; this.armes.voler(jeu.lances_, jeu.t); if (!on) { this.armes.voile.visible = false; this.g.visible = false; this.frais = true; this.a = null; RENE.uCasq.value[3] = 0; return; } this.vu = 1; const dt = borne(jeu.t - this.t0, 0, .1); this.t0 = jeu.t; if (!this.bu || this.de !== a || this.kb !== this.k) { this.bu = this.buste(this.k); this.kb = this.k; if (this.de !== a) this.frais = true; this.de = a; }
     const ec = this.ec, MC = lireOs(Echine.D, a.poC, 26, this.MC), MH = lireOs(Os[this.rg].D, a.poH, 35, this.MH), TC = this.TC, TH = this.TH; this.tronc.suivre(MC, TC); this.cou.suivre(MC, TC); this.bu.suivre(MH, TH); const r = Os[this.rg].r; [[7, 8], [11, 12], [14, 15], [18, 19]].forEach(([i, j], n) => { for (const [o, b] of [[0, i], [3, j]]) { const R = r[b]; placer(MH, b, R[0], R[1], R[2], v_); fois(TH, v_[0], v_[1], v_[2], v_); this.A[n * 6 + o] = v_[0]; this.A[n * 6 + o + 1] = v_[1]; this.A[n * 6 + o + 2] = v_[2]; } });
     { const b = RENE.uBou.value, n = RENE.uBouN.value, B = this.bou; fois(TH, b[0], b[1], b[2], v_); B[0] = v_[0]; B[1] = v_[1]; B[2] = v_[2]; B[3] = TH[0] * n[0] + TH[1] * n[1] + TH[2] * n[2]; B[4] = TH[4] * n[0] + TH[5] * n[1] + TH[6] * n[2]; B[5] = TH[8] * n[0] + TH[9] * n[1] + TH[10] * n[2]; B[6] = b[3]; B[7] = n[3]; }
     { const d = this.dv ??= [0, 0, 0, 0], l = 1 / H(TH[2], TH[6], TH[10]); d[0] = TH[2] * l; d[1] = TH[6] * l; d[2] = TH[10] * l; const q = this.bu.C; d[3] = q[6] * d[0] + q[7] * d[1] + q[8] * d[2] + .03; } this.cote[0] = C(this.cap); this.cote[1] = 0; this.cote[2] = -S(this.cap);
@@ -224,7 +224,7 @@ varying vec4 vCr; varying vec3 vTg; varying float vMe; uniform vec3 uCrin, uCim;
     for (const N of this.N) N.c0.set(N.c); this.cape.e0.set(this.cape.e1); cible(this.cb ??= Object.fromEntries(this.N.map(N => [N.rang, N.c]))); this.cape.col(this.cape.e1, MH, TH); for (let i = 0; i < PX; i++) this.bu.hors(this.cape.e1, i * 3, .012); const mc = this.mCape.visible = this.porte(a);
     const vivre = d => { for (const N of this.N) N.air.vivre(d, wx, wy, wz, N.rump ? 2.3 : 1.25); { const fa = wx * S(this.cap) + wz * C(this.cap), k = fa > 0 ? .8 * fa : 0; this.cape.air.vivre(d, wx - S(this.cap) * k, wy, wz - C(this.cap) * k, LONG); } const n = borne(Math.ceil(d * 165), 1, 9), h = d / n; for (let s = 1; s <= n; s++) { if (mc) this.cape.pas(h, s / n, this); for (const N of this.N) N.pas(h, s / n, this); } };
     if (this.frais) { this.frais = false; for (const N of this.N) N.neuf(); const m = H(wx, wz), d = m > .4 ? m : 0, sx = -S(this.cap), sz = -C(this.cap); this.cape.poser(d ? wx / m : sx, d ? wz / m : sz); this.in_.fill(0); for (let i = 0; i < 24; i++) vivre(1 / 30); } else if (dt > 1e-4) { const t = performance.now(); vivre(dt); this.cout = mel(this.cout ?? 0, performance.now() - t, .05); }
-    if (mc) this.cape.ecrire(this.tronc); for (const N of this.N) N.ecrire(this.T); this.tex.needsUpdate = true; this.uC.uCrin.value.setRGB(...ROBES[a.robe || 0].k); this.g.position.set(this.X, this.Y, this.Z); this.g.scale.setScalar(ec); this.g.visible = true; { const u = RENE.uCasq.value; u[0] = CASQUE.centre[0]; u[1] = CASQUE.centre[1] + this.fy; u[2] = CASQUE.centre[2]; u[3] = 1; }
+    this.armes.suivre(TH, V, RENE.uBouN.value[3] > .5, jeu.t); if (mc) this.cape.ecrire(this.tronc); for (const N of this.N) N.ecrire(this.T); this.tex.needsUpdate = true; this.uC.uCrin.value.setRGB(...ROBES[a.robe || 0].k); this.g.position.set(this.X, this.Y, this.Z); this.g.scale.setScalar(ec); this.g.visible = true; { const u = RENE.uCasq.value; u[0] = CASQUE.centre[0]; u[1] = CASQUE.centre[1] + this.fy; u[2] = CASQUE.centre[2]; u[3] = 1; }
   }
   porte(a) { return true; }
 }

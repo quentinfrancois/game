@@ -3,7 +3,7 @@
 // les membres s'allongent avec la vitesse, chaque sabot trouve le sol, et le cavalier encaisse tout cela avec ses reins.
 import * as THREE from '../lib/three.module.min.js';
 import { Os } from './chutes.js';
-import { camper, SIEGE } from './cavalier.js';
+import { camper, SIEGE, RENE } from './cavalier.js';
 import { hauteur } from './monde.js';
 
 const S = Math.sin, C = Math.cos, borne = (v, a, b) => v < a ? a : v > b ? b : v, lisse = (t, a = 0, b = 1) => { t = borne((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -65,14 +65,18 @@ export const Echine = {
   },
   // le cavalier : son corps est calculé dans cavalier.js ; une pose filmée (le cor, l'instant où il se met en selle) peut encore s'y fondre
   homme(a, so, V, ligne) {
-    const g = a.geo || a.T.geo, rig = so.rig(g), O = Os[rig], D = O.D, K = so.clips[g], dt = V.dt || 0, k = ligne * LH, cl = a.clB === 'selleCor' ? 1 : 0; V.dt = 0; V.film = V.film === undefined ? 1 : borne(V.film + (cl - V.film > 0 ? dt * 5 : -dt * 3.2), cl, 1); camper(M, O, V, a, as, dt, this.arme(a), SANS.has(g) ? 0 : PELTE.has(g) ? .5 : 1);
+    const g = a.geo || a.T.geo, rig = so.rig(g), O = Os[rig], D = O.D, K = so.clips[g], dt = V.dt || 0, k = ligne * LH, cl = a.clB === 'selleCor' ? 1 : 0; V.dt = 0; V.film = V.film === undefined ? 1 : borne(V.film + (cl - V.film > 0 ? dt * 5 : -dt * 3.2), cl, 1); const ec = SANS.has(g) ? 0 : PELTE.has(g) ? .5 : 1; if (ec) { const q = this.ecus_[g] ??= mesurerEcu(so.geos[g]?.[0]); RENE.rx = q[0]; RENE.ry = q[1]; } camper(M, O, V, a, as, dt, V.dr?.arme ?? this.arme(a), ec);
     if (V.film > .002 && K[a.clB]) { const c = K[a.clB], f = c.start + (c.loop ? (a.phB - Math.floor(a.phB)) * c.n : borne(a.phB, 0, 1) * (c.n - 1)), i = Math.floor(f), t = f - i, p = i * LH, e = V.film * V.film * (3 - 2 * V.film); for (let q = 0; q < LH; q++) { const u = dh(D[p + q]), x = u + (dh(D[p + LH + q]) - u) * t + (q % 12 === 7 ? as[0] - SIEGE[0] : q % 12 === 11 ? as[1] - SIEGE[1] : 0); M[q] += (x - M[q]) * e; } }
     for (let q = 0; q < LH; q++) D[k + q] = vh(borne(M[q], -60, 60)); if (O.table.pret) { O.y0 = Math.min(O.y0 ?? 1e9, ligne); O.y1 = Math.max(O.y1 ?? 0, ligne); } else O.table.needsUpdate = true; return V.cav;
   },
+  ecus_: {},
+  sansEcu(a) { return SANS.has(a.geo || a.T.geo); },
   lame(a) { return LAMES.has(a.geo || a.T.geo); },
   arme(a) { return a.T.famille === 'arc' ? 'arc' : this.lame(a) ? 'epee' : 'lance'; },
   siege(ligne) { const A = this.As, i = ligne * 4; A[i] = SIEGE[0]; A[i + 1] = SIEGE[1]; A[i + 2] = A[i + 3] = 0; },
 };
+// la taille du bouclier de chacun : demi-largeur et demi-hauteur
+function mesurerEcu(g) { const q = [.3, .3], A = g?.attributes; if (!A?.aOs) return [.46, .46]; for (let v = 0; v < A.position.count; v++) if (A.aOs.getX(v) === 23 && A.aPoids.getX(v) > .9) { q[0] = Math.max(q[0], Math.abs(A.position.getX(v))); q[1] = Math.max(q[1], Math.abs(A.position.getY(v))); } return q; }
 const PELTE = new Set(['penthesilee', 'amazone']); /* le petit bouclier des Amazones se porte plus près du dos */
 const LAMES = new Set(['ulysse', 'patrocle', 'penthesilee', 'amazone', 'hermes', 'hephaistos', 'demeter']), SANS = new Set(['nestor', 'paris', 'priam', 'calchas', 'apollon', 'artemis', 'helene', 'cassandre', 'zeus', 'poseidon', 'hera', 'hades', 'dionysos', 'demeter', 'hermes', 'hephaistos', 'aphrodite']);
 const BOUT = [0, 1.94, .235]; /* là où finissent les rênes, au repos */

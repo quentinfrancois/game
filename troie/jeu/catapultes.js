@@ -189,7 +189,7 @@ export const Catapultes = {
 
 /* ---------- les traits : l'envol, la trace du tir d'avant, les deux brins de chanvre que l'on tire. Tous très fins, et de la même finesse à toutes les distances ---------- */
 const NP = 44, NA = 24, GL = 5, LA = 64, LR = 7, ENVOL_ = 0, POINTS_ = 1, CHANVRE_ = 2, ANNEAU_ = 3, BRISE_ = 4;
-class Arc {
+export class Arc {
   constructor(sc) {
     const g = this.g = new THREE.BufferGeometry(), n = NA * (NP + 1) * 2, ix = []; this.p = new THREE.BufferAttribute(new Float32Array(n * 3), 3); this.u = new THREE.BufferAttribute(new Float32Array(n * 4), 4); this.p.setUsage(THREE.DynamicDrawUsage); this.u.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.p); g.setAttribute('aU', this.u); for (let l = 0; l < NA; l++) for (let i = 0; i < NP; i++) { const a = (l * (NP + 1) + i) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix);
     const U = this.U = { uT: { value: 0 }, uR: { value: 0 }, uK: { value: 1 }, uN: uni.nuit }, mat = (f, k) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, depthFunc: f, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uA: { value: k } }, vertexShader: 'attribute vec4 aU; varying vec4 vU; void main(){ vU = aU; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
