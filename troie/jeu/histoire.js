@@ -23,7 +23,7 @@ export const Histoire = {
   posterMur(g) { const n = Math.min(7, g.length); if (!n) return; const b = this.creer('archerTroyen', this.grec ? 0 : 1, TROIE.x, TROIE.z + 20, 0, n); b.membres.forEach((a, i) => { const [k, p] = g[Math.floor((i + .5) * g.length / n)]; a.x = p[0]; a.z = p[1]; a.y = p[2]; a.sur = true; a.post = k; a.rail = null; a.bas = false; a.ri = k; }); b.ro = this.roT; b.haut = true; b.ordre = 'rempart'; b.garnison = true; b.decor = !this.grec; b.mur_ = g; b.esc = { pied: [0, -120], pts: [], k: 0 }; b.postes = []; return b; },
 
   /* ----- le fil du récit ----- */
-  debuter() { if (this.ouvrirRecit_()) return; if (this.gb) return; if (!this.grec) return this.obj(['Défends Troie', 'Détruis les trois avant-postes achéens'], 0, 3); this.obj(['Tiens la plage', 'Détruis les trois camps alliés de Troie'], 0, 3); },
+  debuter(charge) { if (this.ouvrirRecit_(charge?.recit)) return; if (this.gb) return; if (!this.grec) return this.obj(['Défends Troie', 'Détruis les trois avant-postes achéens'], 0, 3); this.obj(['Tiens la plage', 'Détruis les trois camps alliés de Troie'], 0, 3); },
   obj(t, n, max) { this.objectif = { titre: t[0], texte: t[1], n, max }; this.dire('objectif'); },
   allieTombe(b) { this.gloire = Math.min(100, this.gloire + 30); const n = this.batis.filter(q => q.genre === 'hutte').length; this.dire('info', b.nom + ' : pris ! Les dieux applaudissent.'); if (this.acte === JOUR) this.obj(this.grec ? ['Tiens la plage', 'Détruis les trois camps alliés de Troie'] : ['Défends Troie', 'Détruis les trois avant-postes achéens'], 3 - n, 3); },
   histoire(dt) {
