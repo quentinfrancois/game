@@ -24,12 +24,16 @@ export const BASE = { x: 0, z: 240, r: 78, donjon: [0, 246], face: -1 }; const B
 export const ENCEINTES = [
   { murs: [[-80, -140], [-92, -122], [-96, -105], [-95, -92], [-86, -74], [-70, -62.5], [-52, -57.5], [-35, -54.5], [-18, -53], [-3.2, -52.5], [3.2, -52.5], [18, -53], [38, -56.5], [54, -66], [68, -75], [77, -88], [80, -100], [80, -112], [78, -124], [72, -138]], portes: [[0, -52.5], [-96, -100], [80, -100]] },
   { murs: [[-98, 264], [-104, 250], [-105, 232], [-104, 216], [-103, 207], [-99, 197], [-91, 186], [-76, 175.5], [-56, 166.5], [-36, 160.5], [-18, 157.5], [-3.2, 156.5], [3.2, 156.5], [18, 157.5], [36, 160.5], [56, 166.5], [76, 175.5], [91, 186], [99, 197], [103, 207], [104, 216], [105, 232], [104, 250], [98, 264]], portes: [[0, 156.5], [-103.6, 212], [103.6, 212]] }];
+// la cité du mode test a grandi : son front s'avance de vingt-deux mètres dans la plaine ; les flancs, eux, restent pris entre le fleuve et la falaise
+export const AVANCE = 22; const CITES_ = [ENCEINTES[1], { murs: [[-98, 262], [-104, 249], [-105, 232], [-105, 214], [-104, 198], [-101, 183], [-94, 169], [-81, 157], [-62, 147], [-40, 139.5], [-20, 135.5], [-3.2, 134.5], [3.2, 134.5], [20, 135.5], [40, 139.5], [62, 147], [81, 157], [94, 169], [101, 183], [104, 198], [105, 214], [105, 232], [104, 249], [98, 262]], portes: [[0, 134.5], [-105, 212], [105, 212]] }]; export const poserEnceinte = grande => { ENCEINTES[1] = CITES_[grande ? 1 : 0]; };
 export const dansEnceinte = (x, z, k, m = 0) => { const L = ENCEINTES[k ? 1 : 0].murs; let d = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const a = L[j], b = L[i]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) d = !d; if (m) { const u = b[0] - a[0], v = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))); if (j !== L.length - 1 && Math.hypot(a[0] + u * t - x, a[1] + v * t - z) < m) return false; } } return d; };
 // vz : l'axe est-ouest ; vivres et armes : [x0, x1, z0, z1], là où le peuple ne bâtit pas ses maisons
 export const PLAN = [
   { vz: -100, x: [-93, 78], vivres: [-74, -9, -97, -52], armes: [9, 70, -97, -52], moulin: [-42, -76.5], place: [40, -70] },
-  { vz: 212, x: [-101, 101], vivres: [-88, -9, 156, 209], armes: [9, 88, 156, 209], moulin: [-41, 185], place: [44, 177] }];
-export const plan = j => PLAN[j.grec ? 1 : 0];
+  { vz: 212, x: [-101, 101], vivres: [-88, -9, 156, 209], armes: [9, 88, 156, 209], moulin: [-41, 185], place: [44, 177] },
+  // la grande cité du mode test : une seconde rue et sa place, juste derrière la porte ; le peuple bâtit partout, sauf autour du moulin
+  { vz: 212, x: [-102, 102], rues: [162], xr: [-84, 84], vivres: [-62, -20, 167, 205], armes: [20, 40, 141, 156], moulin: [-41, 185], place: [30, 149] }];
+export const plan = j => PLAN[j.grec ? j.essai ? 2 : 1 : 0];
 // au chapitre II, la montagne de feu et l'antre de Polyphème se dressent à la place de la ville
 export const TROIE = ILE ? { x: 0, z: -244, r: 82, porte: [0, -152], place: [0, -150], palais: [0, -172], h: 5 } : { x: 0, z: -250, r: 84, porte: [0, -166], place: [0, -208], palais: [0, -300], h: 10 };
 lierCarte({ dansEnceinte, TROIE }); export const BX = 226, BZ = 328; // les bords du pays où l'on marche

@@ -19,7 +19,7 @@ const vit = b => !b.mort && b.membres.length > 0;
 export const Tactique = {
   /* ----- qui bat qui : la lance arrête le cheval, le cheval prend l'archer, la flèche abat l'épée, l'épée ouvre la lance ----- */
   duel(b, e) { const p = GENRE[b?.type], q = GENRE[e?.type]; return !p || !q ? 0 : BAT[p] === q ? 1 : BAT[q] === p ? -1 : 0; },
-  avantage(src, a) { const d = this.duel(src?.bat, a.bat); return d > 0 ? src.bat.type === 'hoplite' || src.T.pique ? 1.1 : 1.5 : d < 0 ? .75 : 1; },
+  avantage(src, a) { const d = this.duel(src?.bat, a.bat); if (!d && GENRE[src?.bat?.type] === 'arc' && GENRE[a.bat?.type] === 'lance') return .7; /* le grand bouclier arrête bien des flèches */ return d > 0 ? src.bat.type === 'hoplite' || src.T.pique ? 1.1 : 1.5 : d < 0 ? .75 : 1; },
 
   /* ----- deux lignes face à face : le premier rang se bat, les autres poussent derrière et prennent la place des tombés ----- */
   tenirLigne(b, c, dt) {

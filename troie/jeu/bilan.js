@@ -1,6 +1,6 @@
 // Le bilan : ce que la partie compte en silence, et la page qui le raconte à la fin.
 import { TYPES } from './bataille.js'; import { TRACES } from './reseau.js'; import { BATIS } from './cite.js';
-import { FILONS } from './filons.js'; import { HEROS } from './heros.js'; import { medaille } from './medailles.js'; import { ILE } from './chapitre.js';
+import { FILONS } from './filons.js'; import { HEROS } from './heros.js'; import { medaille } from './medailles.js'; import { ILE } from './chapitre.js'; import { NOMS_K, MED_K } from './gloires.js';
 
 const plus = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; }, somme = o => Object.values(o).reduce((s, n) => s + n, 0), BEAUX = ['statue', 'jardin', 'fontaine', 'colosse'];
 // eux : ennemis battus, par sorte ; par : qui les a battus ; rec : troupes formées ; res : récoltes ; cite : la cité à son plus beau jour
@@ -11,7 +11,7 @@ export const Bilan = {
   noterMort_(a, b) { const B = this.bilan; if (this.fin) return; if (a.camp) { if (b.hab) B.habPerdus++; return; } plus(B.eux, b.type); const p = a.parQui; if (p === 'roc' || p === 'dieu') plus(B.par, p); else if (p?.camp && p.T?.hero) plus(B.par, 'heros'); },
   noterRecrue_(b) { const B = this.bilan; if (b.hab) { B.hab++; return; } plus(B.rec, b.type, b.membres.length); B.troupes++; },
   noterRecolte_(k, n) { plus(this.bilan.res, k, n); },
-  noterOuvrage_(b) { const B = this.bilan; if (!b.trace) { B.batis++; return; } const l = Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]) || 0; if (b.genre === 'aqueduc') B.eau += l; else if (TRACES[b.genre]?.mur) B.murs += l; },
+  noterOuvrage_(b) { const B = this.bilan; this.noterEssai_(b.genre); if (!b.trace) { B.batis++; return; } const l = Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]) || 0; if (b.genre === 'aqueduc') B.eau += l; else if (TRACES[b.genre]?.mur) B.murs += l; },
   noterRuine_(b) { const B = this.bilan; if (b.rase || this.fin) return; if (b.camp) { if (b.pret) B.perdus++; } else B.pris++; },
   // toutes les deux secondes : le peuple, les toits sauvés du feu, et le plus beau jour de la cité
   tenirBilan_(dt) {
@@ -33,13 +33,15 @@ export function peindreBilan(j) {
   const eux = ILE || j.mi?.eux ? 'Ennemis battus' : j.grec ? 'Troyens battus' : 'Achéens battus', duree = t < 60 ? t + ' s' : t < 3600 ? `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')}` : `${Math.floor(t / 3600)} h ${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
   const phare = (m, v, t) => `<div>${medaille(m)}<b>${v}</b><span>${t}</span></div>`, filons = j.nFil || 0;
   const P = j.gb ? [['attaque', nb(F.tues), eux], ['defense', nb(F.pertes), F.pertes > 1 ? 'Soldats perdus' : 'Soldat perdu'], ['armee', nb(vifs), 'Encore debout']] : [['attaque', nb(F.tues), eux], ['armee', nb(rec), rec > 1 ? 'Soldats formés' : 'Soldat formé'], ['beaute', C ? Math.round(C.beaute * 100) + '<small> %</small>' : '0', 'Beauté de la cité'], ['or', nb(filons), filons > 1 ? 'Filons d’or trouvés' : 'Filon d’or trouvé']];
+  // le chiffre qui compte, en premier et en grand : d'où il vient, puis ce que chaque exploit a donné
+  const E = j.exploits_(), r = j.ramenes_(), nm = j.ch.numero || 0, kleos = `<div class="kleos"><span>Kléos</span><b>${nb(j.kleos())}</b><p>${nb(E.total)} d’exploits × ${r.toFixed(2).replace('.', ',')} pour les hommes ramenés${nm > 1 ? ` × ${nm}, le numéro de la mission` : ''}</p>${F.victoire ? '' : '<p>Une défaite ne compte pas dans ta gloire.</p>'}<div class="jauges">${Object.entries(E.L).map(([k, n]) => `<div>${medaille(MED_K[k])}<span>${NOMS_K[k]}<i><u style="width:${Math.round(n / E.max * 100)}%"></u></i></span><b>${n}</b></div>`).join('')}</div>${E.justes ? `<p>${acc(E.justes, 'bonne réponse', 'bonnes réponses')} : ${nb(E.justes * 50)} points de plus</p>` : ''}</div>`;
   const bataille = ligne('Durée', duree) + (j.gb ? '' : ligne('Soldats perdus', nb(F.pertes)) + ligne('Soldats encore debout', nb(vifs))) + si(B.par.heros, 'Battus par ' + H.nom) + si(B.par.roc, 'Écrasés par tes catapultes') + si(B.par.dieu, 'Frappés par les dieux') + si(B.pris, 'Bâtiments ennemis détruits') + (somme(B.eux) ? `<p>Battus : ${liste(B.eux, nom)}</p>` : '');
-  if (j.gb) return `<div class="phares">${P.map(p => phare(...p)).join('')}</div><div class="volets seul">${volet('La bataille', bataille)}</div>`;
+  if (j.gb) return `${kleos}<div class="phares">${P.map(p => phare(...p)).join('')}</div><div class="volets seul">${volet('La bataille', bataille)}</div>`;
   const axe = (k, n, v) => `<div>${medaille(k)}<span>${n}<i><u style="width:${Math.round(v * 100)}%"></u></i></span><b>${Math.round(v * 100)}</b></div>`;
   const beau = C ? [[C.statue, 'statue', 'statues'], [C.colosse, 'colosse', 'colosses'], [C.jardin, 'jardin', 'jardins'], [C.fontaine, 'fontaine', 'fontaines'], [C.ors, 'bâtiment paré d’or', 'bâtiments parés d’or']].filter(q => q[0] > 0).map(q => acc(...q)).join(', ') : '';
   const cite = C ? `<div class="jauges">${axe('beaute', 'Beauté', C.beaute)}${axe('eau', 'Eau', C.eau)}${axe('route', 'Rues', C.routes)}${axe('armee', 'Défense', C.armee)}</div>` + ligne('Note, à son plus beau jour', Math.round(C.note * 100) + '<small> sur 100</small>', beau) : '';
   const peuple = ligne('Troupes formées', nb(B.troupes), liste(B.rec, nom)) + ligne('Habitants formés', nb(B.hab)) + si(B.peuple, 'Habitants, au plus fort') + si(B.habPerdus, 'Habitants perdus');
   const travaux = ligne('Bâtiments élevés', nb(B.batis)) + si(B.perdus, 'Bâtiments perdus') + si(B.sauves, 'Bâtiments sauvés du feu') + (B.murs >= 1 ? ligne('Murailles', nb(B.murs) + '<small> m</small>') : '') + (B.eau >= 1 ? ligne('Aqueducs', nb(B.eau) + '<small> m</small>') : '');
   const noms = [...new Set(Array.from({ length: filons }, (_, i) => FILONS[i % FILONS.length][0]))].join(', '), tas = [['or', 'Or'], ['fer', 'Fer'], ['pierre', 'Pierre'], ['bois', 'Bois'], ['nour', 'Vivres']].map(([k, n]) => `<div>${medaille(k)}<b>${nb(B.res[k] || 0)}</b><span>${n}</span></div>`).join('');
-  return `<div class="phares">${P.map(p => phare(...p)).join('')}</div><div class="volets">${volet('La bataille', bataille)}${volet(propre(j.nomC || 'La cité'), cite + travaux)}${volet('L’armée et le peuple', peuple)}${volet('Les richesses', `<div class="tas">${tas}</div><p>${noms ? `Filons d’or : ${noms}` : 'Aucun filon d’or : il se cache derrière les veines de quartz blanc.'}</p>`)}</div>${B.tard ? '<p class="note1">Partie commencée avant ces comptes : le détail part de sa reprise.</p>' : ''}`;
+  return `${kleos}<div class="phares">${P.map(p => phare(...p)).join('')}</div><div class="volets">${volet('La bataille', bataille)}${volet(propre(j.nomC || 'La cité'), cite + travaux)}${volet('L’armée et le peuple', peuple)}${volet('Les richesses', `<div class="tas">${tas}</div><p>${noms ? `Filons d’or : ${noms}` : 'Aucun filon d’or : il se cache derrière les veines de quartz blanc.'}</p>`)}</div>${B.tard ? '<p class="note1">Partie commencée avant ces comptes : le détail part de sa reprise.</p>' : ''}`;
 }

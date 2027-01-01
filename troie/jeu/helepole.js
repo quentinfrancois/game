@@ -101,18 +101,18 @@ export const Helepole = {
   craquer(a, f = .5) { this.son.boisG?.(a.x, a.z, f); },
   // les réparateurs qui la suivent clouent des plaques neuves dès qu'elle s'arrête, du côté le plus proche d'eux
   jugerTour_(b, u) {
-    const a = u.membres[0]; if (!a || a.batir_ || a.pv >= a.T.pv || a.v > .4 || this.dangerPres_(b, a.x, a.z, COTE + 6)) { b.places_ = null; for (const q of b.membres) q.job = q.but_ = null; return false; }
-    const s = S(a.cap), c = C(a.cap), l = (b.x - a.x) * c - (b.z - a.z) * s > 0 ? 1 : -1, d = l * (COTE + .9); if (b.ouvrage) this.lacherOuvrage_(b);
+    const a = u.membres[0]; if (!a || a.batir_ || a.pv >= a.T.pv || a.v > .4 || this.dangerPres_(b, a.x, a.z, (a.T.cata ? 1.7 : COTE) + 6)) { b.places_ = null; for (const q of b.membres) q.job = q.but_ = null; return false; }
+    const s = S(a.cap), c = C(a.cap), l = (b.x - a.x) * c - (b.z - a.z) * s > 0 ? 1 : -1, d = l * ((a.T.cata ? 1.7 : COTE) + .9); if (b.ouvrage) this.lacherOuvrage_(b);
     b.places_ = b.membres.map((q, i, L) => { const k = (i - (L.length - 1) / 2) * 2; return [a.x + c * d + s * k, a.z - s * d + c * k, -c * l, s * l]; }); b.places_.unshift(b.places_.splice(b.membres.length >> 1, 1)[0]); this.surPlace_(b); return true;
   },
   taperTour_(b, dt) {
     const a = b.suit.membres[0]; if (!a) return; let n = 0; for (const q of b.membres) { const J = q.job; if (!J || q.etat !== 'vif' || q.v > .9 || Math.hypot(J[0] - q.x, J[1] - q.z) > 1.6) continue; n++; q.versX = q.x + J[2] * 3; q.versZ = q.z + J[3] * 3; q.geste = 'vBatir'; q.tape = (q.tape ?? R()) - dt; if (q.tape > 0) continue; q.tape = 1 + R() * .25; if (R() < .7) this.son.jouer('marteau', q.x, q.z); this.fx.copeaux(q.x + J[2] * .8, q.y + 1.2, q.z + J[3] * .8); }
-    if (n && a.pv < a.T.pv) { a.pv = Math.min(a.T.pv, a.pv + 16 * Math.pow(n, .8) * dt); if (a.pv >= a.T.pv) this.dire('info', 'L’hélépole : comme neuve.'); }
+    if (n && a.pv < a.T.pv) { a.pv = Math.min(a.T.pv, a.pv + 16 * Math.pow(n, .8) * dt); if (a.pv >= a.T.pv) this.dire('info', a.T.cata ? 'La catapulte : comme neuve.' : 'L’hélépole : comme neuve.'); }
   },
 
   /* ----- les ordres ----- */
   // la boucle de la flèche : elle s'arrête et tire de tous ses étages
-  salverH_(b) { const a = b.membres[0]; b.ordre = 'garder'; b.cible = b.riposte = null; b.passe = null; b.route = []; b.poste = b.centre(); [b.x, b.z] = b.poste; if (a.batir_) return; if ((a.salveT || 0) <= 0) b.salve_ = true; else if (b.camp) this.dire('info', `Les machines se rechargent : encore ${Math.ceil(a.salveT)} secondes.`); },
+  salverH_(b) { const a = b.membres[0]; if (b.T.cata) return void b.aller(a.x, a.z); b.ordre = 'garder'; b.cible = b.riposte = null; b.passe = null; b.route = []; b.poste = b.centre(); [b.x, b.z] = b.poste; if (a.batir_) return; if ((a.salveT || 0) <= 0) b.salve_ = true; else if (b.camp) this.dire('info', `Les machines se rechargent : encore ${Math.ceil(a.salveT)} secondes.`); },
   // aucune porte n'est à sa taille, et il lui faut un sol dégagé
   placeH_(b, x, z) {
     if (b.camp && !this.porteDite && dansEnceinte(x, z)) { this.porteDite = 1; this.dire('info', 'Aucune porte n’est assez large. La vraie mesurait vingt mètres de côté.'); }

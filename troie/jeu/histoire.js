@@ -64,7 +64,7 @@ export const Histoire = {
     this.escT = (this.escT ?? [80, 62, 48][this.niv]) - dt; if (this.escT > 0) return; this.escT = [95, 74, 58][this.niv]; if (this.bats.filter(b => !b.camp && !b.haut).length > 4) return; const L = [['dardanien', 'archerTroyen'], ['garde', 'dardanien', 'archerTroyen'], ['charT', 'garde', 'dardanien', 'archerTroyen']][this.niv], but = this.cheval_ || this.donjon; this.sortie_ = 7;
     L.forEach((t, i) => { const b = this.creer(t, 0, ((i % 3) - 1) * 4.5, TROIE.porte[1] + 9 + (i / 3 | 0) * 5, 0); b.but = but; b.ordre = 'assaut'; b.dec = [((i % 3) - 1) * 9, 0]; b.route = []; }); this.dire('alerte', but === this.donjon ? 'Une troupe troyenne sort vers le camp.' : 'Des Troyens veulent brûler le cheval !'); this.son.jouer('tambour');
   },
-  retirer(b) { this.liberer(b); const i = this.bats.indexOf(b); if (i >= 0) this.bats.splice(i, 1); b.mort = true; b.membres.length = 0; },
+  retirer(b) { this.liberer(b); if (b.T.cata && b.membres[0]) this.oterCataR_(b.membres[0]); const i = this.bats.indexOf(b); if (i >= 0) this.bats.splice(i, 1); b.mort = true; b.membres.length = 0; },
 
   /* ----- l'offrande : le cheval entre dans Troie ----- */
   offrir() {
