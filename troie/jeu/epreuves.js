@@ -21,6 +21,7 @@ export const CHOEURS = {
 };
 const BELLES = ['naiade', 'dryade', 'oreade', 'charite'], BAIGNEUSES = ['baigneuse', 'ondine']; // les quatre visages des nymphes, mêlés partout
 const GENS = {}; for (const k of [...Object.keys(GEANTS), ...BELLES, ...BAIGNEUSES, ...Object.keys(THEMES)]) GENS[k] = { nom: k, geo: k, geant: k in GEANTS ? 1 : 0 };
+const BAIN = 1.29; // celles qui se baignent ont de l'eau jusqu'aux épaules
 const CYCLE = { nRepos: 4.7, nDanse: 10.2, nDanse2: 10.4, nRonde: 4.6, nAssise: 6, nCoiffe: 5.6, nEau: 4.2, nJoue: 1.5, nRire: 7.6, nClaque: 4, nNote: 1.35, nSalut: 4.4, sageAssis: 4.4, sageParle: 5.6, titanDort: 9, titanLeve: 5.2, titanBalaie: 3.7, titanPoings: 4.3, titanVacille: 4.6, geantRepos: 6.4 };
 const TENUE = { homere: [.74, .66, .50], hesiode: [.40, .52, .28], tiresias: [.42, .27, .55] };
 const loin = (a, b, x, z) => Math.hypot(a - x, b - z);
@@ -42,12 +43,12 @@ export const Mysteres = {
   // autour du bassin : deux rondes main dans la main, des baigneuses, des rêveuses assises sur la margelle, deux gardiennes à l'entrée
   suite_(m) {
     const C_ = CHOEURS[m.q].C, L = m.H = []; let k = m.n; for (const s of [-1, 1]) { const [cx, cz] = monde_(m, s * 7.7, 7.6); for (let i = 0; i < 6; i++) { const a = this.belle_(k++, cx, cz, m.y, 0, 'nRonde', C_); a.ronde = [cx, cz, 1.95, i / 6 * TAU, s]; L.push(a); } }
-    for (const w of [1.25, 1.88, -1.18, -1.80]) { const [x, z] = monde_(m, S(w) * 4.62, C(w) * 4.62), a = this.belle_(k++, x, z, m.y - .36, m.ry + w + Math.PI, 'nAssise', C_, 1); a.fixe = 1; a.reve = 1; L.push(a); }
-    for (const [u, v, g] of [[-1.5, -.6, 'nCoiffe'], [1.7, -1.1, 'nEau'], [.2, 1.5, 'nEau'], [-2.3, 1.4, 'nRepos']]) { const [x, z] = monde_(m, u, v), a = this.belle_(k++, x, z, m.y - 1.13, m.ry + S(u * 3) * 1.2, g, C_, 1); { const [hx, hz] = monde_(m, 0, .2); a.chez = [hx, hz, 1.2, 2.7]; a.nage = 1; } a.jT = 1 + R() * 3; a.fixe = 1; L.push(a); }
+    for (const w of [1.25, 1.88, -1.18, -1.80]) { const [x, z] = monde_(m, S(w) * 4.62, C(w) * 4.62), a = this.belle_(k++, x, z, m.y - .36, m.ry + w + Math.PI, 'nAssise', C_); a.fixe = 1; a.reve = 1; L.push(a); }
+    for (const [u, v, g] of [[-1.5, -.6, 'nCoiffe'], [1.7, -1.1, 'nEau'], [.2, 1.5, 'nEau'], [-2.3, 1.4, 'nRepos']]) { const [x, z] = monde_(m, u, v), a = this.belle_(k++, x, z, m.y, m.ry + S(u * 3) * 1.2, g, C_, 1); a.y = m.y - .24 - BAIN * a.ech; { const [hx, hz] = monde_(m, 0, .2); a.chez = [hx, hz, 1.2, 2.7]; a.nage = 1; } a.jT = 1 + R() * 3; a.fixe = 1; L.push(a); }
     for (const s of [-1, 1]) { const [x, z] = monde_(m, s * 3.4, 10.4), a = this.belle_(k++, x, z, m.y, m.ry - s * .35, 'nRepos', C_); { const [hx, hz] = monde_(m, 0, 12.2); a.chez = [hx, hz, 2.2, 4.4]; } a.jT = 1 + R() * 3; L.push(a); }
   },
   // à chaque source du pays, quelques-unes se baignent
-  baigner_(x, z, i) { const C_ = CHOEURS[['naiade', 'dryade', 'oreade'][i % 3]].C, eau = 2.72 + .12; let k = i * 7 + 2; for (let j = 0; j < 3; j++) { const w = j / 3 * TAU + i, u = x + S(w) * 1.25, v = z + C(w) * 1.25, a = this.belle_(k++, u, v, Math.max(hauteur(u, v), eau - .95), w + Math.PI + .6, ['nEau', 'nCoiffe', 'nEau'][j], C_, 1); a.chez = [x, z, .7, 1.6]; a.nage = 1; a.jT = 1 + R() * 3; a.fixe = 1; } for (let j = 0; j < 2; j++) { const w = i * 1.7 + j * .55 + .5, u = x + S(w) * 4.9, v = z + C(w) * 4.9, a = this.belle_(k++, u, v, hauteur(u, v), w + Math.PI + (j ? -.7 : .7), j ? 'nRepos' : 'nDanse', C_); a.chez = [x, z, 4.6, 6.4]; a.jT = 1 + R() * 3; } },
+  baigner_(x, z, i) { const C_ = CHOEURS[['naiade', 'dryade', 'oreade'][i % 3]].C, eau = 2.72 + .12; let k = i * 7 + 2; for (let j = 0; j < 3; j++) { const w = j / 3 * TAU + i, u = x + S(w) * 1.25, v = z + C(w) * 1.25, a = this.belle_(k++, u, v, eau, w + Math.PI + .6, ['nEau', 'nCoiffe', 'nEau'][j], C_, 1); a.y = eau - BAIN * a.ech; a.chez = [x, z, .7, 1.6]; a.nage = 1; a.jT = 1 + R() * 3; a.fixe = 1; } for (let j = 0; j < 2; j++) { const w = i * 1.7 + j * .55 + .5, u = x + S(w) * 4.9, v = z + C(w) * 4.9, a = this.belle_(k++, u, v, hauteur(u, v), w + Math.PI + (j ? -.7 : .7), j ? 'nRepos' : 'nDanse', C_); a.chez = [x, z, 4.6, 6.4]; a.jT = 1 + R() * 3; } },
   // la fontaine des nymphes attire vraiment des nymphes
   fontaines_(dt) {
     if ((this.fnT = (this.fnT || 0) - dt) > 0) return; this.fnT = 1.5; this.fnL ??= []; const V = this.batis.filter(b => b.genre === 'fontaine' && b.pret && !b.trace && !(b.feu > 0)).slice(0, 8); for (const f of [...this.fnL]) if (!V.includes(f.b)) { for (const a of f.L) { const i = this.legendes.indexOf(a); if (i >= 0) this.legendes.splice(i, 1); } this.fnL.splice(this.fnL.indexOf(f), 1); }

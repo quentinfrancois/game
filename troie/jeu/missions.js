@@ -1,8 +1,9 @@
 // La campagne : quinze missions qui se suivent, et cinq légendes à côté. La carte du monde lit tout ici : rien n'est écrit en dur ailleurs.
 // k : son nom court · n : son numéro (une légende n'en a pas, mais dit « apres » quelle mission elle s'ouvre) · lieu : une clé de lieux.js
 // jeu : ce que le jeu reçoit pour démarrer, comme choixDe() dans mission.js ({ mode, depart, mi… }) ; null tant que la mission n'est pas construite
+// nymphes : 1 si l'on y voit des nymphes ou des déesses, dont les corps pèsent lourd à charger
 export const MISSIONS = [
-  { k: 'plage', n: 1, nom: 'Le premier à terre', lieu: 'troie', hero: 'achille', txt: 'Prends la plage, bâtis le camp, trouve ton premier or et ouvre la palissade troyenne.', jeu: null },
+  { k: 'plage', n: 1, nom: 'Le premier à terre', lieu: 'troie', hero: 'achille', txt: 'Prends la plage, bâtis le camp, trouve ton premier or et ouvre la palissade troyenne.', nymphes: 1, jeu: { depart: 'nefs' } },
   { k: 'villes', n: 2, nom: 'Vingt-trois villes', lieu: 'lyrnessos', hero: 'achille', txt: 'Bâtis un port, débarque derrière Lyrnessos et prends la ville.', jeu: null },
   { k: 'colere', n: 3, nom: 'La colère', lieu: 'troie', hero: 'ulysse', txt: 'Achille ne combat plus. Élève le mur et tiens jusqu’au soir contre tout Troie.', jeu: null },
   { k: 'feu', n: 4, nom: 'Le feu aux nefs', lieu: 'troie', hero: 'hector', txt: 'Change de camp : enfonce la porte des Achéens et brûle une nef.', jeu: null },

@@ -173,7 +173,7 @@ export const Polis = {
   },
 
   /* ----- le feu ----- */
-  brulable(b) { return b.camp && !b.mort && b.pret && !BATIS[b.genre]?.pierre && !['fort', 'aqueduc', 'route', 'place', 'rempart', 'captage', 'porte'].includes(b.genre) && !(b.tourDe && b.tourDe.type === 'rempart'); },
+  brulable(b) { return b.camp && !b.mort && b.pret && !b.replie && !BATIS[b.genre]?.pierre && !['fort', 'aqueduc', 'route', 'place', 'rempart', 'captage', 'porte'].includes(b.genre) && !(b.tourDe && b.tourDe.type === 'rempart'); },
   allumer(b, q = .12, x, z) { if (b.genre === 'fort') return this.allumerFort_(b, q, x, z); /* un fort brûle partie par partie */ if (!this.brulable(b)) return; if (!(b.feu > 0)) { b.feu = .01; if (!this.auFeu) { this.auFeu = true; this.dire('alerte', 'Au feu ! ' + b.nom + (this.equipes_().length ? ' : les pompiers y courent.' : ' : les habitants prennent les seaux. Un poste des pompiers irait bien plus vite.')); this.dire('ping', [b.x, b.z]); this.son.jouer('tambour'); } } b.feu = Math.min(1, b.feu + q); },
   allumerSol(x, z, r, T) { this.sols.push({ x, z, r, T, t: 0 }); for (const b of this.batis) if (b.camp && Math.hypot(b.x - x, b.z - z) < r + b.r * .7) this.allumer(b, .22, x, z); },
   incendies_(dt) {

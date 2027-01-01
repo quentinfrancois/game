@@ -7,7 +7,7 @@ export const HOMME = {
   // à chaque pas : coups, élan, étoffes, écarts lissés, cohue
   coup: 0, touche: 0, duree: 0, mvt: 0, cvt: 0, ph_: u, capA: u, ve: 0, vb: 0, sou: u, jup: u, jum: u, lx: u, lz: u, lc: u, lvx: 0, lvz: 0, lw: 0, ox: 0, oz: 0, oc: 0, rx: 0, rz: 0, vr: 0, xo: u, zo: u, v_: u, pa: 0, pr: 0, chx: 0, bpx: 0, bpz: 0, prx: 0, prz: 0, pr_: 0, fixe: u, mu_: u, vue: u, cache: u,
   sur: u, monte: u, pied: u, seul: u, aile: u, culb: u, culb_: u, vole: u, rag: u, mince: u, minceT: u, frappe: u, fleche: u, but_: u, place_: u, rang_: u, vise: u, det: u, recul_: u, dep_: u, foul: u, wG: u, horsT: u, rc: u, suite: u, sortie: u, geste: u, versX: u, versZ: u, panique: u, brandir: u, cri: u, parQui: u, dbr: u, libT: u, imT: u, imX: u, imZ: u, pl_: u, evite: u,
-  degage: u, tombeT: u, sansCavalier: u, veutCabrer: u, noie: u, nappe: u, torche: u, enseigne: u, range: u, tient: u, quoi: u, phGeste: u, habit: u, job: u, assis: u, stop: u, gl: u, elu: u, ri: u, post: u, rail: u, bas: u, arme: u,
+  degage: u, tombeT: u, sansCavalier: u, veutCabrer: u, noie: u, nappe: u, torche: u, enseigne: u, range: u, tient: u, quoi: u, phGeste: u, habit: u, job: u, assis: u, stop: u, gl: u, elu: u, ri: u, post: u, rail: u, bas: u, arme: u, aPied: u,
 };
 // une troupe hérite de ces champs : des champs de classe, pour que le moteur leur réserve la place dès la naissance
 export class FormeTroupe {

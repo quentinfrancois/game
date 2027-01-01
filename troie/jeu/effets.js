@@ -7,11 +7,21 @@ import { Brandons } from './brandons.js';
 import { foyers, allumes } from './foyers.js';
 import { vent, VENT_TRAIT } from './vent.js';
 
-// un vrai bloc de carrière : une boule entaillée de quelques grands éclats, grain et salissures dans la pierre
+// un boulet de pierrier : les Grecs les taillaient ronds, au marteau. Une boule un peu irrégulière, quelques méplats doux, le grain et les coups d'outil dans la matière
 function rocher(r) {
-  const g = new THREE.IcosahedronGeometry(1, 3), P = g.attributes.position, c = new Float32Array(P.count * 3); let s = 41; const A = () => (s = (s * 16807) % 2147483647) / 2147483647, T = Array.from({ length: 15 }, () => { const y = A() * 2 - 1, a = A() * 6.283, l = Math.sqrt(1 - y * y); return [Math.cos(a) * l, y, Math.sin(a) * l, .66 + A() * .24]; }), b = (x, y, z) => { const q = Math.sin(x * 12.9 + y * 78.2 + z * 37.7) * 43758.5; return q - Math.floor(q); };
-  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let k = 1; for (const [u, v, w, d] of T) { const e = x * u + y * v + z * w; if (e > d) k = Math.min(k, d / e); } const n = b(Math.round(x * 40), Math.round(y * 40), Math.round(z * 40)), h = k * (.97 + .06 * n); P.setXYZ(i, x * h * r * 1.12, y * h * r * .98, z * h * r); const j = Math.floor(i / 3), t = (k < .97 ? .92 : .74) * (.86 + .24 * b(j, 1, 2)); c[i * 3] = .275 * t; c[i * 3 + 1] = .240 * t; c[i * 3 + 2] = .180 * t; }
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
+  const g = new THREE.SphereGeometry(1, 30, 20), P = g.attributes.position, c = new Float32Array(P.count * 3); let s = 41; const A = () => (s = (s * 16807) % 2147483647) / 2147483647, T = Array.from({ length: 13 }, () => { const y = A() * 2 - 1, a = A() * 6.283, l = Math.sqrt(1 - y * y); return [Math.cos(a) * l, y, Math.sin(a) * l, .80 + A() * .16]; });
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let k = 0; for (const [u, v, w, d] of T) { const e = x * u + y * v + z * w - d; if (e > 0) k += e * .62; } const o = Math.sin(x * 3.1 + y * 2.3 + 1) * Math.sin(z * 2.7 - y * 1.9) * .035 + Math.sin(x * 7.3 - z * 6.1) * Math.sin(y * 8.2 + x * 2) * .012, h = 1 + o - Math.min(.2, k); P.setXYZ(i, x * h * r * 1.07, y * h * r * .98, z * h * r); const t = .88 + o * 3.2; c[i * 3] = .295 * t; c[i * 3 + 1] = .262 * t; c[i * 3 + 2] = .204 * t; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); /* la couture de la boule : les points jumeaux partagent la même normale */ const N = g.attributes.normal, M = new Map(); for (let i = 0; i < P.count; i++) { const q = Math.round(P.getX(i) * 2000) + ',' + Math.round(P.getY(i) * 2000) + ',' + Math.round(P.getZ(i) * 2000), e = M.get(q) || [0, 0, 0, []]; e[0] += N.getX(i); e[1] += N.getY(i); e[2] += N.getZ(i); e[3].push(i); M.set(q, e); } for (const [x, y, z, L] of M.values()) { const l = Math.hypot(x, y, z) || 1; for (const i of L) N.setXYZ(i, x / l, y / l, z / l); } return g;
+}
+// le grain de la pierre et les éclats du marteau, calculés à l'écran : rien à charger
+function pierreTaillee() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .94 }); m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPi = position*2.;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vPi; float hPi(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float bPi(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(mix(hPi(i),hPi(i+vec3(1,0,0)),f.x),mix(hPi(i+vec3(0,1,0)),hPi(i+vec3(1,1,0)),f.x),f.y),mix(mix(hPi(i+vec3(0,0,1)),hPi(i+vec3(1,0,1)),f.x),mix(hPi(i+vec3(0,1,1)),hPi(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float rPi(vec3 p){ return bPi(p*5.)*.55+bPi(p*13.)*.30+bPi(p*31.)*.15; }`).replace('#include <color_fragment>', '#include <color_fragment>\nfloat gPi = rPi(vPi); diffuseColor.rgb *= mix(.70, 1.30, gPi)*mix(vec3(1.), vec3(1.07,.98,.84), smoothstep(.45,.75,bPi(vPi*2.3+7.)));').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ float e_ = .03; vec3 gr = vec3(rPi(vPi+vec3(e_,0,0)), rPi(vPi+vec3(0,e_,0)), rPi(vPi+vec3(0,0,e_)))-gPi; vec3 dx = dFdx(vPi), dy = dFdy(vPi), px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float hx = dot(gr,dx)/e_, hy = dot(gr,dy)/e_; vec3 r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1); normal = normalize(abs(dt)*normal-sign(dt)*(hx*r1+hy*r2)*.085); }`); }; return m;
 }
 export class Effets {
   constructor(sc, q) {
@@ -35,7 +45,7 @@ void main(){ vec4 m = viewMatrix*vec4(aP, 1.); float z = -m.z; if(aS.x <= 0. || 
     this.fl = new THREE.InstancedMesh(fg, new THREE.MeshBasicMaterial({ color: '#3a2c1c', side: THREE.DoubleSide }), 220); this.fl.frustumCulled = false; this.fl.count = 0; sc.add(this.fl); this.fleches = []; this.rebonds = []; this.volants = []; this.jarres = []; // ce qui vole en flammes : [x, y, z, taille]
    
     this.boules = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.55, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(.55, .16, .03) }), 12); this.boules.frustumCulled = false; this.boules.count = 0; sc.add(this.boules);
-    this.pierres = new THREE.InstancedMesh(rocher(.50), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .96, flatShading: true }), 24); this.pierres.setColorAt(0, new THREE.Color()); this.pierres.castShadow = true; this.pierres.frustumCulled = false; this.pierres.count = 0; this.pierres.userData.mobile = true; sc.add(this.pierres);
+    this.pierres = new THREE.InstancedMesh(rocher(.50), pierreTaillee(), 24); this.pierres.setColorAt(0, new THREE.Color()); this.pierres.castShadow = true; this.pierres.frustumCulled = false; this.pierres.count = 0; this.pierres.userData.mobile = true; sc.add(this.pierres);
     // cercles au sol
     const rg = new THREE.RingGeometry(.945, 1, 40); rg.rotateX(-Math.PI / 2); this.anneaux = new THREE.InstancedMesh(rg, new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, transparent: true, opacity: .42, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 260); this.anneaux.setColorAt(0, new THREE.Color()); this.anneaux.frustumCulled = false; this.anneaux.renderOrder = 3; this.anneaux.count = 0; sc.add(this.anneaux);
     // halo des troupes choisies : un anneau clair et sa lueur, posés sur le sol
