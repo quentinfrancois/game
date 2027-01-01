@@ -1,7 +1,7 @@
 // L'hélépole en marche : le géant des nôtres. Ici sa conduite ; sa charpente est dans helepolevue.js.
 // Elle roule lentement, poussée par ses hommes, tourne sur ses pivots, et ne tire que devant elle : c'est ainsi que Diodore (XX, 91) la décrit.
 import * as THREE from '../lib/three.module.min.js';
-import { hauteur, bloque, dansEnceinte } from './monde.js';
+import { hauteur, bloque, dansEnceinte } from './monde.js'; import { vent, VENT_ROC } from './vent.js';
 import { SABORDS, ETAGES, LOURD, DEMI, HAUT_H, BARRES, base_, demi, VueHelepole, pieces } from './helepolevue.js';
 
 const R = Math.random, S = Math.sin, C = Math.cos, TAU = Math.PI * 2, borne = (v, a, b) => v < a ? a : v > b ? b : v, angle = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; }, vivante = b => !!b && !b.mort && b.membres.length > 0;
@@ -75,8 +75,8 @@ export const Helepole = {
   },
   // le même rocher que celui des catapultes, plus tendu et plus petit
   rocH_(a, p0, x, z, c) {
-    const g = c?.T.geant, q = R() * TAU, l = Math.sqrt(R()) * (g ? 1.6 : 2.4); x += C(q) * l; z += S(q) * l; const d = Math.hypot(x - p0[0], z - p0[2]), T = .55 + d / 48, y1 = hauteur(x, z) + (g ? c.ech * .7 : 0), vy = (y1 - p0[1] + .5 * G_ * T * T) / T; this.son.jouer('catapulte', a.x, a.z); a.ebr = Math.max(a.ebr || 0, .25);
-    const p = { roc: true, t: R() * 9, pos: p0.slice(), v: [(x - p0[0]) / T, vy, (z - p0[2]) / T], gros: .95, R: ROC_R, D: ROC, seul: true, T, age: 0, bonds: 0, vus: new Set(), but: [x, z], mene: dt => { if (g && !p.bonds && !p.touche && c.etat === 'vif' && Math.hypot(p.pos[0] - c.x, p.pos[2] - c.z) < c.T.corps * .8 + .5 && p.pos[1] < c.y + c.ech * 1.9) { p.touche = 1; p.vus.add(c); this.frapperRoc_(p, c, ROC * .19, p.v[0] / 20, p.v[2] / 20, 2); this.son.jouer('choc', c.x, c.z); this.fx.boum(p.pos[0], p.pos[1], p.pos[2], 12); p.v[0] *= -.18; p.v[2] *= -.18; p.v[1] = 1.5; } return this.menerRoc_(p, dt); } }; (this.projectiles ??= []).push(p); const vieux = this.projectiles.filter(q => q.roc && q.dort); if (vieux.length > 9) vieux[0].dort = Math.max(vieux[0].dort, 7);
+    const g = c?.T.geant, q = R() * TAU, l = Math.sqrt(R()) * (g ? 1.6 : 2.4); x += C(q) * l; z += S(q) * l; const d = Math.hypot(x - p0[0], z - p0[2]), T = .55 + d / 48, y1 = hauteur(x, z) + (g ? c.ech * .7 : 0), vy = (y1 - p0[1] + .5 * G_ * T * T) / T, w = vent.pousse(VENT_ROC), co = (g ? 1 : .75 + R() * .4) * .5 * T; /* ses hommes corrigent le vent, à peu près */ this.son.jouer('catapulte', a.x, a.z); a.ebr = Math.max(a.ebr || 0, .25);
+    const p = { roc: true, t: R() * 9, pos: p0.slice(), v: [(x - p0[0]) / T - w[0] * co, vy, (z - p0[2]) / T - w[1] * co], w, gros: .95, R: ROC_R, D: ROC, seul: true, T, age: 0, bonds: 0, vus: new Set(), but: [x, z], mene: dt => { if (g && !p.bonds && !p.touche && c.etat === 'vif' && Math.hypot(p.pos[0] - c.x, p.pos[2] - c.z) < c.T.corps * .8 + .5 && p.pos[1] < c.y + c.ech * 1.9) { p.touche = 1; p.vus.add(c); this.frapperRoc_(p, c, ROC * .19, p.v[0] / 20, p.v[2] / 20, 2); this.son.jouer('choc', c.x, c.z); this.fx.boum(p.pos[0], p.pos[1], p.pos[2], 12); p.v[0] *= -.18; p.v[2] *= -.18; p.v[1] = 1.5; } return this.menerRoc_(p, dt); } }; (this.projectiles ??= []).push(p); const vieux = this.projectiles.filter(q => q.roc && q.dort); if (vieux.length > 9) vieux[0].dort = Math.max(vieux[0].dort, 7);
   },
   // ce qui ne s'écarte pas de ses roues est renversé
   ecraserH_(a, dt) {

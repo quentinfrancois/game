@@ -3,6 +3,7 @@
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
   ['2027-01-01', 'Théâtre et jeux, le soir', 'Chœur masqué, courses aux flambeaux, cortège de Dionysos : va les voir à la nuit.', 'essai'],
+  ['2027-01-01', 'Le vent dans les tirs', 'Il emporte rochers et flèches. Lis-le sur les drapeaux du fort, puis vise un peu contre lui.', 'essai'],
   ['2027-01-01', 'Ligne au stylet', 'Avec le Pencil, un trait au sol range tes troupes en ligne.', 'essai'],
   ['2027-01-01', 'Le cadran solaire', 'Un bâtiment dont l’ombre montre l’heure de la journée.', 'essai'],
   ['2027-01-01', 'Des navires au doigt', 'Trace leur route sur l’eau : ils suivent ton trait, sans tourner en rond.', 'libre'],
