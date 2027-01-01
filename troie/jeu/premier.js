@@ -1,12 +1,13 @@
 // Mission I, « Le premier à terre ». Le choix d'Achille, la mort de Protésilas, puis la plage, le camp, l'eau, l'or et la palissade.
 // Iliade II, 695 à 710 (Protésilas) et IX, 410 à 416 (les deux destins) ; Apollodore, Épitomé III, 29 à 31 (la prophétie, Cycnos tué d'une pierre) ; Ovide, Métamorphoses XII (Cycnos que le fer n'entame pas) ; Apollodore III, 12, 1 (Idaia, mère de Teucros) ; Strabon XIII (l'or d'Astyra).
 import * as THREE from '../lib/three.module.min.js';
-import { hauteur, sol, cote, obstacle, couvrir, SOURCES, mur, LX, LZ } from './monde.js';
+import { hauteur, sol, cote, obstacle, couvrir, SOURCES, eauSource, mur, LX, LZ } from './monde.js';
 import { Bati, maille, matBati, tente, aspis, ROUGE, BOIS, BOISC, BRONZE } from './bati.js';
 import { pans, courbe } from './reseau.js';
 import { coque } from './debarquement.js';
 import { TYPES, majPassages } from './bataille.js';
 import { uni } from './nature.js';
+import { NYMPHES } from './chapitre.js';
 
 const S = Math.sin, C = Math.cos, R = Math.random, TAU = Math.PI * 2, mel = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
 // le camp des Troyens, derrière sa palissade, entre la plage et la ville
@@ -41,6 +42,8 @@ function dresser(j, r) { for (const [k, n] of r.sousTente || []) mur[k] += n; r.
 
 /* ---------- ceux de la mission ---------- */
 const CYCNOS = { nom: 'Cycnos', geo: 'hector', n: 1, cout: 0, cmd: 0, hero: 1, famille: 'hero', pv: 3000, deg: 62, vit: 5.2, portee: 2.9, cad: 1.15, pique: 1, contre: 1.4, ech: 2.1 };
+// ceux qui tiennent encore la plage : mort ou en fuite vers le camp, on ne compte plus
+const tient = b => !b.mort && b.membres.length && !b.deroute && b.centre()[1] > 168;
 const LA = (j, L) => L.filter(b => !b.mort && b.membres.length).length, compter = L => L.reduce((s, b) => s + (b.mort ? 0 : b.membres.length), 0);
 const pretes = (j, g) => j.batis.filter(b => b.camp && b.genre === g && b.pret).length, pose = (j, g) => j.batis.some(b => b.camp && b.genre === g);
 // les nefs déchargent de quoi bâtir la suite, sans jamais dépasser ce qu'il faut
@@ -100,7 +103,7 @@ function arrivee(j, r) {
 }
 // la scène finie, ceux qui ont sauté sont ceux que l'on mène
 function finir(j, r, c) {
-  if (c.fini) return; c.fini = 1; j.dire('bulle', null); j.dire('carton', null); j.noircir(0); j.nuitVers = 0; j.cine = null; const P = c.P; if (P.ph !== 4) Object.assign(P, { ph: 4, x: -13.2, z: 263, cap: Math.PI, clA: 'mortA', clB: 'mortA', phB: .985, mx: 1 }); P.y = hauteur(P.x, P.z); P.v = 0; j.figurants = [P];
+  if (c.fini) return; c.fini = 1; j.dire('bulle', null); j.dire('carton', null); j.noircir(0); j.nuitVers = 0; j.cine = null; const P = c.P; if (P.ph !== 4) Object.assign(P, { ph: 4, x: -13.2, z: 263, cap: Math.PI, clA: 'mortA', clB: 'mortA', phB: .985, mx: 1 }); P.y = hauteur(P.x, P.z); P.v = 0; j.figurants = r.acteurs = [P];
   for (const n of j.navires) { n.m.geometry = coque(1); j.M.detacher(n.m); j.echouer(n); } for (const f of c.fig) if (f.a) { if (f.ph === 3) { f.a.x = f.x; f.a.z = f.z; } else { f.a.x = f.n.x * 1.35 + (R() - .5) * 4; f.a.z = cote(f.a.x) - 5 - R() * 5; } f.a.cap = f.cap; } for (const n of r.flotte) n.m.visible = true;
   for (const b of j.bats) if (b.camp && !b.civ) { b.cache = false; for (const a of b.membres) a.y = hauteur(a.x, a.z); } j.enMer = false; j.dire('cine', false); j.dire('camera', [0, 232, 62]); j.etape_(0);
 }
@@ -115,9 +118,18 @@ const QUIZ = [
   ['Quelle déesse est la mère d’Achille ?', [['b', 'Héra'], ['a', 'Thétis'], ['c', 'Aphrodite']], 'Thétis, fille du vieux Nérée. Elle vit au fond de la mer, avec ses sœurs les Néréides.'],
   ['Que promettait-elle à son fils, s’il restait ?', [['b', 'Un trône à Troie'], ['c', 'L’amitié de Zeus'], ['a', 'Une longue vie, sans gloire']], 'Une longue vie, et l’oubli. Il a choisi l’autre destin : le kléos.'],
 ];
-function nymphe(j, r, [x, z]) {
-  j.gel = true; j.dire('camera', [x, z + 6, 34]); let n = 0, i = 0; const fin = () => { const or = 60 + n * 60; j.justes = n; j.parler([['idaia', n === 3 ? 'Tu sais écouter. Peu d’hommes le savent. L’eau est à toi, et cet or aussi.' : n ? 'Tu retiendras le reste. L’eau est à toi, et un peu d’or pour ta peine.' : 'Écoute mieux ce que l’on te raconte. L’eau est à toi quand même : elle n’appartient à personne.']], () => { j.gel = false; if (n) { offrir(j, x, z, or); j.dire('info', `${n} bonne${n > 1 ? 's' : ''} réponse${n > 1 ? 's' : ''} : ${or} d’or, et ton Kléos grandit.`); } j.son.jouer(n ? 'hourra' : 'pret', x, z); }, { gel: 1 }); };
-  const poser = () => { const q = QUIZ[i]; if (!q) return fin(); let ok = false; j.parler([['idaia', q[0], { choix: q[1], bonne: 'a', rep: v => { ok = v; if (v) n++; } }]], () => j.parler([['idaia', (ok ? 'Oui. ' : 'Non. ') + q[2]]], () => { i++; poser(); })); };
+function nymphe(j, r, s) {
+  const [x, z] = s, eau = eauSource(s), V = j.degager_(x, eau, z, 25, 8.5), cap = Math.atan2(V[0] - x, V[2] - z), lieu = (w, d) => [x + S(cap + w) * d, z + C(cap + w) * d], belle = (geo, [u, v], cl, t, ech, y) => j.figurant_({ nom: geo, geo }, geo, u, v, cap, cl, { ech, teinte: t, y });
+  const rive = lieu(-1.15, 6.4), I = belle('dryade', lieu(.15, 2.2), 'nRepos', [.36, .58, .30], 1.66, eau - .5), B = belle('ondine', lieu(1.0, 2.6), 'nEau', [.30, .62, .74], 1.5, eau - 1.0), D = belle('oreade', rive, 'nDanse', [.86, .74, .50], 1.54, hauteur(...rive)), DUREE = { nRepos: 4.7, nEau: 4.2, nDanse: 10.2 };
+  const c = j.cine = { t: 0, fig: NYMPHES ? [I, B, D] : [], cam: null }, W = [V[0] + C(cap) * 3.5, V[1] - 2.4, V[2] - S(cap) * 3.5].map((n, i) => mel(n, [x, eau, z][i], i === 1 ? 0 : .14)); j.figurants = c.fig; j.son.jouer('pret', x, z); let n = 0, i = 0;
+  const finir = () => { if (c.fini) return; c.fini = 1; j.dire('bulle', null); j.justes = n; j.cine = null; j.figurants = []; j.dire('cine', false); j.dire('camera', [x, z + 5, 46]); if (n) { const or = 60 + n * 60; offrir(j, x, z, or); j.dire('info', `${n} bonne${n > 1 ? 's' : ''} réponse${n > 1 ? 's' : ''} : ${or} d’or, et ton Kléos grandit.`); } j.son.jouer(n ? 'hourra' : 'pret', x, z); };
+  const adieu = () => j.parler([['idaia', n === 3 ? 'Tu sais écouter. Peu d’hommes le savent. L’eau est à toi, et cet or aussi.' : n ? 'Tu retiendras le reste. L’eau est à toi, et un peu d’or pour ta peine.' : 'Écoute mieux ce que l’on te raconte. L’eau est à toi quand même : elle n’appartient à personne.']], () => { c.part = c.t; for (const f of [I, B]) j.fx.gerbe(f.x, f.z, .5); });
+  const poser = () => { const q = QUIZ[i]; if (c.fini) return; if (!q) return adieu(); let ok = false; j.parler([['idaia', q[0], { choix: q[1], bonne: 'a', rep: v => { ok = v; if (v) n++; } }]], () => j.parler([['idaia', (ok ? 'Oui. ' : 'Non. ') + q[2]]], () => { i++; poser(); })); };
+  c.passer = finir; c.pas = dt => {
+    const t = c.t += dt; r.tM += dt; c.cam = plan(t, 40, [V, [x, eau + 1.2, z], 31], [W, [x, eau + 1.2, z], 28]); for (const f of c.fig) { f.phB += dt / DUREE[f.clB]; j.souffler?.(f, dt); } if (R() < dt * 5) j.fx.un(x + (R() - .5) * 8, eau + R() * 2, z + (R() - .5) * 8, (R() - .5) * .3, .3 + R() * .3, (R() - .5) * .3, 1.8 + R(), 0, .045, .01, .70, .95, .62, .7);
+    // l'adieu : elles rentrent dans l'eau
+    if (c.part !== undefined) { for (const f of [I, B]) f.y -= dt * 1.5; if (t - c.part > 1.5) finir(); }
+  }; c.pas(0); j.dire('cine', true);
   j.parler([['idaia', 'Des hommes, jusque dans mes bois. Je suis Idaia, nymphe de l’Ida, et cette eau court vers le Scamandre, le père de mon fils.'], ['idaia', 'Réponds à trois questions. Qui sait répondre a su écouter, et je donne à ceux qui écoutent.']], poser);
 }
 
@@ -128,7 +140,7 @@ export const PREMIER = {
   preparer(j, r) {
     TYPES.cycnos ??= CYCNOS; r.tM = 0; j.creer('myrmidon', 1, 2, 240, Math.PI).cache = true; const D = j.donjon.mesh; j.M.detacher(D); D.visible = false; plier(j, r); mouiller(j, r); palissade(j, r); decharger(j, { bois: 520, pierre: 420, nour: 420 });
     // la source, l'or et la plage sont à portée de marche ; le filon le plus proche montre un quartz blanc
-    const g = [...j.gites].sort((a, b) => Math.hypot(a.x - 127, a.z - 236) - Math.hypot(b.x - 127, b.z - 236))[0]; Object.assign(g, { k: 'quartz', or: 900, max: 900, prof: 9, nom: 'Astyra', vu: 0, pris: 0 }); r.or = g; j.montrerRoche();
+    const g = [...j.gites].sort((a, b) => Math.hypot(a.x - 128, a.z - 211) - Math.hypot(b.x - 128, b.z - 211))[0]; Object.assign(g, { k: 'quartz', or: 900, max: 900, prof: 9, nom: 0, vu: 0, pris: 0 }); r.or = g; j.montrerRoche();
     const d = j.niv; r.plage = [j.poster_('dardanien', -14, 214), j.poster_('dardanien', 10, 210), j.poster_('archerTroyen', -2, 200)]; if (d > 1) r.plage.push(j.poster_('garde', 26, 206)); r.plN = compter(r.plage);
     r.garde = [j.poster_('garde', CAMP.x - 6, CAMP.z + 9), j.poster_('archerTroyen', CAMP.x + 5, CAMP.z + 8), j.poster_('dardanien', CAMP.x, CAMP.z)]; if (d) r.garde.push(j.poster_('garde', CAMP.x + 8, CAMP.z - 1)); if (d > 1) r.garde.push(j.poster_('archerTroyen', CAMP.x - 9, CAMP.z)); r.sortie = []; j.dire('voix', this.voix);
   },
@@ -138,10 +150,11 @@ export const PREMIER = {
   },
   mort(j, r, b) { if (b === r.cycnos) { j.parler([['demodocos', 'Cycnos tomba, et les autres coururent jusqu’aux murs de Troie. Ce soir-là, sur la plage, on disait déjà un nom.']], () => j.finir(true)); } },
   etapes: [
-    { titre: 'Prends la plage', texte: 'Glisse le doigt d’une troupe jusque sur les Troyens : elle charge. Touche le sol pour la relâcher.', p: (j, r) => 1 - compter(r.plage) / r.plN, vers: (j, r) => r.plage.find(b => !b.mort)?.centre(), fait: (j, r) => !LA(j, r.plage), fin: (j, r) => peupler(j, r) },
+    { titre: 'Prends la plage', texte: 'Glisse le doigt d’une troupe jusque sur les Troyens : elle charge. Touche le sol pour la relâcher.', p: (j, r) => 1 - compter(r.plage.filter(tient)) / r.plN, vers: (j, r) => r.plage.find(tient)?.centre(), fait: (j, r) => !r.plage.some(tient), fin(j, r) { // on ne les poursuit pas jusque sous leurs pieux : ceux qui fuient rentrent au camp, les nôtres reviennent sur la plage
+      for (const b of r.plage) if (!b.mort && b.membres.length) { b.ordre = 'garder'; b.cible = null; b.poste = [CAMP.x + (R() - .5) * 14, CAMP.z + (R() - .5) * 10]; b.garnison = true; b.aller(...b.poste); r.garde.push(b); } let i = 0; for (const b of j.bats) if (b.camp && !b.civ && !b.mort && b.centre()[1] < 196) { const k = i++; b.aller(-24 + (k % 4) * 16, 208 - (k / 4 | 0) * 9); } peupler(j, r); } },
     { titre: 'Bâtis le camp', texte: j => 'Touche « Bâtir », puis « Cité » : deux pâtés de maisons. Ensuite « Récolte » : une mine contre la falaise, pour la pierre.', debut: j => j.parler([['ulysse', 'La plage est à nous. Maintenant, il faut y vivre : des toits, et de la pierre.']]), p: j => (Math.min(2, pretes(j, 'maison')) + Math.min(1, pretes(j, 'mine'))) / 3, vers: j => j.devant(22), fait: j => pretes(j, 'maison') > 1 && pretes(j, 'mine') > 0, fin(j, r) { r.sortie = j.sortie_R(['dardanien', 'archerTroyen'], -30, 44); j.dire('alerte', 'Des Dardaniens descendent vers le camp.'); j.son.jouer('tambour'); } },
     { titre: 'Trouve la source', texte: j => { const v = j.versSource(), t = j.recit.t; return t < 50 || !v ? 'Le Scamandre a une source dans les bois, à l’est. Envoie une troupe en éclaireur : on entend l’eau avant de la voir.' : `L’eau chante ${v.vent} du camp. Suis le ruisseau si tu en croises un.`; }, debut: j => j.parler([['ulysse', 'Nos outres sont vides. Il y a de l’eau dans ces bois, à l’est. Et là où il y a de l’eau, il y a des nymphes.']]), vers: j => j.recit.t > 110 ? SOURCES[0] : null, fait: j => !!j.sourceProche(), fin: (j, r) => nymphe(j, r, j.sourceProche()) },
-    { titre: 'Amène l’eau', texte: j => !(j.debitEau > 0 || pose(j, 'captage')) ? '« Bâtir », puis « Eau » : pose une prise d’eau contre le bassin de la nymphe.' : !pose(j, 'citerne') ? '« Eau », puis « Citerne » : bâtis-la au cœur du camp.' : '« Eau », puis « Grand aqueduc » : le tracé se propose seul, de la source à la citerne. Valide.', debut: j => decharger(j, { pierre: 330, bois: 260 }), p: j => ((pose(j, 'captage') ? 1 : 0) + (pose(j, 'citerne') ? 1 : 0)) / 3, vers: j => !pose(j, 'captage') ? j.sourceProche() : j.devant(24), fait: j => j.debitEau > 0, fin(j, r) { r.sortie = j.sortie_R(j.niv ? ['dardanien', 'garde', 'archerTroyen'] : ['dardanien', 'garde'], -30, 44); j.dire('alerte', 'Une troupe sort du camp troyen.'); j.son.jouer('tambour'); } },
+    { titre: 'Amène l’eau', texte: j => !(j.debitEau > 0 || pose(j, 'captage')) ? '« Bâtir », puis « Eau » : pose une prise d’eau contre le bassin de la nymphe.' : !pose(j, 'citerne') ? '« Eau », puis « Citerne » : bâtis-la au cœur du camp.' : '« Eau », puis « Grand aqueduc » : le tracé se propose seul, de la source à la citerne. Valide.', debut: j => decharger(j, { pierre: 330, bois: 260 }), p: j => ((pose(j, 'captage') ? 1 : 0) + (pose(j, 'citerne') ? 1 : 0)) / 3, vers: j => !pose(j, 'captage') ? j.sourceProche() : j.devant(24), fait: j => j.debitEau > 0, fin(j, r) { r.sortie = j.sortie_R(j.niv ? ['dardanien', 'garde', 'archerTroyen'] : ['dardanien', 'garde'], -30, 44); if (j.niv < 1) j.dire('alerte', 'Une troupe sort du camp troyen.'); j.son.jouer('tambour'); } },
     { titre: 'Cherche l’or', texte: 'Le quartz blanc annonce l’or. Ouvre une mine contre lui et mets-y des hommes : plus ils sont nombreux, plus vite ils atteignent le filon.', debut: (j, r) => { j.parler([['ulysse', 'Regarde la falaise, près de la mer : du quartz blanc. L’or de Priam vient d’Astyra, et Astyra, c’est ici.']]); j.dire('camera', [r.or.x - 8, r.or.z, 46]); decharger(j, { bois: 220 }); }, vers: (j, r) => [r.or.x, r.or.z], fait: j => j.nFil > 0, fin: j => offrir(j, j.recit.or.x - 6, j.recit.or.z, 80) },
     { titre: 'Invente', texte: j => !pose(j, 'siege') ? '« Bâtir », puis « Guerre » : bâtis un atelier de siège.' : 'Touche l’atelier, puis construis une catapulte.', debut: j => { j.parler([['ulysse', 'Derrière leurs pieux, ils se croient à l’abri. Donne-moi du chêne, des cordes et une fronde : je vais leur lancer la montagne.']]); decharger(j, { bois: 420, pierre: 180, fer: 130, nour: 200 }); }, p: j => pose(j, 'siege') ? pretes(j, 'siege') ? .6 : .3 : 0, vers: j => j.devant(30), fait: j => j.bats.some(b => b.camp && b.T.cata) },
     { titre: 'Ouvre la palissade', texte: 'Appuie longtemps sur le sol : la catapulte y roule. Devant la palissade, tire-la en arrière comme une fronde, et lâche.', debut: j => j.dire('camera', [CAMP.x, CAMP.z + 40, 74]), vers: () => [CAMP.x, CAMP.z + CAMP.r], fait: (j, r) => r.pieux.some(b => b.mort), fin(j, r) {

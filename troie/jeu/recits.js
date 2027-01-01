@@ -37,5 +37,11 @@ export const Recits = {
   poster_(t, x, z, cap = 0, n) { const b = this.creer(t, 0, x, z, cap, n); b.ordre = 'garder'; b.poste = [x, z]; b.garnison = true; return b; },
   // un figurant de cinéma : il ne combat pas, il joue sa scène
   figurant_(T, geo, x, z, cap, cl, o) { return { T, geo, camp: 1, x, z, y: hauteur(x, z), cap, etat: 'vif', pv: 1, ty: 0, tang: 0, roul: 0, ech: 1.42, eclat: 0, v: 0, id: 7000 + (R() * 900 | 0), clA: cl, clB: cl, phA: 0, phB: R(), mx: 1, seul: true, teinte: null, sou: [R() * 6, 0, 0, 0], al: 'idle', alA: 'idle', chA: 0, chB: 0, chM: 1, ...o }; },
+  // d'où filmer un lieu sans qu'un arbre ou une troupe passe devant : on tourne autour, à bonne distance, et l'on garde la vue la plus dégagée
+  degager_(x, y, z, d, h, vers = 0, ecart = 1.4) {
+    let m = -1e9, r = null; const A = [...this.M.arbres.filter(a => !a.mort).map(a => [a.x, a.z, 3.2 * (a.ech || 1), 10 * (a.ech || 1)]), ...this.bats.filter(b => !b.mort && !b.cache && b.membres.length).map(b => [...b.centre(), 2 + Math.sqrt(b.membres.length), 3.5])].filter(a => Math.hypot(a[0] - x, a[1] - z) < d + 9);
+    for (let a = vers - ecart; a <= vers + ecart; a += .1) { const X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d, Y = Math.max(y + h, hauteur(X, Z) + 3), dx = X - x, dz = Z - z; let libre = 7; for (const [u, v, l, ht] of A) { const k = Math.min(1, Math.max(0, ((u - x) * dx + (v - z) * dz) / (d * d))), o = Math.hypot(u - x - dx * k, v - z - dz * k) - l; if (o < libre && y + (Y - y) * k < hauteur(u, v) + ht) libre = o; } const s = libre - Math.abs(a - vers) * .8; if (s > m) { m = s; r = [X, Y, Z]; } }
+    return r;
+  },
   geste_F(f, cl, ph = 0) { if (f.clB === cl) return; f.clA = f.clB; f.phA = f.phB; f.clB = cl; f.phB = ph; f.mx = 0; },
 };
