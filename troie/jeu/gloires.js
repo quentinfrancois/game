@@ -1,4 +1,4 @@
-// Le Kléos : ce que l'on chantera de toi. Un seul nombre, qui monte pendant la partie et ouvre la page de la fin.
+// Le Kléos : ce que l'on chantera de toi. Pendant la partie, une médaille : bronze, argent, or, puis le laurier d'or. À la fin, la médaille et un grand chiffre rond.
 // Kléos = exploits × hommes ramenés × numéro de la mission. Quatre exploits de 250 points au plus : se battre, bâtir, innover, chercher l'or.
 import { TYPES } from './bataille.js';
 
@@ -8,6 +8,14 @@ const poids = k => { const T = TYPES[k]; return !T ? 1 : T.titan || T.boss ? 150
 // ce qui compte comme une nouveauté : les machines, les armes, les ouvrages et les ruses, chacun une seule fois
 const ESSAIS = new Set(['siege', 'tourCatapulte', 'forge', 'fort', 'port', 'cheval', 'mine', 'captage', 'citerne', 'aqueduc', 'rempart', 'vigie', 'hospice', 'temple', 'colosse', 'theatre', 'agora']), ARMES = new Set(['catapulte', 'helepole', 'char', 'pompier', 'soigneur', 'macon']);
 export const NOMS_K = { battre: 'Se battre', batir: 'Bâtir', innover: 'Innover', or: 'Chercher l’or' }, MED_K = { battre: 'attaque', batir: 'beaute', innover: 'armee', or: 'or' };
+
+// les médailles : ce qu'il faut de gloire pour chacune, quelle que soit la mission
+export const MED = [
+  ['', ''], ['Bronze', 'Kléos de bronze', 'Médaille de bronze : on commence à dire ton nom.', 300], ['Argent', 'Kléos d’argent', 'Médaille d’argent : les aèdes apprennent ton nom.', 700],
+  ['Or', 'Kléos d’or', 'Médaille d’or : on te chantera longtemps.', 1100], ['Laurier d’or', 'Kléos au laurier d’or', 'Laurier d’or : ta gloire ne mourra pas.', 1500],
+];
+// la médaille d'un seul exploit, selon la part de ses points
+export const rangExploit = p => p >= .95 ? 4 : p >= .75 ? 3 : p >= .5 ? 2 : p >= .25 ? 1 : 0;
 
 export const Gloires = {
   noterEssai_(k) { const N = this.bilan.neuf ??= {}; if (!N[k]) N[k] = 1; },
@@ -19,5 +27,8 @@ export const Gloires = {
   },
   // tous perdus : une fois ; tous revenus : deux fois
   ramenes_() { let v = 0; for (const b of this.bats) if (b.camp && !b.civ && !b.decor && !b.mort) v += b.membres.length; const p = this.fin?.pertes ?? this.pertes; return v + p > 0 ? 1 + v / (v + p) : 1; },
-  kleos() { const E = this.exploits_(); return Math.round(E.total * this.ramenes_() * (this.ch.numero || 1)); },
+  // un chiffre rond : la gloire ne se compte pas à l'unité
+  kleos() { return Math.round(this.exploits_().total * this.ramenes_() * (this.ch.numero || 1) / 50) * 50; },
+  // la médaille du moment. Gagnée, elle ne se perd que si l'on retombe franchement : elle ne clignote jamais
+  rangK_() { const v = this.exploits_().total * this.ramenes_(), m = this.medK || 0; let n = 0; while (n < 4 && v >= MED[n + 1][3]) n++; if (n > m || n < m && v < MED[m][3] - 80) this.medK = n; return this.medK || 0; },
 };

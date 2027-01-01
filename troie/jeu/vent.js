@@ -3,6 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 
 const R = Math.random, TAU = Math.PI * 2, borne = (v, a, b) => v < a ? a : v > b ? b : v, tour = a => a - Math.round(a / TAU) * TAU;
+export const VENT_ROC = 1.7, VENT_TRAIT = 3.4; // prise au vent d'un rocher, d'une flèche : la flèche est légère, elle s'écarte davantage
 export const BRISE = 4.9; // mètres par seconde quand la force vaut 1 : une bonne brise
 const CAP0 = Math.atan2(.94, .34), PAS = .25, NH = 80, AGES = 9; // mémoire du vent : un point tous les quarts de seconde, sur vingt secondes
 // bruit doux : passe par des hauteurs tirées au sort, une par unité de temps
@@ -32,6 +33,13 @@ export const vent = {
   },
   // le vent moyen depuis a secondes : une bouffée de fumée se trouve là où l'air l'a portée depuis sa naissance. Rend [x, z], .78 pour une bonne brise
   passe(a) { a = borne(a, .3, (NH - 2) * PAS); const u = (a - this.th) / PAS; if (u <= 0) return [this.dx * this.f * .78, this.dz * this.f * .78]; const i = Math.floor(u), k = u - i, p = (this.ih - i + NH * 2) % NH, q = (p - 1 + NH) % NH, x = this.hx[p] + (this.hx[q] - this.hx[p]) * k, z = this.hz[p] + (this.hz[q] - this.hz[p]) * k; return [(this.mx - x) / a, (this.mz - z) / a]; },
+  // ce que l'air ajoute à un projectile, en m/s², tant qu'il vole : la brise des trois dernières secondes, celle que montrent les drapeaux, pas la bouffée de l'instant. k : sa prise au vent
+  pousse(k) { const [x, z] = this.passe(3), q = k / .78 * Math.min(1, 1.5 / Math.max(.01, Math.hypot(x, z))); return [x * q, z * q]; },
+  // de combien il s'écarte en T secondes ; part : ce que le tireur n'a pas su corriger
+  ecart(k, T, part = 1) { const [x, z] = this.pousse(k), q = .5 * T * T * part; return [x * q, z * q]; },
+  // à plusieurs, le vent de l'hôte souffle chez tous
+  suivre([cap, niv, but, vers, t]) { this.fige = 0; this.reste = 30; this.creux = 0; this.suite = null; if (Math.abs(tour(cap - this.cap)) > .5) this.cap = cap; this.vers = vers; this.niv += (niv - this.niv) * .3; this.but = but; if (Math.abs(t - this.t) > 1.5) this.t = t; },
+  etat() { return [this.cap, this.niv, this.but, this.vers, this.t].map(v => Math.round(v * 100) / 100); },
   // les rafales que l'on voit courir sur l'herbe passent aussi sur les drapeaux : même bruit, même endroit, même instant
   rafale(x, z) { const b = this.bruit; if (!b) return 1; const d = this.U.uAirD.value, S = b.S, u = ((x * .012 - d.x) % 1 + 1) % 1 * S - .5, v = ((z * .012 - d.y) % 1 + 1) % 1 * S - .5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, q = (a, e) => b.d[(((e % S) + S) % S * S + ((a % S) + S) % S) * 4], r = ((q(i, j) * (1 - f) + q(i + 1, j) * f) * (1 - g) + (q(i, j + 1) * (1 - f) + q(i + 1, j + 1) * f) * g) / 255, k = borne((r - .35) / .4, 0, 1); return .66 + .68 * k * k * (3 - 2 * k); },
   // pour les essais : un vent tenu à ce cap et à cette force ; sans rien, il reprend sa liberté

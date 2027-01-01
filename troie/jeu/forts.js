@@ -60,7 +60,7 @@ const grandePorte = (B, nv, eau) => {
 };
 /* ----- la porte du grand fort : la même arche, plus simple, entre deux tours sans toit ----- */
 const porteSimple = (B, nv) => {
-  const P = pierre(nv), yT = 10.9, l = EC + 1.45, x = TP(nv); arche(B, EC, HE, yT, l, 2.4, P, nv); frise(B, 8.75, l * 2 - .8, 2.52, nv); B.boite(0, yT, 0, l * 2 - .6, .3, 5.3, CALC2, 7); for (const s of [-1, 1]) { merlonsX(B, l * 2 - 1.4, yT + .3, s * 2.3, nv); tour(B, s * x, .3, 3.3, 12.6, nv, { drap: 1 }); trepied(B, s * 5.6, 0, 5.2, 1.4); }
+  const P = pierre(nv), yT = 10.9, l = EC + 1.45, x = TP(nv); arche(B, EC, HE, yT, l, 2.4, P, nv); frise(B, 8.75, l * 2 - .8, 2.52, nv); B.boite(0, yT, 0, l * 2 - .6, .3, 5.3, CALC2, 7); for (const s of [-1, 1]) { merlonsX(B, l * 2 - 1.4, yT + .3, s * 2.3, nv); tour(B, s * x, .3, 3.3, 12.6, nv, { drap: 1 }); B.hampe(s * x, 13.9, .3, 6.6, 1.5, 2); /* deux longues flammes : d'ici on lit le vent pour viser */ trepied(B, s * 5.6, 0, 5.2, 1.4); }
 };
 /* ----- la porte du fond, entre deux tours carrées ----- */
 const portePetite = (B, nv) => {
