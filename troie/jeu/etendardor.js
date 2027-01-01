@@ -29,6 +29,7 @@ export const EtendardOr = {
     if (vise) { const [rx, rz] = taille(vise); for (const a of vise.membres) if (a.etat === 'vif') n = this.cercleFin_(F, n, a.x, a.z, a.sur ? a.y : undefined, rx, rz, a.cap, .45, vise.T.hero ? 1 : 0); }
     // la destination, pendant l'appui long : là où chaque troupe se tiendra
     const A = this.appui_; if (A) { A.k = Math.min(1, A.k + dt / .18); const t = 1 - (1 - A.k) ** 3; for (const [b, x, z] of A.F) { const r = b ? b.T.char || b.cav ? 3.1 : b.civ ? 1.1 : b.T.hero ? 1.5 : 2.5 : A.r; n = this.cercleFin_(F, n, x, z, undefined, r * (1.35 - .35 * t), r * (1.35 - .35 * t), 0, t, 2); n = this.cercleFin_(F, n, x, z, undefined, .16, .16, 0, t, 2); } }
+    { const q = this.butRalliement(); if (q) { const [x, z, k] = q, r = 2.2 * (1.35 - .35 * k); n = this.cercleFin_(F, n, x, z, undefined, r, r, 0, k, 2); n = this.cercleFin_(F, n, x, z, undefined, .16, .16, 0, k, 2); } } // là où mènera le ralliement
     for (const [b, x, z] of this.cerclesPlan?.() || []) { const r = b.T.char || b.cav ? 3.4 : b.T.hero ? 1.8 : 3.0; n = this.cercleFin_(F, n, x, z, undefined, r, r, 0, 1, 2); n = this.cercleFin_(F, n, x, z, undefined, .18, .18, 0, 1, 2); }
     F.m.count = n; F.m.visible = n > 0; if (n) { F.m.instanceMatrix.needsUpdate = F.v.needsUpdate = true; } this.majZones(dt);
   },
