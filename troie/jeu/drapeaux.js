@@ -89,8 +89,9 @@ export class Drapeaux {
   camp(T, f) { const j = this.jeu, c = T.m.userData.camp; return c !== undefined ? c ? 1 : 0 : f.q === 2 ? T.b ? T.b.camp ? 1 : 0 : 1 : (f.q === 1) === !!j.grec ? 1 : 0; }
   /* ----- l'étendard : un seul par armée, porté par celui qui la mène. Une armée est celle que le joueur a fondée ; en face, ce sont tous ceux qui viennent à l'assaut.
      Le héros d'abord. S'il est absent ou blessé, le chef de la troupe la plus nombreuse, au milieu du premier rang ; s'il tombe, le voisin relève l'étendard.
+     Le héros que le joueur incarne le confie à ses hommes : sa main gauche a les rênes, le bouclier ou l'arc.
      À cheval, il est dans la main des rênes, l'arme reste dans l'autre. À pied, il est dans la main droite, et le chef le plante à côté de lui pour se battre ----- */
-  static digne(b) { const T = b.T; return !b.civ && !b.cache && !b.decor && !b.haut && !b.mort && (T.hero ? b.membres.length > 0 : b.membres.length > 4 && !(T.geant || T.creature || T.char) && PORTENT.has(T.geo)); }
+  static digne(b) { const T = b.T; return !b.civ && !b.cache && !b.decor && !b.haut && !b.mort && !(b.main && !b.main.ia) && (T.hero ? b.membres.length > 0 : b.membres.length > 4 && !(T.geant || T.creature || T.char) && PORTENT.has(T.geo)); }
   armees(jeu) { const A = new Map(), met = (k, b) => { const L = A.get(k); L ? L.push(b) : A.set(k, [b]); }; for (const b of jeu.bats) { if (!Drapeaux.digne(b)) continue; if (b.armee) met(b.armee, b); else if (jeu.gb) met(b.camp ? 'nous' : 'eux', b); else if (!b.camp && b.ordre !== 'garder' && b.ordre !== 'rempart') met('eux', b); } return A; }
   // qui mène : le chef que le joueur a nommé, sinon le plus fort des héros présents ; sans héros, la troupe la plus nombreuse
   static mener(k, L) { let q = null; for (const b of L) { const h = b.T.hero ? (k.chef === b.type ? 1e6 : 1e4) + b.T.pv : b.membres.length - (b.T.famille === 'arc' ? 100 : 0); if (!q || h > q[0]) q = [h, b]; } return q[1]; }

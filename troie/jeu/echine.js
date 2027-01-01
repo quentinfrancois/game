@@ -65,11 +65,12 @@ export const Echine = {
   },
   // le cavalier : son corps est calculé dans cavalier.js ; une pose filmée (le cor, l'instant où il se met en selle) peut encore s'y fondre
   homme(a, so, V, ligne) {
-    const g = a.geo || a.T.geo, rig = so.rig(g), O = Os[rig], D = O.D, K = so.clips[g], dt = V.dt || 0, k = ligne * LH, cl = a.clB === 'selleCor' ? 1 : 0; V.dt = 0; V.film = V.film === undefined ? 1 : borne(V.film + (cl - V.film > 0 ? dt * 5 : -dt * 3.2), cl, 1); camper(M, O, V, a, as, dt, LAMES.has(g) ? 'epee' : 'lance', !SANS.has(g));
+    const g = a.geo || a.T.geo, rig = so.rig(g), O = Os[rig], D = O.D, K = so.clips[g], dt = V.dt || 0, k = ligne * LH, cl = a.clB === 'selleCor' ? 1 : 0; V.dt = 0; V.film = V.film === undefined ? 1 : borne(V.film + (cl - V.film > 0 ? dt * 5 : -dt * 3.2), cl, 1); camper(M, O, V, a, as, dt, this.arme(a), !SANS.has(g));
     if (V.film > .002 && K[a.clB]) { const c = K[a.clB], f = c.start + (c.loop ? (a.phB - Math.floor(a.phB)) * c.n : borne(a.phB, 0, 1) * (c.n - 1)), i = Math.floor(f), t = f - i, p = i * LH, e = V.film * V.film * (3 - 2 * V.film); for (let q = 0; q < LH; q++) { const u = dh(D[p + q]), x = u + (dh(D[p + LH + q]) - u) * t + (q % 12 === 7 ? as[0] - SIEGE[0] : q % 12 === 11 ? as[1] - SIEGE[1] : 0); M[q] += (x - M[q]) * e; } }
     for (let q = 0; q < LH; q++) D[k + q] = vh(borne(M[q], -60, 60)); if (O.table.pret) { O.y0 = Math.min(O.y0 ?? 1e9, ligne); O.y1 = Math.max(O.y1 ?? 0, ligne); } else O.table.needsUpdate = true; return V.cav;
   },
   lame(a) { return LAMES.has(a.geo || a.T.geo); },
+  arme(a) { return a.T.famille === 'arc' ? 'arc' : this.lame(a) ? 'epee' : 'lance'; },
   siege(ligne) { const A = this.As, i = ligne * 4; A[i] = SIEGE[0]; A[i + 1] = SIEGE[1]; A[i + 2] = A[i + 3] = 0; },
 };
 const LAMES = new Set(['ulysse', 'patrocle', 'penthesilee', 'amazone', 'hermes', 'hephaistos', 'demeter']), SANS = new Set(['nestor', 'paris', 'priam', 'calchas', 'apollon', 'artemis', 'helene', 'cassandre', 'zeus', 'poseidon', 'hera', 'hades', 'dionysos', 'demeter', 'hermes', 'hephaistos', 'aphrodite']);
