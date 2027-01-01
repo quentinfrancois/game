@@ -1,7 +1,7 @@
 // L'atelier du fanion : on choisit, on compose, et on dessine sur la toile, au Pencil ou au doigt.
 // Le trait est posé à plat sous la pointe, puis brodé dès qu'on lève la main.
 import { fanion, copier, hisser, tracer, motifPlat, peindreToile, peindreEcu, peindreCape, centreDe, texDrapeau, ranger, TEINTES, FONDS, ENCRES, FORMES_F, BORDS, PARTAGES, CADRES } from './fanion.js';
-import { MOTIFS } from './motifs.js';
+import { MOTIFS } from './motifs.js'; import { franche } from './pencil.js';
 import { enGrec, styleNom, graphie, POLICES } from './nomcite.js';
 
 const $ = id => document.getElementById(id), borne = (v, a, b) => v < a ? a : v > b ? b : v, R = Math.random, un = L => L[R() * L.length | 0];
@@ -45,7 +45,7 @@ export const Blason = {
     q('.choixF nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; this.bl_.on = b.dataset.o; this.son.jouer('touche'); this.choixB(); q('.listeF').scrollTop = 0; };
     q('.listeF').onclick = e => { const b = e.target.closest('button'); if (!b) return; const { c, v } = b.dataset; this.changerB(F => { F[c] = v; if (c === 'fond') { lisible(F, 'encre'); lisible(F, 'trait'); if (F.second === v) F.second = v === 'noir' ? 'pourpre' : 'noir'; } if (c === 'motif' && v === 'rien') F.cadre = 'rien'; }); };
     // le trait : la pointe a raison sur la main ; un second doigt ne dessine pas
-    T.onpointerdown = e => { const Q = this.bl_; if (!Q || Q.L || e.button > 0) return; e.preventDefault(); if (e.pointerType === 'pen') Q.pen = true; else if (Q.pen && e.pointerType === 'touch') return; this.son.ouvrir?.(); try { T.setPointerCapture(e.pointerId); } catch { } Q.id = e.pointerId; Q.L = { c: Q.encre, g: Q.gomme ? 1 : 0, m: Q.sym, P: [] }; Q.n = 0; this.pointB(e); this.vifB(); };
+    T.ontouchstart = T.ontouchmove = franche; T.onpointerdown = e => { const Q = this.bl_; if (!Q || Q.L || e.button > 0) return; e.preventDefault(); if (e.pointerType === 'pen') Q.pen = true; else if (Q.pen && e.pointerType === 'touch') return; this.son.ouvrir?.(); try { T.setPointerCapture(e.pointerId); } catch { } Q.id = e.pointerId; Q.L = { c: Q.encre, g: Q.gomme ? 1 : 0, m: Q.sym, P: [] }; Q.n = 0; this.pointB(e); this.vifB(); };
     T.onpointermove = e => { const Q = this.bl_; if (!Q) return; if (!Q.L || e.pointerId !== Q.id) return; const S = e.getCoalescedEvents?.() || []; for (const v of S.length ? S : [e]) this.pointB(v); this.vifB(); };
     T.onpointerup = T.onpointercancel = e => { const Q = this.bl_; if (!Q?.L || e.pointerId !== Q.id) return; const L = Q.L; Q.L = null; if (e.type === 'pointercancel' && L.P.length < 12) return this.peindreB(); Q.H.push(copier(Q.F)); if (Q.H.length > 40) Q.H.shift(); L.P = L.P.map(Math.round); Q.F.T.push(L); this.son.lyre?.(Q.F.T.length % 5, .35); this.peindreB(); this.outilsB(); };
     T.oncontextmenu = e => e.preventDefault(); addEventListener('resize', () => { if (this.bl_) { this.mesurerB(); this.peindreB(); } });
