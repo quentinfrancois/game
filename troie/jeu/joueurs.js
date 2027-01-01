@@ -62,6 +62,7 @@ const SiegesEnsemble = {
   nomDe_(c) { return c?.place ? HEROS[c.place.k].nom : 'Ton ami'; },
   // le signal : la bataille ne commence que lorsque les deux camps sont prêts
   brancherSignal_(j) {
+    { const S = this.invite && this.salle, p = S && S.places.find(p => p[2] === S.toi); if (p && HEROS[p[0]]) { j.monHeros_ = p[0]; j.dire('info', `Tu joues ${HEROS[p[0]].nom}${p[1] && HEROS[S.hote] ? `, aux côtés de ton ami, ${HEROS[S.hote].nom}` : ''}.`); } }
     if (!j.gb) return; const E = this, s0 = j.signal; j.envers = E.invite && !!E.envers; if (E.invite) { j.signal = () => { if (j.gbP || j.pretN) return; j.pretN = 1; E.diffuser({ pretS: 1 }); j.dire('info', j.envers ? 'Tes troupes sont prêtes. On attend l’autre camp.' : 'Le signal est donné.'); }; return; }
     j.signal = () => { if (j.gbP) return; const L = E.liens.filter(c => c.envers); if (E.dedans || !L.length || L.some(c => c.pretS)) return s0.call(j); if (!j.pretN) { j.pretN = 1; j.dire('info', `Tes troupes sont prêtes. On attend ${E.nomDe_(L[0])}.`); } for (const c of L) E.dit_(c, 'alerte', `${HEROS[j.ch.hero].nom} est prêt. À toi de donner le signal !`); };
   },
