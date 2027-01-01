@@ -2,48 +2,55 @@
 // La visée : on empoigne le bras. Le doigt tire en arrière, à l'opposé de la cible, et le bras se couche avec lui ; plus on tire, plus le rocher va loin. On voit presque tout le vol, puis un cercle flottant là où il tombera à peu près. Il écrase tout ce qui s'y trouve, les nôtres aussi.
 // Trois servants la rechargent : deux tournent le treuil, un va chercher la pierre et la pose dans la cuiller.
 import * as THREE from '../lib/three.module.min.js';
-import { Bati, maille, PLANS, aspis, BOIS, BOISC, BRONZE, OR, CALC, CALC2, BLEU, ROUGE } from './bati.js';
+import { Bati, maille, PLANS, aspis, BOIS, BOISC, BRONZE, CALC, CALC2, BLEU, ROUGE } from './bati.js';
 import { hauteur, bloque, aLEau, profond, large } from './monde.js';
 import { uni } from './nature.js';
 import { AXE_T, COTE_T, TIRE, PENCHE, LACHE, PAS_P, pierreLeve, pierrePorte, pierrePose } from './gestesservants.js';
 
-const S = Math.sin, C = Math.cos, R = Math.random, TAU = 6.28319, mel = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = (t, a = 0, b = 1) => { t = borne((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const CORDE = [.47, .35, .19], CUIR = [.30, .14, .065];
+const H_ = Math.hypot, S = Math.sin, C = Math.cos, R = Math.random, TAU = 6.28319, mel = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = (t, a = 0, b = 1) => { t = borne((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const CORDE = [.47, .35, .19], CUIR = [.30, .14, .065], CHENE = [.30, .185, .095], CRIN = [.55, .46, .33];
 export const PORTEE = 80, PRES = 12; // du plus loin au plus près
 export const PONT_C = 1.46; // hauteur du plateau de bois au-dessus de la tour : la machine tourne par-dessus les merlons
-const ECRASE = 4.8, ECRASE_AUTO = 4.0, FORCE = 250, FORCE_AUTO = 150, CHARGE = 6, CHARGE_AUTO = 17, G_ = 15, AXE = .62, RECUL = .50, LONG = 2.5, ARME = -1.42, REPOS = -.10, MOU = .70, CRANS = 6, PIERRE = .76;
+const ECRASE = 4.8, ECRASE_AUTO = 4.0, FORCE = 250, FORCE_AUTO = 150, CHARGE = 6, CHARGE_AUTO = 17, CHARGE_DIT = 10, G_ = 15, AXE = .62, RECUL = .50, LONG = 2.5, LF = .36, ARME = -1.25, REPOS = -.10, MOU = .70, CRANS = 6, PIERRE = .76;
 
-// le chargement, de 0 à 1 : quand les servants tournent le treuil, quand la pierre passe dans la cuiller ; hauteur du pont où ils marchent
-const TREUIL = [.03, .68], POSE_ = .76 + .14 * LACHE, PONT_S = .125;
+// le chargement, de 0 à 1 : quand les servants tournent le treuil, quand la pierre passe dans la fronde ; hauteur du pont où ils marchent
+const TREUIL = [.03, .68]; export const POSE_ = .76 + .14 * LACHE, PONT_S = .125;
 
 /* ---------- la machine ---------- */
 const pierre_ = B => { for (const [y, a, b, h] of [[-.40, .20, .36, .20], [-.20, .36, .41, .20], [0, .41, .34, .22], [.22, .34, .14, .16]]) B.fut(0, y, 0, a, b, h, [.43, .39, .31], 3, 7, true, true); return B; };
+// La machine suit la description d'Ammien Marcellin (XXIII, 4) : deux poutres de chêne bombées, percées pour laisser passer les tendons, un seul bras, une fronde à son bout, et un coussin de crin pour l'arrêter
 // l'avant est vers +z ; derrière et sur les côtés, le pont de bois où se tiennent les servants : il tourne avec elle, au-dessus des créneaux
-PLANS.e_catapulte = () => {
-  const B = new Bati(); B.fut(0, 0, 0, 1.36, 1.36, .10, BOIS, 1, 22).fut(0, .03, 0, 1.40, 1.40, .05, BRONZE, 3, 22, false).fut(0, .10, 0, 1.20, 1.14, .10, BOISC, 1, 22);
+export const machineC = roulante => {
+  const B = new Bati(); if (!roulante) B.fut(0, 0, 0, 1.36, 1.36, .10, BOIS, 1, 22).fut(0, .03, 0, 1.40, 1.40, .05, BRONZE, 3, 22, false).fut(0, .10, 0, 1.20, 1.14, .10, BOISC, 1, 22);
   for (const s of [-1, 1]) {
-    B.boite(s * .74, .20, -.05, .26, .34, 3.78, BOIS, 1); for (const z of [-1.90, 1.80]) B.boite(s * .74, .18, z, .32, .39, .14, BRONZE, 3); for (const z of [-.95, 1.42]) B.boite(s * .74, .19, z, .30, .37, .10, BRONZE, 3); // longerons ferrés
-    B.repere(s * .74, .52, 1.06, 0, -.10).boite(0, 0, 0, .26, 1.98, .34, BOIS, 1).boite(0, 1.62, 0, .31, .12, .39, BRONZE, 3).fin(); // montants
+    B.boite(s * .74, .20, -.05, .27, .34, 3.78, CHENE, 1).boite(s * .74, .52, RECUL - .06, .27, .22, 1.60, CHENE, 1, .9).boite(s * .74, .70, RECUL, .26, .34, .98, CHENE, 1, .8); for (const z of [-1.90, 1.80]) B.boite(s * .74, .18, z, .32, .39, .14, BRONZE, 3); for (const z of [-1.02, -.92, -.82, 1.36, 1.46, 1.56]) B.boite(s * .74, .185, z, .31, .375, .07, CORDE, 3); // les deux poutres, bombées là où passent les tendons, cerclées de bronze et de corde
+    B.repere(s * .74, .52, 1.06, 0, -.10).boite(0, 0, 0, .26, 1.98, .34, CHENE, 1); for (const y of [1.50, 1.60, 1.70]) B.boite(0, y, 0, .30, .07, .38, CORDE, 3); B.fin(); // montants, liés à la traverse
     B.repere(s * .74, .50, 1.80, 0, -.47).boite(0, 0, 0, .17, 1.86, .17, BOISC, 1).fin().repere(s * .74, .50, -.36, 0, .74).boite(0, 0, 0, .15, 1.72, .15, BOISC, 1).fin(); // jambes de force
     B.repere(s * .87, AXE, RECUL, 0, 0, -s * Math.PI / 2).fut(0, 0, 0, .36, .33, .13, BRONZE, 3, 16).fut(0, .13, 0, .20, .16, .06, BRONZE, 3, 12).fin().repere(s * 1.04, AXE, RECUL, 0, .5).boite(0, -.34, 0, .06, .68, .09, [.30, .27, .25], 3).fin(); // barillets de bronze et leur levier
     for (let k = 0; k < 7; k++) { const a = k / 7 * TAU, y = S(a), z = C(a); const L = Math.hypot(.54, .10), u = Math.atan2(.10, .54); B.repere(s * .07, AXE + y * .11, RECUL + z * .11, 0, 0, -s * Math.PI / 2).repere(0, 0, 0, 0, z * u, 0).repere(0, 0, 0, 0, 0, s * y * u).fut(0, 0, 0, .062, .075, L, k % 2 ? CORDE : [.38, .28, .15], 3, 6, false).fin().fin().fin(); } // le faisceau de tendons tordus, serré au milieu
     B.boite(s * .74, .54, -1.58, .20, .42, .36, BOIS, 1);
   }
   for (const [z, h] of [[-1.80, .24], [-.62, .18], [1.62, .26]]) B.boite(0, .24, z, 1.40, h, .24, BOISC, 1);
-  B.boite(0, 2.24, .87, 1.94, .30, .36, BOIS, 1); for (const s of [-1, 1]) B.boite(s * .93, 2.22, .87, .12, .34, .40, BRONZE, 3);
-  B.repere(-.52, 2.36, .60, 0, 0, -Math.PI / 2).fut(0, 0, 0, .22, .22, 1.04, CUIR, 3, 12); for (const k of [.10, .36, .62, .88]) B.fut(0, k, 0, .238, .238, .06, CORDE, 3, 12, false); B.fin(); // le coussin que frappe le bras
+  B.boite(0, 2.24, .87, 1.94, .30, .36, CHENE, 1); for (const s of [-1, 1]) B.boite(s * .93, 2.22, .87, .12, .34, .40, BRONZE, 3);
+  B.repere(-.60, 2.36, .58, 0, 0, -Math.PI / 2).fut(0, 0, 0, .16, .25, .16, CRIN, 3, 12).fut(0, .16, 0, .25, .25, .88, CRIN, 3, 12, false).fut(0, 1.04, 0, .25, .16, .16, CRIN, 3, 12); for (const k of [.14, .44, .70, 1.00]) B.fut(0, k, 0, .262, .262, .055, CORDE, 3, 12, false); B.fin(); // le coussin de crin que frappe le bras
   aspis(B, 0, 2.42, 1.10, 0, .44, BLEU, 0);
   // le pont : deux poutres et trois traverses dessous, des planches, un bord, et la réserve de pierres à droite de la cuiller
   for (const s of [-1, 1]) B.boite(s * .60, -.06, -1.75, .20, .12, 2.5, BOIS, 1).boite(s * 1.52, -.06, -1.72, .16, .10, 2.45, BOIS, 1); for (const z of [-.62, -1.95, -2.88]) B.boite(0, -.05, z, 3.42, .11, .18, BOISC, 1);
   for (let i = 0; i < 4; i++) B.boite(0, .05 + (i % 2) * .008, -2.17 - i * .235, 3.50 - (i % 3) * .05, .07, .222, i % 2 ? BOIS : BOISC, 1); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) B.boite(s * (1.06 + i * .245), .05 + (i % 2) * .008, -1.25, .232, .07, 1.60 - (i % 2) * .06, i % 2 ? BOISC : BOIS, 1);
-  B.boite(0, .12, -2.99, 3.50, .10, .07, BOISC, 1); for (const s of [-1, 1]) { B.boite(s * 1.71, .12, -1.74, .07, .10, 2.56, BOISC, 1); for (const z of [-2.96, -1.75, -.50]) B.fut(s * 1.71, .05, z, .055, .045, .66, BOIS, 1, 8).fut(s * 1.71, .70, z, .065, .05, .06, BRONZE, 3, 8); for (const [z, l] of [[-2.355, 1.21], [-1.125, 1.25]]) B.boite(s * 1.71, .60, z, .035, .035, l, CORDE, 3); } B.boite(0, .60, -2.96, 3.42, .035, .035, CORDE, 3);
+  B.boite(0, .12, -2.99, 3.50, .10, .07, BOISC, 1); for (const s of [-1, 1]) { B.boite(s * 1.71, .12, -1.74, .07, .10, 2.56, BOISC, 1); if (roulante) continue; for (const z of [-2.96, -1.75, -.50]) B.fut(s * 1.71, .05, z, .055, .045, .66, BOIS, 1, 8).fut(s * 1.71, .70, z, .065, .05, .06, BRONZE, 3, 8); for (const [z, l] of [[-2.355, 1.21], [-1.125, 1.25]]) B.boite(s * 1.71, .60, z, .035, .035, l, CORDE, 3); } if (!roulante) B.boite(0, .60, -2.96, 3.42, .035, .035, CORDE, 3);
   for (const [x, z, q] of [[1.44, -2.10, .74], [-1.42, -2.70, .78], [-.98, -2.76, .62], [-1.42, -2.24, .66]]) { B.repere(x, .12 + .37 * q, z, x * 5, z); pierre_(B.echelle(q)).fin().fin(); }
   return B;
 };
-// le bras, dressé : l'essieu à l'origine, la cuiller en haut
+PLANS.e_catapulte = () => machineC();
+// le bras, dressé : l'essieu à l'origine, les crochets de la fronde en haut
 PLANS.e_bras = () => {
-  const B = new Bati(); B.boite(0, -.30, 0, .26, 1.30, .30, BOISC, 1, .90).boite(0, .98, 0, .225, 1.36, .25, BOISC, 1, .74); for (const y of [.18, .74, 1.22, 1.68, 2.06]) B.boite(0, y, 0, .30 - y * .045, .13, .33 - y * .045, y > 2 ? BRONZE : CORDE, 3);
-  B.repere(0, LONG, -.10, 0, Math.PI / 2).fut(0, 0, 0, .15, .40, .20, BRONZE, 3, 14).fut(0, .18, 0, .40, .44, .12, BRONZE, 3, 14, false).fut(0, .28, 0, .455, .455, .04, OR, 3, 14, false).fin(); return B;
+  const B = new Bati(); B.boite(0, -.30, 0, .26, 1.30, .30, BOISC, 1, .90).boite(0, .98, 0, .225, 1.36, .25, BOISC, 1, .74); for (const y of [.18, .74, 1.22, 1.68, 2.06]) B.boite(0, y, 0, .30 - y * .045, .13, .33 - y * .045, CORDE, 3);
+  B.boite(0, 2.28, 0, .21, .30, .23, BRONZE, 3).repere(-.25, LONG, 0, 0, 0, -Math.PI / 2).fut(0, 0, 0, .05, .05, .50, BRONZE, 3, 8).fin(); for (const s of [-1, 1]) B.repere(s * .21, LONG, 0).boite(0, -.07, 0, .05, .14, .15, BRONZE, 3).boite(0, .04, .05, .045, .12, .045, BRONZE, 3).fin(); return B;
+};
+// la fronde : deux paires de cordes et une poche de cuir qui prend la pierre par-dessous. L'origine est aux crochets, la poche au bout
+PLANS.e_fronde = () => {
+  const B = new Bati(); for (const s of [-1, 1]) for (const t of [-1, 1]) { const x = s * .13, y = LF + .02, z = t * .24; B.repere(s * .19, 0, 0, 0, 0, -Math.atan2(x, y)).repere(0, 0, 0, 0, Math.atan2(z, H_(x, y))).fut(0, 0, 0, .022, .022, H_(x, y, z), CORDE, 3, 5, false).fin().fin(); }
+  for (const [y, a, b, h] of [[LF - .03, .375, .385, .05], [LF + .02, .385, .30, .20], [LF + .22, .30, .10, .13]]) B.fut(0, y, 0, a, b, h, CUIR, 3, 14, y > LF + .2); return B.fut(0, LF - .05, 0, .39, .39, .035, CORDE, 3, 14, false);
 };
 PLANS.e_roc = () => pierre_(new Bati());
 // le treuil, sur son axe : un tambour, une bobine, et de chaque côté deux barres en croix, une par servant
@@ -63,7 +70,10 @@ PLANS.tourCatapulte = () => {
   B.fenetre(0, .85, w * .60 + .16, 1.25, 2.3, 0, { g: 1, cadre: CALC2 }); for (let k = 1; k < 4; k++) B.repere(0, 0, 0, k * Math.PI / 2).boite(0, -.8, w * .60, 2.0, 2.1, .9, CALC2, 7, .8).fin(); for (let k = 0; k < 4; k++) { B.repere(0, 0, 0, k * Math.PI / 2); for (const s of [-1, 1]) aspis(B, s * w * .30, 5.6, w / 2 + .10, 0, .62, k % 2 ? BLEU : ROUGE, 0); B.fin(); } return B;
 };
 
-const cle = a => Math.round(a.x * 4) + '_' + Math.round(a.z * 4);
+// celles du fort ont leur place pour nom ; celles qui roulent, le numéro de leur troupe
+const cle = a => a.bat ? 'm' + (a.bat.nid ?? a.bat.id) : Math.round(a.x * 4) + '_' + Math.round(a.z * 4);
+// la fronde pend au bout du bras ; au lâcher elle traîne derrière lui, passe par-dessus, s'ouvre, puis retombe devant. Angle mesuré depuis le haut, comme celui du bras
+const fronde_ = t => t < 0 ? Math.PI : t < .15 ? -Math.PI + (Math.PI + .30) * Math.pow(t / .15, 1.5) : Math.PI - (Math.PI - .30) * Math.exp(-(t - .15) * 5) * (1 + (t - .15) * 5);
 const tour_ = (de, a, m) => { let d = (a - de + Math.PI) % TAU; if (d < 0) d += TAU; return borne(d - Math.PI, -m, m); };
 // l'envol : une vraie parabole, assez haute pour qu'on suive le rocher des yeux
 const envol = (y0, y1, d) => { const T = 1.05 + d / 50; return [T, (y1 - y0 + .5 * G_ * T * T) / T]; };
@@ -73,18 +83,18 @@ const jet_ = k => mel(PRES + 1.5, PORTEE, Math.pow(k, 1.3)), tension = d => Math
 
 export const Catapultes = {
   /* ----- les trouver ----- */
-  catas() { const L = []; for (const b of this.batis) { if (!b.camp || !b.pret || b.mort) continue; if (b.genre === 'fort') { for (const a of b.armes || []) if (a.arme === 'catapulte') { a.fo_ = b; L.push(a); } } else if (b.arme === 'catapulte' && b.engin) L.push(b); } return L; },
+  catas() { const L = []; for (const b of this.batis) { if (!b.camp || !b.pret || b.mort) continue; if (b.genre === 'fort') { for (const a of b.armes || []) if (a.arme === 'catapulte') { a.fo_ = b; L.push(a); } } else if (b.arme === 'catapulte' && b.engin) L.push(b); } for (const b of this.bats) if (b.T.cata && b.camp && !b.cache && !b.mort) { const a = b.membres[0]; if (a?.engin && a.etat === 'vif') L.push(a); } return L; },
   // h : hauteur du plateau au-dessus de a.y ; e : taille
   monterCata(a, h, e, x = a.x, z = a.z) {
-    const m = (k, ...p) => { const q = maille(this.geos[k] ??= PLANS[k]().geo(), ...p); q.userData.mobile = true; return q; }, g = a.engin = m('e_catapulte', x, a.y + h, z, a.ry); g.scale.setScalar(e); a.hE = h; a.eE = e; a.bras = m('e_bras', 0, AXE, RECUL); a.roc = m('e_roc', 0, LONG, .30); a.roc.scale.setScalar(PIERRE); a.bras.add(a.roc); a.pierre = m('e_roc', 0, 0, 0); a.pierre.scale.setScalar(PIERRE); a.servants_ = null; a.roue = undefined; a.treuil = m('e_treuil', 0, .74, -1.58); a.corde = m('e_corde', 0, .80, -1.58);
-    for (const q of [a.treuil, a.corde]) q.castShadow = false; g.add(a.bras, a.treuil, a.corde, a.pierre); a.ch = .4 + R() * .6; a.lt = 9; a.tir = R() * 3; a.vise = a.ry; this.bougerCata_(a, 0); this.sc.add(g); return a;
+    const m = (k, ...p) => { const q = maille(this.geos[k] ??= PLANS[k]().geo(), ...p); q.userData.mobile = true; return q; }, g = a.engin = m(a.T?.cata ? 'e_mobile' : 'e_catapulte', x, a.y + h, z, a.ry); g.scale.setScalar(e); a.hE = h; a.eE = e; a.bras = m('e_bras', 0, AXE, RECUL); a.fronde = m('e_fronde', 0, LONG, 0); a.fronde.rotation.x = Math.PI; a.roc = m('e_roc', 0, LF, 0); a.roc.scale.setScalar(PIERRE); a.fronde.add(a.roc); a.bras.add(a.fronde); a.pierre = m('e_roc', 0, 0, 0); a.pierre.scale.setScalar(PIERRE); a.servants_ = null; a.roue = undefined; a.treuil = m('e_treuil', 0, .74, -1.58); a.corde = m('e_corde', 0, .80, -1.58);
+    for (const q of [a.treuil, a.corde, a.fronde]) q.castShadow = false; g.add(a.bras, a.treuil, a.corde, a.pierre); a.ch = .4 + R() * .6; a.lt = 9; a.tir = R() * 3; a.vise = a.ry; this.bougerCata_(a, 0); this.sc.add(g); return a;
   },
   armerTourC(b) { b.arme = 'catapulte'; this.monterCata(b, (5.6 + PONT_C) * GRANDE, 1.30 * GRANDE); },
   /* ----- la servir : retendre le bras, poser le rocher, pointer, tirer ----- */
   servirCata(a, dt) {
-    if (!a.engin) return; const moi = a.main > this.t, vite = 1 / Math.max(.05, this.lent || 1); if (a.lt > .7) a.ch = Math.min(1, a.ch + dt * (moi ? Math.min(vite, 3.2) / CHARGE : 1 / CHARGE_AUTO)); this.bougerCata_(a, dt); const d = tour_(a.engin.rotation.y, a.vise, 9), v = a.pointe ? dt * Math.min(vite, 3) * 2.4 : dt * 1.15; if (a.lt > .7) a.engin.rotation.y += borne(d, -v, v);
-    const o = a.but; if (o) { a.vise = Math.atan2(o.x - a.x, o.z - a.z); if (a.ch >= 1 && a.lt > .9 && Math.abs(tour_(a.engin.rotation.y, a.vise, 9)) < .05) { a.but = null; a.anT = a.bras.rotation.x; a.mou = 0; a.lt = 0; a.ch = 0; a.jet = o; this.son.jouer('catapulte', a.x, a.z); } return; }
-    if (moi || a.pointe || a.ch < 1) return; if ((a.tir -= dt) > 0) return; a.tir = .7 + R() * .6; if (this.t - (a.fo_?.viseT ?? -999) < 100 && !a.fo_.armes.some(q => q !== a && q.arme === 'catapulte' && q.ch >= 1 && !q.but)) return; const c = this.proieCata_(a); if (c) a.but = { x: c.x + c.vx, z: c.z + c.vz, r: 5.2, seul: true };
+    if (!a.engin) return; const moi = a.main > this.t, vite = 1 / Math.max(.05, this.lent || 1); if (a.lt > .7 && !(a.sol_ > 0)) a.ch = Math.min(1, a.ch + dt * (moi ? Math.min(vite, 3.2) / CHARGE : 1 / (a.bat?.cible && a.bat.ordre === 'attaquer' ? CHARGE_DIT : CHARGE_AUTO))); this.bougerCata_(a, dt); const d = tour_(a.engin.rotation.y, a.vise, 9), v = (a.pointe ? dt * Math.min(vite, 3) * 2.4 : dt * 1.15) * (a.bat ? .6 : 1); if (a.lt > .7 && !(a.sol_ > 0)) a.engin.rotation.y += borne(d, -v, v);
+    const o = a.but; if (o) { a.vise = Math.atan2(o.x - a.x, o.z - a.z); if (a.ch >= 1 && a.lt > .9 && !(a.sol_ > 0) && Math.abs(tour_(a.engin.rotation.y, a.vise, 9)) < .05) { a.but = null; a.anT = a.bras.rotation.x; a.mou = 0; a.lt = 0; a.ch = 0; a.jet = o; this.son.jouer('catapulte', a.x, a.z); } return; }
+    if (moi && !a.bat || a.pointe || a.ch < 1 || a.sol_ > 0) return; if ((a.tir -= dt) > 0) return; a.tir = .7 + R() * .6; if (a.bat) { if (a.bat.paix) return; const c = this.proieOrdre_(a); if (moi && !c) return; if (c !== undefined) { if (c) a.but = { x: c.x + c.vx, z: c.z + c.vz, r: c.mur ? 3 : 4.4, seul: true }; return; } } /* celle qui roule tire d'abord sur ce qu'on lui a désigné */ if (this.t - (a.fo_?.viseT ?? -999) < 100 && !a.fo_.armes.some(q => q !== a && q.arme === 'catapulte' && q.ch >= 1 && !q.but)) return; const c = this.proieCata_(a); if (c) a.but = { x: c.x + c.vx, z: c.z + c.vz, r: 5.2, seul: true };
   },
   // d'eux-mêmes, les servants visent le gros d'une troupe, devinent mal où elle va, et ne tirent jamais près des nôtres
   proieCata_(a) {
@@ -95,7 +105,7 @@ export const Catapultes = {
     const e = a.eE, g = a.engin, c = a.ch; let an, k = 1, rec = 0;
     if (a.lt < .9) { const t = a.lt += dt; k = 0; an = t < .15 ? mel(a.anT ?? ARME, REPOS, (t / .15) ** 2) : REPOS - .20 * Math.exp(-(t - .15) * 6) * Math.abs(S((t - .15) * 17)); rec = t < .12 ? 0 : Math.exp(-(t - .12) * 7) * C((t - .12) * 26); if (a.jet && t >= .13) { const o = a.jet; a.jet = null; this.jeterRoc_(a, o); } }
     else { const n = CRANS, q = borne((c - TREUIL[0]) / (TREUIL[1] - TREUIL[0]), 0, 1) * n, f = q - Math.floor(q); k = Math.min(1, (Math.floor(q) + doux(f, ...TIRE)) / n); an = mel(REPOS, ARME, k); { const v = c < 1 ? 0 : a.pointe ? 1 - (a.tend || 0) : a.but ? 1 - (a.but.k ?? 1) : a.prise_ ? 1 : 0, m = a.mou || 0; a.mou = m + (v - m) * Math.min(1, dt / Math.max(.3, this.lent || 1) * (v > m ? 9 : 26)); an += MOU * a.mou; if (a.pointe && c >= 1) an += .010 * doux(a.tend || 0, .6, 1) * S(this.t * 90); k -= MOU / (REPOS - ARME) * a.mou; } if (c < TREUIL[1] && dt && Math.floor(q) !== a.cran) { a.cran = Math.floor(q); if (a.main > this.t && a.cran % 2) this.son.jouer('pose', a.x, a.z); } } // cran après cran
-    a.bras.rotation.x = an; a.treuil.rotation.x = PENCHE - k * CRANS * Math.PI / 2; a.roc.visible = a.lt >= .9 ? c >= POSE_ : !!a.jet; this.pierreC_(a); const L = 2.06, y = AXE + L * C(an), z = RECUL + L * S(an), dy = y - .80, dz = z + 1.58, l = Math.hypot(dy, dz); a.corde.visible = a.treuil.visible && a.lt > .9 && l > .1; a.corde.scale.set(1, l, 1); a.corde.rotation.x = Math.atan2(dz, dy);
+    a.roc.visible = a.lt >= .9 ? c >= POSE_ : !!a.jet; a.bras.rotation.x = an; a.fronde.rotation.x = fronde_(a.lt < 2.5 ? a.lt : -1) - an; a.fronde.scale.z = a.roc.visible ? 1 : .55; a.treuil.rotation.x = PENCHE - k * CRANS * Math.PI / 2; this.pierreC_(a); const L = 2.06, y = AXE + L * C(an), z = RECUL + L * S(an), dy = y - .80, dz = z + 1.58, l = Math.hypot(dy, dz); a.corde.visible = a.treuil.visible && a.lt > .9 && l > .1; a.corde.scale.set(1, l, 1); a.corde.rotation.x = Math.atan2(dz, dy);
     const s = S(g.rotation.y), o = C(g.rotation.y), w = -rec * .20 * e; g.position.set(a.x + s * w, a.y + a.hE + Math.max(0, rec) * .05 * e, a.z + o * w);
   },
   /* ----- ses trois servants : deux au treuil, un à la pierre ; tout se lit dans l'avancement du chargement ----- */
@@ -105,22 +115,22 @@ export const Catapultes = {
     if (a.lt < .9 || c < .22) return [...A, 'vRepos', -1]; if (c < .32) return va(A, P, (c - .22) / .10); if (c < .52) return [...P, 'sLeve', (c - .32) / .20]; if (c < .72) return va(P, Q, (c - .52) / .20, true); if (c < .76) return [...Q, 'sPose', 0]; if (c < .90) return [...Q, 'sPose', (c - .76) / .14]; if (c < .985) return va(Q, A, (c - .90) / .085); return [...A, 'vRepos', -1];
   },
   tailleS_(a) { return 1.12 + .18 * a.eE; },
-  // la pierre : sur le tas, puis dans ses mains, puis dans la cuiller
+  // la pierre : sur le tas, puis dans ses mains, puis dans la poche de la fronde
   pierreC_(a) {
     const c = a.ch, m = a.pierre, h = this.tailleS_(a) / a.eE; m.visible = !(a.lt >= .9 && c >= POSE_); if (!m.visible) return; if (a.lt < .9 || c < .32) { m.position.set(1.40, PONT_S + .36 * h, -2.44); m.rotation.set(0, 0, 0); return; }
     const [x, z, w, g, u] = this.porteurC_(a, c), [y, d] = g === 'sLeve' ? pierreLeve(u) : g === 'sPorte' ? pierrePorte(u) : pierrePose(u); m.position.set(x + S(w) * d * h, PONT_S + y * h, z + C(w) * d * h); m.rotation.set(0, (g === 'sLeve' ? w - Math.PI / 2 : w - Math.PI / 2), 0);
-    if (g === 'sPose') { const k = doux(u, .20, LACHE), L = LONG, y1 = AXE + L * C(ARME) - .30 * S(ARME), z1 = RECUL + L * S(ARME) + .30 * C(ARME); m.position.y = mel(m.position.y, y1, k); m.position.z = mel(m.position.z, z1, k); }
+    if (g === 'sPose') { const k = doux(u, .20, LACHE), L = LONG, y1 = AXE + L * C(ARME) - LF, z1 = RECUL + L * S(ARME); m.position.y = mel(m.position.y, y1, k); m.position.z = mel(m.position.z, z1, k); }
   },
   majServants(dt) {
-    const L = this.servants ??= []; L.length = 0; const J = this.loupe || 1; for (const a of this.catas()) {
+    for (const b of this.bats) if (b.T.cata && b.cache) { const g = b.membres[0]?.engin; if (g?.visible) g.visible = false; } const L = this.servants ??= []; L.length = 0; const J = this.loupe || 1; for (const a of this.catas()) {
       const g = a.engin; if (!g) continue; const e = a.eE, c = a.ch, V = a.servants_ ??= [0, 1, 2].map(i => ({ bat: null, camp: a.camp ?? 1, T: { geo: 'ouvrier' }, etat: 'vif', range: 1, clA: 'vRepos', clB: 'vRepos', phA: 0, phB: R(), mx: 1, tang: 0, roul: 0, eclat: 0, id: 900 + i * 37 + (Math.round(a.x * 3 + a.z * 7) % 61), ty: 0, v: 0, w: 0 })), H = this.tailleS_(a), h = H / e, r = g.rotation.y, s = S(r), o = C(r), tir = a.lt < .9, joie = a.lt < 1.5 && a.main > this.t;
-      for (let i = 0; i < 3; i++) { const f = V[i]; let x, z, w, cl, ph; if (i < 2) { const tr = !tir && c > TREUIL[0] && c < TREUIL[1]; x = (i ? 1 : -1) * (1.20 + COTE_T * h); z = -1.58 + AXE_T[1] * h; w = tr || !tir && c < TREUIL[0] ? Math.PI : (i ? -1 : 1) * .25; cl = tr ? i ? 'sTreuilG' : 'sTreuilD' : 'vRepos'; ph = tr ? (c - TREUIL[0]) / (TREUIL[1] - TREUIL[0]) * CRANS + (i ? .06 : 0) : -1; if (joie && i) { cl = 'vCri'; ph = -.5; } } else { [x, z, w, cl, ph] = this.porteurC_(a, c); if (joie) { cl = 'vCri'; ph = -.5; } }
-        f.w += borne(tour_(f.w, w, 9), -dt * 6, dt * 6); f.x = a.x + (o * x + s * z) * e; f.z = a.z + (o * z - s * x) * e; f.y = a.y + a.hE + PONT_S * e; f.cap = r + f.w; f.ech = H / J; if (f.clB !== cl) { f.clA = f.clB; f.phA = f.phB; f.clB = cl; f.mx = 0; f.phB = 0; } f.mx = Math.min(1, f.mx + dt * 5); f.phB = ph < 0 ? f.phB + dt * (ph === -.5 ? .6 : .25) : ph; L.push(f); }
+      for (let i = 0; i < 3; i++) { const f = V[i]; let x, z, w, cl, ph, pont = 1; if (i < 2) { const tr = !tir && c > TREUIL[0] && c < TREUIL[1]; x = (i ? 1 : -1) * (1.20 + COTE_T * h); z = -1.58 + AXE_T[1] * h; w = tr || !tir && c < TREUIL[0] ? Math.PI : (i ? -1 : 1) * .25; cl = tr ? i ? 'sTreuilG' : 'sTreuilD' : 'vRepos'; ph = tr ? (c - TREUIL[0]) / (TREUIL[1] - TREUIL[0]) * CRANS + (i ? .06 : 0) : -1; if (joie && i) { cl = 'vCri'; ph = -.5; } } else { [x, z, w, cl, ph] = this.porteurC_(a, c); if (joie) { cl = 'vCri'; ph = -.5; } } if (a.sol_ > 0) [x, z, w, cl, ph, pont] = this.descendreServant_(a, i, x, z, w, cl, ph);
+        f.w += borne(tour_(f.w, w, 9), -dt * 6, dt * 6); f.x = a.x + (o * x + s * z) * e; f.z = a.z + (o * z - s * x) * e; f.y = a.bat ? this.hautServant_(a, x, z, pont, f.x, f.z) : a.y + a.hE + PONT_S * e; f.cap = r + f.w; f.ech = H / J; if (f.clB !== cl) { f.clA = f.clB; f.phA = f.phB; f.clB = cl; f.mx = 0; f.phB = 0; } f.mx = Math.min(1, f.mx + dt * 5); f.phB = ph < 0 ? f.phB + dt * (ph === -.5 ? .6 : .25) : ph; L.push(f); }
     }
   },
   // la tour s'écroule : ils tombent avec elle
-  perdreServants(b) { for (const a of b.armes || [b]) for (const f of a.servants_ || []) if (f.x !== undefined && !this.tisFige && !b.rase) { const q = { ...f, T: { ...f.T }, seul: true, pv: 0, t: 0, ech: f.ech * (this.loupe || 1) }, u = R() * TAU; this.corps.push(q); this.chuter(q, S(u) * 3, 2 + R() * 2, C(u) * 3, .4, (R() - .5) * 2, [f.x, f.y, f.z, 0, 0]); } for (const a of b.armes || [b]) if (a.servants_) a.servants_ = null; },
-  boucheC(a, cap = a.engin.rotation.y) { const e = a.eE; return [a.x + S(cap) * .3 * e, a.y + a.hE + (AXE + LONG) * e, a.z + C(cap) * .3 * e]; },
+  perdreServants(b) { for (const a of b.armes || [b]) for (const f of a.servants_ || []) if (f.x !== undefined && !this.tisFige && !b.rase) { const q = { ...f, T: { ...f.T }, seul: true, pv: 0, t: 0, ech: f.ech * (this.loupe || 1) }, u = R() * TAU; this.corps.push(q); this.chuter(q, S(u) * 3, 2 + R() * 2, C(u) * 3, (R() < .5 ? .8 : -.7), (R() - .5) * 2, [f.x, f.y, f.z, 0, 0]); } for (const a of b.armes || [b]) if (a.servants_) a.servants_ = null; },
+  boucheC(a, cap = a.engin.rotation.y) { const e = a.eE; return [a.x + S(cap) * .3 * e, a.y + a.hE + (AXE + LONG + LF) * e, a.z + C(cap) * .3 * e]; },
   /* ----- le rocher ----- */
   jeterRoc_(a, o) {
     const q = R() * TAU, l = Math.sqrt(R()) * o.r, bx = o.x + S(q) * l, bz = o.z + C(q) * l, p0 = this.boucheC(a), y1 = hauteur(bx, bz), d = Math.hypot(bx - p0[0], bz - p0[2]), [T, vy] = envol(p0[1], y1, d), seul = !!o.seul; if (!seul) a.trace = { p: p0.slice(), v: [(bx - p0[0]) / T, vy, (bz - p0[2]) / T], T, x: bx, z: bz, t: this.t };
@@ -214,17 +224,17 @@ export const Visee = {
   cataSous(px, py, souris) {
     const k = document.documentElement.classList.contains('tel') ? 1.29 : 1; let r = null, m = 1; for (const a of this.jeu.catas()) { const y = a.engin.position.y, e = this.ecran(a.x, y + 1.0 * a.eE, a.z), h = e && this.ecran(a.x, y + 3.2 * a.eE, a.z); if (!e || !h) continue; const t = Math.max((souris ? 20 : 30) * k, Math.abs(e[1] - h[1]) * 1.15), d = Math.hypot(e[0] - px, e[1] - py) / t; if (d < m) { m = d; r = a; } } return r;
   },
-  prendreCata(p) { if (this.pose || this.trace_ || this.vise || this.viseOeil || this.pave_ || this.brosse_ || this.pilon_ || p.b) return null; const c = this.cataSous(p.x, p.y, p.souris); return c && p.moi && this.sel.has(p.moi) ? null : c; },
+  prendreCata(p) { if (this.pose || this.trace_ || this.vise || this.viseOeil || this.pave_ || this.brosse_ || this.pilon_ || p.b) return null; const c = this.cataSous(p.x, p.y, p.souris); return c && p.moi && p.moi !== c.bat && this.sel.has(p.moi) ? null : c; },
   toucherCatas(px, py, souris) {
-    const c = this.cataSous(px, py, souris), m = this.mienSous(px, py, 26, 20); if (c && !(m && this.sel.size)) { this.choisirCata(c, px, py); return true; } if (!this.cata_) return false; const [x, z] = this.sol(px, py), q = !m && this.batiSous(px, py); this.lacherCata(); if (m || q && !q.trace && !(q.genre === 'fort' && this.jeu.ecartFort(q, x, z) > 1)) return false;
+    let c = this.cataSous(px, py, souris), m = this.mienSous(px, py, 26, 20); if (m?.T.cata) { c = m.membres[0]?.engin ? m.membres[0] : null; m = null; } else if (c?.bat && m) c = null; if (c?.bat && [...this.sel].some(b => b.T.soutien)) return false; /* des réparateurs sont choisis : le doigt la leur désigne */ if (c && !(m && this.sel.size)) { this.choisirCata(c, px, py); return true; } if (!this.cata_ || this.cata_[0].bat) return false; const [x, z] = this.sol(px, py), q = !m && this.batiSous(px, py); this.lacherCata(); if (m || q && !q.trace && !(q.genre === 'fort' && this.jeu.ecartFort(q, x, z) > 1)) return false;
     this.dirait('fronde', 'Pose le doigt sur la catapulte, tire son bras en arrière, puis lâche.'); return true; // un simple toucher ne tire pas, il repose la catapulte
   },
   // deux touches rapides : toutes les catapultes de l'écran, et toujours celles du même fort ; toucher encore une tour : sa fiche
   choisirCata(c, px, py) {
-    const V = this.cata_, n = performance.now(), D = this.toucheC_, deux = this.deuxFois ? this.deuxFois('cata', px, py) : D && n - D[0] < 420 && Math.hypot(px - D[1], py - D[2]) < 34; this.toucheC_ = [n, px, py]; if (deux) { const j = this.jeu, L = j.catas().filter(a => { if (a === c || c.fo_ && a.fo_ === c.fo_) return true; const e = this.ecran(a.x, a.engin.position.y + a.eE, a.z); return e && e[0] > 0 && e[0] < this.W && e[1] > 0 && e[1] < this.H; }); if (L.length > 1) { this.prendreCatas([c, ...L.filter(a => a !== c)]); return this.dirait('salve', 'Toutes ensemble ! Leurs rochers tombent autour du même point, mais il faudra toutes les retendre.'); } }
-    if (V?.includes(c)) { this.lacherCata(); if (c.genre) this.ouvrirBati(c); return; } this.prendreCatas([c]);
+    const V = this.cata_, n = performance.now(), D = this.toucheC_, deux = this.deuxFois ? this.deuxFois('cata', px, py) : D && n - D[0] < 420 && Math.hypot(px - D[1], py - D[2]) < 34; this.toucheC_ = [n, px, py]; if (deux) { const j = this.jeu, L = j.catas().filter(a => { if (!a.bat !== !c.bat) return false; if (a === c || c.fo_ && a.fo_ === c.fo_) return true; const e = this.ecran(a.x, a.engin.position.y + a.eE, a.z); return e && e[0] > 0 && e[0] < this.W && e[1] > 0 && e[1] < this.H; }); if (L.length > 1) { this.prendreCatas([c, ...L.filter(a => a !== c)]); return this.dirait('salve', 'Toutes ensemble ! Leurs rochers tombent autour du même point, mais il faudra toutes les retendre.'); } }
+    if (V?.includes(c) && !c.bat) { this.lacherCata(); if (c.genre) this.ouvrirBati(c); return; } this.prendreCatas([c]);
   },
-  prendreCatas(L) { if (!L.length) return; if (this.sel.size) this.choisir([]); this.cata_ = L; this.son.jouer('baliste', L[0].x, L[0].z); navigator.vibrate?.(10); this.gardeT_ = -99; if (!this.dits?.cata) this.dirait('cata', 'Empoigne le bras et tire-le en arrière, à l’opposé de ta cible. Plus il se couche, plus le rocher va loin. Lâche ! Il n’épargne pas les tiens.'); else this.dirait('syracuse', 'Homère n’a jamais vu de catapulte : la première est née à Syracuse, en 399 avant J.-C.'); },
+  prendreCatas(L) { if (!L.length) return; if (L[0].bat) { this.choisir(L.map(a => a.bat), true); this.cata_ = L; } else { if (this.sel.size) this.choisir([]); this.cata_ = L; } this.son.jouer('baliste', L[0].x, L[0].z); navigator.vibrate?.(10); this.gardeT_ = -99; if (L[0].bat && !this.dits?.cataR) return this.dirait('cataR', 'Tire son bras en arrière, puis lâche : elle lance. Pose longtemps le doigt au sol : ses servants descendent et la poussent jusque-là.'); if (!this.dits?.cata) this.dirait('cata', 'Empoigne le bras et tire-le en arrière, à l’opposé de ta cible. Plus il se couche, plus le rocher va loin. Lâche ! Il n’épargne pas les tiens.'); else this.dirait('syracuse', 'Homère n’a jamais vu de catapulte : la première est née à Syracuse, en 399 avant J.-C.'); },
   lacherCata() { this.cata_ = null; },
   /* ----- viser : on tire le bras ----- */
   // la course du doigt pour la portée entière, toujours la même : un même geste donne un même tir
@@ -232,7 +242,7 @@ export const Visee = {
   // le point visé par l'écran, à la hauteur y
   surPlan_(px, py, y) { const C = this.camera, a = new THREE.Vector3(px / this.W * 2 - 1, 1 - py / this.H * 2, .5).unproject(C).sub(C.position).normalize(), k = a.y < -.02 ? (y - C.position.y) / a.y : 0; return k > 0 && k < 900 ? [C.position.x + a.x * k, C.position.z + a.z * k] : null; },
   debutTir(p) {
-    if (p.cata && !this.cata_?.includes(p.cata)) this.prendreCatas([p.cata]); const j = this.jeu, V = j.catas(), L = (this.cata_ || []).filter(a => V.includes(a)); this.mode = null; if (!L.length) { this.cata_ = null; this.mode = 'glisse'; return; } if (this.sel.size) this.choisir([]); this.lacher();
+    if (p.cata && !this.cata_?.includes(p.cata)) this.prendreCatas([p.cata]); const j = this.jeu, V = j.catas(), L = (this.cata_ || []).filter(a => V.includes(a)); this.mode = null; if (!L.length) { this.cata_ = null; this.mode = 'glisse'; return; } if (!L[0].bat && this.sel.size) this.choisir([]); this.lacher(); for (const a of L) if (a.bat && (a.v > .05 || a.bat.route.length)) a.bat.aller(a.x, a.z); /* elle roulait : on l'arrête pour viser */
     // pas encore prête : on vise quand même, elle tirera dès que ses servants auront fini
     if (L.some(a => a.but)) j.cesserCata(L.map(cle).join(' ')); const a = L.includes(p.cata) ? p.cata : L.reduce((m, q) => q.ch > m.ch ? q : m); this.mode = 'tir'; this.tir_ = { L, a, prise: !!p.cata, n: performance.now(), tenu: 0, d0: [p.x0, p.y0], e: [p.x, p.y], k: 0, non: true, nous: false, rouge: 0, cran: 0, lent: LENT_, ph: R() * TAU }; navigator.vibrate?.(14); this.son.jouer('touche'); if (!j.gb && !this.amis && (j.lent ?? 1) === 1) { j.lent = LENT_; this.lentC_ = LENT_; } this.suiteTir(p.x, p.y);
   },
@@ -273,7 +283,7 @@ export const Visee = {
   },
   // autour de la machine choisie : un cercle aussi fin que ceux des troupes, pâle tant que ses servants travaillent
   cercleC_(Z, a, px) {
-    const y = a.engin.position.y + .12, on = a.lt > .9 && a.ch >= 1, k = a.vuC_ = borne((a.vuC_ ?? (on ? 1 : 0)) + (on ? .07 : -.2), 0, 1); Z.cercle(a.x, a.z, 3.1 * a.eE * (1 + .10 * (1 - doux(k))), px(a.x, y, a.z) * 1.9, IVOIRE_, .30 + .60 * k, .05, 0, y);
+    const y = a.bat ? a.y + .14 : a.engin.position.y + .12, on = a.lt > .9 && a.ch >= 1, k = a.vuC_ = borne((a.vuC_ ?? (on ? 1 : 0)) + (on ? .07 : -.2), 0, 1); Z.cercle(a.x, a.z, 3.1 * a.eE * (1 + .10 * (1 - doux(k))), px(a.x, y, a.z) * 1.9, IVOIRE_, .30 + .60 * k, .05, 0, y);
   },
   // de la cuiller au doigt : deux brins de chanvre noués à un anneau. Ils pendent, puis se tendent, et le bras suit la main
   brins_(A, t, o, un) {

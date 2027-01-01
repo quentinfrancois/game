@@ -16,7 +16,7 @@ export const Fronts = {
   estBloc(b) { return !b.cav && !b.civ && b.membres.length > 5 && !b.T.geant && !b.T.creature && !b.haut && !b.main && !b.deroute && !b.commando && !b.cerne && !(b.peur > 0) && b.ordre !== 'rempart' && b.ordre !== 'defile'; },
   // le rectangle d'une troupe : son cadre quand elle est posée, ses hommes quand elle marche
   mesurer_(p) {
-    const b = p.b, s = p.s = S(b.cap), c = p.c = C(b.cap); if (!b.marche) { const h = b.prof / 2; p.hp = h; p.hl = (Math.min(b.col, b.membres.length) - 1) * b.ecart / 2; p.x = b.x - s * h; p.z = b.z - c * h; this.elargir_(p); return; }
+    const b = p.b, s = p.s = S(b.cap), c = p.c = C(b.cap); if (!b.marche) { const h = b.prof / 2; if (b.T.famille === 'arc' && b.cible && b.ordre !== 'aller') { /* ils se sont arrêtés pour tirer : la troupe est là où sont ses hommes, sinon l'ennemi s'arrête devant une place vide */ const x = p.x + s * h, z = p.z + c * h; if (Math.hypot(x - b.x, z - b.z) > 1.6 && !bloque(x, z)) { b.x = x; b.z = z; } } p.hp = h; p.hl = (Math.min(b.col, b.membres.length) - 1) * b.ecart / 2; p.x = b.x - s * h; p.z = b.z - c * h; this.elargir_(p); return; }
     let u = 0, v = 0; for (const a of b.membres) { const dx = a.x - p.x, dz = a.z - p.z; u += (dx * s + dz * c) ** 2; v += (dx * c - dz * s) ** 2; } const n = b.membres.length; p.hp = Math.sqrt(3 * u / n); p.hl = Math.sqrt(3 * v / n); this.elargir_(p);
   },
   // des amis font cercle autour d'elle : son bloc compte aussi leurs boucliers ; quand elle attaque, l'avant reste libre
