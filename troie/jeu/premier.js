@@ -6,6 +6,7 @@ import { Bati, maille, matBati, tente, aspis, ROUGE, BOIS, BOISC, BRONZE } from 
 import { pans, courbe } from './reseau.js';
 import { coque } from './debarquement.js';
 import { TYPES } from './bataille.js';
+import { uni } from './nature.js';
 
 const S = Math.sin, C = Math.cos, R = Math.random, TAU = Math.PI * 2, mel = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
 // le camp des Troyens, derrière sa palissade, entre la plage et la ville
@@ -44,8 +45,8 @@ const offrir = (j, x, z, or) => { j.or += or; j.dire('gain', { x, y: hauteur(x, 
 /* ---------- le prologue ---------- */
 function prologue(j, r) {
   const z0 = cote(0), sur = [-2.5, z0 - 8.5], A = j.figurant_(TYPES.achille, 'achille', ...sur, 0, 'repos', { ech: 1.92 }), T = j.figurant_({ nom: 'thetis', geo: 'naiade' }, 'naiade', 5, z0 + 13, Math.PI, 'nMarche', { ech: 1.78, teinte: [.30, .62, .86], camp: 1 });
-  const soeurs = [[-9, 15], [-4, 19], [3, 21], [11, 18], [17, 14]].map(([x, d], i) => j.figurant_({ nom: 'n', geo: i % 2 ? 'ondine' : 'baigneuse' }, i % 2 ? 'ondine' : 'baigneuse', x, z0 + d, Math.PI + S(i) * .3, 'nEau', { ech: 1.5, teinte: [[.26, .70, .86], [.36, .54, .92], [.80, .92, .95]][i % 3], y: -1.15 }));
-  const c = j.cine = { t: 0, fig: [A, T, ...soeurs], cam: null, dit: 0 }; j.figurants = c.fig; for (const n of j.navires) n.m.visible = false; for (const n of r.flotte) n.m.visible = false; j.nuitVers = 1; j.nuitNoire = true; j.noircir(1);
+  const soeurs = [[-9, 15], [-4, 19], [3, 21], [11, 18], [17, 14]].map(([x, d], i) => j.figurant_({ nom: 'n', geo: i % 2 ? 'ondine' : 'baigneuse' }, i % 2 ? 'ondine' : 'baigneuse', x, z0 + d, Math.PI + S(i) * .3, 'nEau', { ech: 1.5, teinte: [[.26, .70, .86], [.36, .54, .92], [.80, .92, .95]][i % 3], y: -1.5 }));
+  const c = j.cine = { t: 0, fig: [A, T, ...soeurs], cam: null, dit: 0, nuit: 1, dore: 0, astres: [[.80, .52, .34], [-.055, .125, .99]] }; j.figurants = c.fig; for (const n of j.navires) n.m.visible = false; for (const n of r.flotte) n.m.visible = false; j.nuitVers = 1; j.nuitNoire = true; j.noircir(1);
   const but = [2.2, z0 - 4.6], fin = () => { if (c.fini) return; c.fini = 1; j.dire('bulle', null); j.dire('carton', null); arrivee(j, r); };
   const rester = ['thetis', 'Reste, et tu vivras vieux, aimé, oublié. Pars, et tu mourras jeune, et l’on dira ton nom tant qu’il y aura des hommes.', { choix: [['rester', 'Rester'], ['partir', 'Partir']], grand: 1 }];
   const choisir = k => {
@@ -56,16 +57,16 @@ function prologue(j, r) {
     const t = c.t += dt; r.tM += dt; if (t > .5 && !c.ouvert) { c.ouvert = 1; j.noircir(0); } if (c.suite) { c.ts += dt; while (c.suite?.length && c.ts > c.suite[0][0]) { const f = c.suite.shift()[1]; f(); } if (c.fini) return; }
     // elle sort de l'eau et marche vers son fils
     { const dx = but[0] - T.x, dz = but[1] - T.z, d = Math.hypot(dx, dz); if (d > .2 && t > 1.2) { const v = Math.min(1.55, .5 + d); T.x += dx / d * v * dt; T.z += dz / d * v * dt; T.cap = Math.atan2(dx, dz); T.v = v; T.phB += v * dt / (1.36 * T.ech); if (T.z > z0 - 2 && R() < dt * 12) j.fx.goutte(T.x + (R() - .5), .2, T.z, (R() - .5) * 1.4, 1); } else { T.v = 0; const e = Math.atan2(sur[0] - T.x, sur[1] - T.z) - T.cap; T.cap += Math.atan2(S(e), C(e)) * Math.min(1, dt * 3); j.geste_F(T, 'nRepos', R()); T.phB += dt / 4.7; } T.y = hauteur(T.x, T.z); if (T.y < -2.1) T.y = -2.1; T.mx = Math.min(1, T.mx + dt * 3); }
-    { const e = Math.atan2(T.x - A.x, T.z - A.z) - A.cap; A.cap += Math.atan2(S(e), C(e)) * Math.min(1, dt * .8); A.phB += dt / 5.4; } for (const f of soeurs) { f.phB += dt / 4.2; f.y = -1.15 + .08 * S(r.tM * 1.1 + f.id); } for (const f of c.fig) j.souffler?.(f, dt);
+    { const e = Math.atan2(T.x - A.x, T.z - A.z) - A.cap; A.cap += Math.atan2(S(e), C(e)) * Math.min(1, dt * .8); A.phB += dt / 5.4; } for (const f of soeurs) { f.phB += dt / 4.2; f.y = -1.5 + .08 * S(r.tM * 1.1 + f.id); } for (const f of c.fig) j.souffler?.(f, dt);
     if (R() < dt * 9) j.fx.un(T.x + (R() - .5) * 2.4, T.y + R() * 3, T.z + (R() - .5) * 2, (R() - .5) * .3, .35 + R() * .3, (R() - .5) * .3, 1.6 + R(), 0, .05, .01, .62, .86, 1, .8);
-    c.cam = plan(t, 46, [[-15, hauteur(-15, z0 - 32) + 6.5, z0 - 34], [1.5, 2.6, z0 + 12], 31], [[-9, hauteur(-9, z0 - 28) + 4.6, z0 - 28], [.8, 2.6, z0 + 2], 25]);
+    c.cam = plan(t, 46, [[9, 7.4, z0 - 38], [1, 5.9, z0 + 12], 35], [[6.5, 5.4, z0 - 30], [.6, 3.5, z0 + 6], 29]);
     if (!c.dit && t > 5.5) { c.dit = 1; j.parler([['thetis', 'Achille, mon fils. Les rois partent pour Troie, et c’est toi qu’ils attendent.'], ['thetis', 'Je suis déesse, et je connais tes deux destins.'], rester], choisir); }
   }; c.pas(0); j.dire('cine', true);
 }
 
 /* ---------- la flotte arrive ---------- */
 function arrivee(j, r) {
-  const z0 = j.navires[0].p.z, [N0, N1] = j.navires, soldats = [], K = j.bats.filter(b => b.camp && !b.civ), c = j.cine = { t: 0, ph: 0, tp: 0, mer: true, fig: [], cam: null }; r.tM ||= 0;
+  const z0 = j.navires[0].p.z, [N0, N1] = j.navires, soldats = [], K = j.bats.filter(b => b.camp && !b.civ), c = j.cine = { t: 0, ph: 0, tp: 0, mer: true, fig: [], cam: null, dore: .8, astres: [[-.80, .40, -.44], [-.80, .24, -.55]] }; uni.nuit.value = Math.min(uni.nuit.value, .2); uni.dore.value = .8; r.tM ||= 0;
   j.nuitVers = 0; j.figurants = c.fig; for (const n of [N0, N1]) { j.M.detacher(n.m); n.m.visible = true; n.m.geometry = coque(2); } for (const n of r.flotte) n.m.visible = true;
   // Protésilas et les hoplites sur la première nef, Achille et les siens sur la seconde
   const monter = (n, L) => L.forEach(([b, a], i) => { const rang = i >> 1, h = a.T.hero; c.fig.push(j.figurant_(a.T, a.geo || a.T.geo, 0, 0, Math.PI, b.T.famille === 'arc' || h || b.type === 'myrmidon' ? 'repos' : 'lanceRepos', { n, a, place: h ? [-.7, 6.2] : [(i % 2 ? 1 : -1) * (.55 + .25 * (rang % 2)), 4.9 - rang * .8], but: [a.x, a.z], saut: 1e9, rang: i, ph: 0, ech: h ? 1.92 : a.ech, id: a.id, teinte: a.teinte })); });
@@ -75,13 +76,13 @@ function arrivee(j, r) {
   c.passer = () => finir(j, r, c);
   const ligne = (L, f) => j.parler(L, () => { if (j.cine === c) f(); });
   c.pas = dt => {
-    const t = c.t += dt, tp = c.tp += dt; r.tM += dt; bercer(j, r, c.ph ? 0 : 1 - doux(t / 26));
+    const t = c.t += dt, tp = c.tp += dt; r.tM += dt; bercer(j, r, c.ph ? 0 : .5 - .5 * doux(t / 26));
     // les deux nefs de tête courent vers le sable
     [N0, N1].forEach((n, i) => { const p = n.p, u = c.ph ? 1 : Math.min(.9, t / 20), k = 1 - (1 - u) ** 2.1, sa = c.ph ? 1 : 0, m = n.m; m.position.set(p.x + S(t * .4 + i) * .5 * (1 - k), mel(-.72 + .13 * S(t * 1.5 + i * 2), p.y, sa), p.z + 86 * (1 - k)); m.rotation.set(mel(.022 * S(t * 1.2 + i * 1.7), p.a, sa), Math.PI + .04 * Math.sign(n.x), mel(.03 * S(t * .9 + i * 2.2), 0, sa)); if (!c.ph && R() < dt * 30) for (const s of [-1, 1]) j.fx.goutte(m.position.x + s * (.5 + R() * 1.5), .15, m.position.z - 10.5 + R() * 8, s * 2.4, -2); });
     const mort = P.ph === 4; if (!mort) j.sauterATerre_(c, dt, t); else { const V = c.fig; c.fig = V.filter(f => f !== P); j.sauterATerre_(c, dt, t); c.fig = V; P.mx = Math.min(1, P.mx + dt * 8); P.phB = Math.min(.985, P.phB + dt / 1.3); P.y = hauteur(P.x, P.z); }
     for (const b of j.bats) if (!b.camp && !b.haut) for (const a of b.membres) { a.phB += dt / 5; j.souffler?.(a, dt); }
     if (c.ph === 0) { // le large : la flotte, la côte, Troie sur sa colline
-      c.cam = t < 9 ? plan(t, 9, [[96, 34, z0 + 178], [-6, 2, z0 + 6], 38], [[74, 25, z0 + 150], [-4, 3, z0 - 10], 36]) : plan(t - 9, 16, [[-52, 11, z0 + 96], [6, 9, z0 - 60], 36], [[-34, 8.5, z0 + 62], [4, 9, z0 - 60], 33]);
+      c.cam = t < 9 ? plan(t, 9, [[120, 52, z0 + 262], [-8, 0, z0 + 46], 38], [[96, 42, z0 + 226], [-8, 2, z0 + 30], 37]) : plan(t - 9, 16, [[-31, 27, z0 + 172], [0, 6, z0 - 20], 34], [[-24, 19, z0 + 122], [1, 7, z0 - 50], 33]);
       if (!c.a && t > .3) { c.a = 1; j.noircir(0); } if (!c.b && t > 1.4) { c.b = 1; j.carton({ haut: 'Mission I', titre: 'Le premier à terre', bas: 'Plage de Troie, au lever du jour', t: 5.4 }); j.son.jouer('cor'); }
       if (!c.d && t > 7) { c.d = 1; ligne([['demodocos', 'Écoutez. C’est le jour où toute la Grèce est entrée dans la mer : plus de mille nefs, et Troie qui les regardait venir.'], ['demodocos', 'Un oracle courait d’un pont à l’autre. Le premier qui toucherait ce sable y mourrait.']], () => { passer(1); aborder(); j.secousse = .4; j.son.jouer('chute', N0.p.x, z0); for (const n of [N0, N1]) j.fx.gerbe(n.p.x, n.p.z - 9, 1.1); }); }
     } else if (c.ph === 1) { // les nefs ont touché, et personne ne saute

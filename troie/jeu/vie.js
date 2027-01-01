@@ -98,7 +98,7 @@ export class Oiseaux {
     this.m = new THREE.Mesh(g, m); this.m.frustumCulled = false; sc.add(this.m); this.B = Array.from({ length: N }, (_, i) => ({ v: i % 3, a: R() * TAU, r: 9 + R() * 17, h: 12 + R() * 9, w: (.22 + R() * .16) * (i % 7 ? 1 : -1), d: R() * TAU, x: 0, z: 0 })); this.C = [[0, 230], [0, TROIE.z], [30, 290]];
   }
   maj(dt, jeu) {
-    this.m.geometry.instanceCount = Math.round(this.N * (jeu.demo || !jeu.saison ? .55 : [1, .6, .5, .2][jeu.iSaison]) * (jeu.veille ? .12 : 1));
+    this.m.geometry.instanceCount = jeu.cine?.nuit ? 0 : Math.round(this.N * (jeu.demo || !jeu.saison ? .55 : [1, .6, .5, .2][jeu.iSaison]) * (jeu.veille ? .12 : 1));
     if (jeu.cites) { const c = jeu.cites[jeu.cites.length - 1]; this.C[0][0] += (c.x - this.C[0][0]) * dt * .05; this.C[0][1] += (c.z - this.C[0][1]) * dt * .05; } const t = temps.value; this.B.forEach((b, i) => { b.a += b.w * dt; const [cx, cz] = this.C[b.v], r = b.r * (b.v === 1 ? 2.1 : 1) * (1 + .22 * S(t * .13 + b.d)), x = cx + S(b.a) * r * (b.v === 2 ? 2.4 : 1) + 9 * S(t * .07 + b.v * 2), z = cz + C(b.a) * r + 7 * C(t * .09 + b.v), y = Math.max(0, sol(x, z)) + b.h + (b.v === 1 ? 12 : 0) + 2.2 * S(t * .31 + b.d), cap = Math.atan2(x - b.x, z - b.z); b.x = x; b.z = z; this.iP.setXYZW(i, x, y, z, b.d); this.iD.setXYZW(i, cap, b.v === 2 ? 1.5 : 1.05, 8 + 3 * S(b.d), .35 + .65 * borne(S(t * .6 + b.d) + .5, 0, 1)); }); this.iP.needsUpdate = this.iD.needsUpdate = true;
   }
 }

@@ -12,7 +12,7 @@ export const VOIX = {
 };
 const fine = s => s.replace(/ ([!?;:»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const STYLE = `
-#bulle{position:fixed;z-index:5;left:50%;bottom:calc(2.2vh + var(--b));width:min(780px,calc(100vw - 28px - var(--g) - var(--d)));transform:translateX(-50%);display:grid;grid-template-columns:132px 1fr;align-items:center;gap:0 6px;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#bulle{position:fixed;z-index:5;left:50%;bottom:calc(2.2vh + var(--b));width:min(780px,calc(100vw - 28px - var(--g) - var(--d)));transform:translateX(-50%);display:grid;grid-template-columns:132px 1fr;align-items:center;gap:0 6px;cursor:pointer;word-spacing:.04em;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 #bulle[hidden]{display:none}
 #bulle.droite{grid-template-columns:1fr 132px}#bulle.droite .tete{grid-column:2}#bulle.droite .mots{grid-column:1;grid-row:1}
 #bulle .tete{width:132px;height:132px;border-radius:50%;object-fit:cover;object-position:50% 0;box-shadow:0 0 0 2px #f0d288,0 0 0 5px rgba(20,9,2,.9),0 0 0 6px rgba(216,168,78,.7),0 0 26px rgba(255,205,100,.35);animation:bulleVisage .45s cubic-bezier(.2,.8,.3,1) both}
@@ -30,7 +30,7 @@ body:not(.cine) #bulle{width:min(640px,calc(100vw - 28px - var(--g) - var(--d)))
 @keyframes bulleVisage{from{opacity:0;transform:scale(.9)}}@keyframes bulleMots{from{opacity:0;transform:translateY(8px)}}@keyframes bulleSuite{50%{transform:translateX(4px) rotate(-45deg);opacity:.5}}
 @media(max-width:560px),(max-height:460px){#bulle,body:not(.cine) #bulle{grid-template-columns:84px 1fr}#bulle.droite,body:not(.cine) #bulle.droite{grid-template-columns:1fr 84px}#bulle .tete,body:not(.cine) #bulle .tete{width:84px;height:84px}#bulle .mots,body:not(.cine) #bulle .mots{min-height:80px;padding:10px 15px 12px}#bulle p,body:not(.cine) #bulle p{font-size:17px;line-height:21px}#bulle i{margin-bottom:4px;font-size:13px;line-height:15px}#bulle b{font-size:18px;line-height:20px}}
 #noirR{position:fixed;inset:0 0 calc(0px - var(--m));z-index:3;background:#050302;opacity:0;pointer-events:none;transition:opacity 1s ease-in-out}#noirR.plein{opacity:1}
-#cartonR{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;padding:0 24px;text-align:center;pointer-events:none;animation:cartonR var(--t,5s) ease-in-out both}
+#cartonR{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;padding:0 24px;text-align:center;word-spacing:.04em;pointer-events:none;animation:cartonR var(--t,5s) ease-in-out both}
 #cartonR small{font:400 clamp(16px,2.2vw,23px)/1.2 var(--ft);letter-spacing:.34em;text-transform:uppercase;text-indent:.34em;color:var(--or)}
 #cartonR strong{margin:.10em 0 .12em;font:400 clamp(44px,8.6vw,112px)/1.05 var(--ft);letter-spacing:.06em;text-indent:.06em;color:#fbe9b4;text-shadow:0 0 34px rgba(255,190,80,.38),0 2px 12px rgba(0,0,0,.8)}
 #cartonR em{width:min(360px,60vw);height:1px;margin:2px 0 14px;background:linear-gradient(90deg,transparent,#e2b968,transparent)}
