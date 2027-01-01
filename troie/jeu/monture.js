@@ -32,7 +32,7 @@ export const Monture = {
   // a : le cheval ; cv : où aller ; vv : à quelle vitesse ; frein : on tire sur les rênes
   mener_(a, V, cv, vv, dt, frein = 0) {
     const k = Math.sqrt((a.monte ? 1.4 : a.ech) / ECH0), v = a.v, l = 2.6 + v * .95 + v * v * .012; let e = angle(cv - a.cap), v1 = vv;
-    if (vv > .1 && !a.saut_) { const [c, d] = this.passage_(a, V, Math.abs(e) > 1.3 && v > 2 ? a.cap + Math.sign(e) * .5 : cv, l); if (d < l || c !== cv && Math.abs(e) <= 1.3) { if (Math.abs(e) <= 1.3 || v <= 2) e = angle(c - a.cap); const f = this.voie_(a, a.cap, l); if (f < l) v1 = Math.min(v1, Math.max(Math.abs(e) > .3 ? 1.1 : 0, Math.sqrt(9 * Math.max(0, f - 2.1)))); } }
+    if (vv > .1 && !a.saut_ && !V.saute) { const [c, d] = this.passage_(a, V, Math.abs(e) > 1.3 && v > 2 ? a.cap + Math.sign(e) * .5 : cv, l); if (d < l || c !== cv && Math.abs(e) <= 1.3) { if (Math.abs(e) <= 1.3 || v <= 2) e = angle(c - a.cap); const f = this.voie_(a, a.cap, l); if (f < l) v1 = Math.min(v1, Math.max(Math.abs(e) > .3 ? 1.1 : 0, Math.sqrt(9 * Math.max(0, f - 2.1)))); } }
     if (vv > .1 && v < .35) V.bloc = (V.bloc || 0) + dt; else V.bloc = Math.max(0, (V.bloc || 0) - dt * 2); if (V.bloc > .7) v1 = Math.max(v1, 1.5); /* jamais prisonnier d'un recoin : il en sort au pas */
     /* la pente : elle retient en montant, et l'on descend prudemment */
     const p = V.pente || 0; if (p > .06) v1 *= 1 - borne((p - .06) * 1.15, 0, .5); else if (p < -.16) v1 *= 1 - borne((-p - .16) * 1.1, 0, .45); if (a.y < .1 && hauteur(a.x, a.z) < .05) v1 = Math.min(v1, 5.2 * k);
@@ -71,6 +71,10 @@ export const Monture = {
 
   /* ---------- le saut, et se cabrer ---------- */
   // un rocher bas devant lui, et de la place derrière : où l'on retombe, ou rien
+  // un rocher bas droit devant, et la place de se recevoir derrière : on ne le contourne pas, on le saute
+  sautable_(a, l) {
+    const s = S(a.cap), c = C(a.cap); for (let d = 1.6; d < l; d += .6) { const x = a.x + s * d, z = a.z + c * d; if (!mur(x, z)) continue; const q = this.M.rocs?.find(q => !q.ote && loin(q.x, q.z, x, z) < q.r + .9); if (!q || q.r > 1.75) return 0; const f = (q.x - a.x) * s + (q.z - a.z) * c + q.r; for (let e = f + 1.2; e < f + 5; e += .8) if (mur(a.x + s * e, a.z + c * e)) return 0; return 1; } return 0;
+  },
   franchir_(a, v, force) {
     const d = v * (.56 + v * .012), s = S(a.cap), c = C(a.cap), y = hauteur(a.x, a.z); let haut = 0, prem = 0; for (let l = 1.2; l <= d + 2.2; l += .6) { const x = a.x + s * l, z = a.z + c * l; if (Math.abs(hauteur(x, z) - y) > 2.6) return null; if (!mur(x, z)) { continue; } if (l > d - .8) return null; const q = this.M.rocs?.find(q => !q.ote && loin(q.x, q.z, x, z) < q.r + .9); if (!q || q.r > 1.75) return null; haut = Math.max(haut, q.r * .75); prem ||= l; } if (!haut && !force) return null; const X = a.x + s * (d + 1), Z = a.z + c * (d + 1); if (mur(X, Z) || mur(a.x + s * d, a.z + c * d)) return null; return { d, haut, prem };
   },
@@ -100,7 +104,7 @@ export const Monture = {
     /* le pouce dit l'allure : un peu, il marche ; davantage, il trotte ; à fond, il galope ; l'éperon le lance au grand galop */
     let f = M.f; if (M.eperon && f < .5 && !M.tientE) M.eperon = (M.lacheE = (M.lacheE || 0) + dt) > .5 ? 0 : 1; else M.lacheE = 0; const seul = M.tientE && M.eperon && f < .14; if (seul) f = 1; /* le bouton tenu suffit : il file droit devant lui */ const k = Math.sqrt((a.monte ? 1.4 : a.ech) / ECH0); let vv = f < .14 ? 0 : f < .5 ? mel(1.5, PAS, (f - .14) / .36) : f < .9 ? mel(3.5, TROT, (f - .5) / .4) : M.eperon ? GALOP : CANTER; if (M.pasC && vv > PAS) vv = PAS; vv *= k; if (M.veutPied) { vv = 0; M.eperon = 0; }
     const cv = f >= .14 && !seul ? Math.atan2(M.x, M.z) : a.cap, e = Math.abs(angle(cv - a.cap)); if (a.cabre > 0) vv = 0; const tire = M.veutPied ? .7 : f >= .14 && e > 2.3 ? 1 : 0;
-    if (!a.saut_ && a.v > 5.8 && vv > 5 && e < .5 && (M.saT = (M.saT || 0) - dt) < 0) { M.saT = .06; const l = a.v * .22; for (let d = 1.6; d < 1.6 + l; d += .5) if (mur(a.x + S(a.cap) * d, a.z + C(a.cap) * d)) { const q = this.franchir_(a, Math.max(a.v, 6.5)); if (q) { a.v = Math.max(a.v, 6.5); this.sauter_(a, V, q); } break; } }
+    if (a.saut_ || !(a.v > 5.8 && vv > 5 && e < .5)) V.saute = 0; else if ((M.saT = (M.saT || 0) - dt) < 0) { M.saT = .06; V.saute = this.sautable_(a, Math.min(14, 3 + a.v)); const l = a.v * .22; for (let d = 1.6; d < 1.6 + l; d += .5) if (mur(a.x + S(a.cap) * d, a.z + C(a.cap) * d)) { const q = this.franchir_(a, Math.max(a.v, 6.5)); if (q) { a.v = Math.max(a.v, 6.5); this.sauter_(a, V, q); } break; } }
     this.mener_(a, V, cv, vv, dt, tire); this.vivre_(a, V, dt); this.pietiner_(b, a, M); this.sabreHeros_(b, a, M, dt); if (M.veutPied && a.v < 1.1 && !a.saut_) { M.veutPied = 0; return this.descendreC_(b, a); }
     b.x = a.x; b.z = a.z; b.cap = a.cap; b.v = a.v; b.poste = [a.x, a.z]; b.melee = !!this.viserHeros(a, 9, 9); if (!b.melee && a.pv < a.T.pv) a.pv = Math.min(a.T.pv, a.pv + a.T.pv * .02 * dt);
   },
