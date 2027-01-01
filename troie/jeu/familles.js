@@ -1,6 +1,6 @@
 // Dans toutes les fiches, trois familles que rien ne mélange : ce que l'on forme (une pièce ronde), ce que l'on bâtit (un carreau de pierre), ce que l'on améliore (un losange d'or). Le reste est un ordre, sans cadre.
 // Chaque ligne dit sa famille par ce qu'elle fait ; « ranger » les réunit ensuite, chacune sous son titre, les unités toujours en premier.
-const NOMS = { u: 'Unités', b: 'Bâtiments', a: 'Améliorations', t: 'Du bout du doigt' }, SIENS = { donjon: { u: 'Habitants', b: 'Monuments' }, ecole: { u: 'Habitants' }, port: { u: 'Navires' }, meule: { b: 'Champs' } };
+const NOMS = { u: 'Unités', b: 'Bâtiments', a: 'Améliorations', t: 'Du bout du doigt' }, SIENS = { donjon: { u: 'Habitants', b: 'Monuments' }, ecole: { u: 'Habitants' }, port: { u: 'Navires' }, siege: { u: 'Machines' }, meule: { b: 'Champs' } };
 const TETE = /^(fort:retour|fanion|nommer)$/;
 
 export function famille(a, k) {

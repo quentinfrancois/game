@@ -40,8 +40,8 @@ export const Armee = {
     const deja = [...this.sel].every(q => L.includes(q)) && L.every(q => this.sel.has(q)), T = this.tour_; if (deja || T && T.f === f && this.sel.size === 1 && this.sel.has(T.b) && L.includes(T.b)) { const i = deja ? 0 : L.indexOf(T.b) + 1, un = f && L.length > 1 && !L[0].armee && !Array.isArray(f); if (un && i >= L.length) { this.tour_ = null; this.choisir(L); return this.voix(L[0]); } const b = un ? L[i] : L[0]; if (un) { this.choisir([b]); this.tour_ = { f, b }; } this.voix(b); this.lacher(); return this.viser(...b.centre()); }
     this.tour_ = null; this.choisir(L); this.voix(L[0]);
   },
-  // les catapultes d'un même fort vont ensemble ; celles des tours, une à une
-  machines_() { const G = new Map(); for (const a of this.jeu.catas()) { const k = a.fo_ || a; G.has(k) ? G.get(k).push(a) : G.set(k, [a]); } const c = this.cam, d = L => Math.hypot(L[0].x - c.tx, L[0].z - c.tz); return [...G.values()].map(L => [d(L), L]).sort((a, b) => a[0] - b[0]).map(q => q[1]); },
+  // les catapultes d'un même fort vont ensemble, celles qui roulent aussi ; celles des tours, une à une
+  machines_() { const G = new Map(); for (const a of this.jeu.catas()) { const k = a.bat ? 'route' : a.fo_ || a; G.has(k) ? G.get(k).push(a) : G.set(k, [a]); } const c = this.cam, d = L => Math.hypot(L[0].x - c.tx, L[0].z - c.tz); return [...G.values()].map(L => [d(L), L]).sort((a, b) => a[0] - b[0]).map(q => q[1]); },
   prendreMachines_() {
     const G = this.machines_(); if (!G.length) return; const V = this.cata_, i = V ? G.findIndex(L => L.length === V.length && L.every(a => V.includes(a))) : -1; if (i < 0) return this.prendreCatas(G[0]);
     // encore : la vue y va ; quand on y est, le groupe suivant
@@ -50,7 +50,7 @@ export const Armee = {
   /* ----- ce que l'on a choisi, et ce qu'on peut lui demander ----- */
   dessinerSel() { this.majSel(); this.cartes(); if (!this.sel.size) this.lacher(); },
   majSel() {
-    const S = $('sel'), L = [...this.sel].filter(b => !b.mort), C = !L.length && this.cata_?.length ? this.cata_ : null, N = !L.length && !C && this.nav_?.length ? this.nav_ : null, on = !!(L.length || C || N); if (S.hidden === on) S.hidden = !on; marquer(document.body, 'choisi', on); if (!on) { this.cleSel = ''; return; }
+    const S = $('sel'), L = [...this.sel].filter(b => !b.mort), C = this.cata_?.length && (!L.length || this.cata_[0].bat) ? this.cata_ : null, N = !L.length && !C && this.nav_?.length ? this.nav_ : null, on = !!(L.length || C || N); if (S.hidden === on) S.hidden = !on; marquer(document.body, 'choisi', on); if (!on) { this.cleSel = ''; return; }
     const [nom, dit, A] = C ? this.ditCatas_(C) : N ? this.ditNefs_(N) : this.ditTroupes_(L), cle = nom + A.map(a => a.slice(0, 4).join()).join('|');
     if (cle !== this.cleSel) { this.cleSel = cle; S.innerHTML = `<div class="qui"><b>${nom}</b><small></small></div>${A.length ? `<div class="actes">${A.map(([k, n, i, c]) => `<button data-s="${k}" class="${c || ''}">${this.ico(i)}<span>${n}</span></button>`).join('')}</div>` : ''}<button class="clore" data-s="vider" aria-label="Tout relâcher" title="Tout relâcher">${this.ico('ferme')}</button>`; }
     ecrire(S.querySelector('small'), dit); A.forEach((a, i) => { if (a[4] !== undefined) doser(S.children[1].children[i], a[4]); });
@@ -67,8 +67,8 @@ export const Armee = {
     if (!civ) A.push(['suivre', 'Suivre', 'oeil', this.suivi ? 'on' : '']); A.push(['halte', 'Halte', 'halte', '']); return [nom, dit, A];
   },
   ditCatas_(V) {
-    const j = this.jeu, G = V[0].fo_ ? j.catas().filter(a => a.fo_ === V[0].fo_) : [], p = V.filter(a => a.ch >= 1).length, n = V.length, dit = p === n ? n > 1 ? 'Toutes prêtes à tirer' : 'Prête à tirer' : p ? `${p} prête${p > 1 ? 's' : ''} sur ${n}` : 'Les servants rechargent';
-    const A = []; if (G.length > 1) A.push(n < G.length ? ['quatre', G.length === 4 ? 'Les quatre' : 'Ensemble', 'roc', ''] : ['seule', 'Une seule', 'roc', '']); A.push(['viserC', 'Voir', 'oeil', '']); return [n > 1 ? `${n} catapultes` : 'Catapulte', dit, A];
+    const j = this.jeu, ro = !!V[0].bat, G = ro ? j.catas().filter(a => a.bat) : V[0].fo_ ? j.catas().filter(a => a.fo_ === V[0].fo_) : [], p = V.filter(a => a.ch >= 1).length, n = V.length, dit = ro && V.some(a => a.v > .1) ? n > 1 ? 'Elles roulent' : 'Elle roule' : ro && V.some(a => a.sol_ > 0) ? 'Ses servants se mettent en place' : p === n ? n > 1 ? 'Toutes prêtes à tirer' : 'Prête à tirer' : p ? `${p} prête${p > 1 ? 's' : ''} sur ${n}` : 'Les servants rechargent';
+    const A = []; if (G.length > 1) A.push(n < G.length ? ['quatre', G.length === 4 ? 'Les quatre' : 'Ensemble', 'roc', ''] : ['seule', 'Une seule', 'roc', '']); A.push(['viserC', 'Voir', 'oeil', '']); if (ro) A.push(['halte', 'Halte', 'halte', '']); return [n > 1 ? `${n} catapultes` : 'Catapulte', dit, A];
   },
   agirSel(k) {
     const j = this.jeu, L = [...this.sel].filter(b => !b.mort), V = this.cata_;
@@ -76,7 +76,7 @@ export const Armee = {
     else if (k === 'etendard') return this.toucherEtendard(); else if (k === 'pilon') this.toucherPilon(); else if (k === 'forme') { const a = this.armeeDe(L); return this.ouvrirFiche(a ? { armee: a } : { forme: L.filter(q => !q.civ) }); }
     else if (k === 'suivre') { if (this.suivi) this.lacher(); else { this.suivi = L.find(q => q.cav) || L[0]; this.av_ = [0, 0]; this.cam.td = borne(this.cam.td, 34, 58); } } else if (k === 'mur') this.auMur_(L.filter(q => q.T.famille === 'arc'));
     else if (k === 'halte') { for (const q of L) { if (q.civ) { q.tache = null; q.avant = null; q.part = null; q.pause_ = 1; } const [x, z] = q.cav ? [q.x, q.z] : q.centre(); q.aller(x + Math.sin(q.cap) * q.v * .8, z + Math.cos(q.cap) * q.v * .8); } this.son.jouer('ordre'); }
-    else if (k === 'quatre' && V) { this.cata_ = j.catas().filter(a => a.fo_ === V[0].fo_); this.son.jouer('ordre'); this.dirait('salve', 'Toutes ensemble ! Elles tireront l’une après l’autre, dans un cercle plus large.'); } else if (k === 'seule' && V) { const c = this.cam; this.cata_ = [V.reduce((m, a) => Math.hypot(a.x - c.tx, a.z - c.tz) < Math.hypot(m.x - c.tx, m.z - c.tz) ? a : m)]; this.son.jouer('choix'); }
+    else if (k === 'quatre' && V) { if (V[0].bat) this.prendreCatas(j.catas().filter(a => a.bat)); else this.cata_ = j.catas().filter(a => a.fo_ === V[0].fo_); this.son.jouer('ordre'); this.dirait('salve', 'Toutes ensemble ! Elles tireront l’une après l’autre, dans un cercle plus large.'); } else if (k === 'seule' && V) { const c = this.cam, q = V.reduce((m, a) => Math.hypot(a.x - c.tx, a.z - c.tz) < Math.hypot(m.x - c.tx, m.z - c.tz) ? a : m); if (q.bat) this.prendreCatas([q]); else this.cata_ = [q]; this.son.jouer('choix'); }
     else if (k === 'viserC' && V) { this.lacher(); this.viser(V.reduce((s, a) => s + a.x, 0) / V.length, V.reduce((s, a) => s + a.z, 0) / V.length); }
     this.majSel();
   },
