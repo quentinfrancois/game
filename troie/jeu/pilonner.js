@@ -1,6 +1,7 @@
 // Pilonner un point : archers, scorpions et jarres de feu tirent sur l'endroit montré, jusqu'à nouvel ordre.
 import { hauteur } from './monde.js';
 import { HTOUR } from './reseau.js';
+import { vent, VENT_TRAIT } from './vent.js';
 
 const R = Math.random, S = Math.sin, C = Math.cos, TAU = 6.28319, $ = id => document.getElementById(id);
 export const RAYON = 5.2;
@@ -17,7 +18,7 @@ export const Pilonnage = {
   },
   cesserFeu(L) { for (const b of L || []) if (b && b.cible?.pilon) { b.cible = b.voulu = null; if (b.ordre !== 'rempart') { b.ordre = 'garder'; b.route = []; b.poste = [b.x, b.z]; } } },
   tirerPoint(a, c) {
-    const feu = a.bat?.fougue > 0 ? 2 : false, [u, v] = dans(RAYON), x = c.x + u, z = c.z + v, y = Math.max(0, hauteur(x, z)), d = Math.hypot(x - a.x, z - a.z), T = .55 + d / 30, deg = a.T.deg, camp = a.camp; this.son.jouer('arc', a.x, a.z);
+    const feu = a.bat?.fougue > 0 ? 2 : false, [u, v] = dans(RAYON), dv = vent.ecart(VENT_TRAIT, .55 + Math.hypot(c.x - a.x, c.z - a.z) / 30, .15 + R() * .25), x = c.x + u + dv[0], z = c.z + v + dv[1], y = Math.max(0, hauteur(x, z)), d = Math.hypot(x - a.x, z - a.z), T = .55 + d / 30, deg = a.T.deg, camp = a.camp; this.son.jouer('arc', a.x, a.z);
     this.fx.fleche([a.x + S(a.cap) * .7, a.y + 1.5, a.z + C(a.cap) * .7], [x, y + .25, z], T, feu, () => { let m = null, q = 1.5 * 1.5; this.autour(x, z, 2.2, (e, l) => { const k = e.bat?.cav ? l * .45 : e.T.geant ? l * .3 : l; if (k < q && e.etat === 'vif') { q = k; m = e; } }); if (m) { this.blesser(m, deg * (m.camp === camp ? .7 : 1.35), a, S(a.cap) * 1.2, C(a.cap) * 1.2); if (m.camp && camp) this.ami(m); } else if (R() < .4) this.fx.poussiere(x, y, z, 0, 0, .45); if (feu === 2) this.embraser(x, z); });
   },
   /* ----- les engins ----- */
