@@ -1,6 +1,6 @@
 // Dessiner un pouvoir : le temps ralentit, le doigt ou le Pencil trace, et l'encre est la faveur du dieu.
 import { TRAITS, SEUIL, PORTEE, justesse, longueurT } from './divin.js';
-import { CREATURES } from './creatures.js';
+import { CREATURES } from './creatures.js'; import { franche } from './pencil.js';
 const $ = id => document.getElementById(id), R = Math.random, TAU = Math.PI * 2;
 const ENCRE = { zeus: ['rgba(120,170,255,', '#eef4ff'], poseidon: ['rgba(60,190,215,', '#d8fbff'], athena: ['rgba(255,196,84,', '#fff2c8'], apollon: ['rgba(255,180,60,', '#fff0bd'], aphrodite: ['rgba(255,120,160,', '#ffe4ec'] };
 
@@ -11,7 +11,7 @@ export const Dessin = {
     const q = E.firstChild, k = Math.min(2, devicePixelRatio || 1); q.width = innerWidth * k; q.height = (innerHeight + (window.BAS || 0)) * k; q.style.width = q.style.height = '100%'; E.hidden = false; E.children[1].textContent = T.dit; document.body.classList.add('dessine'); this.cam.vx = this.cam.vz = 0;
     const D = this.dessin_ = { d, E, q, g: q.getContext('2d'), k, P: [], M: [], max: j.gloire * PORTEE, long: 0, t: 0, pr: 0, np: 0, doigt: null, eclats: [] }; j.lent = .28; this.son.jouer('pret');
     const pt = e => { const r = q.getBoundingClientRect(); return [(e.clientX - r.left) * this.W / r.width, (e.clientY - r.top) * this.H / r.height]; };
-    q.onpointerdown = e => { e.preventDefault(); if (D.fini || D.doigt !== null) return; q.setPointerCapture?.(e.pointerId); D.doigt = e.pointerId; D.P = []; D.M = []; D.long = 0; D.pr = D.np = 0; this.pointDessin(...pt(e), e); };
+    q.ontouchstart = q.ontouchmove = franche; q.onpointerdown = e => { e.preventDefault(); if (D.fini || D.doigt !== null) return; q.setPointerCapture?.(e.pointerId); D.doigt = e.pointerId; D.P = []; D.M = []; D.long = 0; D.pr = D.np = 0; this.pointDessin(...pt(e), e); };
     q.onpointermove = e => { if (D.doigt !== e.pointerId || D.fini) return; const L = e.getCoalescedEvents?.() || []; for (const v of L.length ? L : [e]) this.pointDessin(...pt(v), v); };
     q.onpointerup = e => { if (D.doigt === e.pointerId) { D.doigt = null; this.lacherDessin(); } }; q.onpointercancel = () => { D.doigt = null; D.P = []; D.M = []; D.long = 0; }; E.lastChild.onclick = () => this.fermerDessin();
   },

@@ -3,22 +3,17 @@ import { hauteur, bloque } from './monde.js';
 import { ILE } from './chapitre.js';
 import { TYPES, pointLibre, droit } from './bataille.js';
 import { PLAINE } from './grandebataille.js';
+import { RANGS, TYPE as TROUPES, rangs } from './mission.js';
 
 const R = Math.random, S = Math.sin, C = Math.cos, borne = (v, a, b) => v < a ? a : v > b ? b : v, $ = id => document.getElementById(id);
 export const GENRE = { hoplite: 'lance', garde: 'lance', myrmidon: 'epee', dardanien: 'epee', sparte: 'epee', archer: 'arc', archerTroyen: 'arc', cavalier: 'cheval', char: 'cheval', amazone: 'cheval', charT: 'cheval' };
 const BAT = { lance: 'cheval', cheval: 'arc', arc: 'epee', epee: 'lance' };
-// les trois dispositions : [type, combien d'hommes, à côté, en retrait, prudence]
-const RANGS = {
-  phalange: [['lance', 28, -19, 0], ['lance', 28, 0, 0], ['lance', 28, 19, 0], ['epee', 24, -10, 13], ['epee', 24, 10, 13], ['arc', 20, -11, 25], ['arc', 20, 11, 25], ['cheval', 14, -37, 9], ['cheval', 14, 37, 9]],
-  tenaille: [['lance', 28, -10, 4], ['lance', 28, 10, 4], ['lance', 28, 0, 16], ['epee', 24, -30, 0], ['epee', 24, 30, 0], ['arc', 20, -20, 18], ['arc', 20, 20, 18], ['cheval', 14, -50, -4], ['cheval', 14, 50, -4]],
-  coin: [['epee', 24, 0, -5], ['lance', 28, -17, 6], ['lance', 28, 17, 6], ['epee', 24, 0, 9], ['lance', 28, 0, 22], ['arc', 20, -21, 21], ['arc', 20, 21, 21], ['cheval', 14, -38, 17], ['cheval', 14, 38, 17]],
-};
+// les trois dispositions vivent dans mission.js (RANGS) : elles servent aussi aux armées que le joueur compose
 export const PLANS = {
   phalange: { nom: 'Phalange', dit: 'Un mur de lances, les archers à l’abri', contre: 'avance en phalange, un long mur de lances. Tes épées l’ouvriront, tes cavaliers iront chercher ses archers.' },
   tenaille: { nom: 'Tenaille', dit: 'Un centre qui tient, deux ailes qui se referment', contre: 'veut te prendre en tenaille, ses cavaliers aux deux bouts. Garde des lances sur tes ailes.' },
   coin: { nom: 'Coin', dit: 'Les épées percent le milieu', contre: 'attaque en coin pour percer ton milieu. Garde tes archers derrière un centre épais.' },
 };
-const TROUPES = { 1: { lance: 'hoplite', epee: 'myrmidon', arc: 'archer', cheval: 'cavalier' }, 0: { lance: 'garde', epee: 'dardanien', arc: 'archerTroyen', cheval: 'amazone' } };
 const vit = b => !b.mort && b.membres.length > 0;
 
 export const Tactique = {
@@ -38,17 +33,18 @@ export const Tactique = {
   briser(b) { const s = (b.camp ? 1 : -1) * (this.grec ? 1 : -1), [x, z] = b.centre(); b.deroute = this.t + 26; b.mode = b.camp ? 'explore' : ''; b.fougue = 0; b.gr = null; b.fige = false; b.aller(borne(x + (R() - .5) * 26, PLAINE.x - 60, PLAINE.x + 60), PLAINE.z + s * 104); b.cible = null; if (b.camp) { this.dire('info', `${b.nom || b.T.nom} : la troupe est brisée, elle se replie.`); this.dire('ping', [x, z]); } },
 
   /* ----- la grande bataille : dresser, déplacer, disposer ----- */
+  rangsDe_(camp, plan) { const c = this.mi && (camp ? this.mi.nous : this.mi.eux); return c ? rangs(c, plan) : RANGS[plan]; },
   dresserArmee(camp, plan, d) {
-    const { x: X, z: Z } = PLAINE, s = (camp ? 1 : -1) * (this.grec ? 1 : -1), cap = s > 0 ? Math.PI : 0, T = TROUPES[camp === 1 === this.grec ? 1 : 0], L = []; for (const [g, n, u, v] of RANGS[plan]) { const b = this.creer(T[g], camp, X + u * s, Z + s * (d + v), cap, camp ? n : Math.round(n * [.9, 1.1, 1.15][this.niv])); b.dec = [u * s, 0]; b.gbg = g; L.push(b); } return L;
+    const { x: X, z: Z } = PLAINE, s = (camp ? 1 : -1) * (this.grec ? 1 : -1), cap = s > 0 ? Math.PI : 0, T = TROUPES[camp === 1 === this.grec ? 1 : 0], L = []; for (const [g, n, u, v] of this.rangsDe_(camp, plan)) { const b = this.creer(T[g], camp, X + u * s, Z + s * (d + v), cap, camp ? n : Math.round(n * [.9, 1.1, 1.15][this.niv])); b.dec = [u * s, 0]; b.gbg = g; L.push(b); } return L;
   },
   // les nôtres changent de disposition d'un seul geste : chaque troupe glisse vers sa nouvelle place
   disposer(plan) {
-    if (!this.gb || this.gbP || this.tisFige) return false; const { x: X, z: Z } = PLAINE, s = this.grec ? 1 : -1, cap = s > 0 ? Math.PI : 0, L = this.bats.filter(b => b.camp && !b.civ && !b.decor && !b.haut && b.gbg && vit(b)); this.planN = plan; for (const [g, , u, v] of RANGS[plan]) { let m = 1e9, r = null; for (const b of L) if (b.gbg === g) { const e = Math.hypot(b.x - X - u * s, b.z - Z - s * (36 + v)); if (e < m) { m = e; r = b; } } if (!r) continue; L.splice(L.indexOf(r), 1); r.glisse = { x: X + u * s, z: Z + s * (36 + v), cap }; r.dec = [u * s, 0]; }
+    if (!this.gb || this.gbP || this.tisFige) return false; const { x: X, z: Z } = PLAINE, s = this.grec ? 1 : -1, cap = s > 0 ? Math.PI : 0, L = this.bats.filter(b => b.camp && !b.civ && !b.decor && !b.haut && b.gbg && vit(b)); this.planN = plan; for (const [g, , u, v] of this.rangsDe_(1, plan)) { let m = 1e9, r = null; for (const b of L) if (b.gbg === g) { const e = Math.hypot(b.x - X - u * s, b.z - Z - s * (36 + v)); if (e < m) { m = e; r = b; } } if (!r) continue; L.splice(L.indexOf(r), 1); r.glisse = { x: X + u * s, z: Z + s * (36 + v), cap }; r.dec = [u * s, 0]; }
     if (vit(this.heros)) this.heros.glisse = { x: X, z: Z + s * 25, cap }; return true;
   },
   zoneDe(x, z) { const s = this.grec ? 1 : -1; return [borne(x, PLAINE.x - 62, PLAINE.x + 62), PLAINE.z + s * borne((z - PLAINE.z) * s, 14, 78)]; },
   // la place change d'un coup, les hommes y courent : personne ne glisse sur l'herbe
-  placerTroupe(b, x, z, cap) { b.x = x; b.z = z; b.route = []; b.marche = false; b.gr = null; b.trace = []; b.poste = [x, z]; b.ordre = 'garder'; b.cible = null; b.hate = this.t + 12; if (cap !== undefined) b.cap = cap; for (const a of b.membres) { a.det = null; a.pl = false; } },
+  placerTroupe(b, x, z, cap) { if (this.tisFige) b.poseT_ = performance.now() + 1600; b.x = x; b.z = z; b.route = []; b.marche = false; b.gr = null; b.trace = []; b.poste = [x, z]; b.ordre = 'garder'; b.cible = null; b.hate = this.t + 12; if (cap !== undefined) b.cap = cap; for (const a of b.membres) { a.det = null; a.pl = false; } },
   majPlacement() { for (const b of this.bats) { const g = b.glisse; if (!g) continue; b.glisse = null; this.placerTroupe(b, g.x, g.z, g.cap); if (!b.cav) b.ranger(b.cap); } },
   // l'ordre de marche de l'ennemi, selon sa disposition
   menerPlan(L) {
@@ -57,7 +53,7 @@ export const Tactique = {
   suivrePlan_(dt) { for (const b of this.gbE) if (b.attR && vit(b)) { b.depart -= dt; if (b.depart <= 0 || b.cible) { b.ordre = 'assaut'; b.route = b.attR; b.attR = null; } } if ((this.brT = (this.brT || 0) - dt) > 0) return; this.brT = .5; for (const b of [...this.bats]) if (vit(b) && !b.civ && !b.decor && !b.haut && !b.deroute && !b.T.hero && !b.T.geant && !b.main && b.N > 6 && b.membres.length < b.N * .24) this.briser(b); },
   // la réserve : une seule fois, quand on le décide
   appelerReserve() {
-    if (!this.gb || !this.gbP || this.resN || this.fin || this.tisFige) return null; this.resN = 1; const s = this.grec ? 1 : -1, T = TROUPES[this.grec ? 1 : 0], L = []; for (const [g, n, u] of [['cheval', 14, -20], ['epee', 26, 0], ['cheval', 14, 20]]) { const b = this.creer(T[g], 1, PLAINE.x + u, PLAINE.z + s * 92, s > 0 ? Math.PI : 0, n); b.gbg = g; b.bonus = 14; b.aller(PLAINE.x + u * .9, PLAINE.z + s * 60); L.push(b); } for (const b of this.bats) if (b.camp && !b.civ) { b.bonus = Math.max(b.bonus || 0, 6); for (const a of b.membres) if (R() < .4) a.cri = .4 + R(); } this.enMarche(L); this.son.jouer('cor'); this.son.jouer('hourra', PLAINE.x, PLAINE.z + s * 80); this.dire('ping', [PLAINE.x, PLAINE.z + s * 86]); return L;
+    if (!this.gb || !this.gbP || this.resN || this.fin || this.tisFige) return null; this.resN = 1; const s = this.grec ? 1 : -1, T = TROUPES[this.grec ? 1 : 0], L = []; for (const [g, n, u] of this.reserveDe_(1)) { const b = this.creer(T[g], 1, PLAINE.x + u, PLAINE.z + s * 92, s > 0 ? Math.PI : 0, n); b.gbg = g; b.bonus = 14; b.aller(PLAINE.x + u * .9, PLAINE.z + s * 60); L.push(b); } for (const b of this.bats) if (b.camp && !b.civ) { b.bonus = Math.max(b.bonus || 0, 6); for (const a of b.membres) if (R() < .4) a.cri = .4 + R(); } this.enMarche(L); this.son.jouer('cor'); this.son.jouer('hourra', PLAINE.x, PLAINE.z + s * 80); this.dire('ping', [PLAINE.x, PLAINE.z + s * 86]); return L;
   },
 };
 
@@ -85,5 +81,5 @@ export const VueTactique = {
   suitePlace(p) { const P = this.place_, j = this.jeu; if (!P) return; const [x, z] = this.sol(p.x, p.y); P.L.forEach((b, i) => { const [u, v] = j.zoneDe(x + P.O[i][0], z + P.O[i][1]); if (!bloque(u, v)) j.placerTroupe(b, u, v); }); },
   // avant le signal, l'appui long sur le sol y place les troupes choisies
   poserEnPlace(F) { const j = this.jeu; for (const [b, x, z] of F) { const [u, v] = j.zoneDe(x, z); if (!bloque(u, v)) j.placerTroupe(b, u, v); } this.place_ = { L: F.map(f => f[0]) }; this.finPlace(); },
-  finPlace() { const P = this.place_, j = this.jeu; this.place_ = null; if (!P) return; if (this.ecole) this.ecole.geste = 'place'; j.planN = ''; this.peindreTactique(); j.grp = new Set(P.L); j.grpN = (j.grpN || 0) + 1; for (const b of P.L) { const [x, z] = j.placeLibre(b, b.x, b.z); b.poste = [x, z]; b.dec = [x - PLAINE.x, 0]; if (Math.hypot(x - b.x, z - b.z) > .3) b.glisse = { x, z }; } j.grp = null; this.son.jouer('ordre'); },
+  finPlace() { const P = this.place_, j = this.jeu; this.place_ = null; if (!P) return; if (this.ecole) this.ecole.geste = 'place'; j.planN = ''; this.peindreTactique(); j.grp = new Set(P.L); j.grpN = (j.grpN || 0) + 1; for (const b of P.L) { const [x, z] = j.placeLibre(b, b.x, b.z); b.poste = [x, z]; b.dec = [x - PLAINE.x, 0]; if (Math.hypot(x - b.x, z - b.z) > .3) b.glisse = { x, z }; } j.grp = null; if (j.tisFige) j.poserTroupes_(P.L.map(b => [b, b.glisse?.x ?? b.x, b.glisse?.z ?? b.z])); this.son.jouer('ordre'); },
 };

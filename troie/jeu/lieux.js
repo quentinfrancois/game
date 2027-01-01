@@ -1,5 +1,5 @@
 // Les lieux de la carte du monde : leurs récits, ceux qui y vivent, et les chapitres qui s'y jouent.
-// a : place sur l'image (0 à 1) ; ch : chapitre ; route : étape de la guerre de Troie
+// ch : chapitre ; route : étape de la guerre de Troie ; mis : un lieu qui n'apparaît qu'avec sa mission (missions.js)
 export const LIEUX_CARTE = {
   troie: { nom: 'Troie', sous: 'La ville aux hautes murailles', ch: 1, route: 5, titre: 'La guerre de Troie', txt: 'Dix ans de siège, des murs bâtis par un dieu, et un cheval de bois. Prendras-tu la ville que nul n’a prise, ou la sauveras-tu ?', qui: ['hector', 'priam', 'paris', 'enee', 'cassandre'] },
   olympe: { nom: 'Mont Olympe', sous: 'La demeure des dieux', route: 1, txt: 'Une pomme d’or, « à la plus belle », et trois déesses se disputent. Zeus refuse de trancher. La guerre de Troie commence ici, par une querelle.', qui: ['zeus', 'hera', 'hermes'] },
@@ -29,5 +29,11 @@ export const LIEUX_CARTE = {
   ceto: { nom: 'Rocher d’Andromède', sous: 'Le monstre Céto', txt: 'Enchaînée pour apaiser Poséidon, Andromède attendait la bête. Persée passa par là, porté par des sandales ailées.', qui: [] },
   chimere: { nom: 'Lycie', sous: 'La Chimère', txt: 'Lion devant, chèvre au milieu, serpent derrière, et du feu plein la gueule. Bellérophon la vainquit du haut de Pégase.', qui: [] },
   midas: { nom: 'Phrygie', sous: 'Le roi Midas', txt: 'Tout ce qu’il touche devient or, même son pain et son vin. Mourant de faim, il supplia Dionysos de lui reprendre ce don.', qui: [] },
+  lyrnessos: { nom: 'Lyrnessos', sous: 'La ville de Briséis', mis: 1, txt: 'Achille la prit, tua le roi Mynès et emmena Briséis. C’est pour elle qu’il quittera la guerre.', qui: ['achille'] },
+  ismaros: { nom: 'Ismaros', sous: 'La ville des Cicones', mis: 1, txt: 'Première escale d’Ulysse après Troie. Il y reçut d’un prêtre d’Apollon le vin si fort qui endormira le Cyclope.', qui: ['ulysse'] },
+  telepyle: { nom: 'Télépyle', sous: 'Le port des Lestrygons', mis: 1, txt: 'De hautes falaises, une entrée étroite, une eau sans une ride. Ses habitants sont des géants, et ils mangent les marins.', qui: ['ulysse'] },
+  aiaie: { nom: 'Aiaié', sous: 'L’île de Circé', mis: 1, txt: 'Circé, fille du Soleil, chante en tissant. Devant sa porte, des loups et des lions doux comme des chiens.', qui: ['ulysse', 'hermes'] },
+  ogygie: { nom: 'Ogygie', sous: 'L’île de Calypso', mis: 1, txt: 'Une grotte, une vigne et quatre sources, au nombril de la mer. Calypso y garda Ulysse sept ans.', qui: ['ulysse'] },
+  calydon: { nom: 'Calydon', sous: 'Le sanglier d’Artémis', mis: 1, txt: 'Le roi Œnée oublia Artémis dans ses offrandes. Elle lâcha sur ses champs un sanglier géant, et Atalante le toucha la première.', qui: ['artemis'] },
 };
-export const ROMAINS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'], OR_PAR_LIEU = 10;
+export const ROMAINS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'], OR_PAR_LIEU = 10;

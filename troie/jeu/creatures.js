@@ -53,7 +53,7 @@ export const Betail = {
     if (!this.berger_ && this.t > (ILE ? 40 : 150)) { this.berger_ = true; if (!this.creatures.some(c => c.etat)) { const c = [...this.creatures].sort((a, b) => loin(a.x, a.z, BASE.x, BASE.z) - loin(b.x, b.z, BASE.x, BASE.z))[0]; if (c) brume.devoiler(c.x, c.z, 24); } }
     for (const c of this.creatures) {
       if (!c.etat && brume.connu(c.x, c.z)) { c.etat = 1; if (this.t > 2) { this.dire('creature', [c.n, 'trace']); this.gloire = Math.min(100, this.gloire + 5); } }
-      if (c.etat < 2 && vivante(c.b) && c.b.faible > 0 && !this.tisFige) { if ((c.plie = (c.plie || 0) + dt) > 2.4) { c.plie = 0; this.apprivoiser_(c.n); } } if (c.att > 0) { c.att -= dt; if (c.att <= 0 && c.etat < 2 && !vivante(c.b)) this.lacherSauvage(c); } if (c.repos > 0) c.repos -= dt; if (c.k === 'pegase' && c.monte && !vivante(this.heros)) { c.monte = false; const h = this.lieuChute_ || [c.x, c.z]; this.placerAmie(c, ...h, .8); }
+      if (c.etat < 2 && vivante(c.b) && c.b.faible > 0 && !this.tisFige) { if ((c.plie = (c.plie || 0) + dt) > 2.4) { c.plie = 0; this.apprivoiser_(c.n); } } if (c.att > 0 && !this.gb) { c.att -= dt; if (c.att <= 0 && c.etat < 2 && !vivante(c.b)) this.lacherSauvage(c); } if (c.repos > 0) c.repos -= dt; if (c.k === 'pegase' && c.monte && !vivante(this.heros)) { c.monte = false; const h = this.lieuChute_ || [c.x, c.z]; this.placerAmie(c, ...h, .8); }
     }
   },
   // celle que le héros peut calmer maintenant
@@ -68,7 +68,7 @@ export const Betail = {
   },
   // blessée à mort, elle rentre dans son repaire ; il faudra la retrouver
   perdreCreature(b) {
-    const c = this.creatureDe(b), a = b.membres[0]; if (!c || !a) return; this.fx.boum(a.x, a.y, a.z, 26); this.fx.onde(a.x, a.z, 16, [.7, .6, 1], 1.6); const i = this.bats.indexOf(b); if (i >= 0) this.bats.splice(i, 1); b.membres.length = 0; if (b.type === 'minotaure') { a.acte = null; a.pv = 0; a.etat = 'mort'; a.t = 0; this.corps.push(a); this.abattreG(a); } /* un géant s'abat de tout son long */ b.mort = true; c.b = null; c.etat = 1; c.xp = Math.round((c.xp || 0) * .5); c.att = 80; this.dire('creature', [c.n, 'perdue']);
+    const c = this.creatureDe(b), a = b.membres[0]; if (!c || !a) return; this.fx.boum(a.x, a.y, a.z, 26); this.fx.onde(a.x, a.z, 16, [.7, .6, 1], 1.6); const i = this.bats.indexOf(b); if (i >= 0) this.bats.splice(i, 1); b.membres.length = 0; if (b.type === 'minotaure') { a.acte = null; a.pv = 0; a.etat = 'mort'; a.t = 0; this.corps.push(a); this.abattreG(a); } /* un géant s'abat de tout son long */ b.mort = true; c.b = null; c.etat = 1; c.xp = Math.round((c.xp || 0) * .5); c.att = 80; if (this.gb || this.siege) { this.dire('info', `${CREATURES[c.k].nom} est à terre !`); if (!b.camp) { this.tues++; this.gloire = Math.min(100, this.gloire + 18); } return; } this.dire('creature', [c.n, 'perdue']);
   },
 
   /* ----- vivre, marcher, frapper ----- */
