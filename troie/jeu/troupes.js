@@ -1,7 +1,7 @@
 // Chevaux et soldats : des centaines de personnages animés, dessinés en quelques appels.
 // Chaque pose est rangée dans une petite texture ; la carte graphique plie les corps elle-même.
 import { Os, preparerChutes } from './chutes.js'; import { ancrer } from './foulee.js'; import * as THREE from '../lib/three.module.min.js';
-import { forger } from './escrime.js'; import { RENE } from './cavalier.js'; import { GESTES_G } from './gestesgeants.js'; import { GESTES_S } from './gestesservants.js'; import { GESTES_F, GESTES_FH } from './gestesfetes.js'; import { prendre } from './donnees.js'; import { NYMPHES } from './chapitre.js'; import { alleger, matLoin } from './loin.js'; import './brume.js'; import { ombrer } from './ombres.js'; import { texEcu, texCape, couleursFanion, uHabits, DECL_HABITS, LIRE_HABITS } from './fanion.js'; import { CHAIR, DECL, VENT } from './chairs.js'; import { FIGURE, VENT_FIGURE, HOMME, vetir } from './figures.js'; import { TOURNER, PLACER_TETE, NUQUE } from './regards.js'; import { vent } from './vent.js'; import { uni } from './nature.js'; import { chargerTetes, COLS, teteDe, matiereTete, poserTete, VISAGES, DECL_TETE, POSER, POSER_NYMPHE, RELIEF_TETE, VIVRE } from './tetes.js';
+import { forger } from './escrime.js'; import { RENE } from './cavalier.js'; import { GESTES_G } from './gestesgeants.js'; import { GESTES_S } from './gestesservants.js'; import { GESTES_F, GESTES_FH } from './gestesfetes.js'; import { prendre } from './donnees.js'; import { NYMPHES } from './chapitre.js'; import { alleger, matLoin } from './loin.js'; import './brume.js'; import { ombrer } from './ombres.js'; import { texEcu, texCape, couleursFanion, uHabits, DECL_HABITS, LIRE_HABITS } from './fanion.js'; import { CHAIR, DECL, VENT } from './chairs.js'; import { FIGURE, VENT_FIGURE, HOMME, vetir, PROJ, PROJ_DECL, PROJECTEURS } from './figures.js'; import { TOURNER, PLACER_TETE, NUQUE } from './regards.js'; import { vent } from './vent.js'; import { uni } from './nature.js'; import { chargerTetes, COLS, teteDe, matiereTete, poserTete, VISAGES, DECL_TETE, POSER, POSER_NYMPHE, RELIEF_TETE, VIVRE } from './tetes.js';
 
 export const temps = { value: 0 };
 
@@ -74,16 +74,16 @@ const BRONZE = `if(metalnessFactor > .02){ float ry = inverseTransformDirection(
 export function habiller(mat, os, { sommet = '', pos = null, ombre = null, fragDecl = '', frag = '', rug = '', jambes = false } = {}) {
   const JB = jambes ? '\n#define JAMBES\n' : '';
   mat.onBeforeCompile = s => {
-    s.uniforms.uOs = { value: os }; s.uniforms.uT = temps; s.uniforms.uAirV = vent.U.uAirV; Object.assign(s.uniforms, uHabits, RENE); s.uniforms.uLune = uni.nuit;
+    s.uniforms.uOs = { value: os }; s.uniforms.uT = temps; s.uniforms.uAirV = vent.U.uAirV; Object.assign(s.uniforms, uHabits, RENE, PROJ); s.uniforms.uLune = uni.nuit;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uT;\n' + JB + GLSL_OS + NAPPES + sommet)
       .replace('#include <beginnormal_vertex>', pos ? pos.normale : GLSL_NORMALE)
       .replace('#include <begin_vertex>', pos ? pos.place : GLSL_POS.replace('PRE_POS', ''));
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vRepos; flat varying vec4 vInst; varying float vEclat; uniform float uLune; float gMi = 0.;\n' + fragDecl)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRepos; flat varying vec4 vInst; varying float vEclat; uniform float uLune; float gMi = 0.;\n' + PROJ_DECL + fragDecl)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + frag)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rug)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(gMi > 0.) totalEmissiveRadiance += gMi*uLune*max(diffuseColor.rgb*.28/(1.+1.2*max(diffuseColor.r, diffuseColor.g)), vec3(.024,.031,.045)); /* la nuit, la lune prend sur les étoffes de la cité : de très haut, on sait encore qui est à soi */ totalEmissiveRadiance += vec3(.42,.32,.20)*max(vEclat,0.); if(vEclat < 0.) totalEmissiveRadiance += vec3(1.25,.76,.22)*pow(1.-abs(dot(normalize(normal), normalize(vViewPosition))), 2.4)*-vEclat;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (mat.isMeshStandardMaterial ? BRONZE : '')); ombrer(s, null, true);
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + PROJECTEURS(mat.isMeshStandardMaterial) + 'if(gMi > 0.) totalEmissiveRadiance += gMi*uLune*max(diffuseColor.rgb*.28/(1.+1.2*max(diffuseColor.r, diffuseColor.g)), vec3(.024,.031,.045)); /* la nuit, la lune prend sur les étoffes de la cité : de très haut, on sait encore qui est à soi */ totalEmissiveRadiance += vec3(.42,.32,.20)*max(vEclat,0.); if(vEclat < 0.) totalEmissiveRadiance += vec3(1.25,.76,.22)*pow(1.-abs(dot(normalize(normal), normalize(vViewPosition))), 2.4)*-vEclat;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (mat.isMeshStandardMaterial ? BRONZE : '')); ombrer(s, null, true);
   };
   mat.customProgramCacheKey = () => frag + sommet + (pos ? 'p' + pos.place.length + '/' + pos.normale.length : '') + rug + JB;
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });

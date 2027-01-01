@@ -1,4 +1,5 @@
 // Ce que l'on trouve en perçant la brume : des géants qui gardent un coffre, des nymphes qui dansent, des sages qui questionnent.
+import { foulee } from './foulee.js';
 import * as THREE from '../lib/three.module.min.js';
 import { MYSTERES, SOURCES, hauteur } from './monde.js';
 import { monde_, PLACES } from './lieuxsaints.js';
@@ -149,7 +150,7 @@ export const Mysteres = {
     this.suivreOuvrages(dt);
     for (const m of this.mysteres || []) if (m.ouvreT > 0 && (m.ouvreT -= dt) <= 0) this.ouvrirCoffre(m.n);
     for (const a of this.legendes || []) {
-      a.mx = Math.min(1, a.mx + dt * 4); this.souffler(a, dt); const c = a.clB, un = c === 'nNote' || c === 'nSalut', T = CYCLE[c]; if (c === 'nMarche') a.phB += a.v * dt / (1.36 * a.ech); else if (c === 'nCourse') a.phB += a.v * dt / (1.95 * a.ech); else if (un) { a.phB = Math.min(.999, a.phB + dt / T); if (a.phB > .995) this.geste_L(a, a.lieu || a.jeux ? 'nRepos' : 'nDanse', a.place !== undefined ? (temps.value / CYCLE.nDanse + a.place * .022) % 1 : undefined); } else a.phB += dt / (T || 4);
+      a.mx = Math.min(1, a.mx + dt * 4); this.souffler(a, dt); const c = a.clB, un = c === 'nNote' || c === 'nSalut', T = CYCLE[c]; if (c === 'nMarche') a.phB += a.v * dt / (foulee('nMarche', 'f', 1.36) * a.ech); else if (c === 'nCourse') a.phB += a.v * dt / (foulee('nCourse', 'f', 1.95) * a.ech); else if (un) { a.phB = Math.min(.999, a.phB + dt / T); if (a.phB > .995) this.geste_L(a, a.lieu || a.jeux ? 'nRepos' : 'nDanse', a.place !== undefined ? (temps.value / CYCLE.nDanse + a.place * .022) % 1 : undefined); } else a.phB += dt / (T || 4);
       if (a.ronde) { const o = a.ronde; { const t = temps.value + o[0]; o[3] += dt * (.30 + .34 * Math.max(0, S(t * .31))) * o[4] * (S(t * .11) > -.35 ? 1 : -1); o[2] = 1.95 + .32 * S(t * 1.45); } a.x = o[0] + S(o[3]) * o[2]; a.z = o[1] + C(o[3]) * o[2]; a.y = hauteur(a.x, a.z); a.cap = o[3] + Math.PI; a.phB = temps.value / CYCLE.nRonde; }
       else if (a.chez && !a.lieu) this.folatrer(a, dt); else if (a.reve) { a.roul = .035 * S(temps.value * .9 + a.id); a.cap += Math.cos(temps.value * .37 + a.id) * dt * .05; if (R() < dt * .5 && brume.vu(a.x, a.z)) this.petales(a.x, a.y + 1.3, a.z, 1); } else if (a.place !== undefined && !a.tenir) this.virevolter(a, dt);
       else if (a.jeux && (a.jT -= dt) <= 0) { const g = a.jeux[R() * a.jeux.length | 0]; a.jT = 6 + R() * 9; this.geste_L(a, g, g === 'nSalut' ? 0 : undefined); }

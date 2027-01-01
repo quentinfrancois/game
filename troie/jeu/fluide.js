@@ -8,22 +8,25 @@ const CRANS = [
   [2, 1, 1, 2, .40, 1], [1.85, 1, 1, 2, .38, 1], [1.7, .85, .9, 3, .36, 1], [1.6, .70, .85, 3, .32, .84],
   [1.5, .55, .8, 4, .30, .84], [1.4, .40, .7, 6, .26, .67], [1.3, .30, .6, 0, 0, .67], [1.15, .20, .5, 0, 0, .5],
 ];
+// un téléphone serre trois points là où une tablette en met deux, sur un écran bien plus petit : aux crans de la tablette, il ne dessinait qu'un tiers de ses points et tout y paraissait mou.
+// À ces crans-ci, il en dessine encore moitié moins qu'elle
+const TEL = [3, 2.8, 2.6, 2.4, 2.2, 2, 1.75, 1.4];
 // une grande fenêtre d'ordinateur peut demander treize millions de points par image, plus du double d'une tablette : là, c'est leur nombre (en millions) qui compte
 const POINTS = [6.4, 5.6, 4.8, 4.3, 3.9, 3.5, 3.1, 2.7];
 // la netteté à donner à une fenêtre de L sur H ; jamais moins d'un point par point de page
 export const netteteDe = (dpr, points, L, H) => Math.min(dpr, Math.max(1, Math.sqrt(points * 1e6 / Math.max(1, L * H))));
-const CLE = 'kleos-finesse2', JOUR = 864e5, ATTENTE = 3, rang = (L, k) => { const T = Float32Array.from(L).sort(); return T[Math.min(T.length - 1, T.length * k | 0)]; };
+const JOUR = 864e5, ATTENTE = 3, rang = (L, k) => { const T = Float32Array.from(L).sort(); return T[Math.min(T.length - 1, T.length * k | 0)]; };
 
 export class Fluide {
-  // appliquer(cran) : met les réglages en place ; doigt : tablette ou téléphone
-  constructor(appliquer, doigt) {
+  // appliquer(cran) : met les réglages en place ; doigt : tablette ou téléphone ; tel : téléphone
+  constructor(appliquer, doigt, tel) {
+    this.tel = tel; this.cle = tel ? 'kleos-finesse3' : 'kleos-finesse2';
     this.appliquer = appliquer; this.L = []; this.J = []; this.calme = 0; this.mal = 0; this.pause = 1.5; this.cible = 1 / 60; this.t = 0; this.tMonte = -99; this.tSonde = -999; this.ips = 0; this.haut = 0; this.sonde = null; this.limite = false; this.trente = false; this.demi = false; this.tDemi = 0; this.du = null; this.combat = false;
-    let n = 2; this.doigt = doigt; try { const g = JSON.parse(localStorage.getItem(CLE)); if (g) { n = Math.min(CRANS.length - 1, Math.max(0, g.n | 0)); const age = (Date.now() - g.j) / JOUR; if (age < 3) this.haut = Math.min(n, Math.max(0, (g.h | 0) - (age > 1 ? 1 : 0))); } } catch { } if (doigt) this.haut = Math.max(this.haut, Math.min(1, n)); this.mettre(n, true);
+    let n = 2; this.doigt = doigt; try { const g = JSON.parse(localStorage.getItem(this.cle)); if (g) { n = Math.min(CRANS.length - 1, Math.max(0, g.n | 0)); const age = (Date.now() - g.j) / JOUR; if (age < 3) this.haut = Math.min(n, Math.max(0, (g.h | 0) - (age > 1 ? 1 : 0))); } } catch { } if (doigt) this.haut = Math.max(this.haut, Math.min(1, n)); this.mettre(n, true);
   }
-  mettre(n, muet) { this.n = n; const [dpr, herbe, detail, reflet, taille, carte] = CRANS[n]; this.appliquer({ dpr, points: this.doigt ? 99 : POINTS[n], herbe, detail, reflet, taille, carte }); this.vider(); this.pause = .5; if (!muet) this.retenir(); }
-  retenir() { try { localStorage.setItem(CLE, JSON.stringify({ n: this.n, h: this.haut, j: Date.now() })); } catch { } }
+  mettre(n, muet) { this.n = n; const [dpr, herbe, detail, reflet, taille, carte] = CRANS[n]; this.appliquer({ dpr: this.tel ? TEL[n] : dpr, points: this.doigt ? 99 : POINTS[n], herbe, detail, reflet, taille, carte }); this.vider(); this.pause = .5; if (!muet) this.retenir(); }
+  retenir() { try { localStorage.setItem(this.cle, JSON.stringify({ n: this.n, h: this.haut, j: Date.now() })); } catch { } }
   vider() { this.L.length = this.J.length = this.dur = 0; }
-  get nettete() { return CRANS[this.n][0]; }
   // l'écran revient d'une veille, d'un menu ou d'un chargement : ces images-là ne comptent pas
   souffler(s = 1) { this.pause = Math.max(this.pause, s); this.sonde = this.du = null; this.vider(); }
   // tant que les doigts bougent la carte, on attend qu'ils se posent, mais pas plus de trois secondes

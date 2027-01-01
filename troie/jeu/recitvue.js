@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i);
 // ceux qui parlent dans l'histoire sans être de ceux que l'on joue ; img : le portrait, s'il porte un autre nom
 export const VOIX = {
   thetis: { nom: 'Thétis', titre: 'Déesse de la mer, mère d’Achille', droite: 1 },
-  demodocos: { nom: 'Démodocos', titre: 'L’aède aveugle' },
+  demodocos: { nom: 'Démodocos', titre: 'L’aède aveugle, qui raconte des années plus tard' },
   protesilas: { nom: 'Protésilas', titre: 'Roi de Phylacé', droite: 1 },
   idaia: { nom: 'Idaia', titre: 'Nymphe de l’Ida', droite: 1 },
   cycnos: { nom: 'Cycnos', titre: 'Roi de Colones, fils de Poséidon', droite: 1 },
@@ -14,8 +14,9 @@ const fine = s => s.replace(/ ([!?;:»])/g, '\u00a0$1').replace(/« /g, '«\u00a
 const STYLE = `
 .bulleR{position:fixed;z-index:5;left:50%;bottom:calc(2.2vh + var(--b));width:min(780px,calc(100vw - 28px - var(--g) - var(--d)));transform:translateX(-50%);display:grid;grid-template-columns:132px 1fr;align-items:center;gap:0 6px;cursor:pointer;word-spacing:.04em;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .bulleR[hidden]{display:none}
-.bulleR.droite{grid-template-columns:1fr 132px}.bulleR.droite .tete{grid-column:2}.bulleR.droite .mots{grid-column:1;grid-row:1}
-.bulleR .tete{width:132px;height:132px;border-radius:50%;object-fit:cover;object-position:50% 0;box-shadow:0 0 0 2px #f0d288,0 0 0 5px rgba(20,9,2,.9),0 0 0 6px rgba(216,168,78,.7),0 0 26px rgba(255,205,100,.35);animation:bulleVisage .9s ease-out both}
+.bulleR.droite{grid-template-columns:1fr 132px}.bulleR.droite .visage{grid-column:2}.bulleR.droite .mots{grid-column:1;grid-row:1}
+.bulleR .visage{position:relative;display:block;animation:bulleVisage .9s ease-out both}
+.bulleR .tete{width:132px;height:132px;border-radius:50%;object-fit:cover;object-position:50% 0;box-shadow:0 0 0 2px #f0d288,0 0 0 5px rgba(20,9,2,.9),0 0 0 6px rgba(216,168,78,.7),0 0 26px rgba(255,205,100,.35)}
 .bulleR .mots{position:relative;min-height:112px;padding:15px 22px 17px;box-sizing:border-box;border:0 solid transparent;border-image:var(--cadre) 30% fill/20px stretch;animation:bulleMots 1.1s ease-out .12s both}
 .bulleR.seule{grid-template-columns:1fr}.bulleR.seule .mots{text-align:center;min-height:0}
 .bulleR b{display:block;font:400 21px/24px var(--ft);color:var(--orc,#fbe9b4);letter-spacing:.02em}
@@ -26,12 +27,14 @@ const STYLE = `
 .bulleR nav button:active,.bulleR nav button:hover{background:rgba(240,212,140,.24)}.bulleR nav button.juste{background:linear-gradient(#f0d288,#c8963c);color:#2a1804}.bulleR nav button.faux{opacity:.45}
 .bulleR nav.grand button{font-size:23px;min-height:56px}
 .bulleR u{position:absolute;right:17px;bottom:11px;width:9px;height:9px;border:solid var(--or);border-width:0 2px 2px 0;transform:rotate(-45deg);animation:bulleSuite 1.5s ease-in-out infinite}.bulleR.choix u{display:none}
+/* dans une scène, celui qui parle se voit en grand */
+.cine .bulleR{grid-template-columns:188px 1fr}.cine .bulleR.droite{grid-template-columns:1fr 188px}.cine .bulleR .tete{width:188px;height:188px}.cine .bulleR .visage{margin-top:-44px}
 body:not(.cine) .bulleR{width:min(640px,calc(100vw - 28px - var(--g) - var(--d)));grid-template-columns:104px 1fr}body:not(.cine) .bulleR.droite{grid-template-columns:1fr 104px}body:not(.cine) .bulleR .tete{width:104px;height:104px}body:not(.cine) .bulleR .mots{min-height:88px;padding:11px 18px 13px}body:not(.cine) .bulleR p{font-size:18px;line-height:23px}body:not(.cine) .bulleR b{font-size:19px;line-height:22px}
-.bulleR p,.bulleR nav{animation:bulleTexte 1.2s ease-out .45s both}.bulleR.suite .tete,.bulleR.suite .mots{animation:none}
-.bulleR.part{pointer-events:none;animation:bullePart .7s ease-in both}.bulleR.part *{animation:none!important}.bulleR.part u{display:none}.bulleR.part.suite .tete{visibility:hidden}
-body:not(.cine) .bulleR .tete{animation-duration:.45s}body:not(.cine) .bulleR .mots{animation-duration:.45s}body:not(.cine) .bulleR p,body:not(.cine) .bulleR nav{animation-duration:.5s;animation-delay:.1s}
+.bulleR p,.bulleR nav{animation:bulleTexte 1.2s ease-out .45s both}.bulleR.suite .visage,.bulleR.suite .mots{animation:none}
+.bulleR.part{pointer-events:none;animation:bullePart .7s ease-in both}.bulleR.part *{animation:none!important}.bulleR.part u{display:none}.bulleR.part.suite .visage{visibility:hidden}
+body:not(.cine) .bulleR .visage{animation-duration:.45s}body:not(.cine) .bulleR .mots{animation-duration:.45s}body:not(.cine) .bulleR p,body:not(.cine) .bulleR nav{animation-duration:.5s;animation-delay:.1s}
 @keyframes bulleVisage{from{opacity:0;transform:scale(.965)}}@keyframes bulleMots{from{opacity:0}}@keyframes bulleTexte{from{opacity:0;filter:blur(3px)}}@keyframes bullePart{to{opacity:0;filter:blur(2px)}}@keyframes bulleSuite{50%{transform:translateX(4px) rotate(-45deg);opacity:.5}}
-@media(max-width:560px),(max-height:460px){.bulleR,body:not(.cine) .bulleR{grid-template-columns:84px 1fr}.bulleR.droite,body:not(.cine) .bulleR.droite{grid-template-columns:1fr 84px}.bulleR .tete,body:not(.cine) .bulleR .tete{width:84px;height:84px}.bulleR .mots,body:not(.cine) .bulleR .mots{min-height:80px;padding:10px 15px 12px}.bulleR p,body:not(.cine) .bulleR p{font-size:17px;line-height:21px}.bulleR i{margin-bottom:4px;font-size:13px;line-height:15px}.bulleR b{font-size:18px;line-height:20px}}
+@media(max-width:560px),(max-height:460px){.cine .bulleR{grid-template-columns:116px 1fr}.cine .bulleR.droite{grid-template-columns:1fr 116px}.cine .bulleR .tete{width:116px;height:116px}.cine .bulleR .visage{margin-top:-22px}.bulleR,body:not(.cine) .bulleR{grid-template-columns:84px 1fr}.bulleR.droite,body:not(.cine) .bulleR.droite{grid-template-columns:1fr 84px}.bulleR .tete,body:not(.cine) .bulleR .tete{width:84px;height:84px}.bulleR .mots,body:not(.cine) .bulleR .mots{min-height:80px;padding:10px 15px 12px}.bulleR p,body:not(.cine) .bulleR p{font-size:17px;line-height:21px}.bulleR i{margin-bottom:4px;font-size:13px;line-height:15px}.bulleR b{font-size:18px;line-height:20px}}
 #noirR{position:fixed;inset:0 0 calc(0px - var(--m));z-index:3;background:#050302;opacity:0;pointer-events:none;transition:opacity 1.5s ease-in-out}#noirR.plein{opacity:1}
 #cartonR{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;padding:0 24px;text-align:center;word-spacing:.04em;pointer-events:none;animation:cartonR var(--t,5s) ease-in-out both}
 #cartonR small{font:400 clamp(16px,2.2vw,23px)/1.2 var(--ft);letter-spacing:.34em;text-transform:uppercase;text-indent:.34em;color:var(--or)}
@@ -42,7 +45,7 @@ body:not(.cine) .bulleR .tete{animation-duration:.45s}body:not(.cine) .bulleR .m
 @keyframes cartonR{0%{opacity:0;transform:scale(.985);filter:blur(5px)}30%{opacity:1;filter:none}68%{opacity:1;filter:none}100%{opacity:0;transform:scale(1.02);filter:blur(4px)}}
 #cartonR em,#cartonR span{animation:cartonBas calc(var(--t,5s)*.34) ease-out calc(var(--t,5s)*.12) both}@keyframes cartonBas{0%{opacity:0}40%{opacity:0}}
 #cinema{animation:cineR 1.6s ease-out 1s both}@keyframes cineR{from{opacity:0}}
-@media(prefers-reduced-motion:reduce){.bulleR .tete,.bulleR .mots,.bulleR p,.bulleR nav,.bulleR u{animation:none}}
+@media(prefers-reduced-motion:reduce){.bulleR .visage,.bulleR .mots,.bulleR p,.bulleR nav,.bulleR u{animation:none}}
 `;
 
 export const VueRecit = {
@@ -69,7 +72,7 @@ export const VueRecit = {
     const B = this.bulle_, l = B.o.L[++B.i]; if (!l) { this.bulle_ = null; const f = B.o.fin; if (!this.bulles_.length) { this.eteindre_(); $('bulle').hidden = true; } f?.(B.rep); if (!this.bulle_ && this.bulles_.length) this.prochaineBulle_(); return; }
     const [qui, txt, x = {}] = l, E = $('bulle'), v = VOIX[qui] || {}, nom = v.nom || HEROS[qui]?.nom || ''; B.choix = x.choix; B.t = x.choix ? 1e9 : x.t || 2.4 + txt.length * .058; B.o.ligne?.(B.i);
     const meme = B.qui === qui && !E.hidden; this.eteindre_(meme); B.qui = qui; E.className = 'bulleR ' + (v.droite ? 'droite ' : '') + (qui ? '' : 'seule ') + (x.choix ? 'choix ' : '') + (meme ? 'suite' : ''); const nav = x.choix ? `<nav class="${x.grand ? 'grand' : ''}">${x.choix.map(([k, t]) => `<button data-k="${k}">${fine(t)}</button>`).join('')}</nav>` : '<nav></nav>';
-    if (meme) { const M = E.querySelector('.mots'), N = M.cloneNode(false); N.innerHTML = `<b>${nom}</b><i>${v.titre || ''}</i><p>${fine(txt)}</p>${nav}<u></u>`; M.replaceWith(N); } else E.innerHTML = (qui ? `<img class="tete" src="portraits/${v.img || qui}.webp" alt="">` : '') + `<div class="mots">${qui ? `<b>${nom}</b><i>${v.titre || ''}</i>` : ''}<p>${fine(txt)}</p>${nav}<u></u></div>`; E.hidden = false; $('recit').hidden = true;
+    if (meme) { const M = E.querySelector('.mots'), N = M.cloneNode(false); N.innerHTML = `<b>${nom}</b><i>${v.titre || ''}</i><p>${fine(txt)}</p>${nav}<u></u>`; M.replaceWith(N); } else E.innerHTML = (qui ? `<span class="visage"><img class="tete" src="portraits/${v.img || qui}.webp" alt=""></span>` : '') + `<div class="mots">${qui ? `<b>${nom}</b><i>${v.titre || ''}</i>` : ''}<p>${fine(txt)}</p>${nav}<u></u></div>`; E.hidden = false; $('recit').hidden = true;
   },
   // un choix : il part aussitôt, ou la bulle montre d'abord la bonne réponse
   choisirBulle_(k, q) { const B = this.bulle_, x = B.o.L[B.i][2]; B.rep = k; if (x.bonne === undefined) return this.suiteBulle_(); for (const b of q.parentNode.children) b.classList.add(b.dataset.k === x.bonne ? 'juste' : 'faux'); this.son.jouer(k === x.bonne ? 'pret' : 'non'); B.choix = null; B.t = 1.3; x.rep?.(k === x.bonne); },

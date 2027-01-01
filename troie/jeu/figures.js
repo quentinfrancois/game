@@ -1,6 +1,15 @@
 // Les figures : héros, soldats, Thétis, Idaia, les nymphes. Corps, robe, chevelure et parures sont modelés d'une pièce (outils/personnages) ;
 // chaque sommet dit ce qu'il est dans aTete.x : 0 parure, 1 peau, 2 étoffe teinte, 3 voile teint, 4 cheveux, 5 une pièce d'avant (casque, arme, bouclier).
 // La tête garde ses propres images.
+import * as THREE from '../lib/three.module.min.js';
+
+// Les projecteurs d'une scène filmée, comme sur un plateau : une lumière douce sur les visages (de, c), une autre par derrière qui dessine les cheveux et les épaules (dos, cd). Éteints hors des scènes.
+const NUL = [0, 0, 0], v3 = () => ({ value: new THREE.Vector3() });
+export const PROJ = { uPde: v3(), uPc: v3(), uPdos: v3(), uPcd: v3() };
+export const eclairer = l => { PROJ.uPde.value.set(...(l?.de || NUL)).normalize(); PROJ.uPc.value.set(...(l?.c || NUL)); PROJ.uPdos.value.set(...(l?.dos || NUL)).normalize(); PROJ.uPcd.value.set(...(l?.cd || NUL)); };
+export const PROJ_DECL = 'uniform vec3 uPde, uPc, uPdos, uPcd;\n';
+export const PROJECTEURS = metal => `if(uPc.g+uPcd.g > 0.){ vec3 nP = normalize(normal), vP = normalize(vViewPosition), aP = mat3(viewMatrix)*uPde, bP = mat3(viewMatrix)*uPdos; float kP = max(0., (dot(nP,aP)+.35)/1.35);
+ totalEmissiveRadiance += diffuseColor.rgb*uPc*kP*kP${metal ? '*(1.-.65*metalnessFactor)' : ''} + uPc*.10*pow(max(dot(nP,normalize(aP+vP)),0.), 26.) + uPcd*(.10+diffuseColor.rgb)*pow(1.-max(dot(nP,vP),0.), 2.6)*max(0., dot(nP,bP)*.65+.35); }`;
 export const FIGURE = `if(vTete.z < .3){ int kC = int(vTete.x*8.+.5); vec3 q = c; gRu = ma.g; gMe = ma.b;
  if(kC == 1){ q = c*uTon*uHale*uTete.y/vec3(.431,.184,.078); gE += q*vec3(.050,.018,.008); }
  else if(kC == 4){ if(diffuseColor.a < .38) discard; q = mix(uChA, uChB, clamp(c.g*1.15, 0., 1.))*uTete.y; gRu = .46; gMe = 0.; }
