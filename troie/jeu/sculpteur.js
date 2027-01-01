@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.min.js'; import { BATIS } from './cite.js';
 import { DIEUX_C, ECH, SOCLE, PAN_, TL, TH, uC, chargerColosse } from './colosse.js';
 import { hauteur, bloque } from './monde.js'; import { trembler } from './cadence.js';
-import { uni } from './nature.js'; import { Silhouette } from './troupes.js';
+import { uni } from './nature.js'; import { franche } from './pencil.js'; import { Silhouette } from './troupes.js';
 const $ = id => document.getElementById(id), S = Math.sin, C = Math.cos, R = Math.random, borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), M4 = new THREE.Matrix4(), O3 = new THREE.Object3D();
 const SVG = {
@@ -54,7 +54,7 @@ export const Sculpteur = {
     E.querySelector('nav').onclick = e => { const n = e.target.closest('button'); if (n) this.outilC(n.dataset.o); }; E.querySelector('.motifs').onclick = e => { const n = e.target.closest('button'), Q = this.scu_; if (!n || !Q) return; Q.motif = Q.motif === n.dataset.m ? null : n.dataset.m; this.son.jouer('touche'); this.peindreOutils(); };
     const T = E.querySelector('.tour'); let tx = null; T.onpointerdown = e => { e.preventDefault(); T.setPointerCapture?.(e.pointerId); tx = e.clientX; }; T.onpointermove = e => { const Q = this.scu_; if (tx === null || !Q) return; const d = e.clientX - tx; tx = e.clientX; Q.ta -= d * .0125; Q.va = -d * .0125 / .016; }; T.onpointerup = T.onpointercancel = () => tx = null;
     const pos = e => { const r = Z.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; }, trois = () => { const L = [...this.scu_.doigts.values()].filter(d => d.r === 'tour'); return L; };
-    Z.onpointerdown = e => {
+    Z.ontouchstart = Z.ontouchmove = franche; Z.onpointerdown = e => {
       e.preventDefault(); const Q = this.scu_; if (!Q || Q.et === 'choix' || Q.et === 'arrivee' || Q.et === 'fin' || Q.cas) return; this.son.ouvrir(); try { Z.setPointerCapture(e.pointerId); } catch { } const pen = e.pointerType === 'pen'; if (pen) Q.pen = true; if (e.pointerType === 'touch' && Q.pen && [...Q.doigts.values()].some(d => d.r === 'outil')) return; const d = { x: e.clientX, y: e.clientY, p: pos(e), f: pen ? e.pressure || .4 : .5, pen, t: performance.now(), r: 'tour' }; Q.doigts.set(e.pointerId, d);
       if (Q.doigts.size > 1 && !pen) { for (const q of Q.doigts.values()) { if (q.r === 'outil' && !q.pen) { q.r = 'tour'; if (q.L && performance.now() - q.t < 300) this.defaireC(q.L); q.L = null; } } return; } if (e.button === 2 || Q.pen && !pen && e.pointerType === 'touch') return; if (this.poserOutil(d)) d.r = 'outil';
     };

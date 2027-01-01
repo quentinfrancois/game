@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { Bati, matBati, MARBRE, OR, BLEU, TUILE, vase } from './bati.js';
 import { hauteur, obstacle } from './monde.js';
-import { majPassages } from './bataille.js';
+import { majPassages } from './bataille.js'; import { franche } from './pencil.js';
 import { NOMS } from './polis.js'; import { fanion, hisser } from './fanion.js';
 
 const R = Math.random, S = Math.sin, C = Math.cos, L_ = 2048, H_ = 288, ROUGE = [.60, .16, .10], CLE = 'kleos-nom', $ = id => document.getElementById(id);
@@ -89,7 +89,7 @@ export const Baptiser = {
       E.querySelector('.polices').onclick = e => { const b = e.target.closest('button'); if (!b) return; I.blur(); this.styN.p = b.dataset.p; this.son.jouer('touche'); maj(); }; E.querySelector('.plumeN').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.n === 'defaire') this.styN.T.pop(); else this.styN.T = []; this.son.jouer('touche'); maj(); };
       // « De ta main » : on écrit sur le marbre, au Pencil ou au doigt
       let id = null, P = null, plume = false; const pt = e => { const r = D.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * L_, y = (e.clientY - r.top) / r.height * H_, n = P.length, w = 20 * (e.pointerType === 'pen' ? .45 + 1.3 * (e.pressure || .4) : 1); if (!n) return P.push(x, y, w); const [a, b, c] = P.slice(-3), u = a + (x - a) * .6, v = b + (y - b) * .6; if (Math.hypot(u - a, v - b) > 4) P.push(u, v, c + (w - c) * .3); };
-      D.onpointerdown = e => { if (this.styN.p !== 'main') return I.focus(); if (P) return; e.preventDefault(); I.blur(); if (e.pointerType === 'pen') plume = true; else if (plume && e.pointerType === 'touch') return; try { D.setPointerCapture(e.pointerId); } catch { } id = e.pointerId; P = []; this.styN.T.push(P); pt(e); this.graverN(); }; D.onpointermove = e => { if (!P || e.pointerId !== id) return; const L = e.getCoalescedEvents?.() || []; for (const v of L.length ? L : [e]) pt(v); this.graverN(); }; D.onpointerup = D.onpointercancel = e => { if (e.pointerId !== id) return; P = id = null; maj(); };
+      D.ontouchstart = D.ontouchmove = franche; D.onpointerdown = e => { if (this.styN.p !== 'main') return I.focus(); if (P) return; e.preventDefault(); I.blur(); if (e.pointerType === 'pen') plume = true; else if (plume && e.pointerType === 'touch') return; try { D.setPointerCapture(e.pointerId); } catch { } id = e.pointerId; P = []; this.styN.T.push(P); pt(e); this.graverN(); }; D.onpointermove = e => { if (!P || e.pointerId !== id) return; const L = e.getCoalescedEvents?.() || []; for (const v of L.length ? L : [e]) pt(v); this.graverN(); }; D.onpointerup = D.onpointercancel = e => { if (e.pointerId !== id) return; P = id = null; maj(); };
     }
     const I = E.querySelector('input'), L = [...IDEES]; this.styN = { p: style.p, T: style.T.map(P => P.slice()) }; I.value = j.nomC || nomGarde(); this.nomL = I.value.length; E.querySelector('.idees').innerHTML = Array.from({ length: this.H < 500 ? 4 : 6 }, () => `<button>${L.splice(R() * L.length | 0, 1)[0]}</button>`).join(''); E.hidden = false; this.majNom_(); j.lent = .06; this.nom_ = true; document.body.classList.add('nomme'); this.son.jouer('pret');
     for (const k in POLICES) document.fonts?.load(`80px ${POLICES[k].f}`, 'Aé').then(() => { if (this.nom_ && this.styN.p === k) this.graverN(); }).catch(() => { });
