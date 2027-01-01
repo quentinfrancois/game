@@ -87,7 +87,7 @@ export class Accueil {
   cacher() { const e = $('etape'); clearTimeout(this.tP); e.classList.add('part'); this.tP = setTimeout(() => { this.tP = 0; e.hidden = true; e.innerHTML = ''; }, 280); }
   menu() {
     this.decor_(null); this.plier(); this.etat('menu'); this.viser('menu'); const s = this.o.sauvegarde?.(), c = (a, t, d) => `<button class="entree f" data-a="${a}"><b>${t}</b><small>${d}</small></button>`;
-    this.poser('ligne', `<nav>${s ? c('reprendre', 'Reprendre', `${HEROS[s.hero]?.nom || ''}, ${s.quand}`) : ''}${c('campagne', 'La campagne', 'L’histoire, sur la carte du monde')}${c('libre', 'Histoire libre', 'Ta partie, seul ou avec des amis')}${c('essai', 'Mode test', 'Au cœur d’un siège, tout de suite')}</nav><footer class="f"><button data-a="livre">Le livre</button><button data-a="reglages">Réglages</button><button data-a="nouv" class="bNouv${nbNouvelles() ? ' neuf' : ''}">À tester</button><button data-a="maj">${motMaj()}</button><a href="credits.html">Crédits</a></footer>${peindreNouveautes()}`);
+    this.poser('ligne', `<nav>${s ? c('reprendre', 'Reprendre', `${HEROS[s.hero]?.nom || ''}, ${s.quand}`) : ''}${c('campagne', 'La campagne', 'L’histoire, sur la carte du monde')}${c('libre', 'Histoire libre', 'Ta partie, seul ou avec des amis')}</nav><footer class="f"><button data-a="essai">Mode test</button><button data-a="livre">Le livre</button><button data-a="reglages">Réglages</button><button data-a="nouv" class="bNouv${nbNouvelles() ? ' neuf' : ''}">À tester</button><button data-a="maj">${motMaj()}</button><a href="credits.html">Crédits</a></footer>${peindreNouveautes()}`);
   }
   // chaque colosse garde un camp : on touche le sien
   camp() {
