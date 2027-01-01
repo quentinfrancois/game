@@ -19,7 +19,7 @@ export const Essai = {
   // la cité a déjà vécu : quartiers, temples, fontaines, et de quoi bâtir encore
   dresserEssai() {
     const poser = (k, x, z, max = 30) => { const q = this.pres(k, x, z, max); return q && dansEnceinte(q[0], q[1], 1) && this.construire(k, ...q, this.orienter(k, ...q), true); };
-    for (const [k, x, z] of [['temple', -20, 198], ['theatre', -44, 216], ['fontaine', 13, 190], ['vigie', -13, 178], ['jardin', -6, 217], ['tholos', 80, 212], ['taverne', -62, 196], ['autel', 14, 176], ['hospice', 48, 176], ['atelier', 30, 178]]) poser(k, x, z);
+    this.garnirPort_(); for (const [k, x, z] of [['temple', -20, 198], ['theatre', -44, 216], ['fontaine', 13, 190], ['vigie', -13, 178], ['jardin', -6, 217], ['tholos', 80, 212], ['taverne', -62, 196], ['autel', 14, 176], ['hospice', 48, 176], ['atelier', 30, 178]]) poser(k, x, z);
     for (const [x, z] of [[44, 206], [84, 196], [-66, 184], [-80, 212], [46, 188], [88, 226], [-84, 226], [30, 244], [-32, 246], [58, 246], [-58, 246]]) poser('maison', x, z);
     const f = this.forts[0]; if (f) { this.installer(f, 3, 'forge', true); this.installer(f, 4, 'hospice', true); this.agrandir(f, true, 2); this.relierFort(f); }
     this.bois = this.pierre = this.nour = this.fer = 2400; this.or = 900; this.gloire = 100; this.proch = 9e9; this.carnet_ = 99; this.irriguer(); this.recenser();

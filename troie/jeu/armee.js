@@ -9,7 +9,7 @@ const SIGNE = { zeus: 'foudre', poseidon: 'trident', athena: 'chouette', apollon
 const $ = i => document.getElementById(i), TAU = Math.PI * 2, borne = (v, a, b) => v < a ? a : v > b ? b : v;
 const OEIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.800 12 5.800 21.500 12 21.500 12 18 18.200 12 18.200 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.900"/></svg>';
 // les sortes de troupes : une médaille chacune, jamais plus
-const SORTES = [['tous', 'Tous', 'tous'], ['inf', 'À pied', 'casque'], ['cav', 'À cheval', 'cheval'], ['arc', 'Archers', 'arc'], ['cata', 'Catapultes', 'roc'], ['soutien', 'Secours', 'hospice'], ['civ', 'Ouvriers', 'villageois']];
+const SORTES = [['tous', 'Tous', 'tous'], ['inf', 'À pied', 'casque'], ['cav', 'À cheval', 'cheval'], ['arc', 'Archers', 'arc'], ['cata', 'Catapultes', 'roc'], ['nefs', 'Navires', 'nef'], ['soutien', 'Secours', 'hospice'], ['civ', 'Ouvriers', 'villageois']];
 const CORPS = { inf: 'Toute l’infanterie', cav: 'Toute la cavalerie', arc: 'Tous les archers' };
 const tete = k => `<img src="portraits/${k}.webp" alt="" draggable="false">`;
 const ecrire = (e, t) => { if (e.textContent !== t) e.textContent = t; }, doser = (e, v) => { v = Math.round(v); if (e.p_ !== v) { e.p_ = v; e.style.setProperty('--p', v); } }, marquer = (e, c, v) => { if (e.classList.contains(c) !== !!v) e.classList.toggle(c, !!v); };
@@ -31,7 +31,7 @@ export const Armee = {
   toucherBete_(n, don) { const c = this.jeu.creatures[n]; if (!c) return; if (!don) { this.son.jouer('choix'); return this.voirBete(n); } if (c.repos > 0) return this.son.jouer('non'); this.son.jouer('touche'); this.jeu.donC(n); },
   /* ----- choisir : une fois, toute la sorte ; encore, ses troupes l'une après l'autre ----- */
   prendre_(f, plus) {
-    if (f === 'civ') return this.grouper('civ', plus); if (f === 'cata') return this.prendreMachines_(); if (f[0] === 'a' && f !== 'arc') { const a = this.jeu.bats.find(b => b.armee && 'a' + b.armee.id === f)?.armee; if (a) this.grouper(a.bats, plus); return; } this.grouper(f === 'tous' ? null : f, plus);
+    if (f === 'civ') return this.grouper('civ', plus); if (f === 'cata') return this.prendreMachines_(); if (f === 'nefs') { const L = this.jeu.miennes(), V = this.nav_, d = V && V.length === L.length, i = V?.length === 1 ? L.indexOf(V[0]) + 1 : 0, q = d || V?.length === 1 ? L[i % L.length] : null; if (!q) return this.prendreNefs(L); this.prendreNefs([q]); this.lacher(); return this.viser(q.x, q.z); } if (f[0] === 'a' && f !== 'arc') { const a = this.jeu.bats.find(b => b.armee && 'a' + b.armee.id === f)?.armee; if (a) this.grouper(a.bats, plus); return; } this.grouper(f === 'tous' ? null : f, plus);
   },
   grouper(f, plus) {
     let L = Array.isArray(f) ? f.filter(b => !b.mort) : this.miens(f); if (f === 'civ') { if (!L.length) return this.message(this.jeu.veille ? 'La cité dort. Tes habitants se lèveront à l’aube.' : 'Plus d’habitant disponible : forme-les à l’académie.'); const o = L.filter(q => q.oisif); if (o.length && !(o.length === this.sel.size && o.every(q => this.sel.has(q)))) L = o; } if (!L.length) { if (f === 'hero') this.message(`${HEROS[this.jeu.ch.hero].nom} se repose. Il sera bientôt de retour.`); return; }
@@ -50,8 +50,8 @@ export const Armee = {
   /* ----- ce que l'on a choisi, et ce qu'on peut lui demander ----- */
   dessinerSel() { this.majSel(); this.cartes(); if (!this.sel.size) this.lacher(); },
   majSel() {
-    const S = $('sel'), L = [...this.sel].filter(b => !b.mort), C = !L.length && this.cata_?.length ? this.cata_ : null, on = !!(L.length || C); if (S.hidden === on) S.hidden = !on; marquer(document.body, 'choisi', on); if (!on) { this.cleSel = ''; return; }
-    const [nom, dit, A] = C ? this.ditCatas_(C) : this.ditTroupes_(L), cle = nom + A.map(a => a.slice(0, 4).join()).join('|');
+    const S = $('sel'), L = [...this.sel].filter(b => !b.mort), C = !L.length && this.cata_?.length ? this.cata_ : null, N = !L.length && !C && this.nav_?.length ? this.nav_ : null, on = !!(L.length || C || N); if (S.hidden === on) S.hidden = !on; marquer(document.body, 'choisi', on); if (!on) { this.cleSel = ''; return; }
+    const [nom, dit, A] = C ? this.ditCatas_(C) : N ? this.ditNefs_(N) : this.ditTroupes_(L), cle = nom + A.map(a => a.slice(0, 4).join()).join('|');
     if (cle !== this.cleSel) { this.cleSel = cle; S.innerHTML = `<div class="qui"><b>${nom}</b><small></small></div>${A.length ? `<div class="actes">${A.map(([k, n, i, c]) => `<button data-s="${k}" class="${c || ''}">${this.ico(i)}<span>${n}</span></button>`).join('')}</div>` : ''}<button class="clore" data-s="vider" aria-label="Tout relâcher" title="Tout relâcher">${this.ico('ferme')}</button>`; }
     ecrire(S.querySelector('small'), dit); A.forEach((a, i) => { if (a[4] !== undefined) doser(S.children[1].children[i], a[4]); });
   },
@@ -72,7 +72,7 @@ export const Armee = {
   },
   agirSel(k) {
     const j = this.jeu, L = [...this.sel].filter(b => !b.mort), V = this.cata_;
-    if (k === 'vider') { this.lacherCata(); this.choisir([]); } else if (k === 'cri') { const h = HEROS[j.ch.hero]; if (j.sonnerCor()) this.message(`${h.don} ! ${h.donTexte}`, 'or'); else this.message(j.corT > 0 ? `${h.nom} reprend son souffle : ${Math.ceil(j.corT)} s.` : `${h.nom} n’est pas là.`); }
+    if (k.startsWith('nef:')) return this.agirNefs_(k.slice(4)); if (k === 'vider') { this.lacherCata(); this.nav_ = null; this.choisir([]); } else if (k === 'cri') { const h = HEROS[j.ch.hero]; if (j.sonnerCor()) this.message(`${h.don} ! ${h.donTexte}`, 'or'); else this.message(j.corT > 0 ? `${h.nom} reprend son souffle : ${Math.ceil(j.corT)} s.` : `${h.nom} n’est pas là.`); }
     else if (k === 'etendard') return this.toucherEtendard(); else if (k === 'pilon') this.toucherPilon(); else if (k === 'forme') { const a = this.armeeDe(L); return this.ouvrirFiche(a ? { armee: a } : { forme: L.filter(q => !q.civ) }); }
     else if (k === 'suivre') { if (this.suivi) this.lacher(); else { this.suivi = L.find(q => q.cav) || L[0]; this.av_ = [0, 0]; this.cam.td = borne(this.cam.td, 34, 58); } } else if (k === 'mur') this.auMur_(L.filter(q => q.T.famille === 'arc'));
     else if (k === 'halte') { for (const q of L) { if (q.civ) { q.tache = null; q.avant = null; q.part = null; q.pause_ = 1; } const [x, z] = q.cav ? [q.x, q.z] : q.centre(); q.aller(x + Math.sin(q.cap) * q.v * .8, z + Math.cos(q.cap) * q.v * .8); } this.son.jouer('ordre'); }
@@ -87,14 +87,14 @@ export const Armee = {
   /* ----- les médailles ----- */
   rangees_() { // les armées nommées d'abord, puis ce qui reste, par sorte
     const j = this.jeu, R = [], AR = [...new Set(this.miens().map(b => b.armee).filter(Boolean))]; const T = this.miens(); if (T.length) R.push(['tous', T]); for (const a of AR) R.push(['a' + a.id, a.bats.filter(b => !b.mort), a]);
-    for (const f of ['inf', 'cav', 'arc']) { const L = this.miens(f); if (L.length) R.push([f, L]); } const C = j.catas?.() || []; if (C.length) R.push(['cata', C]); for (const f of ['soutien', 'civ']) { const L = this.miens(f); if (L.length) R.push([f, L]); } return R;
+    for (const f of ['inf', 'cav', 'arc']) { const L = this.miens(f); if (L.length) R.push([f, L]); } const C = j.catas?.() || []; if (C.length) R.push(['cata', C]); { const N = j.miennes?.() || []; if (N.length) R.push(['nefs', N]); } for (const f of ['soutien', 'civ']) { const L = this.miens(f); if (L.length) R.push([f, L]); } return R;
   },
   cartes() {
     const j = this.jeu, E = $('cartes'), R = this.rangees_(), K = (j.creatures || []).filter(c => c.etat === 2), cle = R.map(q => q[0]).join() + '/' + K.map(c => c.k + (c.monte ? 1 : 0) + (c.b ? 1 : 0)).join();
     if (cle !== this.cleCartes) {
       this.cleCartes = cle; E.innerHTML = R.map(([f, , a]) => { const [, n, i] = SORTES.find(s => s[0] === f) || [0, HEROS[a.chef].nom, 0]; return `<button class="sceau" data-f="${f}" aria-label="${a ? a.nom : n}" title="${a ? a.nom : n}"><i>${a ? tete(a.chef) : this.ico(i)}</i><span>${n}</span><b class="nb"></b></button>`; }).join('') + K.map(c => `<div class="buste bete"><button class="face" data-n="${c.n}" aria-label="Voir ${CREATURES[c.k].nom}"><i>${tete(c.k)}</i></button><button class="don" data-n="${c.n}"></button></div>`).join(''); for (const e of E.children) e.p_ = undefined;
     }
-    const S = this.sel; R.forEach(([f, L], i) => { const e = E.children[i], n = L.length, V = f === 'cata' ? this.cata_ || [] : null, k = V ? V.length : L.reduce((s, b) => s + (S.has(b) ? 1 : 0), 0); ecrire(e.lastChild, String(f === 'cata' ? n : hommes(L))); doser(e, V ? Math.max(...L.map(a => a.ch || 0)) * 100 : force(L)); marquer(e, 'on', k === n && (f === 'tous' || V || S.size === n)); marquer(e, 'un', f !== 'tous' && k > 0 && (k < n || !V && S.size !== n)); marquer(e, 'feu', !V && f !== 'tous' && f !== 'civ' && L.some(b => b.melee)); marquer(e, 'oisif', f === 'civ' && L.some(b => b.oisif)); });
+    const S = this.sel; R.forEach(([f, L], i) => { const e = E.children[i], n = L.length, V = f === 'cata' ? this.cata_ || [] : f === 'nefs' ? this.nav_ || [] : null, k = V ? V.length : L.reduce((s, b) => s + (S.has(b) ? 1 : 0), 0); ecrire(e.lastChild, String(V ? n : hommes(L))); doser(e, V ? (f === 'nefs' ? L.reduce((s, a) => s + a.pv / a.max, 0) / n : Math.max(...L.map(a => a.ch || 0))) * 100 : force(L)); marquer(e, 'on', k === n && (f === 'tous' || V || S.size === n)); marquer(e, 'un', f !== 'tous' && k > 0 && (k < n || !V && S.size !== n)); marquer(e, 'feu', !V && f !== 'tous' && f !== 'civ' && L.some(b => b.melee)); marquer(e, 'oisif', f === 'civ' && L.some(b => b.oisif)); });
     K.forEach((c, i) => { const e = E.children[R.length + i], a = (c.monte ? j.heros : c.b)?.membres?.[0], r = c.repos > 0; doser(e, a ? a.pv / a.T.pv * 100 : 0); marquer(e.lastChild, 'repos', r); ecrire(e.lastChild, r ? Math.ceil(c.repos) + ' s' : c.k === 'pegase' ? c.monte ? 'Descendre' : 'Monter' : CREATURES[c.k].don); marquer(e, 'on', !!c.b && S.has(c.b)); });
   },
   /* ----- la foudre et le héros ----- */

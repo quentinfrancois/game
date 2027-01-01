@@ -26,4 +26,9 @@ export const PAS_P = .84;
 const porte = u => { const p = marche(u, { L: PAS_P, B: .66, haut: .05, buste: -5, coup: .9, traine: 0 }); return { ...p, ...NU, b: [p.b[0] * 1.2, p.b[1], p.b[2], p.b[3] * .5, 0, p.b[5]], t: [p.t[0] * .3, -7, p.t[2] * 1.2], h: [0, 4], ...tenir(pierrePorte(u)) }; };
 // il la hisse à bout de bras, la laisse rouler dans la cuiller, et s'écarte
 const pose = u => { const k = lisse(u, .04, LACHE - .06) * (1 - lisse(u, LACHE + .08, .92)), r = lisse(u, LACHE + .02, .86); return { ...DEBOUT, b: [0, -.02 - .03 * S(Math.PI * k), .07 * k, 0, 2 + 6 * k, 0], t: [0, mel(-7, 3, lisse(u, 0, 1)) + 15 * k, 0], h: [0, 8 - 4 * k], g: [.13, .16, 10, 0, 0], d: [-.14, -.12, -18, 0, 12 * k], ...entre(tenir(pierrePose(Math.min(u, LACHE))), PENDU, r) }; };
-export const GESTES_S = { sTreuilG: { d: 1, loop: 1, n: 40, f: u => treuil(u, 1) }, sTreuilD: { d: 1, loop: 1, n: 40, f: u => treuil(u, -1) }, sLeve: { d: 1, n: 40, f: leve }, sPorte: { d: 1, loop: 1, n: 32, f: porte }, sPose: { d: 1, n: 40, f: pose } };
+/* ---------- la rame : assis face à la poupe ; u = 0 quand la pelle mord, 0,5 quand elle sort ---------- */
+const rame = u => {
+  const c = C(TAU * u), p = S(TAU * u), z = .44 + .20 * c, y = .60 + .05 * p; // les mains, qui suivent la poignée
+  return { ...NU, b: [0, -.50, -.10 - .03 * c, 0, 4 + 9 * c, 0], t: [0, 12 + 20 * c, 0], h: [0, -6 - 8 * c], g: [.15, .46, 4, 0, -14], d: [-.15, .46, -4, 0, -14], pm: [-.13, y, z], ps: [.13, y, z], a: [70, 14], n: [-70, 14] };
+};
+export const GESTES_S = { sRame: { d: 1, loop: 1, n: 40, f: rame }, sTreuilG: { d: 1, loop: 1, n: 40, f: u => treuil(u, 1) }, sTreuilD: { d: 1, loop: 1, n: 40, f: u => treuil(u, -1) }, sLeve: { d: 1, n: 40, f: leve }, sPorte: { d: 1, loop: 1, n: 32, f: porte }, sPose: { d: 1, n: 40, f: pose } };
