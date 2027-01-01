@@ -1,11 +1,12 @@
 // La règle : toucher une troupe la choisit ; glisser depuis la troupe choisie trace sa flèche ; partout ailleurs, glisser déplace la carte. Rien n'attend.
 // Toucher deux fois vite une troupe : toutes celles du même type, à l'écran.
+// Au Pencil, un trait ouvert tracé au sol devant des troupes choisies : elles s'y rangent en ligne, face à l'ennemi.
 // L'appui long ne sert qu'au sol : une troupe est choisie, elle s'y rend (ou attaque l'ennemi touché) ; aucune ne l'est, on entoure pour en réunir plusieurs. Deux doigts : zoom et rotation.
 import * as THREE from '../lib/three.module.min.js';
 import { hauteur } from './monde.js'; import { brume } from './brume.js'; import { uni } from './nature.js';
-import { dansTroie, ville, repartir, chemin, droit } from './bataille.js'; import { HEROS } from './heros.js';
+import { dansTroie, ville, repartir, chemin, droit } from './bataille.js'; import { HEROS } from './heros.js'; import { franche } from './pencil.js';
 
-const E = document.documentElement.classList.contains('tel') ? .6 : 1, S = 1 / Math.sqrt(E), MAX = 1400, DEUX = 380; // DEUX : le temps, en millièmes, entre deux touches qui n'en font qu'une
+const E = document.documentElement.classList.contains('tel') ? .6 : 1, S = 1 / Math.sqrt(E), MAX = 1400, DEUX = 380, DEUXP = 500, BREF = 320; // DEUX : le temps, en millièmes, entre deux touches qui n'en font qu'une ; DEUXP : au Pencil, que la main lève plus haut ; BREF : au-delà, ce n'est plus une touche
 const long = P => { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return l; };
 // des points espacés régulièrement, puis lissés : la main tremble, la route non
 export function lisser(P, pas = 2) {
@@ -86,14 +87,14 @@ export const Gestes = {
   suiteAppui(p) { const A = this.appui_; if (A && Math.hypot(A.e[0] - p.x, A.e[1] - p.y) > 3) this.placerAppui(p); },
   finAppui(p) { const A = this.appui_; this.appui_ = null; if (!A) return; if (A.ral) return void this.fixerRalliement(A.ral, p.x, p.y); const j = this.jeu; if (j.gb && !j.gbP && !j.fin) { const F = A.F.filter(f => f[0] && !f[0].civ && !f[0].haut); if (F.length) return this.poserEnPlace(F); } this.ordonner(p.x, p.y); },
   fixerRalliement(b, px, py) { const [x, z] = this.sol(px, py); if (Math.hypot(b.x - x, b.z - z) >= 240) return false; this.jeu.rallier(b, [x, z]); this.fx.onde(x, z, 2.6, [.95, .80, .42], .8); this.montrerRalliement(b, x, z); this.son.jouer('ordre'); this.message(b.nom + ' : les recrues se rallieront ici.', 'or'); return true; },
-  annulerGeste() { this.appui_ = null; this.oterTir(); if (this.routeN_) { this.routeN_ = null; this.majRuban(true); } if (this.chemin_) { this.chemin_ = null; this.majRuban(true); } this.lasso_ = null; },
+  annulerGeste() { this.appui_ = this.ligne_ = null; this.oterTir(); if (this.routeN_) { this.routeN_ = null; this.majRuban(true); } if (this.chemin_) { this.chemin_ = null; this.majRuban(true); } this.lasso_ = null; },
 
   /* ----- toucher : choisir ----- */
   // toucher une troupe ne choisit qu'elle ; à la souris, Majuscule en ajoute une
   unir(b, plus) { const s = [...this.sel].filter(q => !q.mort); this.choisir(plus && s.every(q => !!q.civ === !!b.civ) ? [...s, b] : [b]); },
   /* ----- toucher deux fois vite : toutes les semblables à l'écran ----- */
   // le second doigt se pose-t-il aussitôt, et là où le premier vient de se lever ?
-  surLeFait(px, py) { const d = this.bis_; return !!d && this.tPose_ - d.t < DEUX && Math.hypot(px - d.x, py - d.y) < 44 * S; },
+  surLeFait(px, py) { const d = this.bis_; return !!d && this.tPose_ - d.t < (this.auP_ ? DEUXP : DEUX) && Math.hypot(px - d.x, py - d.y) < 44 * S; },
   // retient ce qu'on vient de toucher ; vrai si c'est la deuxième fois de suite. La clé est une troupe, ou un mot pour ce qui n'en est pas une ('cata')
   deuxFois(cle, px, py) { const oui = this.bis_?.cle === cle && this.surLeFait(px, py); this.bis_ = { cle, x: px, y: py, t: Math.max(this.tPose_ || 0, this.tLeve_ || 0) }; return oui; }, // l'heure du doigt, pas celle du jeu : une image en retard ne casse pas le geste
   aLecran(x, y, z) { const e = this.ecran(x, y, z); return !!e && e[0] > 0 && e[0] < this.W && e[1] > 0 && e[1] < this.H; },
@@ -108,8 +109,14 @@ export const Gestes = {
   // le panneau qui s'ouvre au premier toucher ne doit pas voler le second
   garderSecond(toile) {
     let pris = 0; const taire = e => { e.stopPropagation(); e.preventDefault(); }, maj = e => e.shiftKey || e.ctrlKey || e.metaKey;
-    addEventListener('pointerdown', e => { pris = 0; this.tPose_ = e.timeStamp; if (e.target !== toile && this.actif() && this.toucherEncore(e.clientX, e.clientY, maj(e))) { pris = performance.now(); taire(e); } }, true);
+    toile.ontouchstart = toile.ontouchmove = franche; addEventListener('pointerup', e => { if (e.target === toile) this.toucheBreve(e); }, true);
+    addEventListener('pointerdown', e => { pris = 0; this.tPose_ = e.timeStamp; this.auP_ = e.pointerType === 'pen'; this.avant_ = [this.sel, this.cata_, this.nav_]; if (e.target !== toile && this.actif() && this.toucherEncore(e.clientX, e.clientY, maj(e))) { pris = performance.now(); taire(e); } }, true);
     addEventListener('click', e => { if (pris && performance.now() - pris < 700) taire(e); pris = 0; }, true);
+  },
+  // la pointe glisse souvent de quelques points en touchant : un trait minuscule et bref n'est pas une flèche, c'est une touche
+  toucheBreve(e) {
+    const p = this.touches.get(e.pointerId); if (p?.pris && this.bis_) this.bis_.t = e.timeStamp; if (!p || this.touches.size > 1 || p.pris || e.timeStamp - this.tPose_ > BREF || Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 18 / E || !['chemin', 'tir', 'nef', 'place'].includes(this.mode) || this.mode === 'chemin' && !p.bis && !this.mienSous(p.x0, p.y0, p.stylet ? 28 : 18 * S, 18)) return;
+    if (this.mode === 'place') { this.suitePlace({ x: p.x0, y: p.y0 }); this.place_ = null; } this.annulerGeste(); [this.sel, this.cata_, this.nav_] = this.avant_; this.mode = 'attente'; p.x = p.x0; p.y = p.y0;
   },
   toucherMien(b, plus, px, py) {
     this.deuxFois(b, px, py); if (plus && this.sel.has(b)) this.basculer(b); else this.unir(b, plus); this.voix(b); if (b.T.equipe) return this.dirait('lance', 'Les pompiers courent seuls au feu. Glisse depuis eux jusqu’à un autre feu pour le leur désigner, ou jusqu’au sol pour les y poster.'); b.T.tour ? this.dirait('helepole', 'L’hélépole, « la preneuse de villes », assiégea Rhodes en 305 avant J.-C. Glisse depuis elle : elle roule et tire droit devant. Reviens sur elle : ses neuf étages tirent ensemble.') : this.dirait('fleche', 'Glisse depuis la troupe : au sol elle y va, sur un ennemi elle charge, et si tu reviens sur elle, elle se replie boucliers levés.');
@@ -119,12 +126,34 @@ export const Gestes = {
   dirait(k, t) { this.dits ??= {}; if (this.dits[k]) return; this.dits[k] = 1; this.message(t, 'or'); },
 
   /* ----- entourer : réunir ----- */
-  debutLasso(p) { this.mode = 'lasso'; this.lasso_ = [[p.x0, p.y0]]; this.suiteLasso(p.x, p.y); },
-  suiteLasso(x, y) { const L = this.lasso_; if (!L) return; const q = L[L.length - 1]; if (Math.hypot(q[0] - x, q[1] - y) > 4) L.push([x, y]); },
+  debutLasso(p) { this.mode = 'lasso'; this.ligne_ = p.stylet && !p.maj ? { t: 0 } : null; this.lasso_ = [[p.x0, p.y0]]; this.suiteLasso(p.x, p.y); },
+  suiteLasso(x, y) { const L = this.lasso_; if (!L) return; const q = L[L.length - 1]; if (Math.hypot(q[0] - x, q[1] - y) > 4) L.push([x, y]); const l = this.ligne_, n = performance.now(); if (l && n - l.t > 95) { l.t = n; this.majLigne(); } },
+  // qui se trouve dans le trait, ou dessous ?
+  entoures_(P) { const dans = (x, y) => { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) o = !o; return o || P.some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < 420 / E); }; return q => q.membres.some(m => { const e = this.ecran(m.x, m.y + 1, m.z); return e && dans(e[0], e[1]); }); },
+  /* ----- la ligne de bataille : un trait ouvert, loin de nos rangs, et les troupes choisies s'y rangent ----- */
+  // la place de chacun se dessine pendant le tracé ; un trait qui se referme, ou qui passe sur une troupe, entoure
+  majLigne() {
+    const l = this.ligne_, P = this.lasso_; if (!l || !P) return null; l.F = null; this.appui_ = null; const T = [...this.sel].filter(b => !b.mort && !b.civ && !b.haut && !b.T.soutien); if (!T.length || P.length < 4) return null; const a = P[0], z = P[P.length - 1], lg = long(P); if (lg < 60 / E || Math.hypot(z[0] - a[0], z[1] - a[1]) < lg * .62 || this.miens().some(this.entoures_(P))) return null;
+    const n = Math.min(24, P.length), M = []; for (let i = 0; i < n; i++) M.push(this.sol(...P[Math.round(i * (P.length - 1) / (n - 1))])); l.F = this.ranger_(T, lisser(M, 1.5)); this.appui_ = { k: 1, F: l.F, r: 2 }; return l.F;
+  },
+  // répartit les troupes le long du trait, l'infanterie devant, les archers derrière quand la place manque ; chacune regarde l'ennemi
+  ranger_(T, M) {
+    const D = [0]; for (let i = 1; i < M.length; i++) D.push(D[i - 1] + Math.hypot(M[i][0] - M[i - 1][0], M[i][1] - M[i - 1][1])); const lg = D[D.length - 1], en = d => { let i = 1; while (i < M.length - 1 && D[i] < d) i++; const a = M[i - 1], b = M[i], q = D[i] - D[i - 1] || 1, t = (d - D[i - 1]) / q; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+    let gx = 0, gz = 0; for (const b of T) { const [u, v] = b.centre(); gx += u / T.length; gz += v / T.length; } const c = en(lg / 2); let r = null, m = 130; for (const b of this.jeu.bats) { if (b.camp || b.mort || b.cache || b.decor) continue; const [u, v] = b.centre(), d = Math.hypot(u - c[0], v - c[1]); if (d < m && brume.vu(u, v)) { m = d; r = [u, v]; } }
+    const A = M[0], Z = M[M.length - 1]; let nx = -(Z[1] - A[1]), nz = Z[0] - A[0]; const vx = r ? r[0] - c[0] : c[0] - gx, vz = r ? r[1] - c[1] : c[1] - gz, s = nx * vx + nz * vz < 0 ? -1 : 1; // le côté de l'ennemi ; sans ennemi en vue, droit devant la marche
+    const w = b => Math.max(3, this.jeu.terrain(b) * 2 + 1.5), rg = { hero: 0, inf: 1, cav: 2, arc: 3 }, R = [[]]; let l = 0; for (const b of T.slice().sort((a, b) => rg[a.T.famille] - rg[b.T.famille])) { if (R[R.length - 1].length && l + w(b) > lg + 4) { R.push([]); l = 0; } R[R.length - 1].push(b); l += w(b); }
+    const ux = Z[0] - A[0], uz = Z[1] - A[1], cote = b => { const [u, v] = b.centre(); return u * ux + v * uz; }, F = []; let fond = 0;
+    for (const L of R) { L.sort((a, b) => cote(a) - cote(b)); const W = L.reduce((n, b) => n + w(b), 0), jeu = Math.max(0, lg - W) / L.length; let d = Math.min(0, lg - W) / 2, p = 0; for (const b of L) { const e = d + (w(b) + jeu) / 2, q = en(Math.min(lg, Math.max(0, e))), f = en(Math.max(0, e - 3)), g = en(Math.min(lg, e + 3)); d += w(b) + jeu; let x = -(g[1] - f[1]) * s, z = (g[0] - f[0]) * s; const h = Math.hypot(x, z) || 1; x /= h; z /= h; F.push([b, q[0] - x * fond, q[1] - z * fond, Math.atan2(x, z)]); p = Math.max(p, w(b)); } fond += p; }
+    return F;
+  },
+  mettreEnLigne_(F) {
+    const j = this.jeu, m = F[F.length >> 1]; navigator.vibrate?.(18); if (j.gb && !j.gbP && !j.fin) return this.poserEnPlace(F); if (this.interdit(F.map(f => f[0]), m[1], m[2], null)) return; const T = F.map(f => f[0]), Q = T.length > 1 ? repartir(m[1], m[2], F.map(f => [f[1], f[2]])) : [[m[1], m[2]]];
+    this.donne = true; for (const b of T) b.pasMax = 0; j.grp = new Set(T); j.grpN = (j.grpN || 0) + 1; F.forEach(([b, , , cap], i) => b.aller(...Q[i], cap)); j.grp = null; for (const [u, v] of Q.slice(0, 12)) this.fx.onde(u, v, 2.4, [1, .80, .36], .8); this.son.jouer(T.some(b => b.cav) ? 'ordreCheval' : 'ordre'); this.apprendre(0);
+    this.dirait('ligne', T.length > 1 ? 'En ligne ! Chaque troupe prend sa place le long du trait, face à l’ennemi.' : 'Elle tient la ligne que tu as tracée, face à l’ennemi.');
+  },
   finLasso(p) {
-    const P = this.lasso_; this.lasso_ = null; if (!P) return; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of P) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } if (Math.hypot(c - a, d - b) < 16 / E) return this.toucher(p.x, p.y, p.souris, p.maj);
-    const dans = (x, y) => { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) o = !o; return o || P.some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < 420 / E); };
-    const pris = q => q.membres.some(m => { const e = this.ecran(m.x, m.y + 1, m.z); return e && dans(e[0], e[1]); }); let l = this.miens().filter(pris); if (!l.length) l = this.miens('soutien').filter(pris); if (!l.length) l = this.miens('civ').filter(pris); if (!l.length) return; navigator.vibrate?.(14); this.choisir(p.maj ? [...this.sel, ...l] : l); this.voix(l[0]); this.apprendre(4); if (this.ecole && l.length > 1) this.ecole.geste = 'entoure'; this.dirait('lasso', this.sel.size > 1 ? 'Réunies. Glisse depuis l’une d’elles : toutes partent ensemble.' : 'Choisie. Glisse depuis elle pour l’envoyer.');
+    const F = this.majLigne(), P = this.lasso_; this.lasso_ = this.ligne_ = this.appui_ = null; if (!P) return; if (F) return this.mettreEnLigne_(F); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of P) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } if (Math.hypot(c - a, d - b) < 16 / E) return this.toucher(p.x, p.y, p.souris, p.maj);
+    const pris = this.entoures_(P); let l = this.miens().filter(pris); if (!l.length) l = this.miens('soutien').filter(pris); if (!l.length) l = this.miens('civ').filter(pris); if (!l.length) return; navigator.vibrate?.(14); this.choisir(p.maj ? [...this.sel, ...l] : l); this.voix(l[0]); this.apprendre(4); if (this.ecole && l.length > 1) this.ecole.geste = 'entoure'; this.dirait('lasso', this.sel.size > 1 ? 'Réunies. Glisse depuis l’une d’elles : toutes partent ensemble.' : 'Choisie. Glisse depuis elle pour l’envoyer.');
   },
   /* ----- tracer : mettre en marche ----- */
   debutChemin(p) {
@@ -177,7 +206,7 @@ export const Gestes = {
     const k = U.uF.value = Math.min(1, (n - f.t0) / (f.vif ? 620 : 220)); if (f.vif && f.T) { const N = Math.min(46, f.T.length); while (f.k < k * N) { const q = f.T[Math.floor(f.k++ / N * f.T.length)]; or(q[0], q[1], .5); } } if (k >= 1) { this.fonte_ = this.trait_ = null; R.cacher(); }
   },
   dessinerLasso(x) {
-    const P = this.lasso_; if (!P || P.length < 2) return; x.save(); x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fillStyle = 'rgba(255,214,120,.07)'; x.fill(); x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.lineJoin = x.lineCap = 'round'; x.lineWidth = 6; x.strokeStyle = 'rgba(255,196,84,.16)'; x.stroke(); x.lineWidth = 3; x.strokeStyle = 'rgba(214,140,36,.38)'; x.stroke(); x.lineWidth = 1.4; x.strokeStyle = 'rgba(255,238,184,.95)'; x.stroke(); x.restore();
+    const P = this.lasso_; if (!P || P.length < 2) return; x.save(); x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fillStyle = 'rgba(255,214,120,.07)'; if (!this.ligne_?.F) x.fill(); x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.lineJoin = x.lineCap = 'round'; x.lineWidth = 6; x.strokeStyle = 'rgba(255,196,84,.16)'; x.stroke(); x.lineWidth = 3; x.strokeStyle = 'rgba(214,140,36,.38)'; x.stroke(); x.lineWidth = 1.4; x.strokeStyle = 'rgba(255,238,184,.95)'; x.stroke(); x.restore();
   },
   // une pointe d'or au-dessus de chaque troupe choisie
   pointe(x, px, py) { const y = py - 3 + Math.sin(performance.now() / 260) * 1.6; x.beginPath(); x.moveTo(px - 8, y - 8); x.quadraticCurveTo(px, y - 5, px + 8, y - 8); x.lineTo(px, y + 5); x.closePath(); x.lineWidth = 3.4; x.lineJoin = 'round'; x.strokeStyle = 'rgba(36,20,6,.78)'; x.stroke(); x.fillStyle = '#ffd98a'; x.fill(); },
