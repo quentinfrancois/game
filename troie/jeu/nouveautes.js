@@ -2,6 +2,7 @@
 // [le jour, un titre court, ce qu'il y a à essayer en une phrase, où l'essayer : 'essai', 'libre' ou 'campagne']
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
+  ['2027-01-01', 'Ligne au stylet', 'Avec le Pencil, un trait au sol range tes troupes en ligne.', 'essai'],
   ['2027-01-01', 'Le cadran solaire', 'Un bâtiment dont l’ombre montre l’heure de la journée.', 'essai'],
   ['2027-01-01', 'Des navires au doigt', 'Trace leur route sur l’eau : ils suivent ton trait, sans tourner en rond.', 'libre'],
   ['2027-01-01', 'Un siège sans trêve', 'Les colonnes troyennes se suivent ; des renforts sortent de ta cité.', 'essai'],
