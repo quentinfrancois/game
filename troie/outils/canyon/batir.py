@@ -67,9 +67,18 @@ al=math.radians(7);ya=math.radians(10);Ra=np.array([[1,0,0],[0,math.cos(al),math
 hw=ZH(Wl[None])[0];sv=sv@Ra.T@Rb.T;top=sv[np.argmax(sv[:,2])];sv+=[hw[0]+.035,hw[1]-.12,.205]-np.array([0,0,sv[:,2].min()]);print('bouclier haut',sv[:,2].max(),'main',hw,flush=True)
 np.savez(f'/tmp/st/{qui}_bouclier.npz',v=sv,t=sf);objet(sv,sf,'bouclier')
 # lance
-hw=ZH(Wr[None])[0];cx,cy=hw[0]-.02,hw[1]-.085
+hw=ZH(Wr[None])[0];cx,cy=hw[0]-.0168,hw[1]-.0997  # 15 mm vers l'œil, sur son rayon : la paume a la place de se fermer et la hampe ne bouge pas à l'image
 def rev(P,n=40):
     P=np.array(P,float);t=np.arange(n)/n*2*np.pi;v=np.stack([P[:,None,0]*np.cos(t),P[:,None,0]*np.sin(t),np.repeat(P[:,None,1],n,1)],-1).reshape(-1,3);i=np.arange(len(P)-1)[:,None]*n;k=np.arange(n)[None];return v,np.stack([i+k,i+(k+1)%n,i+(k+1)%n+n,i+k+n],-1).reshape(-1,4)
 zs=np.linspace(0,1,120);lv,lf=rev([(1e-4,0),(.022,.004),(.026,.10),(.024,.16),(.020,.17)]+[(.020,.17+2.02*s) for s in zs]+[(.026,2.20),(.026,2.24),(.020,2.25),(.016,2.29),(.001,2.30)])
 bz=np.linspace(0,1,80);bv,bf=rev([(max(1e-4,.052*np.sin(np.pi*min(1,s**.62))**.9*(1-s*.12)),2.27+.46*s) for s in bz]);bv[:,1]*=.26
 lv=np.concatenate([lv,bv])+[cx,cy,0];lf=np.concatenate([lf,bf+len(lv)-len(bv)]);np.savez(f'/tmp/st/{qui}_lance.npz',v=lv,t=lf);objet(lv,lf,'lance')
+
+# ---- des mains d'homme, soudées aux poignets (mains.py, prises.py)
+from prises import droite,gauche,chair,greffer
+E_=lambda c:ZH((G['lowerarm_'+c][0]@J['lowerarm_'+c]+G['lowerarm_'+c][1])[None])[0]
+Wr_,Wl_=ZH(Wr[None])[0],ZH(Wl[None])[0];LEVE=np.array([0,0,.025]);v3=v2+LEVE*(np.clip((x-.443)/.24,0,1)**1.5)[:,None]   # le poignet gauche passe au-dessus du bord
+dmi=chair(*droite(Wr_,E_('r'),cx,cy));gmi=chair(*gauche(Wl_+LEVE,E_('l'),(sv,np.concatenate([sf[:,[0,1,2]],sf[:,[0,2,3]]])),(.12,-.97,.02)))
+F1,Xr,Tr=greffer(v3,F,-x,'r',dmi);F2,Xl,Tl=greffer(v3,F1,x,'l',gmi)
+us=np.unique(F2);re=np.full(len(v3),-1);re[us]=np.arange(len(us));va=v3[us];V_=np.concatenate([va,Xr,Xl]);T_=np.concatenate([re[F2],Tr+len(va),Tl+len(va)+len(Xr)]);np.savez(f'/tmp/st/{qui}_corps.npz',v=V_,t=T_);print('corps avec mains',len(V_),len(T_))
+for c,M_ in (('r',dmi),('l',gmi)): np.savez(f'/tmp/st/main_{c}.npz',v=M_['v'])
