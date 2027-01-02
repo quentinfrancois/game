@@ -500,7 +500,7 @@ export class Jeu {
   }
   /* ----- traces de passage ----- */
   empreinte(a, k) { // un sabot touche le sol
-    const lat = k & 1 ? .20 : -.20, av = k > 1 ? .62 : -.72, s = Math.sin(a.cap), c = Math.cos(a.cap), x = a.x + s * av + c * lat, z = a.z + c * av - s * lat; if (a.y < .1) { if (a.v > 1) this.fx.goutte(x, 0, z, a.vx * .6, a.vz * .6); return; } const m = matiere(x, z); if (m !== 1) this.fx.trace(x, z, a.cap + (R() - .5) * .2, 0, 1, m); if (a.v > 1.2 && a.v < 4.6 && R() < .5) this.fx.sillage(x, a.y, z, a.vx, a.vz, .32, m); }
+    const lat = k & 1 ? .20 : -.20, av = k > 1 ? .62 : -.72, s = Math.sin(a.cap), c = Math.cos(a.cap), x = a.x + s * av + c * lat, z = a.z + c * av - s * lat; if (a.y < .1) { if (a.v > 1) this.fx.goutte(x, 0, z, a.vx * .6, a.vz * .6); return; } const m = matiere(x, z); if (m !== 1) this.fx.trace(x, z, a.cap + (R() - .5) * .2, 0, a.vie?.cav ? .72 : 1, m, a.vie?.cav ? .55 : 1); /* vue d'un cheval, la marque est plus petite et plus pâle */ if (a.v > 1.2 && a.v < 4.6 && R() < .5) this.fx.sillage(x, a.y, z, a.vx, a.vz, .32, m); }
   pied(a, g) { // un pas de fantassin
     const T = a.T, s = Math.sin(a.cap), c = Math.cos(a.cap), l = (g ? .13 : -.13) * a.ech, x = a.x + c * l, z = a.z - s * l; if (a.y < .1) { this.fx.goutte(x, 0, z, a.vx * .4, a.vz * .4); return; } const m = matiere(x, z);
     if (T.geant) return this.pasG(a, g ? 0 : 1);
