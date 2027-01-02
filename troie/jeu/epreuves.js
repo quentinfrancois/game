@@ -55,7 +55,7 @@ export const Mysteres = {
     if ((this.fnT = (this.fnT || 0) - dt) > 0) return; this.fnT = 1.5; this.fnL ??= []; const V = this.batis.filter(b => b.genre === 'fontaine' && b.pret && !b.trace && !(b.feu > 0)).slice(0, 8); for (const f of [...this.fnL]) if (!V.includes(f.b)) { for (const a of f.L) { const i = this.legendes.indexOf(a); if (i >= 0) this.legendes.splice(i, 1); } this.fnL.splice(this.fnL.indexOf(f), 1); }
     for (const b of V) if (!this.fnL.some(f => f.b === b)) { const i = this.fnL.length, C_ = CHOEURS[['naiade', 'oreade', 'dryade'][i % 3]].C, L = []; for (let j = 0; j < 5; j++) { const w = (b.ry || 0) + j / 5 * TAU + .4, r = (b.r || 4) + .5, x = b.x + S(w) * r, z = b.z + C(w) * r, a = this.belle_(i * 5 + j, x, z, hauteur(x, z), w + (j % 2 ? .3 : Math.PI - .4), ['nDanse', 'nRepos', 'nDanse', 'nCoiffe', 'nRepos'][j], C_); a.chez = [b.x, b.z, r, r + 1.5]; a.jT = .5 + j * .6; L.push(a); } this.fnL.push({ b, L }); }
   },
-  partir_(m) { for (const a of [...(m.G || []), ...(m.H || [])]) { const i = this.legendes.indexOf(a); if (i >= 0) this.legendes.splice(i, 1); } m.G = m.H = null; },
+  quitterMythe_(m) { for (const a of [...(m.G || []), ...(m.H || [])]) { const i = this.legendes.indexOf(a); if (i >= 0) this.legendes.splice(i, 1); } m.G = m.H = null; },
   geste_L(a, c, ph) { if (a.clB === c && ph === undefined) return; a.clA = a.clB; a.phA = a.phB; a.clB = c; a.phB = ph ?? R(); a.mx = 0; },
 
   /* ----- qui approche ? ----- */
@@ -74,7 +74,7 @@ export const Mysteres = {
 
   /* ----- le géant ----- */
   eveiller(n) {
-    const m = this.mysteres[n]; if (!m || m.k !== 'titan' || m.etat !== 1) return; m.etat = 2; const g = m.G?.[0], x = g?.x ?? m.x, z = g?.z ?? m.z; this.partir_(m); const b = this.creer(m.q, 0, x, z, m.ry); b.x = x; b.z = z; this.armerGeant(b, m); const a = b.membres[0]; a.x = x; a.z = z; a.pv = b.T.pv * m.pv; this.gesteGeant(b, 'leve'); this.dire('geant', n); return b;
+    const m = this.mysteres[n]; if (!m || m.k !== 'titan' || m.etat !== 1) return; m.etat = 2; const g = m.G?.[0], x = g?.x ?? m.x, z = g?.z ?? m.z; this.quitterMythe_(m); const b = this.creer(m.q, 0, x, z, m.ry); b.x = x; b.z = z; this.armerGeant(b, m); const a = b.membres[0]; a.x = x; a.z = z; a.pv = b.T.pv * m.pv; this.gesteGeant(b, 'leve'); this.dire('geant', n); return b;
   },
   armerGeant(b, m) { const a = b.membres[0]; b.mystere = m.n; b.fige = true; b.garnison = false; b.poste = [m.x, m.z]; b.fT = 7; b.spT = 9; if (a) { a.ech = b.T.echelle; a.teinte = [.4, .3, .2]; a.clA = a.clB = 'titanDort'; } },
   gesteGeant(b, k, o = {}) { b.ph = { k, t: 0, ...o }; const a = b.membres[0]; if (!a) return; const c = { leve: 'titanLeve', balaie: 'titanBalaie', jet: 'titanBalaie', poings: 'titanPoings', eruption: 'titanPoings', secousse: 'titanPoings', vacille: 'titanVacille', guet: 'geantRepos' }[k]; if (c && (a.clB !== c || CYCLE[c] && k !== 'guet' && k !== 'vacille')) { a.clA = a.clB; a.phA = a.phB; a.clB = c; a.phB = k === 'guet' || k === 'vacille' ? a.phB % 1 : 0; a.mx = 0; a.mvt = k === 'leve' ? 9 : 1.6; } if (!this.tisFige) this.dire('geste', [b.mystere, k, o.x === undefined ? 0 : [o.x, o.z], o.L || 0]); },
@@ -193,10 +193,10 @@ export const Mysteres = {
 
   /* ----- mémoire et jeu à plusieurs ----- */
   photoMysteres() { return { m: this.mysteres.map(m => [m.etat === 2 ? 1 : m.etat, Math.round(m.pv * 1000) / 1000, m.sc]), r: [...this.reliques], d: Object.entries(this.dons_).map(([k, d]) => [k, Math.round(d.cd), d.v]), f: this.fecond, n: this.naissances || 0, b: this.berceaux || 0 }; },
-  relireMysteres(o) { if (!o) return; o.m.forEach(([e, pv, sc], i) => { const m = this.mysteres[i]; if (!m) return; m.pv = pv || 1; m.sc = sc; if (e === m.etat) return; m.etat = e; if (e === 3) { if (m.k === 'titan') { this.partir_(m); this.ouvrirCoffre(i, true); } else if (m.k === 'nymphe') this.cortege_(m, true); } }); this.reliques = new Set(o.r); this.dons_ = Object.fromEntries((o.d || []).map(([k, cd, v]) => [k, { cd, v }])); this.fecond = o.f || 0; this.naissances = o.n || 0; this.berceaux = o.b || 0; this.bercT = 12; },
+  relireMysteres(o) { if (!o) return; o.m.forEach(([e, pv, sc], i) => { const m = this.mysteres[i]; if (!m) return; m.pv = pv || 1; m.sc = sc; if (e === m.etat) return; m.etat = e; if (e === 3) { if (m.k === 'titan') { this.quitterMythe_(m); this.ouvrirCoffre(i, true); } else if (m.k === 'nymphe') this.cortege_(m, true); } }); this.reliques = new Set(o.r); this.dons_ = Object.fromEntries((o.d || []).map(([k, cd, v]) => [k, { cd, v }])); this.fecond = o.f || 0; this.naissances = o.n || 0; this.berceaux = o.b || 0; this.bercT = 12; },
   etatMysteres() { return [this.mysteres.map(m => m.etat), [...this.reliques], Object.entries(this.dons_).map(([k, d]) => [k, Math.round(d.cd), d.v]), this.fecond, Math.round(this.chantT), Math.round(this.ageT)]; },
   suivreMysteres([E, r, d, f, ch, ag]) {
-    E.forEach((e, i) => { const m = this.mysteres[i]; if (e === m.etat || e < m.etat && e !== 1) return; const av = m.etat; if (e === 1 && av === 0) return; m.etat = e; if (e === 2) this.partir_(m); else if (e === 1 && av === 2) this.peupler_(m); else if (e === 3) { if (m.k === 'nymphe') { this.cortege_(m); this.dire('noces', i); } else if (m.k === 'titan') { this.partir_(m); this.dire('vaincu', i); m.ouvreT = 2.6; } else this.dire('sagesse', [i, 3]); } });
+    E.forEach((e, i) => { const m = this.mysteres[i]; if (e === m.etat || e < m.etat && e !== 1) return; const av = m.etat; if (e === 1 && av === 0) return; m.etat = e; if (e === 2) this.quitterMythe_(m); else if (e === 1 && av === 2) this.peupler_(m); else if (e === 3) { if (m.k === 'nymphe') { this.cortege_(m); this.dire('noces', i); } else if (m.k === 'titan') { this.quitterMythe_(m); this.dire('vaincu', i); m.ouvreT = 2.6; } else this.dire('sagesse', [i, 3]); } });
     this.reliques = new Set(r); this.dons_ = Object.fromEntries(d.map(([k, cd, v]) => [k, { cd, v }])); this.fecond = f; if (Math.abs(ch - this.chantT) > 2) this.chantT = ch; if (Math.abs(ag - this.ageT) > 2) this.ageT = ag;
   },
 };
