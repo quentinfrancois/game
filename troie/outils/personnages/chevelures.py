@@ -101,19 +101,35 @@ def onduler(P,O,amp,onde,ph,debut=.05,relief=.8,irr=None):
     """amp : (S, n) amplitude ; onde : longueur d'une boucle ; les voisines ondulent presque ensemble"""
     l=rang(P);T,O,La=cadre(P,O);k=2*np.pi/np.asarray(onde).reshape(-1,1);a=amp*lis(l,debut,debut+.10);w=k*l+ph[:,None];return P+La*(a*np.sin(w))[...,None]+O*(a*relief*(np.cos(w)+.25))[...,None]
 # ---------------------------------------------------------------- les coupes
-def longue(C,corps,g,tas,nb=(64,62,56),longueur=(.44,.58),front=29,devant=.30,ep=(.004,.009,.015),onde=.13,boucle=(.0045,.010),volume=0.,fous=26,avance=.0,larg=(.030,.022,.018),points=0):
+def longue(C,corps,g,tas,nb=(64,62,56),longueur=(.44,.58),front=29,devant=.30,ep=(.004,.009,.015),onde=.13,boucle=(.0045,.010),volume=0.,fous=26,avance=.0,joue=.30,leve=.006,relief=.35,larg=(.030,.022,.018),points=0):
     """raie au milieu ; les premières mèches encadrent le visage et passent devant l'épaule, les autres tombent dans le dos"""
     n0,n1=11,15
     for c,(n,e) in enumerate(list(zip(nb,ep))+[(fous,ep[-1]+.007)]):
         fou=c==len(nb);n=n//2;b=(np.arange(n)+.5+g.uniform(-.3,.3,n))/n;s=np.ones(n);a=1-abs(b);f0=front+a**.85*112;d0=sag(f0)+np.c_[s*(.016+.004*c)*(1-a*.7),0*a,0*a]
-        k=lis(a,0,.95);d1=np.c_[s*(.99-.90*k**1.3),.34-.16*k+g.normal(0,.03,n),.46+avance-1.34*k**.85+g.normal(0,.03,n)];d2=np.c_[s*(.97-.85*k**1.6),-.50+g.normal(0,.04,n)-.10*k,.10+avance-1.0*np.minimum(1,k*1.5)**.9+g.normal(0,.03,n)]
-        t=np.linspace(0,1,n0);d=bez(d0,d1,d2,t);ee=np.maximum(e*(.25+.75*lis(t,0.,.24)),.0022)+volume*lis(t,.25,.9)[None]*(.5+.5*c/len(nb))+.004*np.sin(np.pi*t)[None];P=C.c+d*(C.rayon(d)+ee)[...,None]
+        k=lis(a,0,.95);dv_=joue*(1-lis(a,.04,.42));d1=np.c_[s*(.99-.90*k**1.3),.34-.16*k+.06*(dv_>0)*dv_/max(joue,1e-3)+g.normal(0,.03,n),.46+avance+dv_-1.34*k**.85+g.normal(0,.03,n)];d2=np.c_[s*(.97-.85*k**1.6),-.50+g.normal(0,.04,n)-.10*k,.10+avance+.55*dv_-1.0*np.minimum(1,k*1.5)**.9+g.normal(0,.03,n)]
+        t=np.linspace(0,1,n0);d=bez(d0,d1,d2,t);ee=np.maximum(e*(.25+.75*lis(t,0.,.16)),.0022)+volume*lis(t,.08,.75)[None]*(.5+.5*c/len(nb))+(leve*lis(t,0,.14)*(1-.45*lis(t,.5,1.)))[None]*(.55+.45*c/len(nb))+.004*np.sin(np.pi*t)[None];P=C.c+d*(C.rayon(d)+ee)[...,None]
         L=g.uniform(*longueur,n)*np.where(a<devant,.86,1.);V0=P[:,-1]-P[:,-3];V0=norme(V0)+np.c_[0*a,0*a,np.where(a<devant,.35,-.15)];X=tomber(P[:,-1],V0,L,n1,corps,(.006+e*.75+volume*.35)*np.ones((n,1)),crane=C)
         P=adoucir(np.concatenate([P,X[:,1:]],1),2);O=P-C.c;O[:,:n0]=norme(O[:,:n0]);_,_,nn=corps.proche(P[:,n0:]);ax=P[:,n0:]-np.array([0,0,-.035]);ax[...,1]=0;O[:,n0:]=norme(nn*.5+norme(ax)*.8);O=adoucir(O,4);li=n0-3
         if points:
             P=adoucir(P,3);m=points;l=rang(P);li=np.array([np.searchsorted(np.linspace(0,l[i,-1],m),l[i,n0-3]) for i in range(n)]);o_=np.stack([np.stack([np.interp(np.linspace(0,l[i,-1],m),l[i],O[i,:,k]) for k in range(3)],-1) for i in range(n)]);P=echantillonner(P,m);O=norme(o_)
-        gr=np.round(b*9);ph=gr*1.3+b*5+g.normal(0,.35,n)+c*2.1;A=(boucle[0]+(boucle[1]-boucle[0])*lis(rang(P),.12,.40))*(1.25 if fou else 1.)*g.uniform(.75,1.2,n)[:,None];P=onduler(P,O,A,onde*g.uniform(.88,1.14,n),ph)
-        bas=P[...,1]<1.66;P=np.where(bas[...,None],corps.pousse(corps.pousse(P,.009+e*.55),.009+e*.55),P);P=decasser(P) if points else adoucir(P,1);casse=plis(P)>1.05 if points else np.zeros(n,bool);y=P[:,P.shape[1]//2:,1];haut=((y-np.minimum.accumulate(y,1)).max(1)>.04)|casse;P,O=P[~haut],O[~haut];li=li[~haut] if np.ndim(li) else li;r_=[-1,1,1];P,O=np.concatenate([P,P*r_]),np.concatenate([O,O*r_]);li=np.r_[li,li] if np.ndim(li) else li;n=len(P);tas.poser(P,O,(.010 if fou else larg[c])*g.uniform(.85,1.15,n),2 if fou else min(c,1),li)
+        gr=np.round(b*9);ph=gr*1.3+b*5+g.normal(0,.35,n)+c*2.1;A=(boucle[0]+(boucle[1]-boucle[0])*lis(rang(P),.12,.40))*(1.25 if fou else 1.)*g.uniform(.75,1.2,n)[:,None];P=onduler(P,O,A,onde*g.uniform(.88,1.14,n),ph,relief=relief)
+        bas=P[...,1]<1.66;P=np.where(bas[...,None],corps.pousse(corps.pousse(P,.009+e*.55),.009+e*.55),P);P=decasser(P) if points else adoucir(P,1);casse=plis(P)>1.05 if points else np.zeros(n,bool);y=P[:,P.shape[1]//2:,1];haut=((y-np.minimum.accumulate(y,1)).max(1)>.04)|casse;P,O=P[~haut],O[~haut];li=li[~haut] if np.ndim(li) else li;r_=[-1,1,1];P,O=np.concatenate([P,P*r_]),np.concatenate([O,O*r_]);li=np.r_[li,li] if np.ndim(li) else li;n=len(P);tas.poser(P,O,(.0055 if fou else larg[c])*g.uniform(.80,1.25,n),2 if fou else min(c,1),li)
+def encadrer(C,corps,g,tas,n=7,long=(.16,.30),rayon=.007,onde=.075,larg=.0075,haut=(.20,.62),z0=.62,brins=3):
+    """quelques mèches échappées de chaque côté, qui partent de la raie, longent la tempe et la joue"""
+    for sg in(-1,1):
+        for q in range(n):
+            u=(q+g.uniform(.1,.9))/n;d=norme(np.array([[sg*(.52+.42*u),.62-.34*u,z0-.34*u+g.normal(0,.03)]]));P0=C.c+d*(C.rayon(d)+.007)[:,None];L=g.uniform(*long,brins);V=norme(np.repeat(d,brins,0)*[1.1,.2,.6]+[0,-.45,.05]+g.normal(0,.10,(brins,3)));X=tomber(np.repeat(P0,brins,0)+g.normal(0,.0025,(brins,3)),V,L,18,corps,.007*np.ones((brins,1)),crane=C);x=X[...,0]*sg;vis=(X[...,2]>.0)&(X[...,1]<1.72);X[...,0]=np.where(vis,sg*np.maximum(x,.0585),X[...,0]);X=adoucir(X,2);O=norme(X-[0,0,-.03]-np.array([0,1,0])*X[...,1:2]);X=onduler(echantillonner(X,46),echantillonner(O,46),np.full((brins,46),rayon)*g.uniform(.7,1.25,(brins,1)),onde*g.uniform(.85,1.2)*g.uniform(.97,1.03,brins),g.uniform(0,6.28)+g.normal(0,.16,brins),.0,1.);tas.poser(X,echantillonner(O,46),larg*g.uniform(.7,1.3,brins),1,np.full(brins,2),pointe=.25,racine=.5)
+def anglaises(C,corps,g,tas,n=400,front=1.733,sortie=(.018,.045),chute=(.045,.095),rayon=(.0055,.0095),pas_=.021,larg=.0085,m=27):
+    """de vraies boucles en ressort : chaque mèche sort du crâne, monte un peu, puis retombe en tournant sur elle-même"""
+    i=np.arange(1500)+.5;y=1-2*i/1500;r=np.sqrt(1-y*y);th=np.pi*(1+5**.5)*i;d=np.c_[r*np.cos(th),y,r*np.sin(th)];P=C.c+d*C.rayon(d)[:,None];x=abs(P[:,0]);h=np.where(P[:,2]>-.01,front-(x/.075)**2.2*.050,np.where(P[:,2]>-.055,1.655,1.585));ok=P[:,1]>h;d=d[ok];P=P[ok];k=g.permutation(len(P))[:n];d=d[k];P=P[k];S=len(P);t=np.linspace(0,1,m)[None,:]
+    bo=norme(d+np.c_[g.normal(0,.30,S),g.uniform(-.05,.45,S),g.normal(0,.30,S)]);av=np.clip(d[:,2],0,1)*(d[:,1]>0);H=g.uniform(*sortie,S)*(1-.25*av);ch=g.uniform(*chute,S)*(1+.35*np.clip(-d[:,1]+.2,0,1));to=norme(d*[1,0,1]+[0,0,.02]);X=P[:,None]+bo[:,None]*(H[:,None]*np.sin(np.minimum(t*1.5,1)*np.pi/2))[...,None]+to[:,None]*(.026*t**1.3)[...,None]-np.array([0,1.,0])*(ch[:,None]*t**1.8)[...,None]
+    q=X-C.c;r_=np.linalg.norm(q,axis=-1);R=C.rayon(q)+.007+.012*t;X=np.where(((r_<R)&(q[...,1]>-.1))[...,None],C.c+q*(R/np.maximum(r_,1e-6))[...,None],X)
+    # le visage reste dégagé : rien plus bas que le haut du front au milieu, et les tempes bordées
+    f=(X[...,2]>.015)&(abs(X[...,0])<.052);X[...,1]=np.where(f,np.maximum(X[...,1],front-.004-.018*(abs(X[...,0])/.052)**2),X[...,1]);f=(X[...,2]>-.005)&(X[...,1]<1.72);X[...,0]=np.where(f,np.sign(d[:,:1]+1e-6)*np.maximum(abs(X[...,0]),.066),X[...,0]);X=adoucir(X,2);X=echantillonner(X,m)
+    T,A,Bn=cadre(X,np.repeat(d[:,None],m,1));l=rang(X);R_=g.uniform(*rayon,S)[:,None]*lis(l,0,.022)*(1-.35*lis(t,.8,1));an=g.uniform(0,6.28,S)[:,None]+np.where(g.random(S)<.5,1,-1)[:,None]*l/l[:,-1:]*2*np.pi*g.uniform(2.3,3.1,S)[:,None];O=np.cos(an)[...,None]*A+np.sin(an)[...,None]*Bn;X=X+O*R_[...,None]
+    for c in range(S):
+        L_=(X[c],O[c],float(larg*g.uniform(.75,1.35)),1,10,.55,.6,g.integers(0,64),g.uniform(-1,1));tas.L.append(L_)
+    b=(np.arange(90)+.5)/90*2-1;s=np.sign(b);a=1-abs(b);d0=sag(33+a**.9*116)+np.c_[s*.02,0*a,0*a];d1=np.c_[s*(.95-.85*a),.36-.1*a,.52-1.4*a**.85];d2=np.c_[s*(.95-.80*a**1.4),-.30-.25*a,-.02-.90*np.minimum(1,a*1.5)];d=bez(d0,d1,d2,np.linspace(0,1,10));P=C.c+d*(C.rayon(d)+.006)[...,None];P=onduler(P,d,np.full(P.shape[:2],.004),np.full(90,.04),b*9);tas.poser(P,d,np.full(90,.030),0,np.full(90,9),pointe=.8)
 def courte(C,corps,g,tas,n=560,front=1.748,rayon=(.024,.050),boucle=.0062,onde=.040,larg=.0155,bas=1.56):
     """une couronne de boucles serrées : chaque mèche sort du crâne, monte, puis retombe"""
     i=np.arange(900)+.5;y=1-2*i/900;r=np.sqrt(1-y*y);th=np.pi*(1+5**.5)*i;d=np.c_[r*np.cos(th),y,r*np.sin(th)];P=C.c+d*C.rayon(d)[:,None];ligne=front-1.1*np.clip(P[:,2]+.0,0,.1)*0-.0;x=abs(P[:,0]);h=np.where(P[:,2]>-.01,ligne-(x/.075)**2*.062,np.where(P[:,2]>-.055,1.672,1.600));ok=P[:,1]>h;d=d[ok];P=P[ok];k=g.permutation(len(P))[:n];d=d[k];P=P[k];S=len(P)
@@ -124,26 +140,29 @@ def courte(C,corps,g,tas,n=560,front=1.748,rayon=(.024,.050),boucle=.0062,onde=.
     O=norme(X-C.c-[0,-.02,0]);X=adoucir(X,1);X=onduler(echantillonner(X,24),echantillonner(O,24),np.full((S,24),boucle)*g.uniform(.8,1.25,S)[:,None],onde*g.uniform(.85,1.2,S),g.uniform(0,6.28,S),0.,1.);X=corps.pousse(X,.006);tas.poser(X,echantillonner(O,24),larg*g.uniform(.8,1.3,S),1,np.full(S,12),pointe=.6,racine=.6)
     # le fond, peigné court sur le crâne
     b=(np.arange(70)+.5)/70*2-1;s=np.sign(b);a=1-abs(b);d0=sag(40+a**.9*110)+np.c_[s*.02,0*a,0*a];d1=np.c_[s*(.95-.85*a),.35-.1*a,.42-1.3*a**.85];d2=np.c_[s*(.95-.80*a**1.4),-.30-.25*a,-.06-.85*np.minimum(1,a*1.5)];d=bez(d0,d1,d2,np.linspace(0,1,10));P=C.c+d*(C.rayon(d)+.007)[...,None];P=onduler(P,d,np.full(P.shape[:2],.004),np.full(70,.04),b*9);tas.poser(P,d,np.full(70,.032),0,np.full(70,9),pointe=.8)
-def relevee(C,corps,g,tas,nb=(52,48),front=29,hauteur=.02,boucles=7,long=(.13,.26),ep=(.005,.011),fous=18):
+def relevee(C,corps,g,tas,nb=(66,66,54),front=24,hauteur=.16,boucles=7,long=(.13,.26),ep=(.005,.012,.019),fous=26,volume=.012,onde=.085,amp=.0055):
     """cheveux relevés : tout remonte vers un chignon bouclé, des mèches s'échappent aux tempes et sur la nuque"""
     B=norme(np.array([0,hauteur+.10,-1.]));cb=C.c+B*(C.rayon(B[None])[0]+.024)
-    for c,(n,e) in enumerate(list(zip(nb,ep))+[(fous,.017)]):
-        fou=c==len(nb);n=n//2;b=(np.arange(n)+.5+g.uniform(-.3,.3,n))/n;s=np.ones(n);a=1-abs(b);k=a;d0=sag(front+a**.9*100)+np.c_[s*(.016+.03*c*0)*(1-a*.8),0*a,0*a];d1=np.c_[s*(1.0-.90*k**1.2),.04+.56*k,.50-1.08*k**.8];e2=np.c_[s*.13*(1-k),.06*(2*k-1),0*a];d=bez(d0,d1,B+e2,np.linspace(0,1,14));t=np.linspace(0,1,14);P=C.c+d*(C.rayon(d)+e+(.005+.008*k[:,None])*np.sin(np.pi*t)+.012*t)[...,None];P=onduler(P,d,np.full(P.shape[:2],.0032*(.8 if fou else 1)),.085*g.uniform(.9,1.1,n),b*9+g.normal(0,.4,n),.02);P=adoucir(P,3) if fou else P;P,d=np.concatenate([P,P*[-1,1,1]]),np.concatenate([d,d*[-1,1,1]]);n*=2;tas.poser(P,d,(.009 if fou else (.029,.020)[c])*g.uniform(.85,1.15,n),2 if fou else c,np.full(n,13),pointe=.8,racine=.4)
+    for c,(n,e) in enumerate(list(zip(nb,ep))+[(fous,ep[-1]+.006)]):
+        fou=c==len(nb);n=n//2;b=(np.arange(n)+.5+g.uniform(-.3,.3,n))/n;s=np.ones(n);a=1-abs(b);k=a;d0=sag(front+a**.9*100)+np.c_[s*(.016+.03*c*0)*(1-a*.8),0*a,0*a];d1=np.c_[s*(1.0-.90*k**1.2),-.02+.62*k+g.normal(0,.03,n),.70-1.28*k**.75+g.normal(0,.03,n)];e2=np.c_[s*.13*(1-k),.06*(2*k-1),0*a];d=bez(d0,d1,B+e2,np.linspace(0,1,14));t=np.linspace(0,1,14);P=C.c+d*(C.rayon(d)+e*(.3+.7*lis(t,0,.16))+(.006+volume*(.6+.4*c/len(nb))+.006*k[:,None])*np.sin(np.pi*t)**.7+.014*t)[...,None];P,d=echantillonner(P,22),norme(echantillonner(d,22));P=onduler(P,d,np.full(P.shape[:2],amp)*g.uniform(.7,1.25,n)[:,None],onde*g.uniform(.9,1.1,n),b*9+g.normal(0,.4,n)+c*1.7,.02);P=adoucir(P,3) if fou else P;P,d=np.concatenate([P,P*[-1,1,1]]),np.concatenate([d,d*[-1,1,1]]);n*=2;tas.poser(P,d,(.0055 if fou else (.027,.019,.014)[c])*g.uniform(.85,1.15,n),2 if fou else min(c,1),np.full(n,21),pointe=.8,racine=.4)
     n=34;b=(np.arange(n)+.5)/n*2-1;s=np.sign(b);d0=norme(np.c_[b*1.0,-.60+.62*abs(b)**2,-.72+.95*abs(b)**1.5]);d=bez(d0,(d0+B)*.5+np.c_[b*.15,0*b-.05,0*b],B+np.c_[b*.12,0*b-.10,0*b],np.linspace(0,1,10));t=np.linspace(0,1,10);P=C.c+d*(C.rayon(d)+.004+.016*t)[...,None];tas.poser(P,d,np.full(n,.027),0,np.full(n,9),pointe=.8)
     # le chignon : des boucles enroulées les unes dans les autres
     U=norme(np.cross(B,[1,0,0]));W=np.array([1.,0,0]);n=46;m=16;t=np.linspace(0,1,m);a0=g.uniform(0,6.28,n);R=g.uniform(.022,.050,n);H=g.uniform(-.006,.030,n);an=a0[:,None]+t[None]*g.uniform(2.4,4.2,n)[:,None]*np.where(g.random(n)<.5,1,-1)[:,None];rr=R[:,None]*(.55+.45*np.sin(np.pi*(.10+.85*t)))[None];P=cb+(np.cos(an)*rr)[...,None]*W+(np.sin(an)*rr)[...,None]*U+((H*(1-(R/.055)**2*.6))[:,None]+.010*np.sin(t*9+a0[:,None]))[...,None]*B;O=norme(P-cb+B*.012);tas.poser(P,O,g.uniform(.011,.019,n),1,np.full(n,15),pointe=.6)
     # les mèches échappées
     for q in range(boucles):
-        sg=1 if q%2 else -1;z=q//2;d=norme(np.array([[sg*(.80+.06*z),.40-.20*z,.50-.42*z]]));P0=C.c+d*(C.rayon(d)+.008)[:,None];L=g.uniform(*long,2);X=tomber(np.repeat(P0,2,0)+g.normal(0,.003,(2,3)),np.repeat(d,2,0)*.7+[0,-.3,.1],L,18,corps,.010*np.ones((2,1)),crane=C);O=norme(X-[0,0,-.03]-np.array([0,1,0])*X[...,1:2]);X=onduler(echantillonner(X,20),echantillonner(O,20),np.full((2,20),.0045),np.full(2,.075),g.uniform(0,6,2),.0,1.);tas.poser(X,echantillonner(O,20),np.full(2,.019),1,np.full(2,1),pointe=.5)
+        sg=1 if q%2 else -1;z=q//2;d=norme(np.array([[sg*(.80+.06*z),.40-.20*z,.50-.42*z]]));P0=C.c+d*(C.rayon(d)+.008)[:,None];L=g.uniform(*long,2);X=tomber(np.repeat(P0,2,0)+g.normal(0,.003,(2,3)),np.repeat(d,2,0)*.7+[0,-.3,.1],L,18,corps,.010*np.ones((2,1)),crane=C);O=norme(X-[0,0,-.03]-np.array([0,1,0])*X[...,1:2]);X=onduler(echantillonner(X,36),echantillonner(O,36),np.full((2,36),.0060),np.full(2,.075),g.uniform(0,6,2),.0,1.);tas.poser(X,echantillonner(O,36),np.full(2,.019),1,np.full(2,1),pointe=.5)
+def avec(f,**k):
+    def h(C,corps,g,tas):f(C,corps,g,tas);encadrer(C,corps,g,tas,**k)
+    return h
 COUPES=dict(
- thetis=lambda *a:longue(*a,points=44,longueur=(.42,.56),onde=.16,boucle=(.006,.013),volume=.014,nb=(78,76,66),larg=(.025,.020,.017)),
- idaia=lambda *a:longue(*a,points=44,longueur=(.27,.40),onde=.125,boucle=(.004,.0095),volume=.024,nb=(58,60,62),larg=(.034,.030,.027),fous=34,avance=.05),
- naiade=lambda *a:longue(*a,points=34,longueur=(.40,.52),onde=.30,boucle=(.0015,.004),volume=.0,ep=(.003,.006,.010),fous=14),
- dryade=lambda *a:courte(*a),
- oreade=lambda *a:relevee(*a),
- charite=lambda *a:relevee(*a,boucles=5,long=(.10,.18)),
- baigneuse=lambda *a:relevee(*a,boucles=8,long=(.10,.22)),
- ondine=lambda *a:longue(*a,points=44,longueur=(.38,.50),onde=.135,boucle=(.005,.012),volume=.012,nb=(62,62,56),larg=(.032,.027,.023)))
+ thetis=avec(lambda *a:longue(*a,points=42,front=24,longueur=(.44,.58),onde=.150,boucle=(.008,.0165),volume=.024,leve=.008,joue=.30,relief=.45,nb=(62,64,60),larg=(.030,.024,.019),fous=26),n=3,long=(.24,.40),onde=.135,rayon=.011,larg=.0125,brins=3),
+ idaia=avec(lambda *a:longue(*a,points=44,front=24,longueur=(.27,.40),onde=.098,boucle=(.008,.0135),volume=.034,leve=.010,relief=.80,nb=(50,54,54),larg=(.032,.025,.020),fous=26,avance=.05,joue=.32),n=5,long=(.16,.30),onde=.080,rayon=.0125,larg=.0135,brins=3),
+ naiade=avec(lambda *a:longue(*a,points=34,front=24,longueur=(.40,.52),onde=.30,boucle=(.0015,.004),volume=.006,leve=.004,joue=.34,ep=(.003,.006,.010),fous=22,larg=(.026,.018,.014),nb=(70,74,70)),n=4,long=(.22,.36),onde=.22,rayon=.004,larg=.006),
+ dryade=lambda *a:anglaises(*a),
+ oreade=avec(lambda *a:relevee(*a,volume=.007,amp=.0065,hauteur=.10),n=5,long=(.15,.30),onde=.070,rayon=.0105,larg=.0105),
+ charite=avec(lambda *a:relevee(*a,boucles=5,long=(.10,.18)),n=4,long=(.10,.22),onde=.070,rayon=.009,larg=.010),
+ baigneuse=avec(lambda *a:relevee(*a,boucles=8,long=(.10,.22)),n=4,long=(.12,.24),onde=.075,rayon=.008,larg=.010),
+ ondine=avec(lambda *a:longue(*a,points=40,front=24,longueur=(.38,.50),onde=.130,boucle=(.008,.0150),volume=.022,leve=.008,nb=(56,60,58),larg=(.030,.023,.018),joue=.30,fous=30),n=4,long=(.18,.34),onde=.105,rayon=.0105,larg=.0125))
 def coiffer(nom,p,F,lots,graine=3):
     """p, F : la tête ; lots : [(sommets, normales, faces)] du corps, de la robe et de la tête → trois maillages"""
     g=np.random.default_rng(graine);C=Crane(p,F);tas=Tas(graine);COUPES[nom](C,Corps(lots),g,tas);return [tas.mailler(l) for l in range(3)],C

@@ -1,0 +1,108 @@
+# peau3.py : la peau du visage vient du portrait lui-même, posée trait pour trait sur la tête sculptée : paupières, arêtes du nez, narines, lèvres, sourcils.
+# On lui retire sa lumière de côté et ses taches, on la ramène au teint du corps, et elle se fond dans la peau peinte de peau2.py à l'approche de l'ovale.
+import sys;sys.path[:0]=["/tmp/mh2","/tmp/tete3d"]
+import numpy as np
+from scipy.ndimage import gaussian_filter as G,map_coordinates as mc,binary_erosion as ero
+from skimage.draw import polygon2mask
+from outils3d import TPS,lisser
+from scipy.spatial import cKDTree
+import tete2 as TT
+E=3400.;X0,Y0=-.14,1.866;HI,LI=1330,952
+OVALE=TT.OVALE
+LUM=np.array([.3,.55,.15])
+H_=dict(o1=[33,246,161,160,159,158,157,173,133],o2=[263,466,388,387,386,385,384,398,362],b1=[33,7,163,144,145,153,154,155,133],b2=[263,249,390,373,374,380,381,382,362])
+LEV=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]
+def px(P):return np.c_[(Y0-P[:,1])*E,(P[:,0]-X0)*E]
+def poly(P,s=0):
+    m=polygon2mask((HI,LI),px(P))*1.;return G(m,s) if s else m
+def gros(P,kx,ky,dy=0.):c=P.mean(0);return c+(P-c)*[kx,ky,1]+[0,dy,0]
+def reperes(t):
+    """où tombent les 478 repères sur la tête finie"""
+    x=TT.B['x'];v=t['v'];q=t['q'];nb=np.unique(TT.B['f']);nb=nb[x[nb,1]>1.5];a=cKDTree(x[nb]);d,i=a.query(q,k=6);w=np.exp(-(d/.0028)**2)+1e-9*(1/(d+1e-4));w/=w.sum(1,keepdims=True);return q+((v-x)[nb[i]]*w[...,None]).sum(1)
+def plan(a,b,lisse=2e-4):
+    """plaque mince à deux dimensions"""
+    u=lambda d:np.where(d>0,d*d*np.log(np.maximum(d,1e-12)),0);k=20.;a_=a*k;n=len(a);K=u(np.linalg.norm(a_[:,None]-a_[None],axis=-1))+np.eye(n)*lisse;Q=np.c_[np.ones(n),a_];A=np.block([[K,Q],[Q.T,np.zeros((3,3))]]);c=np.linalg.solve(A,np.r_[b,np.zeros((3,2))])
+    def f(P):P=P*k;return np.concatenate([u(np.linalg.norm(p[:,None]-a_[None],axis=-1))@c[:n]+np.c_[np.ones(len(p)),p]@c[n:] for p in np.array_split(P,40)])
+    return f
+def fente(t):
+    F=TT.B['f'];r=np.intersect1d(np.unique(F[TT.DEDANS]),np.unique(F[~TT.DEDANS]));v=t['v'];r=r[abs(v[r,0])<.03];g=np.linspace(v[r,0].min(),v[r,0].max(),40);y=np.array([v[r[abs(v[r,0]-x)<.0024],1].mean() for x in g]);y=np.convolve(np.r_[y[0],y[0],y,y[-1],y[-1]],[.1,.2,.4,.2,.1],'valid');return g,y
+def droit(t):
+    """le portrait redressé, déformé pour que chaque trait tombe à sa place sur la tête"""
+    z=t['z'];L0=z['q'].astype(float);L1=reperes(t);ok=t.get('ok');k=np.ones(478,bool);k[468:]=False;k&=TT.R0['ok']
+    # les paupières : leur bord, des deux côtés
+    for s,h,b in((1,'o2','b2'),(-1,'o1','b1')):
+        for nom,id_ in((f'h{s}',H_[h]),(f'b{s}',H_[b])):
+            m=t['v'][TT.ME[nom]];m=m[np.argsort(m[:,0]*s)][::-1];l=L1[id_];k[id_]=True;L1[id_,1]=np.interp(l[:,0],*(lambda o:(o[:,0],o[:,1]))(m[np.argsort(m[:,0])]))
+    # la fente des lèvres : les deux lèvres du portrait se ferment exactement sur celle de la tête
+    gx_,gy_=fente(t);hi,ba=[191,80,81,82,13,312,311,310,415],[95,88,178,87,14,317,402,318,324]
+    for id_ in(hi,ba):L1[id_,1]=np.interp(L1[id_,0],gx_,gy_)+(.0004 if id_ is hi else -.0004);k[id_]=True
+    a,b=L1[k][:,:2],L0[k][:,:2];u=np.unique(np.round(a,5),axis=0,return_index=True)[1];T=plan(a[u],b[u]);pas=8;yy,xx=np.mgrid[0:HI+pas:pas,0:LI+pas:pas];P=np.c_[xx.ravel()/E+X0,Y0-yy.ravel()/E];M=T(P);gx=((M[:,0]-X0)*E).reshape(xx.shape);gy=((Y0-M[:,1])*E).reshape(xx.shape);Y,X=np.mgrid[0:HI,0:LI]/pas;fx=mc(gx,[Y,X],order=1);fy=mc(gy,[Y,X],order=1)
+    C=z['face'].astype(float);W=z['fw'].astype(float);return np.stack([mc(C[...,c],[fy,fx],order=1,mode='nearest') for c in range(3)],-1),mc(W,[fy,fx],order=1),L1
+def visage(t,ton,taches=.0,force=.85,levre=(1.06,.92,1.0),moyen=.50,nez_=1.):
+    D,W,L=droit(t);lg=np.log(np.clip(D,.003,3.));ov=poly(gros(L[OVALE],.97,.985))
+    yeux=np.maximum(poly(L[H_['o1']+H_['b1'][::-1]]),poly(L[H_['o2']+H_['b2'][::-1]]));ye=G((G(yeux,2.2)>.20)*1.,.9)
+    lev=poly(gros(L[LEV],1.0,1.02),1.6);sou=sum(poly(gros(L[s],1.10,1.5,.0006),5) for s in([70,63,105,66,107,55,65,52,53,46],[336,296,334,293,300,276,283,282,295,285]));sou=np.clip(sou*1.2,0,1)
+    W=W*ov;dedans=(W>.5)&(yeux<.05);bon=dedans*(1-np.clip(sou*2,0,1))*(1-np.clip(lev*2,0,1));li=(D@LUM);med=np.median(li[bon>.5]);bon*=(li>med*.42)*(li<med*2.3)
+    def flou(I,s,w):w_=np.maximum(G(w,s),1e-4);return np.stack([G(I[...,c]*w,s)/w_ for c in range(3)],-1) if I.ndim==3 else G(I*w,s)/w_
+    # remplir ce qui manque (trous, mèches au bord) par ce qui l'entoure
+    fond=flou(lg,34,bon)
+    plein=np.clip(G(dedans*1.,3)*1.6-.6,0,1)[...,None];lg=lg*plein+(1-plein)*fond
+    # la lumière de côté : tout ce qui est plus large que trois millimètres devient symétrique
+    k=np.maximum(dedans*1.,.0)+1e-3;bas=flou(lg,11,k);sy=(bas+bas[:,::-1])/2
+    # l'ombre portée du nez ou d'une joue n'est que d'un côté : on garde le côté clair
+    la,lb=bas@LUM,bas[:,::-1]@LUM;cl=lisser(la-lb,-.25,.25)[...,None];cl=cl*cl*(3-2*cl);sy=sy*.4+.6*(bas*cl+bas[:,::-1]*(1-cl));sy=(sy+sy[:,::-1])/2;lg=lg-bas+sy
+    # l'arête du nez : les deux moitiés n'en font qu'une, sans le trait de soleil du portrait
+    ar=poly(np.array([[L[i,0],L[i,1],0] for i in(168,122,188,174,198,129,219,1,439,358,420,399,412,351)]),5)[...,None];lg=lg*(1-ar)+ar*(lg+lg[:,::-1])/2;br_=flou(lg,5,k);lm=(br_@LUM)[...,None];lg=lg-ar*.35*(lm-flou(lg,22,k)@LUM[:,None])
+    # le teint : au large, celui du corps
+    w=bon+bon[:,::-1]+1e-3;large=flou(lg,80,np.minimum(w,1));lt=np.log(ton);rel=lg-large
+    # les yeux creusés, les ailes du nez, l'ombre de la lèvre : on les garde ; les couleurs, plus sages sur la peau nue
+    lum=(rel@LUM)[...,None];chro=rel-lum
+    nez=poly(np.array([[L[i,0],L[i,1],0] for i in(168,122,198,129,98,164,327,358,420,351)]),6);philtre=poly(gros(L[LEV],1.15,1.7,.0010),7)
+    trait=np.clip(np.maximum.reduce([nez,philtre*1.,sou*1.3,lev*1.5,poly(gros(L[H_['o1']+H_['b1'][::-1]],1.45,2.4,.001),6)+poly(gros(L[H_['o2']+H_['b2'][::-1]],1.45,2.4,.001),6)]),0,1)[...,None]
+    fin=lum-G(lum[...,0],3.0)[...,None];moy=G(lum[...,0],3.0)[...,None]-G(lum[...,0],20)[...,None];gr=G(lum[...,0],20)[...,None]
+    sage=np.clip(fin,-.030,.035)+np.clip(moy,-.045,.050)*moyen+gr*.9;nu=np.clip(ar[...,0]*(1-np.clip(poly(gros(np.array([[L[i,0],L[i,1],0] for i in(129,98,2,327,358,1)]),1.2,1.3),4)*1.3,0,1)),0,1)[...,None];doux=np.clip(fin,-.030,.05)*nez_+np.clip(moy,-.14,.14)*nez_+gr*.95;plat=sage*(1-trait)+nu*trait*doux+(1-nu)*trait*(fin*1.10+moy+gr*.95)
+    chro=np.stack([G(chro[...,c],2.) for c in range(3)],-1);cm=np.abs(chro).max(-1,keepdims=True);chro=chro*np.minimum(1,(.05+.13*np.clip(lev*1.6,0,1)[...,None])/np.maximum(cm,1e-3));o=lt+plat*force*[.90,1.03,1.07]+chro*(.35+.65*trait)
+    # pas de liseré clair autour des sourcils ni des lèvres : près d'eux, rien n'est plus clair que la joue
+    pres=np.clip(G(np.clip(sou*1.4,0,1),9)*2.2+G(lev,6)*.8,0,1)[...,None]*(1-np.clip(lev*2,0,1))[...,None];ex=o-lt;ex=np.where(ex>.035,.035+(ex-.035)*(1-.85*pres),ex);o=lt+ex
+    # les lèvres : leur chair rose, pleine
+    le=np.clip(lev*1.25-.1,0,1)[...,None];o=o+le*np.log(np.array(levre))
+    # le bord des paupières : sombre, dessous l'œil
+    X=np.exp(o);X=X*(1-ye[...,None])+np.array([.020,.012,.010])*ye[...,None]
+    gx_,gy_=fente(t);yy,xx=np.mgrid[0:HI,0:LI];xm=xx/E+X0;d=abs(Y0-yy/E-np.interp(xm,gx_,gy_));fi=np.exp(-(d/.00042)**2)+.45*np.exp(-(d/.0011)**2);fi=np.clip(fi,0,1)*lisser(.0255*(gx_.max()/.0255)-abs(xm),-.0006,.0035);X=X*(1-.86*fi[...,None])+np.array([.060,.014,.012])*.86*fi[...,None]
+    poids=np.clip(G((W>.5)*1.,7)*2-1,0,1)*lisser(-G((poly(gros(L[OVALE],.93,.96)))*-1.,14),.15,.85)
+    return dict(X=X,w=poids,L=L,lev=lev,sou=sou,yeux=yeux,D=D)
+
+def narines(t,p,F,T_,Bc):
+    """le fond des narines"""
+    from outils3d import interp;W=t.get('nar');W=TT.NARINES if W is None else W;return interp(T_,Bc,F,W[:len(p),None])[...,0]
+def peindre(t,p,F,uv,cheveux,marge,graine=3):
+    import peau2 as P2;from outils3d import raster,interp,bil,normales;from scipy.ndimage import binary_dilation as dil
+    N,HT=P2.N,P2.HT;n=t['n'];ton=np.array(P2.TEINT[n]);H=int(N*HT);g=np.random.default_rng(graine);r=visage(t,ton,**REGL.get(n,{}));L=r['L']
+    T_,Bc,_=raster(uv*[N,N],F,N,z=np.hypot(p[:,0],p[:,2]-P2.ZC));m=T_>=0;pu=interp(T_,Bc,F,p);nu=interp(T_,Bc,F,normales(p,F));nu/=np.linalg.norm(nu,axis=-1,keepdims=True)+1e-9;x,y,zz=pu[...,0],pu[...,1],pu[...,2];ax=abs(x)
+    fx,fy=(x-X0)*E,(Y0-y)*E;face=lisser(nu[...,2],.02,.22)*(zz>.0)*m;face=np.maximum(face,(ax<.030)*(zz>.035)*(y<L[168,1])*m) # sous le nez et au bord des lèvres, la peau se tourne mais le portrait la montre
+    X=np.ones((N,N,3))*ton;bosse=lambda cx,cy,sx,sy:np.exp(-((ax-cx)/sx)**2-((y-cy)/sy)**2)*lisser(nu[...,2],.05,.35)*(zz>0)*m;yn=L[1,1]
+    rose=.34*bosse(.043,yn+.002,.019,.014)+.16*bosse(0,yn-.001,.010,.009)+.30*lisser(ax,.064,.072)*(y<1.67)*(y>1.58)*(zz<.01)
+    V=np.zeros((N,N,4));V[m]=np.c_[bil(r['X'],fx[m],fy[m]),bil(r['w'],fx[m],fy[m])[:,:1]];w=(V[...,3]*face)[...,None];X=X*(1-w)+V[...,:3]*w;X*=1+rose[...,None]*np.array([.05,-.17,-.14])
+    # les narines
+    no=G(lisser(narines(t,p,F,T_,Bc),.12,.75)*m,.8)[...,None];X=X*(1-.93*no)+np.array([.030,.010,.008])*.93*no
+    # un grain de peau, léger
+    br_=lambda a:(lambda q:q/q.std())(G(g.normal(size=(N,N)),a));sy=.013*br_(.9)+.010*br_(2.6)+.007*br_(7.);X*=np.exp(sy[...,None]*np.array([.9,1.05,1.1])*(lisser(y,1.462,1.530)*m)[...,None]*(1-.5*w))
+    # la racine des cheveux : une lisière de petits cheveux, puis le crâne à leur couleur
+    c=np.array(cheveux[0])*.75+np.array(cheveux[1])*.16;sc,fil=racine(n,L,x,y,zz,g,N);sc*=m;X=X*(1-sc[...,None])+c*np.clip(1+.28*fil,.4,1.8)[...,None]*sc[...,None]
+    mu=m.copy()
+    for _ in range(8):k=dil(mu)&~mu;w_=G(mu*1.,1);a=np.stack([G(X[...,q]*mu,1) for q in range(3)],-1)/np.maximum(w_,1e-6)[...,None];X[k]=a[k];mu|=k
+    X[~mu]=ton;X[H+4:]=ton;u=np.linspace(0,1,256)[None,:,None];X[H+8:H+40,8:264]=ton*(1+u*np.array([.04,-.30,-.24]));X[H+8:H+40,272:304]=ton*[1.12,.86,.86];X[H+8:H+40,312:344]=[.055,.012,.011];X[H+8:H+40,352:384]=[.30,.085,.080];X[H+8:H+40,392:424]=[.33,.10,.095];X[H+8:H+40,432:688]=P2.dentition(256)
+    return (np.clip(P2.srgb(X),0,1)*255).round().astype('u1'),m
+REGL=dict(oreade=dict(moyen=.10,nez_=.35),naiade=dict(moyen=.25,nez_=.8))
+def ligne(n,L,ax,zz):
+    """hauteur de la racine des cheveux : basse au milieu, elle descend sur les tempes, passe devant l'oreille puis derrière"""
+    yf=L[10,1]+FRONT.get(n,.024);d=np.where(zz>-.005,yf-(ax/.066)**2.2*.056,np.where(zz>-.045,1.668,1.602));return np.where(zz>-.005,d,d+(yf-.056-d)*lisser(zz,-.030,-.005))
+FRONT={}
+def racine(n,L,x,y,zz,g,N):
+    fr=G(g.normal(size=(N,N)),(9,.8));fr/=fr.std();fil=G(g.normal(size=(N,N)),(14,.9));fil/=fil.std();e=y-ligne(n,L,abs(x),zz)+.0022*fr;return lisser(e,-.005,.013),fil
+if __name__=='__main__':
+    import sys;from PIL import Image;from peau2 import TEINT,srgb;R=[]
+    for n in sys.argv[1:]:
+        t=TT.fabriquer(n);r=visage(t,np.array(TEINT[n]));X=r['X']*r['w'][...,None]+np.array(TEINT[n])*(1-r['w'][...,None]);f=lambda A:(np.clip(srgb(A),0,1)*255).astype('u1')[430:1120,200:752];a=f(r['D']).copy();b=f(X).copy()
+        R.append(np.vstack([a,b]))
+    Image.fromarray(np.hstack(R)).save('/tmp/vues/P.jpg',quality=90)

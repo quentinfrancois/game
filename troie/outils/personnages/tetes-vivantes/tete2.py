@@ -4,8 +4,9 @@ import sys;sys.path.insert(0,'/tmp/mh2');sys.path.insert(0,'/tmp/tete3d')
 import numpy as np;from base2 import tri;from outils3d import TPS,procruste,lisser,normales
 B=dict(np.load('/tmp/mh2/base.npz'));R0=np.load('/tmp/mh2/reperes.npz')
 OVALE=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]
-ME=np.load('/tmp/mh2/marges.npz');DOUX=.28 # et la bouche garde un soupçon de sourire
-REPOS=-.01 # au repos, la paupière couvre le haut de l'iris
+ME=np.load('/tmp/mh2/marges.npz');DOUX=.08 # et la bouche garde un soupçon de sourire
+NARINES=np.load('/tmp/mh2/narines.npy')
+REPOS=.07 # au repos, la paupière couvre le haut de l'iris
 # l'intérieur de la bouche : sa propre île sur la planche d'origine
 DEDANS=(lambda q:(q[:,0]>.755)&(q[:,1]<.145))(B['vt'][B['ft']].mean(1))&(abs(B['x'][B['f']].mean(1)[:,0])<.1) # le bout d'un doigt partage ce coin de la planche
 # chaque expression du jeu : un mélange d'unités du visage
@@ -22,12 +23,12 @@ EXPR=dict(
  plisse=dict(eyeSquintLeft=1.,eyeSquintRight=1.))
 def anneau(g):return np.unique(B[g])
 OL,OR_=anneau('g_helper-l-eye'),anneau('g_helper-r-eye');DH,DB,LA=anneau('g_helper-upper-teeth'),anneau('g_helper-lower-teeth'),anneau('g_helper-tongue')
-def bord_oeil(s):
+def _bord_oeil(s):
     """le bord libre des paupières : les points du corps les plus proches du globe, autour de l'ouverture"""
     x=B['x'];F=B['f'];c=x[OL if s>0 else OR_].mean(0);return c
 def globe(c,r,seg=28):
     """un œil rond et lisse ; rend points, faces et place sur l'iris (1 = bord de l'iris)"""
-    ri=.00605;ai=np.arcsin(ri/r);A=np.r_[0,ai*.25,ai*.45,ai*.72,ai*.97,ai*1.06,np.linspace(ai*1.35,1.75,8)];P=[[0,0,1.]];Q=[[0,0]];F=[];k0=1
+    ri=.00635;ai=np.arcsin(ri/r);A=np.r_[0,ai*.25,ai*.45,ai*.72,ai*.97,ai*1.06,np.linspace(ai*1.35,1.75,8)];P=[[0,0,1.]];Q=[[0,0]];F=[];k0=1
     for i,a in enumerate(A[1:]):
         t=np.arange(seg)/seg*2*np.pi+(i%2)*np.pi/seg;P+=list(np.c_[np.sin(a)*np.cos(t),np.sin(a)*np.sin(t),np.full(seg,np.cos(a))]);Q+=list(np.c_[np.cos(t),np.sin(t)]*(a/ai));j=np.arange(seg);n=(j+1)%seg
         if i==0:F+=list(np.c_[np.zeros(seg,int),1+j,1+n])
@@ -51,8 +52,8 @@ def fabriquer(n,sym=.8,lisse=.0015):
     m=cdist(q*[-1,1,1],q).argmin(1);m2=cdist(Q*[-1,1,1],Q).argmin(1);q=(q+q[m]*[-1,1,1])/2;Qs=(Q+Q[m]*[-1,1,1])/2;Q=Qs*sym+Q*(1-sym);Q[:,0]-=np.median(Q[[1,4,9,8,168,152,10,0,17],0])
     # un peu de grâce : les yeux à peine plus grands, le nez et la mâchoire plus fins, les commissures qui remontent
     for a_,b_ in((33,133),(263,362)):
-        c=(Q[a_]+Q[b_])/2;g_=np.exp(-(((Q[:,:2]-c[:2])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*[.12,.22,0]*g_[:,None]
-    g_=np.exp(-((Q[:,1]-Q[1,1]+.002)/.012)**2)*(abs(Q[:,0])<.024);Q[:,0]*=1-.07*g_;g_=lisser(-Q[:,1],-Q[13,1]-.012,-Q[152,1]-.004)*(abs(Q[:,0])>.012);Q[:,0]*=1-.045*g_
+        c=(Q[a_]+Q[b_])/2;g_=np.exp(-(((Q[:,:2]-c[:2])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*[.05,.03,0]*g_[:,None]
+    g_=np.exp(-((Q[:,1]-Q[1,1]+.002)/.012)**2)*(abs(Q[:,0])<.024);Q[:,0]*=1-.03*g_;g_=lisser(-Q[:,1],-Q[13,1]-.012,-Q[152,1]-.004)*(abs(Q[:,0])>.012);Q[:,0]*=1-.02*g_
     w=ok*1.;w[OVALE]*=.15;w[468:]=0;s,R,t=procruste(q,Q,w);R=np.eye(3);P=s*q;t=(w[:,None]*(Q-P)).sum(0)/w.sum();sim=lambda X:s*X+t
     d=Q-sim(q);d[OVALE,2]*=.0;d[:,2]*=.8
     k=ok.copy();k[468:]=False
@@ -88,7 +89,8 @@ def fabriquer(n,sym=.8,lisse=.0015):
                 X=pose();e=X-c;d_=np.linalg.norm(e,axis=1);ja=.0004+.0008*it;m_=(d_<r+ja)&(d_>r*.60)&(e[:,2]>-.002);dd=e/d_[:,None]*(r+ja-d_)[:,None]*m_[:,None]
                 if it:U['cligne'][k]+=dd
                 else:v[k]+=dd
-    return dict(v=v,U=U,O=O,s=s,Q=Q,q=q,T=T,z=z,n=n)
+    vu=v.copy();v=v+NARINES[:,None]*np.array([0,.0052,-.0012]) # de vraies narines : deux creux dans le nez ; la planche garde la place d'avant
+    return dict(v=v,vu=vu,U=U,O=O,s=s,Q=Q,q=q,T=T,z=z,n=n)
 if __name__=='__main__':
     from vue import vue;from PIL import Image
     T_=np.r_[tri(B['f']),tri(B['g_helper-l-eye']),tri(B['g_helper-r-eye']),tri(B['g_helper-upper-teeth']),tri(B['g_helper-lower-teeth']),tri(B['g_helper-tongue'])];R=[]

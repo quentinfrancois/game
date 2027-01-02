@@ -30,7 +30,7 @@ baigneuse: FEMME('baigneuse', [.018, .0080, .0040], [.165, .080, .038], 4), ondi
 };
 export const VISAGES = {}; for (const k in TETES) { const i = k.indexOf('~'); if (i > 0) (VISAGES[k.slice(0, i)] ??= []).push(k); }
 export const DECL_TETE = `
-varying vec4 vTete; uniform sampler2D uTPeau, uTRel, uTMec; uniform vec3 uTon, uHale, uChA, uChB; uniform vec4 uTete; uniform vec3 uOeil; uniform vec3 uFiA, uFiB; float gTe = 0., gHum = 0., gF9 = 1.; vec4 gFil = vec4(0.);
+varying vec4 vTete; uniform sampler2D uTPeau, uTRel, uTMec; uniform vec3 uTon, uHale, uChA, uChB; uniform vec4 uTete; uniform vec3 uOeil; uniform vec3 uFiA, uFiB; float gTe = 0., gHum = 0., gF9 = 1.; vec4 gFil = vec4(0.); vec3 gTL = vec3(0.);
 vec3 cheveu(vec3 c){ return uTete.x > .5 ? mix(uChA, uChB, clamp(dot(c, vec3(.3,.5,.2))*uTete.z, 0., 1.)) : c; }`;
 // ce qui bouge dans un visage : 1 paupières, 2 yeux, 3 bouche et joues, 4 sourcils ; chacun à son rythme, tiré de son numéro
 export const VIVRE = (meches = true) => `
@@ -49,7 +49,7 @@ const OEIL = `if(vTete.x < .125 && vTete.y > .705) t *= mix(vec3(.16, .07, .06),
   vec3 bO = mix(vec3(.50,.44,.40), vec3(.34,.22,.19), smoothstep(1.5, 2.9, rO)); t = mix(iO, bO, smoothstep(.97-fO, 1.05+fO, rO))*mix(1., .42, hO)*mix(1., .80, smoothstep(1.3, 2.4, abs(eO.x))); gHum = 1.; } }`.replace(/CXO/g, '.1707').replace(/CYO/g, '.9505').replace(/RXO/g, '.0168').replace(/RYO/g, '.0153');
 export const POSER = `
 if(vTete.z > .3){ vec3 va = uTete.x < -.5 ? uHale : mix(vec3(1.06), vec3(.78,.71,.66), pow(hs(has+7.), 2.))*uHale;
- if(vTete.z > .8 && vTete.z < .95){ ${FILS('vTete.x', 'vTete.y', '(nF > 47. ? 2. : 1.)')} gTe = 2.; diffuseColor.rgb = mix(uFiA, uFiB, toF)*uTete.y*vTete.w*(gl_FrontFacing ? 1. : .55); } // les mèches des héros, posées sur la masse de leurs cheveux
+ if(vTete.z > .8 && vTete.z < .95){ ${FILS('vTete.x', 'vTete.y', '(nF > 47. ? 2. : 1.)')} gTe = 2.; diffuseColor.a = cvF; diffuseColor.rgb = mix(uFiA, uFiB, toF)*uTete.y*vTete.w*(gl_FrontFacing ? 1. : .55); } // les mèches des héros, posées sur la masse de leurs cheveux
  else if(vTete.z > .8){ if(uTete.x < -.5 && vRepos.y < 1.585 && !gl_FrontFacing) discard; /* le revers des pointes, au ras des épaules, faisait des éclats noirs */ vec4 h = texture2D(uTMec, vTete.xy); if(h.a < .42) discard; gTe = 2.; float tH = h.g; diffuseColor.rgb = (uTete.x > .5 ? mix(uChA, uChB, tH) : uTete.x < -.5 ? h.rgb*uChA*(vTete.w > .5 ? 1. : mix(.46, 1., smoothstep(9., 24., length(vViewPosition)))) : h.rgb)*uTete.y; if(vTete.w > .5 && uTete.x < -.5) gTe = 3.; }
  else { gTe = 1.; vec3 t = texture2D(uTPeau, vTete.xy).rgb; float l = dot(t, vec3(.3,.5,.2)), k = vTete.w*(1.-smoothstep(.05,.20,l)); t = mix(vTete.y > .80 && vTete.x < .36 ? t*(uTete.x < -.5 ? mix(1.05, .58, smoothstep(.12, .45, l)) : 1.05) : t*va, cheveu(t), k); t = mix(uTon*va, t, smoothstep(uTete.w, uTete.w+.035, vRepos.y)); if(uTete.x < -.5) { gF9 = .45; if(!gl_FrontFacing && dot(normalize(vNormal), normalize(vViewPosition)) < -.25) t *= .04; t *= mix(vec3(1.), vec3(.36,.20,.17), vTete.w); gHum = -smoothstep(.45, .85, vTete.w)*step(vTete.y, .80); ${OEIL} } diffuseColor.rgb = t*uTete.y; } }`;
 export const RELIEF_TETE = `
