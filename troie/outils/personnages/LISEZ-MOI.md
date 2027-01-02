@@ -11,9 +11,22 @@ Il faut Python avec `bpy`, `numpy`, `scipy`, `pillow` et `meshoptimizer`, et les
 4. `tout_h.sh` : `homme.py` (cuirasse, corselet, tunique, ptéryges, jambières, brassards, sandales, épée), puis `exporter_h.py`. Chaque type de soldat est une tenue partagée suivie de ses pièces à lui (casque, armes, bouclier).
 5. `node outils/tasser.mjs nymphes hommes soldats heros`, puis `node outils/versions.mjs`.
 
+6. `tetes-vivantes/tout.sh thetis idaia naiade dryade oreade charite baigneuse ondine` : les femmes d'aujourd'hui. Une seule peau, du front aux pieds, sur le corps MakeHuman (CC0), avec les expressions. Les scripts travaillent dans `/tmp/mh2` et `/tmp/tete3d`. Deux minutes pour les huit.
+   - `base2.py`, `reperes2.py`, `marges.py` : une fois pour toutes, le corps de départ et ses repères du visage ;
+   - `tete2.py` : la tête, sculptée d'après les 478 repères du portrait, et ses neuf expressions ;
+   - `peau2.py` : la peau. Le teint est uni ; seuls le grain, les sourcils et les lèvres viennent du portrait ;
+   - `assemble.py` : robe, cheveux, parures, finesses, puis écriture dans `donnees/nymphes.*`. Il se sert de `chevelures.py` (les mèches, dont la carte graphique dessine les fils), `coiffes.py` (diadème, couronnes), `etoffer.py` (plis de la robe) et de quelques outils de `visages.py`, l'ancienne greffe, qui ne se lance plus ;
+   - `fentes.py idaia` : cherche les bords ouverts et les sommets jumeaux qui se sépareraient.
+7. Les héros gardent la tête de `outils/portraits/tetes3d`. Dans l'ordre : `heros_parlent.py` (les mêmes expressions, portées sur leur tête et leur barbe), `couture.py` (les deux bords d'une couture bougent ensemble, sinon le front s'ouvre d'un cheveu), `heros_peau.py` (un seul teint, le cou sans barbe égarée ; il repart de l'image rangée dans le dernier commit), puis `node outils/tasser.mjs tetes`. Ne jamais lancer deux scripts qui écrivent `tetes.json` en même temps.
+8. `tetes-vivantes/col_plein.py` : bouche les trous de peau au ras du col des hommes. Une seule fois, après chaque `exporter_h.py`, puis `node outils/tasser.mjs hommes`.
+
 `voir_f.py` et `voir_h.py` donnent une image de contrôle sans ouvrir le jeu.
 
 À savoir :
 - L'ordre et le nombre des os ne changent jamais : les gestes et la monture les appellent par leur numéro.
 - `aTete.x` (× 8) dit ce qu'est un sommet : 0 parure ou métal, 1 peau, 2 étoffe teinte, 3 voile, 4 cheveux, 5 pièce d'avant. `aVie.w` vaut 6 pour une jupe ou une robe, 7 pour des cheveux libres.
 - La peau de loin est un maillage à part (`peau_loin`) : réduite avec le reste, elle perdrait les pieds et l'encolure.
+- Une mèche (classe 4) : `uv.x` = (numéro + travers) / 64, `uv.y` = racine → pointe, `aTete.y` = lumière reçue, `aTete.w` × 3 = sorte (0 fond, 1 mèche, 2 fils fous) ; `aVie` = souplesse, hasard (positif : mèche de devant, qui ne passe jamais d'un côté à l'autre du cou), longueur libre (127 = 60 cm), 7.
+- La peau d'une femme : `aTete.xy` est sa place sur l'image, `aTete.z` vaut .36 (jambe), .42 (corps), .50 (tête), .56 (œil), `aTete.w` est l'ombre des creux. `aVie.w` = 8 : un sommet qui suit les expressions, rangé par `aVie.xy`.
+- Anciennes têtes : une peau marquée `aTete.y` = 1 est peinte en chiton sous la robe, .75 en bandeau, .30 est une jambe que la robe cache toujours.
+- Une tête de portrait porte dans `aTete.w` l'ombre des narines et des lèvres.

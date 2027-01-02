@@ -11,6 +11,16 @@ patrocle=dict(image=G+'patrocle-27.png',cheveux=(116,72,42),iris=(95,65,40),phot
 hector=dict(image=G+'hector-27.png',cheveux=(40,28,22),iris=(80,52,34),barbe=(.004,.005),photo='court',palette='simple',front=1.722,haut=1.828,coupe=dict(crane=1,bas=1.628,oreilles=1,relief=.002,onde=.2,pointe=.5,fin=.03,arriere=.006,ligne=1.77)),
 paris=dict(image=G+'paris-27.png',cheveux=(84,56,36),iris=(85,80,60),photo='boucle',coupe=dict(bas=1.600,onde=.8)),
 enee=dict(image=G+'enee-27.png',cheveux=(40,28,22),iris=(80,52,34),barbe=(.004,.004),photo='court',palette='simple',front=1.722,haut=1.828,coupe=dict(crane=1,bas=1.628,oreilles=1,relief=.002,onde=.2,pointe=.5,fin=.03,arriere=.006,ligne=1.77)),
+# les femmes de la campagne : leur chevelure est faite ailleurs (outils/personnages/chevelures.py)
+thetis=dict(image=G+'thetis.png',base='f17',cheveux=(74,46,32),iris=(104,128,112),sans=1,cote=1,chroma=.85,plat=.95,plat2=.75,vise=(.40,.225,.152),levres=(.40,.155,.125)),
+idaia=dict(image=G+'idaia.png',base='f17',cheveux=(132,66,36),iris=(112,126,118),sans=1,chroma=.5),
+naiade=dict(image=G+'naiade.png',base='f17',cheveux=(36,26,24),iris=(104,122,120),sans=1,chroma=.5),
+dryade=dict(image=G+'dryade.png',base='f17',cheveux=(36,24,20),iris=(70,46,32),sans=1,chroma=.5),
+oreade=dict(image=G+'oreade.png',base='f17',cheveux=(150,58,24),iris=(92,126,144),sans=1,chroma=.5,plat=.7),
+# trois compagnes sans portrait à elles : le visage d'une autre, retourné et adouci
+charite=dict(image=G+'charite.png',base='f17',cheveux=(176,132,78),iris=(96,126,140),sans=1,chroma=.5,trait=.85),
+baigneuse=dict(image=G+'baigneuse.png',base='f17',cheveux=(84,54,36),iris=(96,112,78),sans=1,chroma=.5,trait=.80),
+ondine=dict(image=G+'ondine.png',base='f17',cheveux=(104,50,30),iris=(104,118,104),sans=1,chroma=.5,trait=.85),
 penthesilee=dict(image=G+'penthesilee-27.png',base='f17',cheveux=(52,34,26),iris=(100,85,50),photo='long',clair=.58,coupe=dict(bas=1.475,onde=.4,relief=.005)))
 CHEV=dict(
 achille='a handsome young greek warrior with shoulder length wavy light brown hair swept back',
