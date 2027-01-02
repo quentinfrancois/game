@@ -1,5 +1,5 @@
 // La bulle de la campagne : un visage, un nom, une phrase. On touche pour passer à la suite. Et les grands titres, et le noir entre deux scènes.
-import { HEROS } from './heros.js'; import { prendreParole } from './paroles.js'; import { inviter, figer, copier } from './visages.js';
+import { HEROS } from './heros.js'; import { prendreParole } from './paroles.js'; import { Voix } from './voix.js'; import { inviter, figer, copier } from './visages.js';
 const $ = i => document.getElementById(i);
 // ceux qui parlent dans l'histoire sans être de ceux que l'on joue ; img : le portrait, s'il porte un autre nom
 export const VOIX = {
@@ -63,21 +63,23 @@ export const VueRecit = {
     addEventListener('pointerup', e => { if (this.bulle_ && !this.bulle_.choix && document.body.classList.contains('cine') && !e.target.closest('#bulle,button')) this.suiteBulle_(); });
   },
   // les visages d'une mission se chargent avant que l'on parle
-  chargerVoix_(L) { for (const k of L) { const i = new Image(); i.src = `portraits/${VOIX[k]?.img || k}.webp`; (this.voix_ ??= []).push(i); } inviter(L.map(k => VOIX[k]?.img || k)); },
+  chargerVoix_(L) { for (const k of L) { const i = new Image(); i.src = `portraits/${VOIX[k]?.img || k}.webp`; (this.voix_ ??= []).push(i); } inviter(L.map(k => VOIX[k]?.img || k)); Voix.charger(this.jeu?.ch?.histoire); },
   // La bulle garde sa taille tant que le même personnage parle, même si la scène se referme pendant ce temps ; son visage est calé sur le bas, il ne monte pas quand le texte s'allonge.
   // la bulle qui s'en va : une image d'elle reste un instant et s'éteint. suite : le même personnage continue, seul son texte change
   eteindre_(suite) { const E = $('bulle'); if (!E || E.hidden) return; for (const v of document.querySelectorAll('.bulleR.part')) v.remove(); if (!suite) figer(E); const F = E.cloneNode(true); copier(E, F); F.removeAttribute('id'); F.removeAttribute('role'); F.removeAttribute('aria-live'); F.setAttribute('aria-hidden', 'true'); F.classList.remove('suite'); F.classList.add('part'); if (suite) F.classList.add('suite'); E.after(F); setTimeout(() => F.remove(), 720); },
   ajouterBulle_(o) { this.stylerRecit_(); (this.bulles_ ??= []).push(o); if (!this.bulle_) this.prochaineBulle_(); },
   prochaineBulle_() { const o = this.bulles_.shift(); if (!o) { this.bulle_ = null; this.eteindre_(); $('bulle').hidden = true; return; } this.bulle_ = { o, i: -1 }; this.suiteBulle_(); },
   suiteBulle_() {
-    const B = this.bulle_, l = B.o.L[++B.i]; if (!l) { this.bulle_ = null; const f = B.o.fin; if (!this.bulles_.length) { this.eteindre_(); $('bulle').hidden = true; } f?.(B.rep); if (!this.bulle_ && this.bulles_.length) this.prochaineBulle_(); return; }
-    const [qui, txt, x = {}] = l, E = $('bulle'), v = VOIX[qui] || {}, nom = v.nom || HEROS[qui]?.nom || ''; B.choix = x.choix; B.t = x.choix ? 1e9 : x.t || 2.4 + txt.length * .058; B.o.ligne?.(B.i); prendreParole(this.jeu, qui, txt);
+    const B = this.bulle_, l = B.o.L[++B.i]; if (!l) { Voix.taire(); this.bulle_ = null; const f = B.o.fin; if (!this.bulles_.length) { this.eteindre_(); $('bulle').hidden = true; } f?.(B.rep); if (!this.bulle_ && this.bulles_.length) this.prochaineBulle_(); return; }
+    const [qui, txt, x = {}] = l, E = $('bulle'), v = VOIX[qui] || {}, nom = v.nom || HEROS[qui]?.nom || ''; B.choix = x.choix; B.t = x.choix ? 1e9 : x.t || 2.4 + txt.length * .058; B.o.ligne?.(B.i); prendreParole(this.jeu, qui, txt); this.direBulle_(B, qui, txt, x);
     const meme = this.quiB_ === qui && !E.hidden; this.eteindre_(meme); this.quiB_ = qui; if (!meme) this.grandeB_ = document.body.classList.contains('cine'); E.className = 'bulleR ' + (this.grandeB_ ? 'grande ' : '') + (v.droite ? 'droite ' : '') + (qui ? '' : 'seule ') + (x.choix ? 'choix ' : '') + (meme ? 'suite' : ''); const nav = x.choix ? `<nav class="${x.grand ? 'grand' : ''}">${x.choix.map(([k, t]) => `<button data-k="${k}">${fine(t)}</button>`).join('')}</nav>` : '<nav></nav>';
     if (meme) { const M = E.querySelector('.mots'), N = M.cloneNode(false); N.innerHTML = `<b>${nom}</b><i>${v.titre || ''}</i><p>${fine(txt)}</p>${nav}<u></u>`; M.replaceWith(N); } else E.innerHTML = (qui ? `<span class="visage"><img class="tete" src="portraits/${v.img || qui}.webp" alt=""></span>` : '') + `<div class="mots">${qui ? `<b>${nom}</b><i>${v.titre || ''}</i>` : ''}<p>${fine(txt)}</p>${nav}<u></u></div>`; E.hidden = false; $('recit').hidden = true;
   },
+  // la bulle dure le temps de la phrase dite ; si la voix ne part pas, le temps de la lire
+  direBulle_(B, qui, txt, x) { const i = B.i, la = () => this.bulle_ === B && B.i === i && !B.choix, t0 = performance.now(); Voix.lire(this.jeu, qui, txt, () => { if (la()) B.t = Math.max(B.t, 5 + txt.length * .15); }, () => { if (la()) B.t = Math.max(.7, (x.t || 0) - (performance.now() - t0) / 1000); }); },
   // un choix : il part aussitôt, ou la bulle montre d'abord la bonne réponse
   choisirBulle_(k, q) { const B = this.bulle_, x = B.o.L[B.i][2]; B.rep = k; if (x.bonne === undefined) return this.suiteBulle_(); for (const b of q.parentNode.children) b.classList.add(b.dataset.k === x.bonne ? 'juste' : 'faux'); this.son.jouer(k === x.bonne ? 'pret' : 'non'); B.choix = null; B.t = 1.3; x.rep?.(k === x.bonne); },
   majBulle_(dt) { const B = this.bulle_; if (B && !this.jeu.fin && (B.t -= dt) <= 0) this.suiteBulle_(); if (this.cartonT_ > 0 && (this.cartonT_ -= dt) <= 0) $('cartonR')?.remove(); },
-  fermerBulle_() { this.jeu.parole = null; this.bulles_ = []; this.bulle_ = null; if ($('bulle')) { this.eteindre_(); $('bulle').hidden = true; } },
-  carton_(o) { this.stylerRecit_(); $('cartonR')?.remove(); this.cartonT_ = 0; if (!o) return; const E = document.createElement('div'); E.id = 'cartonR'; E.className = o.mot ? 'mot' : ''; E.style.setProperty('--t', (o.t || 5) + 's'); E.innerHTML = (o.haut ? `<small>${o.haut}</small>` : '') + `<strong>${fine(o.titre)}</strong>` + (o.bas ? `<em></em><span>${fine(o.bas)}</span>` : ''); document.body.append(E); this.cartonT_ = o.t || 5; },
+  fermerBulle_() { Voix.taire(); this.jeu.parole = null; this.bulles_ = []; this.bulle_ = null; if ($('bulle')) { this.eteindre_(); $('bulle').hidden = true; } },
+  carton_(o) { this.stylerRecit_(); $('cartonR')?.remove(); this.cartonT_ = 0; if (!o) return; const E = document.createElement('div'); E.id = 'cartonR'; E.className = o.mot ? 'mot' : ''; E.style.setProperty('--t', (o.t || 5) + 's'); E.innerHTML = (o.haut ? `<small>${o.haut}</small>` : '') + `<strong>${fine(o.titre)}</strong>` + (o.bas ? `<em></em><span>${fine(o.bas)}</span>` : ''); document.body.append(E); this.cartonT_ = o.t || 5; if (o.mot) Voix.lire(this.jeu, 'demodocos', o.titre); },
 };
