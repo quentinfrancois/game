@@ -3,6 +3,7 @@
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
   ['2027-01-02', 'Gare à tes propres hommes', 'En selle, ta lance renverse aussi les tiens quand aucun ennemi n’est proche. Et la nuit, l’herbe ne luit plus comme du givre.', 'essai'],
+  ['2027-01-02', 'Athéna a sa voix', 'Pendant toute la première mission, elle te dit chaque consigne d’une voix douce et posée. Relance la mission et réponds « Oui, guide-moi ».', 'campagne'],
   ['2027-01-02', 'Huit femmes fidèles à leur portrait', 'Thétis, Idaia et les nymphes : nez, yeux, lèvres et cheveux refaits d’après leur portrait, mains souples, diadèmes et bijoux ciselés, maquillage léger, robes fendues. Relance la première mission.', 'campagne'],
   ['2027-01-02', 'Athéna te guide pas à pas', 'La première mission apprend tout, une chose à la fois : se battre, bâtir ta cité, mener Achille à cheval. Athéna montre le geste, attend, et te le dit quand c’est réussi.', 'campagne'],
   ['2027-01-02', 'Thétis surgit de la mer', 'La première scène s’ouvre dans le noir, l’orchestre monte, et la mer se soulève, luit et s’ouvre en deux ailes d’eau. Les Néréides, ses sœurs, l’entourent. Relance la première mission.', 'campagne'],
