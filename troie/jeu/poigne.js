@@ -91,12 +91,12 @@ export const Poigne = {
   // Un héros des nôtres n'est que jeté à terre ; un géant, un roi, une machine encaissent selon l'élan. Rend 0 s'il tient, 1 s'il tombe, 2 s'il meurt
   percuter_(m, a, ux, uz, v, pointe) {
     const l = H(ux, uz) || 1, x = l > .5 ? ux / l : S(a.cap), z = l > .5 ? uz / l : C(a.cap), e = Math.min(v, 26), D = a.vie?.dr, ami = m.camp === a.camp, b = m.bat; if (D) D.touche++; if (!b) return 0;
-    const gros = m.T.geant || m.T.creature, chef = m.T.hero || b.main, pied = !b.cav && !gros && !b.T.cata, tombe = () => this.projeter(m, x, z, 1.9 + e * .25, { vy: .9 + e * .075 });
+    const gros = m.T.geant || m.T.creature, chef = m.T.hero || b.main, pied = !b.cav && !gros && !b.T.cata, jet = e > 20 ? 1 : 0, tombe = () => this.projeter(m, x, z, 1.9 + e * .25 + jet * 2.6, { vy: .9 + e * .075 + jet * 1.5 }); // la lance jetée l'arrache au rang
     if (chef && ami) { if (pied) tombe(); return 1; }
     if (gros || chef || b.T.cata || m.T.char) { if (!ami) { if (pied && e > 9) tombe(); this.blesser(m, a.T.deg * borne(.5 + .13 * v, .8, 3.6) * (pointe ? 1.4 : .8), a, x * 4, z * 4); } return m.etat === 'mort' ? 2 : 1; }
     if (b.egide > 0 || b.cache) return 0; if (pied) tombe(); else if (!m.pied) m.cabre = Math.max(m.cabre || 0, 1.2);
     if (!pointe && e < 8 && R() < .6) { if (!ami) this.blesser(m, a.T.deg * .6, a, x * 2, z * 2); return 1; }
-    m.parQui = a; this.tuer(m, x * (3 + e * .22), z * (3 + e * .22)); this.son.jouer('mort', m.x, m.z); return 2;
+    m.parQui = a; this.tuer(m, x * (3 + e * .22 + jet * 3), z * (3 + e * .22 + jet * 3)); this.son.jouer('mort', m.x, m.z); return 2;
   },
   // la pointe dans un mur ennemi : la pierre saute, et le bâtiment finit par tomber. part : ce qu'un coup emporte
   ebrecher_(a, x, y, z, part) {
@@ -124,7 +124,7 @@ export const Poigne = {
         // à quelques pas de celui qu'elle va frapper, le temps se retient : on la voit arriver
         if (q.but && !q.vue && q.but.etat !== 'mort' && H(q.but.x - tx, q.but.z - tz) < 6.5) { q.vue = 1; this.agonie_ = { m: q.but, t: 0, d: 1.7 }; }
         this.autour(tx, tz, 3, m => { if (q.fixe || q.vu.has(m) || m === a || m.etat === 'mort' || m.bat?.paix) return; const r = .66 + (m.T.corps || 0) + (m.bat?.cav ? .4 : 0), y0 = m.y + (m.ty || 0) - .1, y1 = y0 + (m.T.geant ? 7 : m.T.cheval ? 2.8 : 2.1 * (m.ech || 1)); if (ty < y0 || ty > y1 || H(tx - m.x, tz - m.z) > r) return; q.vu.add(m); q.n++; const cav = m.bat?.cav, k = this.percuter_(m, a, ux * 26, uz * 26, 26, 1); this.fx.eclat(m.x, ty, m.z); this.son.jouer('impact', m.x, m.z); this.enserie_(this.heros?.main, 1, 0);
-          if (k > 1) { /* il meurt au ralenti, la lance dans le corps, et l'on entend son cri */ this.agonie_ = { m, t: 0, d: 1.5 }; this.son.agonie?.(m.x, m.z, cav); if (!cav && m.rag) { q.fixe = 1; this.ficher_(q, m); return; } } if (m.T.geant || m.T.hero || q.n > 1) { q.v[0] *= .22; q.v[2] *= .22; q.p = [q.x, q.y, q.z]; q.v[1] = Math.min(0, vy) * .3; q.t = 0; } });
+          if (k > 1) { /* il meurt au ralenti, la lance dans le corps, et l'on entend son cri */ this.agonie_ = { m, t: 0, d: 2.5, chute: 1 }; this.son.agonie?.(m.x, m.z, cav); if (!cav && m.rag) { q.fixe = 1; this.ficher_(q, m); return; } } if (m.T.geant || m.T.hero || q.n > 1) { q.v[0] *= .22; q.v[2] *= .22; q.p = [q.x, q.y, q.z]; q.v[1] = Math.min(0, vy) * .3; q.t = 0; } });
         if (q.fixe) break; for (const b of this.betes || []) if (b.etat !== 'mort' && !q.vu.has(b) && H(b.x - tx, b.z - tz) < 1.25 && ty < b.y + 2.3) { q.vu.add(b); this.abattreBete_(b, a); this.son.jouer('impact', b.x, b.z); this.agonie_ = { m: b, t: 0, d: .9 }; }
         if (ty <= g + .02 || bloque(tx, tz) && ty < g + 3.2) { q.fixe = 1; q.vib = .9; this.ebrecher_(a, tx, ty, tz, .11); if (ty <= g + .02) { q.y += g - ty - .12; this.fx.poussiere(tx, g, tz, ux, uz, .8); if (q.ax[1] > -.42) { q.ax[1] = -.42; unit(q.ax); q.x = tx - q.ax[0] * 1.5; q.z = tz - q.ax[2] * 1.5; q.y = g - .14 - q.ax[1] * 1.5; } } this.son.jouer('impact', tx, tz); } if (q.t > 6) q.fixe = 1; } }
   },
