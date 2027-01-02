@@ -57,7 +57,7 @@ def mesurer(nom,L,C,K,N,graine=5):
     le=m[ch_] if len(m) else np.zeros(0,int);A=D[:,::3];me=np.sqrt(((A[:,None]-A[le][None])**2).sum(-1)).mean(-1) if len(le) else np.zeros((G,1));co=np.sign(D[:,NN//2,0])[:,None]*np.sign(D[le,NN//2,0])[None] if len(le) else 1;me=me+np.where((co<0)&(abs(D[:,NN//2,:1])>.03),.5,0) # jamais tiré par une mèche de l'autre côté
     i3=np.argsort(me,1)[:,:3];w3=1/(np.take_along_axis(me,i3,1)+.004)**2;w3/=w3.sum(1,keepdims=True)
     # les brins
-    so=SO;pl=W*np.sqrt(LO)*np.select([so<.5,so<1.1,so<1.3,so<1.45],[.55,1.,1.2,0.],.25) # le duvet est peint sur la peau, ses brins feraient des craquelures aux tempes
+    so=SO;pl=W*np.sqrt(LO)*np.select([so<.5,so<1.1,so<1.3,so<1.45],[.55,1.,1.2,0.],0.) # le duvet est peint sur la peau, ses brins feraient des craquelures aux tempes
     gi=g.choice(G,N,p=pl/pl.sum());dv=np.sqrt(((D[:,None,::4]-D[None,:,::4])**2).sum(-1)).mean(-1);dv[np.arange(G),np.arange(G)]=9;dv+=np.where(np.sign(D[:,NN//2,0])[:,None]*np.sign(D[:,NN//2,0])[None]<0,.3,0);dv+=abs(LO[:,None]-LO[None])*.5;vo=np.argsort(dv,1)[:,:4];gj=vo[gi,g.integers(0,4,N)];pr=dv[gi,gj];be=np.where(pr<.05,g.beta(1.2,2.2,N)*.9,g.random(N)*.25*(pr<.09))
     x=np.zeros(N)
     if nom in TRESSES: # chaque brin appartient à l'un des trois brins de sa tresse
@@ -71,7 +71,7 @@ def faire(a):
     nom,N=a;import assemble as A;import subprocess
     git=lambda f:subprocess.check_output(['git','-C',A.D,'show',f'{A.V.ORIGINE}:troie/donnees/{f}'])
     A.assembler(json.loads(git('nymphes.json')),git('nymphes.bin'),nom);L,C,K=ch.DERNIER[nom];R=mesurer(nom,L,C,K,N);os.makedirs(DOS,exist_ok=True);np.savez(DOS+nom+'.npz',**R);print(nom,'guides',len(R['D']),'calculés',len(R['le']),'brins',N,flush=True)
-COMBIEN=dict(thetis=9000,galatee=6500,glauce=6500,cymodoce=2600,doris=6500,thalie=7000)
+COMBIEN=dict(thetis=9000,galatee=6500,glauce=6500,cymodoce=2600,doris=9000,thalie=7000)
 def ecrire():
     from glob import glob
     T={};B=bytearray();D_='/home/user/game/troie/donnees/'

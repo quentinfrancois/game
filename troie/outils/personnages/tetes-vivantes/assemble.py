@@ -88,11 +88,18 @@ def cils2(t,g,n=46):
     for sg,(c,r) in zip((1,-1),t['O']):
         i=ME[f'h{sg}'];i=i[np.argsort(v[i,0]*sg)];p=v[i];l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))];l/=l[-1]
         for q in range(n):
-            u=.10+.90*(q+.5+g.uniform(-.35,.35))/n;it=lambda A:np.array([np.interp(u,l,A[i][:,k]) for k in range(3)]);P=it(v);de={e:it(U[e]) for e in FORMES};L=(.0036+.0036*lis(u,.1,.8))*g.uniform(.72,1.12);o=norme(P-c);d=norme(np.array([sg*(-.30+1.15*u)+g.uniform(-.10,.10),.10,1.0]));la=norme(np.cross(d,[0,1,0]));e_=.00019
+            u=.10+.90*(q+.5+g.uniform(-.35,.35))/n;it=lambda A:np.array([np.interp(u,l,A[i][:,k]) for k in range(3)]);P=it(v);de={e:it(U[e]) for e in FORMES};L=(.0036+.0036*lis(u,.1,.8))*g.uniform(.72,1.12);o=norme(P-c);d=norme(np.array([sg*(-.30+1.15*u)+g.uniform(-.10,.10),.10,1.0]));la=norme(np.cross(d,[0,1,0]));e_=.00031 if t['n'] in('thetis','glauce','galatee','cymodoce','doris','thalie') else .00019
             for k_,(a,b,w) in enumerate(((-.04,0,1.),(.34,.04,.95),(.70,.20,.75),(1.0,.46,.12))):
                 X=P+o*.0004+d*L*a+np.array([0,L*b,0]);bas=np.array([0,-L*(a*.55+b*1.25),-L*a*.18])
                 for s in(-1,1):V_.append(X+la*e_*w*s);N.append(norme(o+[0,.8,.3]));DE.append([de[e]+(bas if e=='cligne' else 0) for e in FORMES])
                 if k_<3:F+=[(k0,k0+1,k0+2),(k0+2,k0+1,k0+3)]
+                k0+=2
+        if t['n'] in('thetis','glauce','galatee','cymodoce','doris','thalie'): # au pied des cils, un trait continu : de plus loin qu'un cil ne se voit, l'œil garde son bord sombre
+            for q,u in enumerate(np.linspace(.04,1.,27)):
+                it=lambda A:np.array([np.interp(u,l,A[i][:,k]) for k in range(3)]);P=it(v);de={e:it(U[e]) for e in FORMES};L=.0036+.0036*lis(u,.1,.8);o=norme(P-c);d=norme(np.array([sg*(-.30+1.15*u),.10,1.0]));gr=(.35+.65*lis(u,0.,.45))*(1-.55*lis(u,.93,1.))
+                for a,h in((-.05,-.00015),(.26,.00085*gr)):
+                    X=P+o*.00045+d*L*a+np.array([0,h,0]);bas=np.array([0,-max(0,a)*L*.55-max(0,h)*2.0,-L*max(0,a)*.18]);V_.append(X);N.append(norme(o+[0,.8,.3]));DE.append([de[e]+(bas if e=='cligne' else 0) for e in FORMES])
+                if q<26:F+=[(k0,k0+1,k0+2),(k0+2,k0+1,k0+3)]
                 k0+=2
     m=len(V_);return dict(v=np.array(V_),f=np.array(F),n=np.array(N),de=np.array(DE))
 def bretelles(v,no,fb,x0=.118,la=.0128,m=22):
@@ -177,7 +184,7 @@ def assembler(m,b,n):
     # LOD 0 : le visage entier, le reste allégé ; 1 et 2 : le visage garde la plus grosse part
     l0=np.r_[alleger_nez(te,R,tu,Fs[ht]),simplifier(R['v'],R['n'],tu,Fs[~ht&mn[Fs].all(1)],4700,bord=1),simplifier(R['v'],R['n'],tu,Fs[~ht&~mn[Fs].all(1)],5200,fixes=fx|mn)];l1=np.r_[simplifier(R['v'],R['n'],tu,l0[haut[l0].all(1)],1700,bord=1),simplifier(R['v'],R['n'],tu,l0[~haut[l0].all(1)],1100,bord=1)];l2=np.r_[simplifier(R['v'],R['n'],tu,l1[haut[l1].all(1)],420,bord=1),simplifier(R['v'],R['n'],tu,l1[~haut[l1].all(1)],330,bord=1)]
     S=dict(v=R['v'],n=R['n'],uv=np.full((ns,2),300/65535),j=R['j'],w=R['w'],t=t_,vi=vie,lod=[l0,l1,l2])
-    nc=len(ci['v']);tc=np.zeros((nc,4));tc[:,0]=32768;tc[:,1]=.12*65535;tc[nl:]=np.c_[dt['uv']*65535,np.full(nc-nl,.5*65535),dt['oc']*65535];fd=dt['f']+nl;a=num[ns:];Ci=dict(v=ci['v'],n=ci['n'],uv=np.r_[np.tile([30.5/64,.05],(nl,1)),np.full((nc-nl,2),300/65535)],j=np.tile([5,0,0,0],(nc,1)),w=np.tile([255,0,0,0],(nc,1)),t=tc,vi=np.c_[a%128,a//128,0*a,np.full(nc,8)],lod=[np.r_[ci['f'],fd],np.r_[ci['f'][(np.arange(len(ci['f']))//6)%3==0],fd],e0])
+    nc=len(ci['v']);tc=np.zeros((nc,4));tc[:,0]=32768;tc[:,1]=.12*65535;tc[nl:]=np.c_[dt['uv']*65535,np.full(nc-nl,.5*65535),dt['oc']*65535];fd=dt['f']+nl;a=num[ns:];Ci=dict(v=ci['v'],n=ci['n'],uv=np.r_[np.tile([30.5/64,.05],(nl,1)),np.full((nc-nl,2),300/65535)],j=np.tile([5,0,0,0],(nc,1)),w=np.tile([255,0,0,0],(nc,1)),t=tc,vi=np.c_[a%128,a//128,0*a,np.full(nc,8)],lod=[np.r_[ci['f'],fd],np.r_[ci['f'][((np.arange(len(ci['f']))//6)%3==0)|(ci['f'].max(1)-ci['f'].min(1)>3)|np.isin(np.arange(len(ci['f'])),np.r_[276:328,604:656]*(len(ci['f'])==656))],fd],e0])
     # les yeux : deux globes parfaits
     o=np.array(te['O'][0][0]);ye=[]
     for sg in(1,-1):q,f_,uo=globe(o*[sg,1,1],te['O'][0][1]);nq=len(q);to=np.zeros((nq,4));to[:,0]=(.5+uo[:,0]/6)*65535;to[:,1]=(.5+uo[:,1]/6)*65535;to[:,2]=.56*65535;ye.append(dict(v=q,n=norme(q-o*[sg,1,1]),uv=np.full((nq,2),300/65535),j=np.tile([5,0,0,0],(nq,1)),w=np.tile([255,0,0,0],(nq,1)),t=np.clip(to,0,65535),vi=np.tile([0,0,0,2],(nq,1)),lod=[f_,simplifier(q,norme(q-o*[sg,1,1]),uo*0,f_,150,bord=1),simplifier(q,norme(q-o*[sg,1,1]),uo*0,f_,40,bord=1)]))

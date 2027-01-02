@@ -121,13 +121,21 @@ FARD=dict(thetis=((.56,.44,.40),.60),idaia=((.72,.47,.34),1.),naiade=((.60,.46,.
  galatee=((.70,.52,.53),.50),glauce=((.56,.44,.42),.65),cymodoce=((.62,.42,.34),.60),doris=((.58,.46,.46),.60),thalie=((.66,.50,.44),.55)) # la teinte du fard à paupières, la force de l'ensemble
 MER=('thetis','glauce','galatee','cymodoce','doris','thalie')
 JOUES=dict(thetis=.30,glauce=.34,galatee=.42,cymodoce=.36,doris=.34,thalie=.44) # le rose des joues, quand le portrait en a moins que le fard des paupières
+def paupieres(X,pu,nu,m,ye,M):
+    """la paupière du haut, nue et lisse : ouverte elle tient en deux millimètres, fermée elle s'étire ; les cils du portrait y feraient de grandes coulures noires"""
+    x,y,zz=pu[...,0],pu[...,1],pu[...,2];X=X.copy()
+    for s in(-1,1):
+        q=M[M[:,0]*s>0];q=q[np.argsort(q[:,0])];l=np.linspace(0,1,120);k=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];k/=k[-1];c=np.stack([np.interp(l,k,q[:,i]) for i in range(3)],-1);zo=m&(x*s>.006)&(abs(y-ye)<.022)&(zz>0);p=pu[zo];d,i=cKDTree(c).query(p);haut=p[:,1]>c[i,1]-.0006;a=X[zo];r=haut&(d>.0068)&(d<.0098);lu=a@np.array([.3,.55,.15])
+        ref=np.stack([np.median(a[r&(abs(i-j)<14)],0) if (r&(abs(i-j)<14)).sum()>8 else [np.nan]*3 for j in range(120)]);ok=~np.isnan(ref[:,0]);ref=np.stack([np.interp(np.arange(120),np.where(ok)[0],ref[ok,t]) for t in range(3)],-1);ref=np.stack([G(ref[:,t],14) for t in range(3)],-1);w=((1-lisser(d,.0046,.0076))*haut)[:,None];X[zo]=a*(1-w)+ref[i]*(.90+.10*lisser(d,0.,.005))[:,None]*w
+    return X
 def maquiller(n,X,pu,nu,m,L,marge,ton):
     x,y,zz=pu[...,0],pu[...,1],pu[...,2];ax=abs(x);fa,fo=FARD[n];fa=np.array(fa);yn=L[1,1];ye=L[[33,133,263,362],1].mean();xe=abs(L[[33,133,263,362],0]).mean();de=lisser(nu[...,2],.0,.25)*(zz>0)*m
     # les joues : la pommette, en fondu vers la tempe
     u=(ax-.0455)*.86+(y-(yn+.009))*.50;w=-(ax-.0455)*.50+(y-(yn+.009))*.86;jo=.82*np.exp(-(u/.0235)**2-(w/.0130)**2)*de+.24*np.exp(-((ax-.036)/.016)**2-((y-yn-.001)/.013)**2)*de;jo=np.clip(jo,0,1)[...,None]*JOUES.get(n,fo);X=X*(1-jo*np.array([-.030,.245,.215]))
+    if n in MER:X=paupieres(X,pu,nu,m,ye,marge[0])
     for M,f_,la,lar in((marge[0],1.,.0011,.0074),(marge[1],.42,.0007,.0034)):
         for s in(-1,1):
-            q=M[M[:,0]*s>0];q=q[np.argsort(q[:,0])];l=np.linspace(0,1,120);k=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];k/=k[-1];c=np.stack([np.interp(l,k,q[:,i]) for i in range(3)],-1);zo=m&(ax>.008)&(x*s>0)&(abs(y-ye)<.03)&(zz>0);d,i=cKDTree(c).query(pu[zo]);ext=l[i] if s>0 else 1-l[i];o=(np.exp(-(d/lar)**2)*(.45+.55*ext)*f_*fo*.62)[:,None];X[zo]=X[zo]*(1-o)+X[zo]*fa*o;tr=(np.clip(np.exp(-(d/(la*(.65+.65*ext)))**2)*1.2,0,1)*(.45+.50*ext)*f_)[:,None];X[zo]=X[zo]*(1-tr)+np.array([.022,.012,.009])*tr
+            q=M[M[:,0]*s>0];q=q[np.argsort(q[:,0])];l=np.linspace(0,1,120);k=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];k/=k[-1];c=np.stack([np.interp(l,k,q[:,i]) for i in range(3)],-1);zo=m&(ax>.008)&(x*s>0)&(abs(y-ye)<.03)&(zz>0);d,i=cKDTree(c).query(pu[zo]);ext=l[i] if s>0 else 1-l[i];o=(np.exp(-(d/lar)**2)*(.45+.55*ext)*f_*fo*.62)[:,None];X[zo]=X[zo]*(1-o)+X[zo]*fa*o;tr=(np.clip(np.exp(-(d/(la*(.65+.65*ext)))**2)*1.2,0,1)*((.70+.28*ext) if n in MER else (.45+.50*ext))*f_)[:,None];X[zo]=X[zo]*(1-tr)+np.array([.022,.012,.009])*tr
     return X
 REGL=dict(thetis=dict(force=1.06,moyen=.85,nez_=1.05,levre=(1.38,1.12,1.42),sourcil=.95,paupiere=1.,ample=.40),dryade=dict(moyen=.36,nez_=.9,levre=(1.14,.90,1.02)),oreade=dict(moyen=.10,nez_=.35),naiade=dict(moyen=.25,nez_=.8),
  glauce=dict(force=1.0,moyen=.70,levre=(2.05,1.74,1.94),paupiere=1.,ample=.45),galatee=dict(force=1.0,moyen=.70,levre=(2.06,1.66,1.98),paupiere=1.,ample=.45),cymodoce=dict(force=1.0,moyen=.75,levre=(1.06,.86,.94),paupiere=1.,ample=.50),doris=dict(force=1.0,moyen=.65,levre=(1.44,1.26,1.46),paupiere=1.,ample=.45),thalie=dict(force=1.0,moyen=.65,levre=(1.32,1.10,1.30),paupiere=1.,ample=.50))
