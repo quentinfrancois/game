@@ -1,6 +1,6 @@
-// La main droite : le doigt mène la lance du héros à cheval, sa seule arme. Elle suit le doigt, et tout ce qu'elle touche tombe ; on la tire en arrière et on lâche, elle part ; on garde le doigt posé, le bouclier se lève.
+// Les gestes du héros à cheval, et sa seule arme, la lance. Trois médailles les commandent : il frappe, et tout ce que la lance touche tombe ; on tient celle du jet, il vise, on lâche, elle part ; on tient celle du bouclier, il se couvre.
 // À l'arrêt, le doigt sur la crinière : il flatte son cheval.
-// La main gauche, elle, ne s'occupe que du cheval (manette.js).
+// Le pouce gauche mène le cheval, le doigt droit tourne la caméra (manette.js).
 import * as THREE from '../lib/three.module.min.js';
 import { hauteur, bloque } from './monde.js'; import { RENE } from './cavalier.js'; import { plein } from './empreintes.js'; import { Echine } from './echine.js'; import { Arc } from './catapultes.js'; import { ombrer } from './ombres.js';
 
@@ -16,17 +16,34 @@ const vers = (o, x, y, z, k) => { o[0] += (x - o[0]) * k; o[1] += (y - o[1]) * k
 
 export const Poigne = {
   poigne_(a) { const V = a?.vie; if (!V) return null; return V.dr ??= neuf(Echine.arme(a)); },
-  /* ----- ce que fait le doigt ----- */
-  // il se pose : l'arme part d'où elle est, rien ne saute
+  /* ----- les gestes ----- */
+  // l'arme part d'où elle est, rien ne saute
   mainPose_(a, cam) {
     const D = this.poigne_(a), W = a.vie.cav?.axe; if (!D) return; D.cam = cam; D.on = 1; D.mode = ''; if (D.change) { D.change = null; D.vide = 0; } if (W) { const q = angle(cam + PI - a.cap), u = -W[0] * C(q) + W[2] * S(q); if (D.k < .2) { D.u = D.us = borne(u, -1, 1); D.v = D.vs = borne(W[1], -1, 1); D.vu = D.vv = 0; } } a.vie.calme = 0; D.tA = this.t;
   },
-  // il glisse : le bout de l'arme fait le même chemin que lui à l'écran
-  mainMene_(a, du, dv) { const D = a.vie?.dr; if (!D) return; D.mode = 'arme'; D.u += du; D.v += dv; const l = H(D.u, D.v), m = 1.12; if (l > m) { D.u *= m / l; D.v *= m / l; } D.tA = this.t; },
-  // il reste posé : le bouclier se lève vers le danger le plus proche ; le doigt peut le tourner
+  // le bouclier se lève vers le danger le plus proche, et le suit
   mainCouvre_(a) { const D = a.vie?.dr; if (!D || D.mode === 'ecu') return; D.mode = 'ecu'; D.eT = this.t; D.eh = 0; const m = this.viserHeros(a, 30, PI); D.ey = m ? borne(angle(Math.atan2(m.x - a.x, m.z - a.z) - a.cap), -.75, 2.1) : .75; this.son.jouer('bouclier', a.x, a.z); D.tA = this.t; },
-  mainTourne_(a, dy, dh) { const D = a.vie?.dr; if (!D) return; D.ey = borne(D.ey + dy, -.75, 2.1); D.eh = borne(D.eh + dh, -1, 1); D.tA = this.t; },
-  // il tire en arrière : la lance recule d'autant, et l'on voit où elle ira
+  couvreVers_(a) { const D = a.vie.dr; if (this.t - (D.tV ?? -9) < .15) return; D.tV = this.t; const m = this.viserHeros(a, 30, PI); D.ey = m ? borne(angle(Math.atan2(m.x - a.x, m.z - a.z) - a.cap), -.75, 2.1) : .75; D.tA = this.t; },
+  // il frappe : la lance va chercher le plus proche et fauche d'un bord à l'autre ; qu'on retouche ou qu'on tienne, elle revient. Lancé au galop sans personne à portée, il la couche vers l'avant
+  frapperL_(a, on) { const D = this.poigne_(a); if (!D) return; if (!on) { if (D.au) D.au.tenu = 0; return; } if (D.au) { D.au.tenu = D.au.enc = 1; return; } D.au = { t: 0, to: 0, tenu: 1, enc: 0, ph: '', s: 1, y: 0, cy: 0 }; a.vie.calme = 0; },
+  balayer_(a, D, dr) {
+    const A = D.au; if (D.mode === 'lance' || D.mode === 'jet' || D.change || D.vide) return; /* la main est prise : le coup part dès qu'elle est libre */ let m0 = 1e9, dm = 99; const s = S(a.cap), c = C(a.cap), L = 6 + a.v * .7, voir = (m, d) => { const x = m.x - a.x, z = m.z - a.z, y = Math.atan2(x * c - z * s, x * s + z * c), q = d + Math.abs(y) * 1.1; if (Math.abs(y) < (d > 5 ? .5 : 2.3) && q < m0) { m0 = q; dm = d; A.cy = y; } };
+    this.autour(a.x, a.z, L, m => { if (m.camp !== a.camp && m.etat !== 'mort' && !m.bat?.paix) voir(m, H(m.x - a.x, m.z - a.z) - (m.T.corps || 0)); }); for (const q of this.betes || []) { const d = H(q.x - a.x, q.z - a.z); if (q.etat !== 'mort' && d < L) voir(q, d); }
+    const pres = dm < 4.7, y = borne(dm < 99 ? A.cy : angle((D.vue ?? a.cap + PI) + PI - a.cap), -1.1, 1.1); A.y = A.ph ? A.y + (y - A.y) * (1 - Math.exp(-dr * 12)) : y; D.cam = a.cap + A.y - PI; D.tA = this.t;
+    if (!A.ph) { this.mainPose_(a, D.cam); D.mode = 'arme'; A.s = dm < 99 ? A.cy < 0 ? -1 : 1 : D.bord = -(D.bord || -1); A.ph = 'arme'; A.t = 0; }
+    if ((A.ph === 'arme' || A.ph === 'couche') && !pres && a.v > 5 && (A.tenu || dm < 99 && A.to < .9)) { A.ph = 'couche'; A.to += dr; D.u = .14; D.v = -.04; return; }
+    if (A.ph === 'couche') { A.ph = 'arme'; A.t = 0; A.to = 0; A.s = A.cy < 0 ? -1 : 1; }
+    if (A.ph === 'arme') { D.u = -A.s * .88; D.v = .30; if ((A.t += dr / .13) >= 1) { A.ph = 'coupe'; A.t = 0; } }
+    else if (A.ph === 'coupe') { A.t += dr / .30; const k = doux(A.t); D.u = A.s * mel(-.88, .95, k); D.v = mel(.30, -.06, k); if (A.t >= 1) { A.t = 0; if (A.enc || A.tenu) { A.enc = 0; A.s = -A.s; A.t = -.30; A.to = 0; if (!pres && a.v > 5) A.ph = 'arme'; } else A.ph = 'fin'; } }
+    else if ((A.t += dr / .16) >= 1) { D.au = null; D.on = 0; D.mode = ''; }
+  },
+  // la lance se lève et va chercher l'homme ou la bête au milieu du regard ; sans personne, elle vise devant. dy : plus loin, plus près
+  viserLance_(a, cam, dy) {
+    const D = this.poigne_(a), cap = cam + PI; if (!D) return false; let m0 = 1e9, B = null; const voir = q => { const x = q.x - a.x, z = q.z - a.z, d = H(x, z), e = Math.abs(angle(Math.atan2(x, z) - cap)); if (d < 4 || d > LOIN || e > .26 + 1.6 / d) return; const k = e * 26 + d * .35 - (q === D.vise ? 3 : 0); if (k < m0) { m0 = k; B = q; } };
+    this.autour(a.x + S(cap) * 27, a.z + C(cap) * 27, 31, q => { if (q.camp !== a.camp && q.etat !== 'mort' && !q.bat?.paix) voir(q); }); for (const q of this.betes || []) if (q.etat !== 'mort') voir(q); D.vise = B; let bx = 0, bz = 0; if (B) { bx = B.x - a.x; bz = B.z - a.z; if (B.bete) { const T = this.tempsL_(H(bx, bz)) + .2; bx += (B.vx || 0) * T; bz += (B.vz || 0) * T; } } /* une bête ne reste pas en place : il vise là où elle sera */ const d = borne((B ? H(bx, bz) : 24) + dy, PRES, LOIN);
+    return this.mainTend_(a, Math.max(.03, Math.pow((d - PRES) / (LOIN - PRES), 1 / 1.15)), B ? Math.atan2(bx, bz) : cap);
+  },
+  // la lance recule d'autant qu'elle ira loin, et l'on voit où
   mainTend_(a, t, cap) {
     const D = a.vie?.dr; if (!D) return false; if (D.mode !== 'lance') { if (this.t - D.tL < RELANCE) return false; D.mode = 'lance'; D.tv = 0; D.j = -1; D.vide = 0; D.change = null; } D.t = t; D.cap = cap; D.tA = this.t;
     D.d = mel(PRES, LOIN, Math.pow(t, 1.15)); let bx = a.x + S(cap) * D.d, bz = a.z + C(cap) * D.d; D.but = null; if (t > 0) { /* un homme près de là où elle tombe : l'œil du guerrier corrige un peu, et devance sa course */ let m = 1e9; this.autour(bx, bz, 5.5, q => { if (q.camp === a.camp || q.etat === 'mort' || q.bat?.paix) return; const l = H(q.x - bx, q.z - bz) - (q.T.corps || 0); if (l < m) { m = l; D.but = q; } }); if (D.but) { const q = D.but, k = 1 - doux(m, 2.2, 5.5) * .7, T = this.tempsL_(D.d); bx = mel(bx, q.x + (q.vx || 0) * T, k); bz = mel(bz, q.z + (q.vz || 0) * T, k); } } D.bx = bx; D.bz = bz; return true;
@@ -44,7 +61,7 @@ export const Poigne = {
     D.k = borne(D.k + borne(ac - D.k, -dr * 3.2, dr * 9), 0, 1); D.e = borne(D.e + borne((D.mode === 'ecu' ? 1 : 0) - D.e, -dr * 3.4, dr * 7), 0, 1);
     { D.eyv += angle(D.ey - D.eyv) * (1 - Math.exp(-dr * 16)); D.ehv = (D.ehv || 0) + (D.eh - (D.ehv || 0)) * (1 - Math.exp(-dr * 14)); D.eN[0] = S(D.eyv); D.eN[1] = .10 - .30 * D.ehv; D.eN[2] = C(D.eyv); unit(D.eN); }
     { const w = 40, n = 2, h = dr / n; for (let i = 0; i < n; i++) { D.vu += (w * w * (D.u - D.us) - 1.7 * w * D.vu) * h; D.vv += (w * w * (D.v - D.vs) - 1.7 * w * D.vv) * h; D.us += D.vu * h; D.vs += D.vv * h; } } // l'arme a son poids, mais le doigt la tient
-    const q = angle(D.cam + PI - a.cap), fx = S(q), fz = C(q), rx = -fz, rz = fx; let vr = 0, ro = 0, pen = 0, ye = 0;
+    if (D.au) this.balayer_(a, D, dr); const q = angle(D.cam + PI - a.cap), fx = S(q), fz = C(q), rx = -fz, rz = fx; let vr = 0, ro = 0, pen = 0, ye = 0;
     if (D.mode === 'jet') D.j += dr / .44;
     if (D.mode === 'lance' || D.mode === 'jet') {
       const E = this.envolL_(a, D), l = H(...E.v), s = S(a.cap), c = C(a.cap), vx = E.v[0] / l, vy = E.v[1] / l, vz = E.v[2] / l, X = vx * c - vz * s, Z = vx * s + vz * c, y = Math.atan2(X, Z); D.ts += (D.t - D.ts) * (1 - Math.exp(-dr * 18)); D.prise = -1; D.up[0] = 0; D.up[1] = 1; D.up[2] = 0;
@@ -126,7 +143,7 @@ export const Poigne = {
         if (q.but && !q.vue && q.but.etat !== 'mort' && H(q.but.x - tx, q.but.z - tz) < 6.5) { q.vue = 1; this.agonie_ = { m: q.but, t: 0, d: 1.7 }; }
         this.autour(tx, tz, 3, m => { if (q.fixe || q.vu.has(m) || m === a || m.etat === 'mort' || m.bat?.paix) return; const r = .66 + (m.T.corps || 0) + (m.bat?.cav ? .4 : 0), y0 = m.y + (m.ty || 0) - .1, y1 = y0 + (m.T.geant ? 7 : m.T.cheval ? 2.8 : 2.1 * (m.ech || 1)); if (ty < y0 || ty > y1 || H(tx - m.x, tz - m.z) > r) return; q.vu.add(m); q.n++; const cav = m.bat?.cav, k = this.percuter_(m, a, ux * 26, uz * 26, 26, 1); this.fx.eclat(m.x, ty, m.z); this.son.jouer('impact', m.x, m.z); this.enserie_(this.heros?.main, 1, 0);
           if (k > 1) { /* il meurt au ralenti, la lance dans le corps, et l'on entend son cri */ this.agonie_ = { m, t: 0, d: 2.5, chute: 1 }; this.son.agonie?.(m.x, m.z, cav); if (!cav && m.rag) { q.fixe = 1; this.ficher_(q, m); return; } } if (m.T.geant || m.T.hero || q.n > 1) { q.v[0] *= .22; q.v[2] *= .22; q.p = [q.x, q.y, q.z]; q.v[1] = Math.min(0, vy) * .3; q.t = 0; } });
-        if (q.fixe) break; for (const b of this.betes || []) if (b.etat !== 'mort' && !q.vu.has(b) && H(b.x - tx, b.z - tz) < 1.25 && ty < b.y + 2.3) { q.vu.add(b); this.abattreBete_(b, a); this.son.jouer('impact', b.x, b.z); this.agonie_ = { m: b, t: 0, d: .9 }; }
+        if (q.fixe) break; for (const b of this.betes || []) if (b.etat !== 'mort' && !q.vu.has(b) && H(b.x - tx, b.z - tz) < (b === a.vie?.dr?.vise ? 1.9 : 1.25) && ty < b.y + 2.3) { q.vu.add(b); this.abattreBete_(b, a); this.son.jouer('impact', b.x, b.z); this.agonie_ = { m: b, t: 0, d: .9 }; }
         if (ty <= g + .02 || bloque(tx, tz) && ty < g + 3.2) { q.fixe = 1; q.vib = .9; this.ebrecher_(a, tx, ty, tz, .11); if (ty <= g + .02) { q.y += g - ty - .12; this.fx.poussiere(tx, g, tz, ux, uz, .8); if (q.ax[1] > -.42) { q.ax[1] = -.42; unit(q.ax); q.x = tx - q.ax[0] * 1.5; q.z = tz - q.ax[2] * 1.5; q.y = g - .14 - q.ax[1] * 1.5; } } this.son.jouer('impact', tx, tz); } if (q.t > 6) q.fixe = 1; } }
   },
   // elle reste dans le corps qu'elle a traversé, et tombe avec lui : on garde sa place dans le repère de la poitrine
@@ -177,21 +194,19 @@ export class Armes {
   voler(L, t) { for (let i = 0; i < 6; i++) { const q = this.vols[i], l = L?.[i]; if (!(q.visible = !!l)) continue; const v = this.v.set(l.ax[0], l.ax[1], l.ax[2]); if (l.vib > 0) { v.x += .05 * l.vib * S(t * 62); v.z += .05 * l.vib * C(t * 55); v.normalize(); } q.position.set(l.x, l.y, l.z); q.quaternion.setFromUnitVectors(this.z, v); } }
 }
 
-/* ---------- le doigt ---------- */
-const MORT = 24, TENU = 170;
+/* ---------- les médailles ---------- */
 export const MainDroite = {
-  courseL_() { return borne(this.H * .24, 96, 210); },
-  droiteBas_(e) { const I = this.inc_, a = this.jeu.heros?.membres?.[0]; if (!a) return; I.droite = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), l: 0, m: '' }; this.jeu.mainPose_(a, I.a); },
-  droiteBouge_(e) {
-    const I = this.inc_, d = I.droite, j = this.jeu, a = j.heros?.membres?.[0]; if (!d || !a?.vie) return; const dx = e.clientX - d.x, dy = e.clientY - d.y, X = e.clientX - d.x0, Y = e.clientY - d.y0, l = H(X, Y); d.x = e.clientX; d.y = e.clientY; d.l = Math.max(d.l, l); const D = a.vie.dr; if (!D) return;
-    if (!d.m && d.l > 9) d.m = Y > 0 && Y > Math.abs(X) * .8 ? 'tire' : 'arme'; if (d.m === 'ecu' && Y > 46 && Y > Math.abs(X) * 1.2 && j.t - D.tL > RELANCE) d.m = 'tire'; if (d.m === 'tire' && !d.ok && j.t - D.tL < RELANCE) d.m = 'arme';
-    if (d.m === 'ecu') return j.mainTourne_(a, -dx * .012, -dy * .009); if (d.m === 'arme') { const r = this.H / (2 * Math.tan(this.camera.fov * PI / 360)) / Math.max(4, I.dc || 10) * LONGUE * 1.4; return j.mainMene_(a, dx / r, -dy / r); } this.tendre_(d, a);
+  // on presse, on tient, on relâche ; ce qui est tenu attend que la main soit libre
+  agir_(k, on) {
+    const I = this.inc_, j = this.jeu, a = j.heros?.membres?.[0], D = a && j.enSelle_(a) ? j.poigne_(a) : null; if (!I) return; if (!on) { if (k === 'jet') { I.jet = null; if (D?.mode === 'lance') j.mainLeve_(a); } else if (k === 'ecu') { I.ecu = 0; if (D?.mode === 'ecu') j.mainLeve_(a); } else if (D) j.frapperL_(a, 0); return; }
+    if (!D) return; if (k === 'coup') { I.ecu = 0; if (D.mode === 'ecu') D.mode = ''; return j.frapperL_(a, 1); } if (k === 'jet') { I.jet = { dy: 0 }; if (D.au) { D.au = null; D.mode = ''; } if (D.mode !== 'jet' && !D.change) D.on = j.viserLance_(a, I.a, 0) ? 1 : 0; } else I.ecu = 1;
   },
-  tendre_(d, a) { const j = this.jeu, X = d.x - d.x0, Y = d.y - d.y0, l = H(X, Y), t = borne((l - MORT) / (this.courseL_() - MORT), 0, 1), g = borne(Math.atan2(-X, Math.max(1, Y)), -1.4, 1.4) * .62; if (j.mainTend_(a, l < MORT ? 0 : t, this.inc_.a + PI - g)) { d.ok = 1; const c = Math.floor(t * 12); if (c > (d.c || 0)) { this.son.jouer('pose', a.x, a.z); navigator.vibrate?.(4); } d.c = c; } },
-  droiteHaut_(e) { const I = this.inc_, d = I.droite, j = this.jeu, a = j.heros?.membres?.[0]; I.droite = null; if (!d || !a) return; if (!d.m && e.type === 'pointerup' && performance.now() - d.t < 260) { j.mainLeve_(a); return j.frapperHeros(I.dir); } if (e.type !== 'pointerup' && a.vie?.dr) a.vie.dr.t = 0; j.mainLeve_(a); },
-  // à chaque image : le doigt qui ne bouge pas lève le bouclier ; la lance tendue montre son vol, et le temps retient son souffle
+  // le doigt tourne la caméra ; elle le suit avec un peu de poids
+  tournerOeil_(dx, dy) { const I = this.inc_; I.oeil = (I.oeil || 0) + Math.abs(dx); I.rx = (I.rx || 0) - dx * .0062; I.ry = (I.ry || 0) + dy * .0032; I.libre = 3; },
+  // à chaque image : ce qui est tenu ; la lance levée montre son vol, et le temps retient son souffle
   majDroite_(dt, sel) {
-    const I = this.inc_, d = I.droite, j = this.jeu, a = j.heros?.membres?.[0], D = a?.vie?.dr; if (!D) return; D.cam = I.a; if (d && !d.m && performance.now() - d.t > TENU) { d.m = 'ecu'; j.mainCouvre_(a); } if (d?.m === 'tire') this.tendre_(d, a);
+    const I = this.inc_, j = this.jeu, a = j.heros?.membres?.[0], D = a?.vie?.dr; if (!sel) { I.jet = null; I.ecu = 0; } if (!D) return; D.vue = I.a; if (!D.au) D.cam = I.a; if (I.droite || I.actes_) I.libre = Math.max(I.libre || 0, .8);
+    if (I.jet) { if (D.mode !== 'jet' && !D.change && j.viserLance_(a, I.a, I.jet.dy)) D.on = 1; } else if (I.ecu && D.mode !== 'jet' && !D.change && !D.au) { if (D.mode === 'ecu') j.couvreVers_(a); else { j.mainPose_(a, I.a); j.mainCouvre_(a); } }
     const A = ARMES.v?.arc; if (!A) return; const on = D.mode === 'lance' && D.t > 0; I.tendu = on ? (I.tendu || 0) + dt / Math.max(.25, j.lent || 1) : 0; if (on || A.uV.value > .02) { A.U.uT.value = performance.now() / 1000 % 1000; if (on) { const E = j.envolL_(a, D), un = 2 * Math.tan(this.camera.fov * PI / 360) / this.H; A.U.uR.value += ((D.but ? 1 : 0) - A.U.uR.value) * .25; A.U.uK.value = 1; A.ruban(trajet(E.p, E.v, E.T * .97), 2.1, this.camera.position, un, 0); A.poser(D.bx, D.bz, D.but ? 1.5 : 1.15); } A.finir(); }
   },
 };
