@@ -109,7 +109,8 @@ def peindre(t,p,F,uv,cheveux,marge,graine=3,rendu=None):
     for _ in range(8):k=dil(mu)&~mu;w_=G(mu*1.,1);a=np.stack([G(X[...,q]*mu,1) for q in range(3)],-1)/np.maximum(w_,1e-6)[...,None];X[k]=a[k];mu|=k
     X[~mu]=ton;X[H+4:]=ton;u=np.linspace(0,1,256)[None,:,None];X[H+8:H+40,8:264]=ton*(1+u*np.array([.04,-.30,-.24]));X[H+8:H+40,272:304]=ton*[1.12,.86,.86];X[H+8:H+40,312:344]=[.055,.012,.011];X[H+8:H+40,352:384]=[.30,.085,.080];X[H+8:H+40,392:424]=[.33,.10,.095];X[H+8:H+40,432:688]=P2.dentition(256)
     return (np.clip(P2.srgb(X),0,1)*255).round().astype('u1'),m
-FARD=dict(thetis=((.62,.50,.46),1.),idaia=((.72,.47,.34),1.),naiade=((.60,.46,.44),.95),dryade=((.66,.40,.24),1.15),oreade=((.74,.50,.38),.85),charite=((.74,.52,.48),.95),baigneuse=((.68,.47,.38),.9),ondine=((.55,.40,.36),1.05)) # la teinte du fard à paupières, la force de l'ensemble
+FARD=dict(thetis=((.62,.50,.46),1.),idaia=((.72,.47,.34),1.),naiade=((.60,.46,.44),.95),dryade=((.66,.40,.24),1.15),oreade=((.74,.50,.38),.85),charite=((.74,.52,.48),.95),baigneuse=((.68,.47,.38),.9),ondine=((.55,.40,.36),1.05),
+ galatee=((.74,.52,.50),.85),glauce=((.58,.44,.40),1.05),cymodoce=((.90,.56,.30),1.0),doris=((.60,.46,.42),.95),thalie=((.70,.50,.36),.85)) # la teinte du fard à paupières, la force de l'ensemble
 def maquiller(n,X,pu,nu,m,L,marge,ton):
     x,y,zz=pu[...,0],pu[...,1],pu[...,2];ax=abs(x);fa,fo=FARD[n];fa=np.array(fa);yn=L[1,1];ye=L[[33,133,263,362],1].mean();xe=abs(L[[33,133,263,362],0]).mean();de=lisser(nu[...,2],.0,.25)*(zz>0)*m
     # les joues : la pommette, en fondu vers la tempe

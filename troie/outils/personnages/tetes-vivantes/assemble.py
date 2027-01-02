@@ -7,9 +7,27 @@ from exporter import simpl,SIMP;from etoffer import etoffer,raffiner,normales as
 from tete2 import *;from peau2 import *;from peau3 import peindre
 import outils3d as o3
 D=V.D;NT=V.NT;lire=V.lire
-CHV={k:(v[:3],v[3:]) for k,v in dict(thetis=(.036,.0165,.0082,.300,.155,.078),idaia=(.052,.0165,.0065,.440,.170,.058),naiade=(.0095,.0062,.0052,.088,.058,.046),dryade=(.0100,.0060,.0044,.105,.062,.040),oreade=(.070,.0135,.0040,.560,.150,.036),charite=(.120,.060,.021,.700,.440,.190),baigneuse=(.018,.0080,.0040,.165,.080,.038),ondine=(.034,.0095,.0042,.290,.092,.034)).items()}
-IRIS=dict(thetis=(.070,.165,.140),idaia=(.100,.135,.085),naiade=(.085,.130,.140),dryade=(.058,.024,.009),oreade=(.080,.145,.190),charite=(.085,.140,.175),baigneuse=(.104,.098,.028),ondine=(.098,.094,.030))
+CHV={k:(v[:3],v[3:]) for k,v in dict(thetis=(.036,.0165,.0082,.300,.155,.078),idaia=(.052,.0165,.0065,.440,.170,.058),naiade=(.0095,.0062,.0052,.088,.058,.046),dryade=(.0100,.0060,.0044,.105,.062,.040),oreade=(.070,.0135,.0040,.560,.150,.036),charite=(.120,.060,.021,.700,.440,.190),baigneuse=(.018,.0080,.0040,.165,.080,.038),ondine=(.034,.0095,.0042,.290,.092,.034),
+ galatee=(.300,.190,.085,.920,.700,.400),glauce=(.0045,.0040,.0045,.040,.034,.036),cymodoce=(.0050,.0038,.0034,.034,.024,.020),doris=(.040,.0160,.0085,.270,.125,.065),thalie=(.085,.0180,.0055,.600,.170,.042)).items()}
+IRIS=dict(thetis=(.070,.165,.140),idaia=(.100,.135,.085),naiade=(.085,.130,.140),dryade=(.058,.024,.009),oreade=(.080,.145,.190),charite=(.085,.140,.175),baigneuse=(.104,.098,.028),ondine=(.098,.094,.030),galatee=(.130,.210,.300),glauce=(.130,.170,.130),cymodoce=(.045,.020,.009),doris=(.110,.095,.035),thalie=(.085,.160,.085))
 OURLET=dict(dryade=.60,oreade=.60) # le chiton court des chasseresses
+# les Néréides de l'ouverture : elles sortent d'une baigneuse, sans son étoffe ; dans l'eau jusqu'aux épaules, un corselet d'écailles de nacre dessous, et rien sous la taille
+EAU=dict(galatee='ondine',glauce='ondine',cymodoce='baigneuse',doris='baigneuse',thalie='ondine');EPAIS=dict(galatee=-.0012,glauce=.0,cymodoce=.0012,doris=.0035,thalie=.0010)
+def corselet(v,no,fb):
+    """des écailles de nacre, rang sur rang, du haut du buste à la taille, et un rang de perles au bord"""
+    nu=np.unique(fb);q=v[nu];k=(q[:,1]>.99)&(q[:,1]<1.43)&(abs(q[:,0])<.19);nu=nu[k];q=q[k];arb=cKDTree(q);bord=lambda a:1.352-.045*lis(-np.cos(a),-.2,.6)-.016*np.exp(-(a/.20)**2);V_=[];N_=[];F=[];W=[];M=[];n0=0;c=np.array([0,0,-.022])
+    def sur(a,y):
+        d=np.array([np.sin(a),0,np.cos(a)]);r=.09
+        for _ in range(12):p=c+d*r+[0,y,0];i=arb.query(p,k=5)[1];r+=np.clip(((q[i]-p)@d).mean(),-.03,.03)
+        i=arb.query(c+d*r+[0,y,0],k=6)[1];return c+d*r+[0,y,0],norme(no[nu[i]].mean(0)*[1,.6,1]+d*.5),nu[i[0]]
+    for l in range(27):
+        m=46
+        for a in (np.arange(m)+.5*(l%2))/m*2*np.pi:
+            a=(a+np.pi)%(2*np.pi)-np.pi;y=bord(a)-.0105*l
+            if y<1.06:continue
+            p,o,w=sur(a,y);la=norme(np.cross([0,1,0],o));b=norme(np.cross(o,la));p=p+o*.0052;L=.0092;X=[p+b*L*.55-o*.0026]+[p+la*np.sin(t)*L*1.02-b*(np.cos(t)*L*.95)+o*(.0012-.0012*abs(np.sin(t))) for t in np.linspace(-1.75,1.75,7)]+[p+o*.0024];V_+=X;N_+=[norme(o+.55*(x-p)/L) for x in X];F+=[(n0+8,n0+1+t,n0+2+t) for t in range(6)]+[(n0+8,n0+7,n0),(n0+8,n0,n0+1)];W+=[w]*9;M+=[l%3]*9;n0+=9
+    V_,N_,F=np.array(V_),np.array(N_),np.array(F);cr=np.cross(V_[F[:,1]]-V_[F[:,0]],V_[F[:,2]]-V_[F[:,0]]);e=(cr*N_[F].sum(1)).sum(1)<0;F[e]=F[e][:,::-1];j,w=quatre(B['w'][np.array(W)]);t=np.zeros((n0,4));t[:,1]=(.75+.12*np.array(M))*65535;t[:,3]=joyaux.PERLE*65535
+    return dict(v=V_,n=N_,uv=np.full((n0,2),300/65535),j=j,w=w,t=t,vi=np.zeros((n0,4)),lod=[F,F,F[::2]]),F
 FORMES=['cligne','machoire','sourire','ou','large','serre','dents','leve','fronce']
 ONGLES=None
 def quatre(w):
@@ -33,6 +51,7 @@ def chair(n,t,robe_haute):
     """toute la peau visible. Rend les pièces et la table des expressions"""
     v=t['v'];Fq=B['f'];no=nrm(v,tri(Fq),*souder(v));y=v[Fq][:,:,1];cache=(y.min(1)>.90)&(y.max(1)<1.12)&(abs(v[Fq][:,:,0]).max(1)<.24)
     if not robe_haute:cache&=False
+    if n in EAU:cache=(y.min(1)<1.045)&(abs(v[Fq][:,:,0]).max(1)<.30)
     ga=~cache;tete_=(y.min(1)>1.452)&(abs(v[Fq][:,:,0]).max(1)<.125);f_d=Fq[DEDANS];uv0=depliage(t['vu'])
     P=dict(v=[],n=[],uv=[],id=[],z=[],rose=[]);FF=[];k0=0
     def piece(fq,uv,z):
@@ -116,11 +135,16 @@ def coller(R,v,no,fb):
     vs,ns,ws=membrane(v,fb);no=norme(no*(1-ws)+ns*ws);v=vs
     nu=np.unique(fb);a=cKDTree(v[nu]);P=R['v'];k=np.where((P[:,1]>1.10)&(P[:,1]<1.50))[0];e=encolure(P[k]);f=np.maximum(1-lis(abs(e),.022,.060),lis(P[k][:,1],1.285,1.335));f=np.maximum(f,.97*lis(P[k][:,1],1.10,1.15));k=k[f>0];f=f[f>0];d,i=a.query(P[k],k=8);w=1/(d+2e-3)**2;w/=w.sum(1,keepdims=True);pr=(v[nu[i]]*w[...,None]).sum(1);nr=norme((no[nu[i]]*w[...,None]).sum(1));h=((P[k]-pr)*nr).sum(1);P[k]-=nr*(np.clip(h-.0048,-.03,.05)*f)[:,None];R['n'][k]=norme(R['n'][k]*(1-.97*f)[:,None]+nr*(.97*f)[:,None]);R['t'][k,1]=np.maximum(R['t'][k,1],0)+(65535.-R['t'][k,1])*.85*f;print('décolleté',len(k),np.round(np.percentile(h*1e3,[10,50,90]),1));return R
 def assembler(m,b,n):
-    L=lambda k:lire(m,b,n+k);p=L('_p').reshape(-1,4)[:,:3]/32767*3.2;nn=L('_n').reshape(-1,4)[:,:3]/127.;t=L('_t').reshape(-1,4);uv=L('_u').reshape(-1,2)/65535.;j=L('_j').reshape(-1,4);w=L('_w').reshape(-1,4);vi=L('_v').reshape(-1,4);I=[L(f'_i{l}').reshape(-1,3).astype(int) for l in range(3)];cl=np.round(t[:,0]/65535*8).astype(int);cl[t[:,2]>20000]=9
+    L=lambda k:lire(m,b,EAU.get(n,n)+k);p=L('_p').reshape(-1,4)[:,:3]/32767*3.2;nn=L('_n').reshape(-1,4)[:,:3]/127.;t=L('_t').reshape(-1,4);uv=L('_u').reshape(-1,2)/65535.;j=L('_j').reshape(-1,4);w=L('_w').reshape(-1,4);vi=L('_v').reshape(-1,4);I=[L(f'_i{l}').reshape(-1,3).astype(int) for l in range(3)];cl=np.round(t[:,0]/65535*8).astype(int);cl[t[:,2]>20000]=9
     garde=(cl!=4)&(cl!=9)&(cl!=1)&~((cl==0)&(p[:,1]>1.66));vers=np.cumsum(garde)-1;I=[vers[f[garde[f].all(1)]] for f in I];c=cl[garde];P=dict(v=p[garde],n=nn[garde],uv=uv[garde],j=j[garde],w=w[garde],t=t[garde].astype(float),vi=vi[garde]);f0=I[0];cf=c[f0[:,0]]
-    te=fabriquer(n);v=te['v'];lisser_buste(v,tri(B['f'][~DEDANS]));haute=P['v'][(c==2)][:,1].max()>1.45;R,FF,noB=chair(n,te,haute);fb=tri(B['f'][~DEDANS]);corps=(v,noB,fb[(v[fb][:,:,1].max(1)<1.53)]);tout=(v,noB,fb)
-    fr=f0[(cf==2)|(cf==3)];x_=P['v'][fr];fr=fr[~((x_[:,:,1].max(1)>1.415)&(abs(x_[:,:,0]).min(1)>.080))];u,inv=np.unique(fr,return_inverse=True);Ro,g_=etoffer({k:a[u] for k,a in P.items()},inv.reshape(-1,3),corps);k_=np.unique(g_);ve=np.zeros(len(Ro['v']),int);ve[k_]=np.arange(len(k_));Ro={k:a[k_] for k,a in Ro.items()};g_=ve[g_];Ro['lod']=[g_,simpl(Ro['v'],Ro['n'],Ro['uv'],g_,1900,2),simpl(Ro['v'],Ro['n'],Ro['uv'],g_,560,2)]
-    o_=V.ombre(Ro['v'],Ro['n'],g_,corps);o_=V.etaler(o_,g_,3);Ro['t'][:,1]=(1-np.clip((o_-.12)/.70,0,1))*65535;Ro=V.redresser(Ro);g_=Ro['lod'][0];Ro=coller(Ro,v,noB,fb)
+    te=fabriquer(n);v=te['v']
+    if n in EAU:
+        nq=nrm(v,tri(B['f']),*souder(v));k_=lis(abs(v[:,0]),.10,.20)*(1-lis(abs(v[:,0]),.60,.68))*(v[:,1]>1.25);v[:]=v+nq*(k_*EPAIS[n])[:,None]
+    lisser_buste(v,tri(B['f'][~DEDANS]));haute=P['v'][(c==2)][:,1].max()>1.45;R,FF,noB=chair(n,te,haute);fb=tri(B['f'][~DEDANS]);corps=(v,noB,fb[(v[fb][:,:,1].max(1)<1.53)]);tout=(v,noB,fb)
+    if n in EAU:Ro,g_=corselet(v,noB,fb);garde_=np.zeros((0,3),int)
+    else:
+        fr=f0[(cf==2)|(cf==3)];x_=P['v'][fr];fr=fr[~((x_[:,:,1].max(1)>1.415)&(abs(x_[:,:,0]).min(1)>.080))];u,inv=np.unique(fr,return_inverse=True);Ro,g_=etoffer({k:a[u] for k,a in P.items()},inv.reshape(-1,3),corps);k_=np.unique(g_);ve=np.zeros(len(Ro['v']),int);ve[k_]=np.arange(len(k_));Ro={k:a[k_] for k,a in Ro.items()};g_=ve[g_];Ro['lod']=[g_,simpl(Ro['v'],Ro['n'],Ro['uv'],g_,1900,2),simpl(Ro['v'],Ro['n'],Ro['uv'],g_,560,2)]
+        o_=V.ombre(Ro['v'],Ro['n'],g_,corps);o_=V.etaler(o_,g_,3);Ro['t'][:,1]=(1-np.clip((o_-.12)/.70,0,1))*65535;Ro=V.redresser(Ro);g_=Ro['lod'][0];Ro=coller(Ro,v,noB,fb)
     # les bijoux : chaque perle se pose sur la nouvelle peau
     bij=(c==0);I=[x[bij[x[:,0]]] for x in I];from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components as cc
     f=I[0];N0=len(P['v']);id_,nn_=souder(P['v']);g=id_[f];_,lab=cc(coo_matrix((np.ones(len(f)*2),(np.r_[g[:,0],g[:,1]],np.r_[g[:,1],g[:,2]])),shape=(nn_,nn_)),directed=False);lab=lab[id_];arb=cKDTree(v[np.unique(fb)]);nu=np.unique(fb);lo=v[nu];lo=lo[(lo[:,0]>.060)&(lo[:,1]>1.597)&(lo[:,1]<1.66)];lobe=lo[lo[:,1].argsort()[:4]].mean(0)+[.0025,.002,0];Br,fib,fw,fwm=bretelles(v,noB,fb)
@@ -136,7 +160,7 @@ def assembler(m,b,n):
     I=[x[~retire[x[:,0]]] for x in I];Pe=None;e0=np.zeros((0,3),int)
     fi=[(fib*[sg,1,1],norme(noB[w_]+np.array([0,.2,.5])),B['w'][w_]) for sg,w_ in((1,fw),(-1,fwm))] if haute else []
     J_=joyaux.parer(n,v,noB,np.unique(fb),B['w'].astype(float),lobe,fi,cei);J_=piece(J_['v'],J_['n'],J_['f'],None,J_['w'],J_['m'],J_['g']);J_['lod']=[J_['f'],simpl(J_['v'],J_['n'],J_['uv'],J_['f'],len(J_['f'])//7,0),e0];print(n,'bijoux',len(J_['v']),len(J_['f']))
-    P['lod']=I
+    P['lod']=[e0,e0,e0] if n in EAU else I
     if haute:Q0=Br
     # les cheveux, plantés sur le nouveau crâne
     fh=tri(B['f'][~DEDANS]);fh=fh[(v[fh][:,:,1].min(1)>1.45)&(abs(v[fh][:,:,0]).max(1)<.12)];from peau3 import reperes,ligne as lg_;L_=reperes(te);H,C=ch.coiffer(n,v,fh,[tout,(Ro['v'],Ro['n'],g_)],ligne=lambda x:lg_(n,L_,x,0*x+.05));Co=porter(n,C,H[0]);print(n,'coiffe',len(Co['v']),'cheveux',[len(h['v']) for h in H],'robe',len(Ro['v']),'peau',len(R['v']));Co['lod']=[Co['f'],simpl(Co['v'],Co['n'],Co['uv'],Co['f'],max(260,len(Co['f'])//7),0),simpl(Co['v'],Co['n'],Co['uv'],Co['f'],70,0)]
@@ -158,6 +182,7 @@ def assembler(m,b,n):
     o=np.array(te['O'][0][0]);ye=[]
     for sg in(1,-1):q,f_,uo=globe(o*[sg,1,1],te['O'][0][1]);nq=len(q);to=np.zeros((nq,4));to[:,0]=(.5+uo[:,0]/6)*65535;to[:,1]=(.5+uo[:,1]/6)*65535;to[:,2]=.56*65535;ye.append(dict(v=q,n=norme(q-o*[sg,1,1]),uv=np.full((nq,2),300/65535),j=np.tile([5,0,0,0],(nq,1)),w=np.tile([255,0,0,0],(nq,1)),t=np.clip(to,0,65535),vi=np.tile([0,0,0,2],(nq,1)),lod=[f_,simplifier(q,norme(q-o*[sg,1,1]),uo*0,f_,150,bord=1),simplifier(q,norme(q-o*[sg,1,1]),uo*0,f_,40,bord=1)]))
     Q=[P,Ro,J_]+([Q0] if haute else [])+([Pe] if Pe else [])+[S]+ye+[Ci,Co]
+    if n in EAU:k_=(H[0]['so'][H[0]['f']]<.5).all(1);H[0]['f']=H[0]['f'][k_] # de près, ses cheveux sont dessinés brin par brin (chevelure.js) : il ne reste que le fond
     for l in range(3):M_=V.meches(H[l]);M_['lod']=[e0,e0,e0];M_['lod'][l]=M_['f'];Q.append(M_)
     n0=0;X={k:[] for k in('v','n','uv','j','w','t','vi')};J=[[],[],[]]
     for q in Q:
@@ -176,11 +201,13 @@ def refaire(noms):
         TB[k]=[len(BB),int(a.size),NT[a.dtype.str[1:]]];BB.extend(a.tobytes())
     from multiprocessing import get_context
     with get_context('fork').Pool(4) as po:Rz=dict(zip(noms,po.starmap(assembler,[(m0,b0,n) for n in noms])))
+    for n in noms:
+        if n not in m['types']:m['types'][n]=dict(m['types'][EAU[n]])
     for n in m['types']:
         if n in noms:
             R,z=Rz[n]
             for k,a in R.items():met(n+k,a)
-            m['types'][n].update(sommets=len(R['_p']),expr=z['expr']);m['types'][n].pop('nue',0);m['types'][n].pop('ourlet',0);n in OURLET and m['types'][n].update(ourlet=OURLET[n]);z['haute'] or m['types'][n].update(nue=1);Te['H_'+n]=dict(rig='f',sc=0,ton=[round(float(x),4) for x in TEINT[n]],meches=False,iris=IRIS[n],levre=z['levre'],o=z['o']);Image.fromarray(z['peau']).save(D+f'tetes/H_{n}-peau.webp',quality=90,method=6)
+            m['types'][n].update(sommets=len(R['_p']),expr=z['expr']);m['types'][n].pop('nue',0);m['types'][n].pop('ourlet',0);n in OURLET and m['types'][n].update(ourlet=OURLET[n]);z['haute'] or m['types'][n].update(nue=2 if n in EAU else 1);Te['H_'+n]=dict(rig='f',sc=0,ton=[round(float(x),4) for x in TEINT[n]],meches=False,iris=IRIS[n],levre=z['levre'],o=z['o']);Image.fromarray(z['peau']).save(D+f'tetes/H_{n}-peau.webp',quality=90,method=6)
         else:
             for k in [k for k in m['table'] if k.startswith(n+'_')]:met(k,lire(m,b,k))
     for k in m['table']:
