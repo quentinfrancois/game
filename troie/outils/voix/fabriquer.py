@@ -9,8 +9,8 @@ os.makedirs(A.prises, exist_ok=True); os.makedirs(SONS, exist_ok=True)
 MODELE, OREILLE = os.environ.get('VOIX_MODELE', 'Qwen/Qwen3-TTS-12Hz-1.7B-Base'), os.environ.get('VOIX_OREILLE', 'deepdml/faster-whisper-large-v3-turbo-ct2')
 node = lambda *x, entree=None: json.loads(subprocess.run(['node', os.path.join(ICI, 'repliques.mjs'), *x], input=entree, capture_output=True, text=True, check=True).stdout)
 cle = lambda q, t: hashlib.sha1((q + '|' + t).encode()).hexdigest()[:10]
-# des mots dont la fin se perdrait : on les dit autrement qu'on ne les écrit (« le plus » : le bouton +)
-DIRE = [(r'\b([Kk])léos\b', r'\1léosse'), (r'\bBalios\b', 'Baliosse'), (r'\ble plus(?=,| à côté)', 'le plusse')]
+# des mots dont la fin se perdrait : on les dit autrement qu'on ne les écrit (« le plus » : le bouton +), et les touches du clavier
+DIRE = [(r'\b([Kk])léos\b', r'\1léosse'), (r'\bBalios\b', 'Baliosse'), (r'\ble plus(?=,| à côté)', 'le plusse'), (r'\btouche R\b', 'touche erre'), (r'\bsur V\b', 'sur vé'), (r'\bsur F\b', 'sur effe')]
 def dicte(t):
     for a, b in DIRE: t = re.sub(a, b, t)
     return t
