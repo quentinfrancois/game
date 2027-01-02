@@ -2,6 +2,7 @@
 // [le jour, un titre court, ce qu'il y a à essayer en une phrase, où l'essayer : 'essai', 'libre' ou 'campagne']
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
+  ['2027-01-02', 'Dix héros fidèles à leur portrait', 'Achille, Ulysse, Hector et les autres : visages, boucles et barbes refaits d’après leur portrait, couronne d’or d’Agamemnon, casques à grand cimier de ta couleur, cuirasses de bronze aux ornements dorés. Incarne un héros, ou relance la première mission.', 'essai'],
   ['2027-01-02', 'Athéna a sa voix', 'Pendant toute la première mission, elle te dit chaque consigne d’une voix douce et posée. Relance la mission et réponds « Oui, guide-moi ».', 'campagne'],
   ['2027-01-02', 'Huit femmes fidèles à leur portrait', 'Thétis, Idaia et les nymphes : nez, yeux, lèvres et cheveux refaits d’après leur portrait, mains souples, diadèmes et bijoux ciselés, maquillage léger, robes fendues. Relance la première mission.', 'campagne'],
   ['2027-01-02', 'Athéna te guide pas à pas', 'La première mission apprend tout, une chose à la fois : se battre, bâtir ta cité, mener Achille à cheval. Athéna montre le geste, attend, et te le dit quand c’est réussi.', 'campagne'],

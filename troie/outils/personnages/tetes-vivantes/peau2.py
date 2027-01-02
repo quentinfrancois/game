@@ -16,6 +16,7 @@ SD=[70,63,105,66,107,55,65,52,53,46];SG=[336,296,334,293,300,276,283,282,295,285
 TEINT=dict(thetis=(.560,.335,.240),idaia=(.600,.375,.285),naiade=(.530,.315,.220),dryade=(.415,.228,.140),oreade=(.590,.350,.250),charite=(.580,.360,.265),baigneuse=(.560,.335,.240),ondine=(.545,.310,.210))
 TEINT={k:tuple(np.array(c)*[1.09,.930,.690]) for k,c in TEINT.items()}
 TEINT.update(achille=(.470,.245,.145),patrocle=(.440,.225,.130),menelas=(.480,.245,.145),ulysse=(.400,.195,.108),agamemnon=(.385,.185,.105),ajax=(.375,.178,.100),diomede=(.395,.190,.108),hector=(.375,.178,.100),paris=(.420,.205,.118),enee=(.380,.180,.100))
+for k in 'achille patrocle menelas ulysse agamemnon ajax diomede hector paris enee'.split():TEINT[k]=tuple(np.array(TEINT[k])*np.array([1.05,.965,.85])*dict(diomede=1.16,agamemnon=1.12,ajax=1.10,hector=1.08,enee=1.08).get(k,1.)) # un hâle plus chaud, comme sur les portraits
 LEVRE=dict(dryade=(.98,.74,.84))
 def nappe_(z,C):
     o=np.zeros(C.shape[:2],bool);o[520:1000,300:660]=True;return o
