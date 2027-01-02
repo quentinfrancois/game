@@ -135,7 +135,7 @@ const PLAGE = [
 ];
 // un ouvrier, et l'arbre le plus proche de lui
 const arbre = (j, b) => { const [x, z] = b.centre(); let m = 1e9, r = null; for (const a of j.M.arbres) if (!a.mort) { const d = H(a.x - x, a.z - z); if (d > 7 && d < m) { m = d; r = a; } } return [r, m]; };
-const pairer = g => { if (g.T.c && vif(g.T.c)) { g.T.a = arbre(g.j, g.T.c)[0]; return; } let m = 1e9; for (const b of civils(g.j)) { const [a, d] = arbre(g.j, b), k = d + (b.tache?.k === 'batir' ? 200 : 0); if (a && k < m) { m = k; g.T.c = b; g.T.a = a; } } };
+const pairer = g => { if (g.T.c && vif(g.T.c)) { g.T.a = arbre(g.j, g.T.c)[0]; return; } let m = 1e9; for (const b of civils(g.j)) { const [a, d] = arbre(g.j, b), k = d + (b.tache?.k === 'batir' ? 200 : 0) + (g.j.bats.some(q => q.camp && !q.civ && !q.cache && !q.mort && loin(q, ...b.centre()) < 11) ? 60 : 0); /* pas un ouvrier caché au milieu des soldats */ if (a && k < m) { m = k; g.T.c = b; g.T.a = a; } } };
 // qui défend, et contre qui : [la troupe, l'ennemi le plus proche du camp, la distance entre eux]
 const garde = g => { const e = pres(assaut(g), 0, 246); if (!e) return [null, null, 0]; const [x, z] = e.centre(), L = hommes(g.j).filter(b => !b.T.hero && !b.T.cata), b = [...g.u.sel].find(b => L.includes(b)) || pres(L.filter(b => !vise(g.j, e).includes(b)), x, z) || L[0] || moi(g); return [b, e, b ? loin(b, x, z) : 0]; };
 const assaut = g => (g.r.sortie || []).filter(b => vif(b) && !b.deroute);
