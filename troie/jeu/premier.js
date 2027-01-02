@@ -104,9 +104,10 @@ export function prologue(j, r) {
     marche: t => { c.net = T; c.lampe = sur_(T, [.8, .45, .7]); const y = T.y + mel(1.75, 1.62, doux(t / 7)) - bulle * .8; return lent(t, 11, [[3.0, 1.9, z0 - 10.8], [T.x, y, T.z], 26], [[2.7, 2.3, z0 - 12.4], [T.x, y, T.z], long ? 28.5 : 27]); }, // il la regarde venir, et s'arrêter devant lui
     // ses sœurs, en croissant, dans l'or qu'elle a laissé sur la mer
     soeurs: t => { const [x] = lieu(16); c.net = [x, .5, z0 + 16.6]; c.lampe = { c: [.46, .34, .28], cd: [1.0, .52, .20], de: [.5, .5, -1], dos: astre }; return lent(t, 14, [[x - 1.9, 1.3, z0 + 7.1], [x - .1, .90 - bulle * 4, z0 + 16.6], 32], [[x - .4, 1.1, z0 + 7.9], [x + .05, .94 - bulle * 4, z0 + 16.6], 31]); },
-    elle: t => { c.net = T; c.lampe = sur_(T, [-.75, .45, .7]); return lent(t, 60, face(T, [-2.3, 2.66, 4.4], [0, 2.48 - bulle * .6, 0], long ? 33 : 30), face(T, [-1.6, 2.84, 3.3], [0, 2.70 - bulle * .4, 0], long ? 31 : 27)); },
-    lui: t => { c.net = A; c.lampe = { c: [.60, .36, .20], cd: [.24, .20, .26], de: [-.5, .25, .8], dos: [-astre[0], .4, -1] }; return lent(t, 30, face(A, [-2.7, 2.6, 5.0], [.2, 2.55 - bulle, 0], long ? 34 : 31), face(A, [-2.2, 2.75, 4.2], [.15, 2.72 - bulle, 0], long ? 33 : 30)); },
-    adieu: t => { c.net = T; c.lampe = sur_(T, [1, .45, .55]); return lent(t, 40, face(T, [1.9, 2.9, 3.6], [0, 2.62 - bulle, 0], long ? 31 : 28), face(T, [2.5, 2.9, 4.6], [0, 2.42 - bulle, 0], long ? 33 : 30)); },
+    // de la couronne au menton, jamais plus d'un sixième de la hauteur de l'image
+    elle: t => { c.net = T; c.lampe = sur_(T, [-.75, .45, .7]); return lent(t, 60, face(T, [-3.5, 2.75, 6.7], [0, 2.38 - bulle * .6, 0], long ? 32 : 30), face(T, [-2.8, 2.8, 6.6], [0, 2.46 - bulle * .6, 0], long ? 30.5 : 28.5)); },
+    lui: t => { c.net = A; c.lampe = { c: [.60, .36, .20], cd: [.24, .20, .26], de: [-.5, .25, .8], dos: [-astre[0], .4, -1] }; return lent(t, 30, face(A, [-5.35, 2.6, 7.2], [.2, 2.57 - bulle, 0], long ? 33 : 31), face(A, [-4.65, 2.75, 6.5], [.15, 2.67 - bulle, 0], long ? 32 : 30)); },
+    adieu: t => { c.net = T; c.lampe = sur_(T, [1, .45, .55]); return lent(t, 40, face(T, [3.45, 3.0, 6.6], [0, 2.46 - bulle, 0], long ? 30 : 28), face(T, [4.0, 3.0, 7.4], [0, 2.34 - bulle, 0], long ? 32 : 30)); },
   }; PLANS.retour = PLANS.elle;
   const CALME = 7.6, LEVE = 13.4, GLOIRE = 21, MARCHE = 27.4, PAROLE = 31.5; poser(AU);
   c.passer = fin; c.pas = dt => {
