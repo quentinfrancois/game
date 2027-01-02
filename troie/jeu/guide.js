@@ -26,7 +26,7 @@ const STYLE = `
 #guide .dit span{display:block;animation:guideDit .55s ease-out both}#guide.bravo .dit{border-color:#ffe9a8;color:#ffeebb}#guide.presque .dit{border-color:#f6b765}
 #guide nav{grid-column:1/-1;display:flex;gap:8px;margin:6px 0 0}#guide nav button{min-height:32px;padding:0 12px;border:0;border-radius:3px;background:rgba(26,12,2,.46);color:rgba(244,241,234,.78);font:500 14px/1 var(--fx)}
 body.incarne #guide nav button{min-height:30px}
-.tel body.guide.menu #troupes{visibility:hidden}/* en selle, le ciel est derrière : un voile sous le titre */#guide{isolation:isolate}body.incarne #guide::before{content:'';position:absolute;z-index:-1;left:-14px;top:0;width:100%;height:96px;border-radius:0 48px 0 0;background:linear-gradient(90deg,rgba(26,12,2,.66),rgba(26,12,2,.46) 62%,rgba(26,12,2,0))}.tel body.incarne #guide::before,body.incarne.tel #guide::before{height:80px}
+.tel body.guide.menu #troupes{visibility:hidden}.tel body.guide #sel{display:none}/* sur téléphone, les ordres de la troupe passeraient sur la consigne *//* en selle, le ciel est derrière : un voile sous le titre */#guide{isolation:isolate}body.incarne #guide::before{content:'';position:absolute;z-index:-1;left:-14px;top:0;width:100%;height:96px;border-radius:0 48px 0 0;background:linear-gradient(90deg,rgba(26,12,2,.66),rgba(26,12,2,.46) 62%,rgba(26,12,2,0))}.tel body.incarne #guide::before,body.incarne.tel #guide::before{height:80px}
 @keyframes guideVient{from{opacity:0;transform:translateX(-10px)}}@keyframes guideDit{from{opacity:0;transform:translateY(5px)}}
 /* quand Athéna parle, elle parle seule */
 body.guide :is(#objectif,#astuce){display:none!important}body.guide #messages>div:not(.rouge){display:none}

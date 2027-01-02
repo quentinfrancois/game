@@ -34,9 +34,9 @@ async function couches(nom, n) {
 }
 const tex = async (f, srgb, rep = true) => { const t = new THREE.Texture(await image(f)); t.flipY = false; t.wrapS = t.wrapT = rep ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = 6; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
 export async function chargerNature(suivi) {
-  [MAT.sol, MAT.bati, MAT.ciel, MAT.vagues, MAT.feuilles, MAT.relief, MAT.ecorce, MAT.herbes, MAT.monts, MAT.arbres, MAT.statues] = await Promise.all([couches('sol', 8), couches('bati', 8), tex('ciel.webp'), tex('vagues.webp'), tex('feuilles.webp', true, false), tex('feuilles-relief.webp', false, false), tex('ecorce.webp', true), tex('herbes.webp', true, false), Promise.all([image('monts.webp'), image('monts-relief.webp')]),
+  [MAT.sol, MAT.bati, MAT.ciel, MAT.vagues, MAT.feuilles, MAT.relief, MAT.ecorce, MAT.herbes, MAT.monts, MAT.arbres, MAT.statues, MAT.ecume] = await Promise.all([couches('sol', 8), couches('bati', 8), tex('ciel.webp'), tex('vagues.webp'), tex('feuilles.webp', true, false), tex('feuilles-relief.webp', false, false), tex('ecorce.webp', true), tex('herbes.webp', true, false), Promise.all([image('monts.webp'), image('monts-relief.webp')]),
     Promise.all([fetch(new URL('arbres.json?v=6', base)).then(r => r.json()), prendre('arbres', suivi)]),
-    Promise.all([fetch(new URL('statues.json', base)).then(r => r.json()), fetch(new URL('statues.bin', base)).then(r => r.arrayBuffer())])]);
+    Promise.all([fetch(new URL('statues.json', base)).then(r => r.json()), fetch(new URL('statues.bin', base)).then(r => r.arrayBuffer())]), tex('ecume.webp')]);
   // la transparence des feuillages ne doit pas « baver » : couleurs déjà étalées sous l'alpha
   for (const t of [MAT.feuilles, MAT.herbes]) { t.premultiplyAlpha = false; t.needsUpdate = true; }
   MAT.ciel.minFilter = THREE.LinearFilter; MAT.ciel.generateMipmaps = false; MAT.ciel.wrapT = THREE.ClampToEdgeWrapping; uni.ciel.value = MAT.ciel;
@@ -47,6 +47,11 @@ export async function chargerNature(suivi) {
   const b = new THREE.DataTexture(d, S, S); b.wrapS = b.wrapT = THREE.RepeatWrapping; b.magFilter = THREE.LinearFilter; b.minFilter = THREE.LinearMipmapLinearFilter; b.generateMipmaps = true; b.needsUpdate = true; uni.bruit.value = b; vent.bruit = { d, S };
 }
 // ombre des nuages qui passent. Ce qui reçoit les ombres la reçoit avec elles (ombres.js) ; l'eau et les lointains la lisent ici
+// l'écume à plat sur l'eau (donnees/ecume.webp, faite par outils/eau/dentelle.py) : un radeau de bulles qui crèvent l'une après l'autre. « reste » : la part de l'eau encore couverte.
+// De loin, les bulles se fondent : l'écume devient un voile d'autant plus pâle qu'il en reste moins
+export const DENTELLE = `vec3 dentelle(vec2 u, vec2 v){ vec3 a = texture2D(uEc, u).rgb, b = texture2D(uEc, v).rgb; return vec3((a.r*.70+b.r*.30-.5)*1.22+.5, a.g*.5+b.g*.5, a.b*.6+b.b*.4); }
+float ecume(float reste, float tissu, float flou){ float a = 1.-reste, d = tissu-a; return mix(smoothstep(-.05, .30, d)*.62+smoothstep(-.02, .09, d)*.38, smoothstep(-.55, .55, d), flou)*smoothstep(0.,.10,reste)+.16*reste*(1.-flou); } // le bord d'un radeau est mince : on voit l'eau au travers
+`;
 export const NUAGE = 'uniform sampler2D uBr; uniform float uT;' + NUEE + `
 #ifdef USE_SHADOWMAP
 float nuage(vec2 p){ return .97; }
