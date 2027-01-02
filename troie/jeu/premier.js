@@ -109,7 +109,6 @@ function prologue(j, r) {
 const LARGE = 118, ALLURE = 3.7; // ce qu'il leur reste à courir quand la scène s'ouvre, et leur vitesse
 function arrivee(j, r) {
   const z0 = j.navires[0].p.z, [N0, N1] = j.navires, A = r.armada, nefs = [N0, N1, ...r.greve], soldats = [], K = j.bats.filter(b => b.camp && !b.civ), c = j.cine = { t: 0, ph: 0, tp: 0, mer: true, fig: [], cam: null, flou: 1, musique: 'thetis', ...AUBE }; uni.nuit.value = j.nuitVers = .92; uni.dore.value = .7; r.tM ||= 0;
-  c.horizon = new Horizon(j.sc, { fond: [.105, .110, .135], astre: [.30, .165, .075], haut: .045, force: .9 });
   j.figurants = c.fig; for (const n of [N0, N1]) { j.M.detacher(n.m); n.m.visible = false; } A.L[0].seule = A.L[1].seule = 1;
   // Protésilas et les hoplites sur la première nef, Achille et les siens sur la seconde
   const monter = (n, L) => L.forEach(([b, a], i) => { const rang = i >> 1, h = a.T.hero; c.fig.push(j.figurant_(a.T, a.geo || a.T.geo, 0, 0, Math.PI, b.T.famille === 'arc' || h || b.type === 'myrmidon' ? 'repos' : 'lanceRepos', { n, a, place: h ? i ? [.85, 5.7] : [-.7, 6.2] : [(i % 2 ? 1 : -1) * (.55 + .25 * (rang % 2)), 4.9 - rang * .8], but: [a.x, a.z], saut: 1e9, rang: i, ph: 0, ech: h ? 1.92 : a.ech, id: a.id, teinte: a.teinte })); });
@@ -152,7 +151,7 @@ function arrivee(j, r) {
 }
 // la scène finie, ceux qui ont sauté sont ceux que l'on mène
 function finir(j, r, c) {
-  if (c.fini) return; c.fini = 1; c.horizon.fermer(); j.dire('bulle', null); j.dire('carton', null); j.noircir(0); j.nuitVers = 0; j.cine = null; const P = c.P; if (P.ph !== 4) Object.assign(P, { ph: 4, x: -13.2, z: 263, cap: Math.PI, clA: 'mortA', clB: 'mortA', phB: .985, mx: 1 }); P.y = hauteur(P.x, P.z); P.v = 0; j.figurants = r.acteurs = [P];
+  if (c.fini) return; c.fini = 1; j.dire('bulle', null); j.dire('carton', null); j.noircir(0); j.nuitVers = 0; j.cine = null; const P = c.P; if (P.ph !== 4) Object.assign(P, { ph: 4, x: -13.2, z: 263, cap: Math.PI, clA: 'mortA', clB: 'mortA', phB: .985, mx: 1 }); P.y = hauteur(P.x, P.z); P.v = 0; j.figurants = r.acteurs = [P];
   for (const n of j.navires) { n.m.geometry = coque(1); n.m.visible = true; j.M.detacher(n.m); j.echouer(n); } tirer(j, r); for (const f of c.fig) if (f.a) { if (f.ph === 3) { f.a.x = f.x; f.a.z = f.z; } else { f.a.x = f.n.x * 1.35 + (R() - .5) * 4; f.a.z = cote(f.a.x) - 5 - R() * 5; } f.a.cap = f.cap; } for (const f of j.fx.fleches) f.reste = Math.min(f.reste, f.t - f.T + R() * 6);
   for (const b of j.bats) if (b.camp && !b.civ) { b.cache = false; for (const a of b.membres) a.y = hauteur(a.x, a.z); } j.enMer = false; j.dire('cine', false); j.dire('camera', [0, 232, 62]); j.etape_(0);
 }
