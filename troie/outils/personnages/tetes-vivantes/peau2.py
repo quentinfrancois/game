@@ -13,8 +13,9 @@ def depliage(p):
     th=np.arctan2(p[:,0],p[:,2]-ZC);u=plier(.5+th/(2*np.pi),.5,.13,3.4);v=plier(np.clip((Y1-p[:,1])/(Y1-Y2),0,1),.53,.20,1.6)*HT;return np.c_[u,v]
 SD=[70,63,105,66,107,55,65,52,53,46];SG=[336,296,334,293,300,276,283,282,295,285];LE=[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185]
 # un teint choisi pour chacune, frais et lumineux (couleur vraie, non celle de la lumière du portrait)
-TEINT=dict(thetis=(.560,.335,.240),idaia=(.600,.375,.285),naiade=(.530,.315,.220),dryade=(.300,.150,.082),oreade=(.590,.350,.250),charite=(.580,.360,.265),baigneuse=(.560,.335,.240),ondine=(.545,.310,.210))
-TEINT={k:tuple(np.array(c)*[1.02,.945,.82]) for k,c in TEINT.items()}
+TEINT=dict(thetis=(.560,.335,.240),idaia=(.600,.375,.285),naiade=(.530,.315,.220),dryade=(.415,.228,.140),oreade=(.590,.350,.250),charite=(.580,.360,.265),baigneuse=(.560,.335,.240),ondine=(.545,.310,.210))
+TEINT={k:tuple(np.array(c)*[1.09,.930,.690]) for k,c in TEINT.items()}
+TEINT.update(achille=(.470,.245,.145),patrocle=(.440,.225,.130),menelas=(.480,.245,.145),ulysse=(.400,.195,.108),agamemnon=(.385,.185,.105),ajax=(.375,.178,.100),diomede=(.395,.190,.108),hector=(.375,.178,.100),paris=(.420,.205,.118),enee=(.380,.180,.100))
 LEVRE=dict(dryade=(.98,.74,.84))
 def nappe_(z,C):
     o=np.zeros(C.shape[:2],bool);o[520:1000,300:660]=True;return o
@@ -71,7 +72,7 @@ def peindre(t,p,F,uv,cheveux,marge,graine=3):
     for _ in range(8):k=dil(mu)&~mu;w=G(mu*1.,1);a=np.stack([G(X[...,c]*mu,1) for c in range(3)],-1)/np.maximum(w,1e-6)[...,None];X[k]=a[k];mu|=k
     X[~mu]=ton
     # le bas de la planche : palette du corps (de gauche à droite : teint, rose, ongle), intérieur de la bouche, gencives, langue, dents, œil
-    X[H+4:]=ton;u=np.linspace(0,1,256)[None,:,None];X[H+8:H+40,8:264]=ton*(1+u*np.array([.04,-.30,-.24]));X[H+8:H+40,272:304]=ton*[1.12,.86,.86];X[H+8:H+40,312:344]=[.055,.012,.011];X[H+8:H+40,352:384]=[.30,.085,.080];X[H+8:H+40,392:424]=[.33,.10,.095];d=np.linspace(0,1,32)[:,None,None];X[H+8:H+40,432:688]=dentition(256)
+    X[H+4:]=ton;u=np.linspace(0,1,256)[None,:,None];X[H+8:H+40,8:264]=ton*(1+u*np.array([.04,-.30,-.24]));X[H+8:H+40,272:304]=ton*[1.10,1.16,1.50];X[H+8:H+40,312:344]=[.055,.012,.011];X[H+8:H+40,352:384]=[.30,.085,.080];X[H+8:H+40,392:424]=[.33,.10,.095];d=np.linspace(0,1,32)[:,None,None];X[H+8:H+40,432:688]=dentition(256)
     return (np.clip(srgb(X),0,1)*255).round().astype('u1'),m
 def dentition(w,h=32):
     """une demi-arcade : incisives, canine, prémolaires ; gencive en haut, petits jours entre les dents"""

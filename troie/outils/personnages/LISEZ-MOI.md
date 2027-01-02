@@ -14,10 +14,15 @@ Il faut Python avec `bpy`, `numpy`, `scipy`, `pillow` et `meshoptimizer`, et les
 6. `tetes-vivantes/tout.sh thetis idaia naiade dryade oreade charite baigneuse ondine` : les femmes d'aujourd'hui. Une seule peau, du front aux pieds, sur le corps MakeHuman (CC0), avec les expressions. Les scripts travaillent dans `/tmp/mh2` et `/tmp/tete3d`. Deux minutes pour les huit.
    - `base2.py`, `reperes2.py`, `marges.py` : une fois pour toutes, le corps de départ et ses repères du visage ;
    - `tete2.py` : la tête, sculptée d'après les 478 repères du portrait, et ses neuf expressions ;
-   - `peau2.py` : la peau. Le teint est uni ; seuls le grain, les sourcils et les lèvres viennent du portrait ;
+   - dans `tete2.py`, `canons` applique les proportions des dessinateurs : le nez prend un tiers du visage, le bas un tiers, l'aile du nez tombe sous le coin de l'œil. `canon.py <noms>` les mesure ;
+   - `mains.py` : une fois pour toutes, des mains détendues (flexion et écart de chaque doigt dans `DOIGTS`), des doigts plus fins, le rose des jointures et l'ombre entre les doigts ;
+   - `affiner.py` : une fois pour toutes, resserre la maille autour du nez (les anciens numéros de points ne changent pas) ;
+   - `nezsculpt.py` : le nez, sculpté par volumes, avec les réglages de chacune dans `NEZ`. `nez4.sh <noms>` le montre en argile à côté de la photo ;
+   - `peau2.py`, `peau3.py` : la peau et le maquillage. Le teint est uni ; le grain, les sourcils et les lèvres viennent du portrait ; la racine des cheveux est peinte fil par fil ;
+   - `joyaux.py` (un dossier plus haut) : colliers, boucles d'oreilles, fibules, bracelets. `aTete.w` dit la matière du bijou ;
    - `assemble.py` : robe, cheveux, parures, finesses, puis écriture dans `donnees/nymphes.*`. Il se sert de `chevelures.py` (les mèches, dont la carte graphique dessine les fils), `coiffes.py` (diadème, couronnes), `etoffer.py` (plis de la robe) et de quelques outils de `visages.py`, l'ancienne greffe, qui ne se lance plus ;
    - `fentes.py idaia` : cherche les bords ouverts et les sommets jumeaux qui se sépareraient.
-7. Les héros gardent la tête de `outils/portraits/tetes3d`. Dans l'ordre : `heros_parlent.py` (les mêmes expressions, portées sur leur tête et leur barbe), `couture.py` (les deux bords d'une couture bougent ensemble, sinon le front s'ouvre d'un cheveu), `heros_peau.py` (un seul teint, le cou sans barbe égarée ; il repart de l'image rangée dans le dernier commit), puis `node outils/tasser.mjs tetes`. Ne jamais lancer deux scripts qui écrivent `tetes.json` en même temps.
+7. Dans `tetes-heros/`, les nouvelles têtes des héros (`heros2.py`), pas encore dans le jeu. D'ici là, les héros gardent la tête de `outils/portraits/tetes3d`. Dans l'ordre : `heros_parlent.py` (les mêmes expressions, portées sur leur tête et leur barbe), `couture.py` (les deux bords d'une couture bougent ensemble, sinon le front s'ouvre d'un cheveu), `heros_peau.py` (un seul teint, le cou sans barbe égarée ; il repart de l'image rangée dans le dernier commit), puis `node outils/tasser.mjs tetes`. Ne jamais lancer deux scripts qui écrivent `tetes.json` en même temps.
 8. `tetes-vivantes/col_plein.py` : bouche les trous de peau au ras du col des hommes. Une seule fois, après chaque `exporter_h.py`, puis `node outils/tasser.mjs hommes`.
 
 `voir_f.py` et `voir_h.py` donnent une image de contrôle sans ouvrir le jeu.
