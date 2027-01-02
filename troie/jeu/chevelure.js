@@ -103,7 +103,7 @@ class Chevelure {
   vivre(dt, x, z, mou) {
     const neuf = this.frais, r = Os.f.r; if (this.mou < 0 || neuf) this.mou = mou; else this.mou += (mou - this.mou) * Math.min(1, dt * .8); this.corps.suivre(this.B, this.TB); [[7, 8], [8, 9], [11, 12], [12, 13]].forEach(([i, j], n) => { const o = [0, 12, 6, 18][n]; for (const [q, b] of [[0, i], [3, j]]) { const R = r[b] || r[i]; placer(this.B, i, R[0], R[1], R[2], v_); fois(this.TB, v_[0], v_[1], v_[2], v_); this.A[o + q] = v_[0]; this.A[o + q + 1] = v_[1]; this.A[o + q + 2] = v_[2]; } });
     if (!neuf) { const d = H(this.X - this.X0, this.Y - this.Y0, this.Z - this.Z0); if (d > .4) this.frais = true; } this.X0 = this.X; this.Y0 = this.Y; this.Z0 = this.Z; this.c0.set(this.c); this.viser(); const raf = vent.rafale(x, z), k = .42 / Math.sqrt(this.ec), wx = vent.x * raf * k, wz = vent.z * raf * k;
-    if (this.frais) { this.frais = false; this.p.set(this.c); this.c0.set(this.c); this.v.fill(0); for (let i = 0; i < 90; i++) this.tourner(1 / 75, 1, wx, wz); } else if (dt > 1e-5) { const n = borne(Math.ceil(dt * 130), 1, 8); for (let s = 1; s <= n; s++) this.tourner(dt / n, s / n, wx, wz); }
+    if (this.frais) { this.frais = false; this.p.set(this.c); this.c0.set(this.c); this.v.fill(0); for (let i = 0; i < 90; i++) this.tourner(1 / 75, 1, wx, wz); } else if (dt > 1e-5) { const n = borne(Math.ceil(dt * (this.pres ? 130 : 75)), 1, 8); for (let s = 1; s <= n; s++) this.tourner(dt / n, s / n, wx, wz); }
     this.ecrire();
   }
   ecrire() {
@@ -119,11 +119,11 @@ class Chevelure {
 export class Chevelures {
   constructor(sc, so) { this.sc = sc; this.so = so; this.L = new Map(); this.t0 = 0; this.cout = 0; }
   veut(k, m, jeu) { return !!jeu.cine && m < 2600 && coiffee(k); }
-  mettre(a, k, rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, reg) { let c = this.L.get(a); if (!c) this.L.set(a, c = new Chevelure(this.sc, k, this.so.geos[k][0].attributes)); c.vu = 1; c.a = a; c.poser(rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, reg); c.mesh.position.set(x, y, z); c.mesh.scale.setScalar(ec); }
+  mettre(a, k, rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, reg) { let c = this.L.get(a); if (c && c.k !== k) { c.jeter(this.sc); c = null; } if (!c) this.L.set(a, c = new Chevelure(this.sc, k, this.so.geos[k][0].attributes)); c.vu = 1; c.a = a; c.poser(rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, reg); c.mesh.position.set(x, y, z); c.mesh.scale.setScalar(ec); }
   finir(jeu, cam) {
     if (!this.L.size) return; const t = heure(jeu), dt = borne(t - this.t0, 0, .1); this.t0 = t; if (!jeu.cine) { for (const c of this.L.values()) c.jeter(this.sc); this.L.clear(); return; } const d0 = performance.now();
     for (const c of this.L.values()) { c.mesh.visible = !!c.vu; if (!c.vu) { c.frais = true; continue; } c.vu = 0; const P = c.mesh.position, a = c.a; c.vivre(dt, P.x, P.z, a.mouille ?? lisse(PROJ.uRui.value.x, .12, .85));
-      const d = Math.max(1, cam.position.distanceTo(P)), px = c.u.uHau.value / (2 * Math.tan(cam.fov * Math.PI / 360) * d) * c.ec, n = Math.round(c.m.n * borne(px / 820, .16, 1)); c.g.instanceCount = n; c.u.uGros.value = Math.sqrt(c.m.n / n) ** 1.1; c.u.uEc.value = c.ec; c.u.uMou.value = c.mou; }
+      const d = Math.max(1, cam.position.distanceTo(P)), px = c.u.uHau.value / (2 * Math.tan(cam.fov * Math.PI / 360) * d) * c.ec, n = Math.round(c.m.n * borne(px / 820, .16, 1)); c.g.instanceCount = n; c.pres = px > 380; c.u.uGros.value = Math.sqrt(c.m.n / n) ** 1.1; c.u.uEc.value = c.ec; c.u.uMou.value = c.mou; }
     this.cout = mel(this.cout, performance.now() - d0, .05);
   }
 }
