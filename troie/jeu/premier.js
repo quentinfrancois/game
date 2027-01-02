@@ -14,6 +14,7 @@ import { brume } from './brume.js';
 import { AUBE, lent, face, vers } from './plans.js';
 import { Demarche, eauProfonde } from './demarche.js';
 import { Galene } from './galene.js';
+import { TOMBE } from './figures.js';
 
 const S = Math.sin, C = Math.cos, R = Math.random, TAU = Math.PI * 2, mel = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
 // le camp des Troyens, derrière sa palissade, entre la plage et la ville
@@ -73,7 +74,7 @@ export function prologue(j, r) {
   T.regarde = A; A.regarde = T; for (const f of SOEURS) f.regarde = T; ranger('mer');
   const long = innerWidth > innerHeight * 1.9, bulle = long ? .26 : .12; // sur un téléphone couché, la bulle couvre le bas de l'image : on les montre plus haut
   const astre = [-.055, .072, .99], c = j.cine = { t: 0, tp: 0, plan: 'large', fig: [A, T, ...SOEURS], cam: null, dit: 0, flou: .6, sortie: 1, astres: [[-.62, .34, .62], astre], musique: 'thetis', ...SOIR }; c.soleil_ = new THREE.Vector3(...astre).normalize(); j.figurants = c.fig; for (const n of j.navires) { n.m.visible = false; j.M.detacher(n.m); } /* ni nef, ni sa trace dans le sable */ r.armada.cacher(); const autres = j.bats.filter(b => !b.cache); for (const b of autres) b.cache = true; /* on est en Thessalie : Troie et ses gardes n'existent pas encore */ uni.nuit.value = j.nuitVers = .18; uni.dore.value = .8; j.noircir(1);
-  const eau = c.eau = new Galene(j, lieu(20)), N0 = { mer: 0, t: 0 }; j.M.vives.m.visible = false; /* la mer retient son souffle : pas de vague qui se brise devant l'objectif */ let v = 0, goutte = 0;
+  TOMBE.uTombe.value = 1; const eau = c.eau = new Galene(j, lieu(20)), N0 = { mer: 0, t: 0 }; j.M.vives.m.visible = false; /* la mer retient son souffle : pas de vague qui se brise devant l'objectif */ let v = 0, goutte = 0;
   // l'image et la musique partent ensemble : on attend que le morceau soit lu et que l'appareil laisse sortir le son. L'orchestre entre à huit secondes : on le prend juste avant
   const son = j.son, AIR = 7.35; let lu = !son?.charger, seuil = 0; c.att = 0; c.musique = 'rien'; if (!lu) { son.charger('thetis').catch(() => { }).finally(() => lu = true); son.ouvrir(); }
   const partir = dt => { c.att += dt; if (!lu && c.att < 9) return false; if (son?.muet || !son?.charger || son.libre || seuil > 1 && c.att - seuil > 1.6) { j.dire('seuil', null); c.musique = 'thetis'; son?.taire?.(.3); son?.musique?.('thetis', .3, AIR); return true; } if (!seuil && c.att > .5) { seuil = 1; j.dire('seuil', () => { seuil = Math.max(1.001, c.att); son.ouvrir(); }); } return false; };
@@ -83,7 +84,7 @@ export function prologue(j, r) {
     if (c.plan === k || c.fini) return; c.plan = k; c.tp = 0; c.coupe = 1; c.flou = { soeurs: .25, calme: .45, surgir: .5, gloire: .3 }[k] ?? .6; c.clarte = k === 'lui' ? [1.5, .62, .5] : SOIR.clarte; /* lui, il a le soleil en face */ c.rayons = { surgir: .34, gloire: .45, calme: .4 }[k] ?? .3; j.figurants = k === 'lui' || k === 'large' ? c.fig : c.fig.filter(f => f !== A); // sa lance passerait devant l'objectif
     if (k === 'gloire') { ranger('marche'); poser(19.5); } else if (k === 'marche') poser(7.5); else if (!['calme', 'surgir'].includes(k)) { if (k === 'soeurs') { ranger('soeurs'); for (const f of SOEURS) f.regarde = A; } pas.arrivee(); } // dès qu'on la quitte des yeux, elle est arrivée
   };
-  const fin = () => { if (c.fini) return; c.fini = 1; j.dire('bulle', null); j.dire('carton', null); j.dire('seuil', null); for (const b of autres) b.cache = false; c.eau = null; eau.fermer(); j.M.vives.m.visible = true; arrivee(j, r); };
+  const fin = () => { if (c.fini) return; c.fini = 1; j.dire('bulle', null); j.dire('carton', null); j.dire('seuil', null); for (const b of autres) b.cache = false; c.eau = null; eau.fermer(); TOMBE.uTombe.value = 0; j.M.vives.m.visible = true; arrivee(j, r); };
   const rester = ['thetis', 'Reste, et tu vivras vieux, aimé, oublié. Pars, et tu mourras jeune, et l’on dira ton nom tant qu’il y aura des hommes.', { choix: [['rester', 'Rester'], ['partir', 'Partir']], grand: 1 }];
   const choisir = k => {
     if (c.fini) return; if (k === 'partir') return j.parler([['achille', 'Je pars.'], ['thetis', 'Alors écoute encore ta mère. Le premier qui touchera le sable de Troie y mourra. Que ce ne soit pas toi.']], () => { j.noircir(1); c.suite = [[1.1, () => j.carton({ titre: 'Kléos', bas: 'La gloire : ce que l’on dit encore de toi quand tu n’es plus là.', t: 6 })], [7.3, () => j.carton({ mot: 1, titre: 'Des années plus tard, à la table d’un roi, un aède aveugle chante cette histoire. Un inconnu l’écoute, et cache ses yeux sous son manteau.', t: 10.6 })], [17.8, fin]]; c.ts = 0; }, { ligne: i => voir(i ? 'adieu' : 'lui') });

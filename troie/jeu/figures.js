@@ -49,7 +49,7 @@ float grain(vec2 p, float n){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f)
 `;
 export const FIGURE = `if(vTete.z < .3){ int kC = int(vTete.x*8.+.5); vec3 q = c; gRu = ma.g; gMe = ma.b;
  if(kC == 1){ q = mix(c/vec3(.431,.184,.078), vec3(1.), .5)*uTon*uHale*uTete.y*.95; gRu = .52; gMe = 0.; gF9 = .45; gE += q*vec3(.085,.030,.014); }
- else if(kC == 4){ if(vTete.w > 1.2) discard; ${FILS('vMapUv.x', 'vMapUv.y', 'max(vTete.w, 0.)*3.')} if(vTete.w < -.05) cvF *= smoothstep(.02, .16, vMapUv.y)*(1.-smoothstep(.66, .84, vMapUv.y)); diffuseColor.a = cvF; q = (mix(uChA, uChB, toF)*ombF)*uTete.y*vTete.y*(gl_FrontFacing ? 1. : .55); gRu = .68+.12*hF.x; gMe = 0.; gF9 = .28; if(vTete.w < -.05){ q *= .17; gF9 = 0.; gRu = 1.; fond_ = 0.; } gE += q*.10; }
+ else if(kC == 4){ if(vTete.w > 1.2) discard; ${FILS('vMapUv.x', 'vMapUv.y', 'max(vTete.w, 0.)*3.')} if(vTete.w < -.05) cvF *= smoothstep(.02, .16, vMapUv.y)*(1.-smoothstep(.66, .84, vMapUv.y)); cvF = mix(cvF, 1.-pow(1.-cvF, 5.), smoothstep(.006, .03, lF)); /* de loin, les mèches qui se recouvrent ne laissent plus voir la mer au travers */ diffuseColor.a = cvF; q = (mix(uChA, uChB, toF)*ombF)*uTete.y*vTete.y*(gl_FrontFacing ? 1. : .55); gRu = .68+.12*hF.x; gMe = 0.; gF9 = .28; if(vTete.w < -.05){ q *= .17; gF9 = 0.; gRu = 1.; fond_ = 0.; } gE += q*.10; }
  else if(kC == 0 && vTete.w > .1){ // les bijoux : or, argent, perle, gemme ; le ciel, l'horizon et la terre s'y reflètent
   int mB = int(vTete.w/.15+.5); vec3 nB = normalize(vNormal)*(gl_FrontFacing ? 1. : -1.), vB = normalize(vViewPosition), rB = normalize((vec4(reflect(-vB, nB), 0.)*viewMatrix).xyz); float nV = clamp(dot(nB, vB), 0., 1.), jB = 1.-.80*uLune; float ha_ = grain(vRepos.xy*520.+vRepos.z*300., 9999.)-.5; vec3 cB = (mix(vec3(.16,.10,.06), vec3(.92,.90,.87), smoothstep(-.42, .50, rB.y+.16*ha_))*(1.-.62*exp(-pow((rB.y+.22)*4.5, 2.)))+1.3*pow(max(0., dot(rB, normalize(vec3(.35,.75,.55)))), 20.))*jB; gF9 = 1.;
   if(mB < 2){ q = vec3(.80,.44,.115); gMe = 1.; gRu = .30+.10*ha_; gE += q*cB*.34; }
@@ -110,6 +110,15 @@ export const VENT_FIGURE = (relief = true) => `{ int kF = int(aVie.w+.5); if(kF 
   vec2 q = n*(A*(sin(a1)+.6*sin(a2)+.35*sin(a3))+B)+d*(s*F*.07)+(iSou.x != 0. ? iSou.zw*(s*.62) : vec2(0.)); float re = dot(q, n); if(re < 0.) q -= n*re*.92; pR.xz += q; pR.y += s*(.05*F*sous+.5*dot(q, q));
   ${relief ? 'float co = dot(nR.xz, n) < 0. ? -1. : 1.; nR.xz -= vec2(n.y, -n.x)*(co*A*(3.*cos(a1)+3.*cos(a2)+3.15*cos(a3))/R); nR.y -= co*(A*(5.*cos(a1)-4.5*cos(a2)+4.2*cos(a3))-B*1.3); nR = normalize(nR);' : ''} }
  else if(kF == 7)${MECHE} } }`;
+
+// une étoffe pend. Attachée au tibia, la robe se retroussait quand le talon se lève derrière : son pan recule et traîne un peu, mais ne remonte plus avec la jambe
+export const TOMBE = { uTombe: { value: 0 } }; // 1 dans une scène où l'on marche, 0 ailleurs (à cheval, en danse)
+export const TOMBER = `uniform float uTombe;
+vec3 tomber(vec3 v, vec3 r){ if(uTombe < .5 || int(aVie.w+.5) != 6 || r.y > .90) return v; vec4 a = vec4(0.), b = a, c = a; float m = iAnim.z; if(m < .995) lireOs(iAnim.x, 0, 1.-m, a, b, c); if(m > .005) lireOs(iAnim.y, 0, m, a, b, c);
+ vec4 h0 = vec4(r.x*.55, .98, r.z*.45, 1.); vec3 h = vec3(dot(a, h0), dot(b, h0), dot(c, h0)), d = v-h, d0 = r-h0.xyz; float t = atan(-d.z, -d.y), lim = max(atan(-d0.z, -d0.y), 0.)+.16, e = max(t-lim, 0.), L = length(d.yz), L0 = length(d0.yz);
+ float u = 1.-smoothstep(.80, .90, r.y), t2 = min(t, lim)+.16*(1.-exp(-e/.16)); L = mix(L, L0, smoothstep(0., .30, e)*.9); L = mix(L, max(L, L0*.97), smoothstep(.03, -.05, r.z)); return mix(v, vec3(v.x, h.y-cos(t2)*L, h.z-sin(t2)*L), u); }`;
+const PEAU_OS = 'vec3(dot(oA, pR), dot(oB, pR), dot(oC, pR))';
+export const pendre = s => s.replace(PEAU_OS, `tomber(${PEAU_OS}, pR.xyz)`);
 
 // les hommes : peau au teint du visage, étoffe teinte par l'armée (rouge de l'image de matière), métal à la couleur de la troupe
 export const HOMME = `int kC = int(vTete.x*8.+.5); float gr = hs(has+3.);
