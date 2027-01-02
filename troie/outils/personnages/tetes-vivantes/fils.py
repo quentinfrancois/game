@@ -4,7 +4,7 @@ import sys,os,json,numpy as np
 sys.path[:0]=['/tmp/mh2','/tmp/tete3d','/home/user/game/troie/outils/personnages']
 from scipy.spatial import cKDTree
 import chevelures as ch;from chevelures import norme,lis,rang,adoucir,cadre
-TRESSES={'cymodoce'};ARGENT=dict(doris=.07);NN=24;ML=12;DOS='/tmp/ch/'
+TRESSES={'cymodoce'};BOUCLES={'thalie'};ARGENT=dict(doris=.07);NN=24;ML=12;DOS='/tmp/ch/'
 def couper(P,n):
     l=rang(P[None])[0];u=np.linspace(0,l[-1],n)
     from scipy.interpolate import CubicSpline
@@ -66,7 +66,7 @@ def ecrire():
     pos=lambda x:np.round(x/3.2*32767).astype('i2');u8=lambda x:np.round(np.clip(x,0,1)*255).astype('u1');s8=lambda x:np.round(np.clip(x,-1,1)*127).astype('i1')
     for f in sorted(glob(DOS+'*.npz')):
         n=os.path.basename(f)[:-4];z=np.load(f);br=np.c_[z['gi'],z['gj']].astype('u2');at=np.c_[u8(z['be']),u8(z['se']),u8(z['lo']),u8((z['u']+1.28)/2.56*1.)].astype('u1');at2=np.c_[u8(z['h']*.5+.5),u8(z['W'][z['gi']]/.04),u8(z['so'][z['gi']]/2),u8(z['x'] if 'x' in z.files else z['u']*0)].astype('u1')
-        T[n]=dict(g=len(z['D']),l=len(z['le']),n=len(br),D=met(pos(z['D'])),M=met(pos(z['M'])),O=met(s8(z['O'])),a=met(u8(z['ao'])),t=met(u8(z['tete'])),L=met(np.round(np.c_[z['LO'],z['LI']]*50000).astype('u2')),m=met(u8(z['mob'])),e=met(z['le'].astype('u2')),i=met(z['i3'].astype('u1')),w=met(u8(z['w3'])),b=met(br),q=met(np.c_[at,at2]),**(dict(s=72,z=.052) if n in TRESSES else {}))
+        T[n]=dict(g=len(z['D']),l=len(z['le']),n=len(br),D=met(pos(z['D'])),M=met(pos(z['M'])),O=met(s8(z['O'])),a=met(u8(z['ao'])),t=met(u8(z['tete'])),L=met(np.round(np.c_[z['LO'],z['LI']]*50000).astype('u2')),m=met(u8(z['mob'])),e=met(z['le'].astype('u2')),i=met(z['i3'].astype('u1')),w=met(u8(z['w3'])),b=met(br),q=met(np.c_[at,at2]),**(dict(s=72,z=.052) if n in TRESSES else dict(s=46) if n in BOUCLES else {}))
     open(D_+'chevelures.bin','wb').write(bytes(B));json.dump(T,open(D_+'chevelures.json','w'),separators=(',',':'));print('chevelures.bin',round(len(B)/1e3),'Ko',{k:(v['g'],v['l'],v['n']) for k,v in T.items()})
 if __name__=='__main__':
     if '--ecrire' in sys.argv:ecrire()
