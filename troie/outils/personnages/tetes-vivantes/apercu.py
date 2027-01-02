@@ -16,6 +16,6 @@ for n in sys.argv[1:]:
             d=np.hypot(pp[...,0]-c0[0],pp[...,1]-c0[1]);z_=oe&(abs(pp[...,0]-c0[0])<.02);o=(pp[...,1]-c0[1]);k[z_]=(np.array([.50,.46,.43])*(1-.45*np.clip((o+.001)/.006,0,1))[...,None])[z_];i=z_&(d<.0062);k[i]=(np.array([.13,.075,.036])*(1.5-.9*(d/.0062))[...,None])[i];k[z_&(d<.0025)]=.003
         V_=np.array([-s_,0,c_]);L1=np.array([c_,0,s_])*-.5+np.array([0,.5,0])+V_*.75;L1/=np.linalg.norm(L1);w=nn@L1;l=np.clip((w+.35)/1.35,0,1)[...,None]**np.array([.85,1.05,1.15]);H=L1+V_;H/=np.linalg.norm(H);sp=np.clip(nn@H,0,1);br=(.05*sp**18+.05*sp**60)[...,None]*(t_<a1)[...,None]+(oe*.8)[...,None]*(sp[...,None]**400);im=k*(l*1.05+.20)+br;im[t_<0]=[.030,.034,.045];g=(np.clip(srgb(im*1.1),0,1)*255).astype('u1');return np.asarray(Image.fromarray(g).resize((620,620),Image.LANCZOS))
     c_=lambda g:g[150:520,110:480] if 0 else g
-    q=[app(v,0.,(),E=6300.,cy=1.630),app(v,.42,(),E=6300.,cy=1.630)]
+    q=[app(v,0.,(),E=6300.,cy=1.630),app(v+U['cligne'],0.,(('cligne',1.),),E=6300.,cy=1.630)]
     R.append(np.hstack(q))
 Image.fromarray(np.vstack(R)).save('/tmp/vues/AP_'+sys.argv[1]+'.jpg',quality=93)

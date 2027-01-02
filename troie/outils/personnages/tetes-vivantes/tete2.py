@@ -118,6 +118,8 @@ def fabriquer(n,sym=.8,lisse=.0015):
                 X=pose();e=X-c;d_=np.linalg.norm(e,axis=1);ja=.0004+.0008*it;m_=(d_<r+ja)&(d_>r*.60)&(e[:,2]>-.002);dd=e/d_[:,None]*(r+ja-d_)[:,None]*m_[:,None]
                 if it:U['cligne'][k]+=dd
                 else:v[k]+=dd
+            if it and n in MER: # le revers de la paupière reste derrière elle : il perçait en petits traits noirs
+                no_=normales(v,tri(B['f'][~DEDANS]))[k];e=v[k]-c;d_=np.linalg.norm(e,axis=1);rv=((no_*e).sum(1)/d_<.15)&(d_<r+.0045)&(e[:,2]>0);X=pose();e=X-c;d_=np.linalg.norm(e,axis=1);U['cligne'][k]+=e/d_[:,None]*(np.minimum(d_,r+.0003)-d_)[:,None]*rv[:,None]
     # le nez : sculpté par volumes dans la maille fine, la planche garde la place d'avant
     P=T(q[[129,358,2]]);F_=tri(B['f'][~DEDANS]);nb=np.unique(F_);k=nb[(abs(v[nb,0])<.003)&(v[nb,1]>P[2,1]+.004)&(v[nb,1]<P[2,1]+.022)];tip=v[k[v[k,2].argmax()]]*[0,1,1]
     zone=np.unique(B['f'][(B['f']>=N_FIN).any(1)&~DEDANS]);A=(P[1,0]-P[0,0])/2*1000;v,nar,vu,aon,fon=sculpter(v,F_,n,abs(A),(P[2,1:]-tip[1:])*1000,tip,zone,poche=NARINES)

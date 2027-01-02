@@ -195,7 +195,7 @@ COUPES=dict(
  galatee=lambda *a:longue(*a,points=36,front=29,longueur=(.44,.58),onde=.150,boucle=(.0070,.0165),volume=.020,leve=.007,relief=.55,joue=.30,nb=(70,74,70),larg=(0.0240,0.0180,0.0140),fous=34,derriere=1.),
  glauce=lambda *a:longue(*a,points=34,front=29,longueur=(.46,.60),onde=.24,boucle=(.0030,.0080),volume=.014,leve=.005,joue=.30,fous=30,larg=(0.0224,0.0165,0.0130),nb=(78,80,74),derriere=1.),
  cymodoce=lambda *a:tresses(*a),
- doris=lambda *a:longue(*a,points=36,front=29,longueur=(.34,.45),onde=.100,boucle=(.0170,.0320),volume=.046,leve=.014,relief=.85,nb=(68,72,66),larg=(0.0267,0.0206,0.0163),joue=.30,fous=34,derriere=1.),
+ doris=lambda *a:longue(*a,points=36,front=29,longueur=(.34,.45),onde=.112,boucle=(.0190,.0330),volume=.041,leve=.014,relief=.95,nb=(68,72,66),larg=(0.0267,0.0206,0.0163),joue=.30,fous=34,derriere=.45),
  thalie=lambda *a:anglaises(*a,n=430,chute=(.030,.070),sortie=(.022,.052),rayon=(.0060,.0105)))
 DERNIER={}
 def coiffer(nom,p,F,lots,graine=3,ligne=None):
