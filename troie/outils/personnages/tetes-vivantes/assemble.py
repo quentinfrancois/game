@@ -7,8 +7,8 @@ from exporter import simpl,SIMP;from etoffer import etoffer,raffiner,normales as
 from tete2 import *;from peau2 import *;from peau3 import peindre
 import outils3d as o3
 D=V.D;NT=V.NT;lire=V.lire
-CHV={k:(v[:3],v[3:]) for k,v in dict(thetis=(.036,.0165,.0082,.300,.155,.078),idaia=(.050,.0125,.0045,.420,.135,.042),naiade=(.0095,.0062,.0052,.088,.058,.046),dryade=(.0100,.0060,.0044,.105,.062,.040),oreade=(.070,.0135,.0040,.560,.150,.036),charite=(.120,.060,.021,.700,.440,.190),baigneuse=(.018,.0080,.0040,.165,.080,.038),ondine=(.034,.0095,.0042,.290,.092,.034)).items()}
-IRIS=dict(thetis=(.070,.165,.140),idaia=(.100,.135,.085),naiade=(.085,.130,.140),dryade=(.075,.036,.016),oreade=(.080,.145,.190),charite=(.085,.140,.175),baigneuse=(.105,.108,.036),ondine=(.108,.112,.048))
+CHV={k:(v[:3],v[3:]) for k,v in dict(thetis=(.036,.0165,.0082,.300,.155,.078),idaia=(.052,.0165,.0065,.440,.170,.058),naiade=(.0095,.0062,.0052,.088,.058,.046),dryade=(.0100,.0060,.0044,.105,.062,.040),oreade=(.070,.0135,.0040,.560,.150,.036),charite=(.120,.060,.021,.700,.440,.190),baigneuse=(.018,.0080,.0040,.165,.080,.038),ondine=(.034,.0095,.0042,.290,.092,.034)).items()}
+IRIS=dict(thetis=(.070,.165,.140),idaia=(.100,.135,.085),naiade=(.085,.130,.140),dryade=(.058,.024,.009),oreade=(.080,.145,.190),charite=(.085,.140,.175),baigneuse=(.104,.098,.028),ondine=(.098,.094,.030))
 OURLET=dict(dryade=.60,oreade=.60) # le chiton court des chasseresses
 FORMES=['cligne','machoire','sourire','ou','large','serre','dents','leve','fronce']
 ONGLES=None

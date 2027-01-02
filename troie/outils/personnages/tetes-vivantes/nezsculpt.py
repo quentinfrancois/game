@@ -1,16 +1,16 @@
 # nezsculpt.py : un vrai nez, sculpté par volumes (pointe ronde, deux ailes, cloison, narines creusées) fondus dans le visage. Mesures en millimètres, depuis la pointe.
 import numpy as np;from scipy.spatial import cKDTree
 # propre à chacun : larg = demi-largeur aux ailes (×), pointe = rayon, double = écart des deux dômes, aile = hauteur et épaisseur (×), narine = ouverture (×), chute = la cloison descend (mm), releve = pointe relevée (mm)
-DEF=dict(larg=1.,pointe=7.6,double=1.8,aile=1.,narine=1.,chute=0.,releve=0.,avance=0.,sillon=.6,arete=0.)
+DEF=dict(larg=1.,pointe=7.6,double=1.8,aile=1.,narine=1.,chute=0.,releve=0.,avance=0.,sillon=.75,arete=.8,fond=6.8,fonda=3.5)
 NEZ=dict(
- thetis=dict(larg=.94,pointe=7.5,double=1.5,aile=1.0,narine=1.0,chute=.3),
- idaia=dict(larg=.88,pointe=7.0,double=1.7,aile=.98,narine=.86,chute=.9),
- dryade=dict(larg=.92,pointe=7.9,double=2.5,aile=1.05,narine=1.22,chute=-.3),
- oreade=dict(larg=.91,pointe=7.7,double=1.8,aile=1.0,narine=.92,chute=.5),
- naiade=dict(larg=.90,pointe=7.4,double=1.7,aile=.98,narine=1.02,chute=.3),
- charite=dict(larg=.85,pointe=6.9,double=1.4,aile=.94,narine=.9,chute=.9),
- baigneuse=dict(larg=.90,pointe=7.9,double=1.8,aile=.96,narine=.95,chute=1.1),
- ondine=dict(larg=.90,pointe=7.3,double=1.6,aile=.97,narine=1.05,chute=.6),
+ thetis=dict(larg=0.97,pointe=5.9,double=2.1,aile=.88,narine=.86,chute=.7),
+ idaia=dict(larg=0.95,pointe=5.7,double=2.2,aile=.86,narine=.76,chute=1.2),
+ dryade=dict(larg=0.99,pointe=6.6,double=2.7,aile=.95,narine=1.05,chute=.1),
+ oreade=dict(larg=0.96,pointe=6.0,double=2.2,aile=.88,narine=.80,chute=.9),
+ naiade=dict(larg=0.96,pointe=5.9,double=2.1,aile=.87,narine=.86,chute=.7),
+ charite=dict(larg=0.94,pointe=5.6,double=1.9,aile=.84,narine=.78,chute=1.2),
+ baigneuse=dict(larg=0.97,pointe=6.2,double=2.2,aile=.86,narine=.82,chute=1.3),
+ ondine=dict(larg=0.96,pointe=5.8,double=2.0,aile=.87,narine=.88,chute=.9),
  achille=dict(pointe=8.4,double=2.2,aile=1.12,narine=1.0),ulysse=dict(pointe=9.0,double=2.2,aile=1.15,narine=1.05),agamemnon=dict(pointe=9.3,double=2.3,aile=1.2,narine=1.05),menelas=dict(pointe=9.0,double=2.2,aile=1.16,narine=1.),ajax=dict(pointe=9.6,double=2.6,aile=1.22,narine=1.1),diomede=dict(pointe=8.6,double=2.2,aile=1.12,narine=1.),patrocle=dict(pointe=8.5,double=2.2,aile=1.12,narine=1.),hector=dict(pointe=9.,double=2.3,aile=1.16,narine=1.05),paris=dict(pointe=8.3,double=2.,aile=1.08,narine=.95),enee=dict(pointe=8.9,double=2.2,aile=1.14,narine=1.))
 lis=lambda u,a,b:(lambda t:t*t*(3-2*t))(np.clip((u-a)/(b-a),0,1))
 def smin(a,b,k):h=np.clip(.5+.5*(b-a)/k,0,1);return b*(1-h)+a*h-k*h*(1-h)
@@ -27,18 +27,18 @@ class Nez:
     def __init__(s,P,N,A,S,g):
         """P, N : la peau d'avant (mm, depuis la pointe) ; A : demi-largeur aux ailes ; S : bas de la cloison (y, z)"""
         s.K=cKDTree(P);s.P=P;s.N=N;s.g=g;A=A*g['larg'];a=g['aile'];s.A=A;s.S=S;y0,z0=S;c=g['chute'];rl=g['releve'];s.rt=g['pointe'];s.dt=g['double'];s.T=np.array([0,-1.2+rl,-s.rt-.2+g['avance']])
-        s.al=np.array([A-5.2*a,y0+8.3,z0-4.1]);s.Ra=rep((-.42,.14,.89));s.raa=np.array([5.1*a,7.8*a,9.6]) # l'aile
-        s.b0=(0,y0+5.6-c*.5,z0+8.6);s.b1=(0,y0+2.7-c,z0+1.2);s.rb=(3.3,2.9) # la cloison
-        s.t0=(4.2,y0+5.5,z0+7.0);s.t1=(A*.56,y0+5.9,z0+2.4) # le bord souple de la narine, entre la pointe et l'aile
-        n=g['narine'];s.cn=np.array([A*.445,y0+1.7,z0-1.0]);s.Rn=rep((-.46,.02,.88));s.rn=np.array([2.7*n**.5,4.1*n**.5,4.7*n**.3])
+        s.al=np.array([A-5.0*a,y0+8.3*(.30+.70*a),z0-3.6]);s.Ra=rep((-.46,.10,.88));s.raa=np.array([4.7*a,7.7*a,9.2*(.4+.6*a)]) # l'aile
+        fe=a<=1.;s.rr=(2.3,2.3) if fe else (2.6,2.6);s.b0=(0,y0+5.6-c*.5-2.0*fe,z0+8.6+.6*fe);s.b1=(0,y0+2.7-c-.3*fe,z0+1.2);s.rb=(3.3,2.9) if a>1 else (3.6,2.8) # la cloison
+        s.t0=(4.4,y0+5.5+1.5*fe,z0+7.0);s.t1=(A*.58,y0+5.9+1.1*fe,z0+2.4) # le bord souple de la narine, entre la pointe et l'aile
+        n=g['narine'];s.cn=np.array([A*.445,y0+1.7,z0-1.0]);s.Rn=rep((-.46,.02,.88));s.rn=np.array([2.7*n**.6,4.1*n**.5,4.7*n**.3])
     def peau(s,p):
         d,i=s.K.query(p,k=14);w=np.exp(-(d/2.0)**2)+1e-12;w/=w.sum(-1,keepdims=True);return (((p[...,None,:]-s.P[i])*s.N[i]).sum(-1)*w).sum(-1)
     def plein(s,p):
         q=p*[1,1,1];x=np.abs(p[...,0]);q=np.stack([x,p[...,1],p[...,2]],-1);y0,z0=s.S;y,z=q[...,1],q[...,2]
         # la peau d'avant s'efface sous la pointe et autour des ailes, d'où le sillon
-        bas=(1-lis(-y,-y0-3.2,-y0-.4))*lis(z,z0-12.,z0-6.);e=s.g['sillon']*lis(-y,-5.5,1.)*bas+1.3*lis(-y,1.5,5.)*bas*lis(z,z0-7,z0-2.)*(1-lis(x,s.A-3,s.A+1));d=s.peau(p)+e
-        t=np.linalg.norm(q-(s.T+[s.dt,0,0]),axis=-1)-s.rt;al=elli(q,s.al,s.Ra,s.raa);d=smin(d,t,6.)
-        n_=smin(al,caps(q,s.t0,s.t1,2.6,2.6),4.6);d=smin(d,n_,3.0);co=caps(q,s.b0,s.b1,*s.rb);d=smin(d,co,2.8)
+        bas=(1-lis(-y,-y0-3.2,-y0-.4))*lis(z,z0-12.,z0-6.);e=s.g['sillon']*lis(-y,-5.5,1.)*bas+1.3*lis(-y,1.5,5.)*bas*lis(z,z0-7,z0-2.)*(1-lis(x,s.A-3,s.A+1));d=s.peau(p)+e+s.g['arete']*np.exp(-((x-7.6)/3.6)**2)*lis(y,-4.,4.)*(1-lis(y,22.,31.))
+        t=np.linalg.norm(q-(s.T+[s.dt,0,0]),axis=-1)-s.rt;al=elli(q,s.al,s.Ra,s.raa);d=smin(d,t,s.g['fond'])
+        n_=smin(al,caps(q,s.t0,s.t1,*s.rr),4.6);d=smin(d,n_,s.g['fonda']);co=caps(q,s.b0,s.b1,*s.rb);d=smin(d,co,3.4)
         se=caps(q,(3.2,y0+.5,z0-1.4),(s.A-6.0,y0+1.4,z0-7.0),1.5,2.0);return smin(d,se,2.4)
     def creux(s,p):
         q=np.stack([np.abs(p[...,0]),p[...,1],p[...,2]],-1);return elli(q,s.cn,s.Rn,s.rn)
@@ -88,5 +88,5 @@ def sculpter(v,F,n,A,S,tip,zone,g=None,poche=None):
     from scipy.sparse.linalg import spsolve;from scipy.sparse import identity
     li=np.ones(nb,bool);li[bord]=False;e_=np.linalg.norm(X[I]-X[J],axis=1);Wl=csr_matrix((1/np.maximum(e_,.05),(I,J)),(nb,nb));Wl=csr_matrix(Wl.multiply(1/np.maximum(np.asarray(Wl.sum(1)),1e-9)));A_=(identity(nb)-Wl).tocsr();Pl=P.copy();Pl[li]=spsolve(A_[li][:,li].tocsc(),-np.asarray(A_[li][:,~li]@P[~li]));vu=v.copy();vu[zone]=Pl/1000.+tip
     # l'ombre des creux du nez, lue dans le volume lui-même
-    N=s.grad(X,s.d);oc=sum((h-np.clip(s.d(X+N*h),0,h))/h*w_ for h,w_ in((1.,.16),(2.,.22),(3.6,.26),(6.,.22)));ao=np.full(len(v),np.nan);ao[zone]=np.maximum(np.clip(oc*1.05,0,1),nar[zone]) 
+    N=s.grad(X,s.d);oc=sum((h-np.clip(s.d(X+N*h),0,h))/h*w_ for h,w_ in((1.,.16),(2.,.22),(3.6,.26),(6.,.22)));ao=np.full(len(v),np.nan);ao[zone]=np.maximum(np.clip(oc*1.22,0,1),nar[zone]) 
     return out,nar,vu,ao,fo[:,0]

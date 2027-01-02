@@ -94,8 +94,12 @@ def peindre(t,p,F,uv,cheveux,marge,graine=3,rendu=None):
     V=np.zeros((N,N,4));V[m]=np.c_[bil(r['X'],fx[m],fy[m]),bil(r['w'],fx[m],fy[m])[:,:1]];w=(V[...,3]*face)[...,None];X=X*(1-w)+V[...,:3]*w;X*=1+rose[...,None]*np.array([.05,-.17,-.14]);X=maquiller(n,X,pu,nu,m,L,marge,ton) if n in FARD else X
     # sous la lèvre, le portrait porte une ombre noire, et d'un seul côté : il n'en reste qu'un creux doux, la lumière du jeu fait le reste
     le_=L[[61,146,91,181,84,17,314,405,321,375,291]];le_=le_[np.argsort(le_[:,0])];yl=np.interp(x,le_[:,0],le_[:,1]);zo=lisser(yl-y,-.0002,.0012)*lisser(y,L[152,1]-.002,L[152,1]+.010)*lisser(-ax,-.036,-.026)*(zz>.03)*m;zo=G(zo*1.,1.2)*m;li_=X@np.array([.3,.5,.2]);w_=(m&(y<yl-.0005))*1.;ba=G(li_*w_,26)/np.maximum(G(w_,26),1e-3);X=X*(1+zo*(np.maximum(1,.90*ba/np.maximum(li_,1e-4))-1))[...,None]
+    # le modelé du nez, au pinceau comme un maquilleur : les flancs de l'arête un peu plus sombres, un fil de lumière dessus, le dessous dans l'ombre
+    if 'nez' in t:
+        tp,A_,S_=t['nez'];xm,ym=ax*1e3,(y-tp[1])*1e3;K_=(zz>.04)*m;zn=lisser(ym,-3.,5.)*lisser(-ym,-34.,-20.);fl=np.exp(-((xm-(7.6+1.1*lisser(-ym,-9.,2.)))/2.7)**2)*zn;cr=np.exp(-(xm/2.1)**2)*lisser(ym,-1.,6.)*lisser(-ym,-34.,-16.);po=np.exp(-(xm/3.4)**2-((ym-.8)/2.6)**2);de=lisser(-nu[...,1],.15,.95)*(ym<1.)*(ym>S_[0]-1.5)*lisser(-xm,-A_-1.,-A_+4.);cl=np.exp(-((xm-A_*.56)/2.0)**2-((ym+3.2)/3.6)**2)
+        fl,cr,po,de,cl=(G(a*K_,1.)*m for a in(fl,cr,po,de,cl));X=X*(1-(.19*fl+.13*de+.10*cl)[...,None]*np.array([.80,1.06,1.14]))*(1+(.055*cr+.075*po)[...,None])
     # les narines
-    X*=1-so_[...,None]*np.array([.10,.17,.19]);no=G(lisser(narines(t,p,F,T_,Bc),.08,.80)*m,1.1)[...,None];X=X*(1-.93*no)+np.array([.030,.010,.008])*.93*no
+    X*=1-so_[...,None]*np.array([.10,.17,.19]);no=G(lisser(narines(t,p,F,T_,Bc),.14,.85)*m,1.5)[...,None];X=X*(1-.93*no)+np.array([.030,.010,.008])*.93*no
     # un grain de peau, léger
     br_=lambda a:(lambda q:q/q.std())(G(g.normal(size=(N,N)),a));sy=.013*br_(.9)+.010*br_(2.6)+.007*br_(7.);X*=np.exp(sy[...,None]*np.array([.9,1.05,1.1])*(lisser(y,1.462,1.530)*m)[...,None]*(1-.5*w))
     # la racine des cheveux : une lisière de petits cheveux, puis le crâne à leur couleur

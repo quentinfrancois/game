@@ -51,6 +51,21 @@ def clore(v):
     for c in(0,1):
         q=o[ha==bool(c)];dq=d[ha==bool(c)];kk=k[(v[k,1]>yk)==bool(c)];w=np.exp(-(np.linalg.norm(v[kk][:,None]-v[q][None],axis=-1)/.0032)**2);out[kk]=v[kk]+(w[:,:,None]*dq[None]).sum(1)/np.maximum(w.sum(1),1e-9)[:,None]*w.max(1)[:,None]
     return out
+CANON=dict(tiers=.0600,force=.85)
+def canons(Q,n):
+    """les proportions des dessinateurs : le nez prend un tiers du visage, le bas un tiers ; l'aile du nez tombe sous le coin de l'œil ; entre les yeux, la place d'un œil ; la fente des lèvres au tiers du bas ; les commissures sous le bord des iris"""
+    from scipy.interpolate import PchipInterpolator as Pc
+    Q=Q.copy();f=CANON['force'];so=Q[[105,334,52,282],1].mean();ne,bo,me=Q[2,1],Q[13,1],Q[152,1];T3=CANON['tiers']*(1.06 if HOM else 1.)
+    n1=so-(so-ne)+f*max(0,(so-ne)-T3);b1=(ne-me)-f*max(0,(ne-me)-T3);m1=n1-b1;o1=n1-b1*((ne-bo)/(ne-me)*.5+.5*.335);hi=Q[168,1]
+    dy=Pc([me-.06,me,bo,ne,hi,hi+.1],[m1-me,m1-me,o1-bo,n1-ne,0,0]);Q[:,1]+=dy(np.clip(Q[:,1],me-.059,hi+.09))
+    # les yeux : un peu plus grands, et l'écart se rapproche de la largeur d'un œil
+    oe=((abs(Q[33,0]-Q[133,0])+abs(Q[263,0]-Q[362,0]))/2);ec=abs(Q[133,0]-Q[362,0]);de=.5*max(0,ec-oe*1.05)/2*(0 if HOM else 1)
+    for a_,b_ in((33,133),(263,362)):
+        c=(Q[a_]+Q[b_])/2;g=np.exp(-(((Q[:,:2]-c[:2])/[.023,.020])**2).sum(1));Q[:,0]-=np.sign(c[0])*de*g
+        if not HOM:g=np.exp(-(((Q[:,:2]-c[:2]+[np.sign(c[0])*de,0])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*[.03,.03,0]*g[:,None]
+    # le nez : d'une aile à l'autre, l'écart des yeux
+    ec=abs(Q[133,0]-Q[362,0]);la=abs(Q[129,0]-Q[358,0]);k=1-f*max(0,1-ec*(1.10 if HOM else {'dryade':1.10}.get(n,1.0))/la);y1=Q[1,1];g=np.exp(-((Q[:,1]-y1+.003)/.011)**2)+.45*np.exp(-((Q[:,1]-y1-.016)/.010)**2);g=np.clip(g,0,1)*lisser(-abs(Q[:,0]),-.030,-.021);Q[:,0]*=1-(1-k)*g
+    return Q
 def fabriquer(n,sym=.8,lisse=.0015):
     z=np.load(f'/tmp/tete3d/r/{n}-tete.npz');Q=z['q'].astype(float);q=R0['q'].astype(float).copy();ok=R0['ok'];x=B['x'].astype(float)
     from scipy.spatial.distance import cdist
@@ -62,6 +77,7 @@ def fabriquer(n,sym=.8,lisse=.0015):
         c=(Q[a_]+Q[b_])/2;g_=np.exp(-(((Q[:,:2]-c[:2])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*[.05,.03,0]*g_[:,None]*(not HOM)
     g_=np.exp(-((Q[:,1]-Q[1,1]+.002)/.012)**2)*(abs(Q[:,0])<.024);Q[:,0]*=1-.03*g_*(not HOM);g_=lisser(-Q[:,1],-Q[13,1]-.012,-Q[152,1]-.004)*(abs(Q[:,0])>.012);Q[:,0]*=1-.02*g_*(not HOM)
     so_=[70,63,105,66,107,55,65,52,53,46,336,296,334,293,300,276,283,282,295,285];Q[so_,1]-=dict(thetis=.0026,idaia=.0022,oreade=.0018).get(n,.0012) # les sourcils à leur hauteur du portrait
+    Q=canons(Q,n)
     w=ok*1.;w[OVALE]*=.15;w[468:]=0;s,R,t=procruste(q,Q,w);R=np.eye(3);P=s*q;t=(w[:,None]*(Q-P)).sum(0)/w.sum();sim=lambda X:s*X+t
     d=Q-sim(q);d[OVALE,2]*=.0;d[:,2]*=.8
     k=ok.copy();k[468:]=False
@@ -100,7 +116,7 @@ def fabriquer(n,sym=.8,lisse=.0015):
     # le nez : sculpté par volumes dans la maille fine, la planche garde la place d'avant
     P=T(q[[129,358,2]]);F_=tri(B['f'][~DEDANS]);nb=np.unique(F_);k=nb[(abs(v[nb,0])<.003)&(v[nb,1]>P[2,1]+.004)&(v[nb,1]<P[2,1]+.022)];tip=v[k[v[k,2].argmax()]]*[0,1,1]
     zone=np.unique(B['f'][(B['f']>=N_FIN).any(1)&~DEDANS]);A=(P[1,0]-P[0,0])/2*1000;v,nar,vu,aon,fon=sculpter(v,F_,n,abs(A),(P[2,1:]-tip[1:])*1000,tip,zone,poche=NARINES)
-    return dict(v=v,vu=vu,U=U,O=O,s=s,Q=Q,q=q,T=T,z=z,n=n,narv=nar,aon=aon,zone=zone,fon=fon)
+    return dict(v=v,vu=vu,nez=(tip,abs(A),(P[2,1:]-tip[1:])*1000),U=U,O=O,s=s,Q=Q,q=q,T=T,z=z,n=n,narv=nar,aon=aon,zone=zone,fon=fon)
 def creux_nez(te,v,no,creux):
     """l'ombre des creux : lancer de rayons partout, sauf au nez où elle vient du volume sculpté (sa maille serrée rendait le calcul dix fois plus long)"""
     z=te['zone'];k=np.zeros(len(v),bool);k[z]=True;F=tri(B['f']);k2=k.copy();c=np.full(len(v),-1);g=np.round(v/.0022).astype(int);ic=z;_,pr,iv=np.unique(g[ic],axis=0,return_index=True,return_inverse=True);c=np.arange(len(v));c[ic]=ic[pr[iv.ravel()]];Fo=c[F];Fo=Fo[(Fo[:,0]!=Fo[:,1])&(Fo[:,1]!=Fo[:,2])&(Fo[:,2]!=Fo[:,0])] # le nez grossi sert d'écran aux voisins

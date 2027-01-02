@@ -7,9 +7,9 @@ import { vent } from './vent.js';
 
 const CHEMIN = .16, EN = 330, G = 11; // EN : bouffées des incendies, G par foyer
 const has = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
-const planche = (n, mip) => { const t = new THREE.TextureLoader().load(new URL(`../donnees/${n}.webp?v=1`, import.meta.url).href); t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; return t; };
+export const planche = (n, mip) => { const t = new THREE.TextureLoader().load(new URL(`../donnees/${n}.webp?v=1`, import.meta.url).href); t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; return t; };
 // ce que les deux films partagent : lire la matière en suivant son mouvement, puis l'éclairer
-const LIRE = (col, lig, my) => `uniform sampler2D uV, uM; uniform float uNu;
+export const LIRE = (col, lig, my) => `uniform sampler2D uV, uM; uniform float uNu;
 vec2 ou(float i, vec2 u){ return vec2((mod(i, ${col}.)+u.x)/${col}., 1.-(floor(i/${col}.)+1.-u.y)/${lig}.); }
 vec4 matiere(float i, float j, float f, vec2 u, out float face){ vec2 b = vec2(.006); u = clamp(u, b, 1.-b); vec3 m = texture2D(uM, ou(i, clamp(u, .07, .93))).rgb, n = texture2D(uM, ou(j, clamp(u, .07, .93))).rgb; face = mix(m.b, n.b, f);
   vec4 p = texture2D(uV, ou(i, clamp(u-(m.rg-.502)*vec2(${2 * CHEMIN}, ${my})*f, b, 1.-b))), q = texture2D(uV, ou(j, clamp(u+(n.rg-.502)*vec2(${2 * CHEMIN}, ${my})*(1.-f), b, 1.-b))); vec4 r = mix(p, q, f); float a = mix(p.a*p.a, q.a*q.a, f); r.a = -log(max(1.-a, .004)); return r; }
