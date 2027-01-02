@@ -2,7 +2,7 @@
 // [le jour, un titre court, ce qu'il y a à essayer en une phrase, où l'essayer : 'essai', 'libre' ou 'campagne']
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
-  ['2027-01-02', 'À cheval, des médailles pour agir', 'Le pouce gauche mène le cheval, un doigt à droite tourne la caméra. En bas à droite, quatre médailles de bronze gravées d’après Achille : frapper, jeter la lance, se couvrir, sauter. Garde le doigt dessus pour frapper sans t’arrêter, ou pour viser.', 'essai'],
+  ['2027-01-02', 'À cheval, des médailles pour agir', 'Le pouce gauche mène le cheval, un doigt à droite tourne la caméra. En bas à droite, quatre médailles de bronze gravées d’après Achille : frapper, jeter la lance, se couvrir, sauter. Pose le doigt sur la première et glisse : la lance le suit et renverse tout.', 'essai'],
   ['2027-01-02', 'Gare à tes propres hommes', 'En selle, ta lance renverse aussi les tiens quand aucun ennemi n’est proche. Et la nuit, l’herbe ne luit plus comme du givre.', 'essai'],
   ['2027-01-02', 'Dix héros fidèles à leur portrait', 'Achille, Ulysse, Hector et les autres : visages, boucles et barbes refaits d’après leur portrait, couronne d’or d’Agamemnon, casques à grand cimier de ta couleur, cuirasses de bronze aux ornements dorés. Incarne un héros, ou relance la première mission.', 'essai'],
   ['2027-01-02', 'Athéna a sa voix', 'Pendant toute la première mission, elle te dit chaque consigne d’une voix douce et posée. Relance la mission et réponds « Oui, guide-moi ».', 'campagne'],
