@@ -1,0 +1,38 @@
+{
+  "thetis": {
+    "voix": "A woman in her forties with a low, velvety, sensual contralto voice. A sea goddess speaking to her grown son at night: tender, grave, majestic, slightly breathy, unhurried. Theatre actress diction.",
+    "reference": "Je suis née au fond de la mer, et la mer n’oublie rien. Je connais le nom des vents, et le jour où chaque homme doit mourir. Écoute-moi, mon fils."
+  },
+  "achille": {
+    "voix": "A man of about twenty-eight with a deep, resonant, virile chest voice. A legendary warrior: proud, intense, restrained anger under a calm surface, short firm phrases. Film actor diction.",
+    "reference": "Je ne suis pas venu pour l’or, ni pour les rois. Je suis venu pour que l’on dise mon nom, longtemps après que la mer aura tout repris."
+  },
+  "demodocos": {
+    "voix": "A very old man, about seventy-five, with a deep, gravelly, warm, weathered voice. A blind bard telling an ancient story by the fire: slow, captivating, melancholic, long pauses, epic narrator.",
+    "reference": "Approchez, et faites silence. Ce que je chante, je ne l’ai pas vu : mes yeux sont morts. Mais les hommes qui y étaient me l’ont raconté en pleurant."
+  },
+  "protesilas": {
+    "voix": "A man of thirty-five with a clear, noble, warm baritone voice. A young king accepting his death with calm courage: gentle, steady, sincere, a little sad.",
+    "reference": "J’ai laissé une femme et une maison sans toit. Mais quelqu’un doit descendre le premier, et je ne demanderai à personne de le faire pour moi."
+  },
+  "ulysse": {
+    "voix": "A man of forty-five with a warm, slightly husky, medium-low voice. A cunning king: intelligent, calm, ironic, confidential, a half smile in the voice, natural conversational pace.",
+    "reference": "Les murs ne tombent pas toujours sous les coups. Parfois, il suffit de regarder où ils sont fatigués, et d’attendre la nuit. Fais-moi confiance."
+  },
+  "idaia": {
+    "voix": "A mature woman of about fifty with a warm, round, earthy mezzo voice. A nymph of the forest, mother of a king: mysterious, amused, benevolent authority, gentle smile, unhurried.",
+    "reference": "Ces arbres étaient là avant les rois, et ils seront là après eux. Assieds-toi, bois un peu, et dis-moi ce que tu es venu chercher si loin."
+  },
+  "cycnos": {
+    "voix": "A huge man of fifty with an extremely deep, powerful, dark bass voice. An invulnerable giant warrior king: arrogant, slow, menacing, rumbling, full of contempt.",
+    "reference": "Aucune lance n’est jamais entrée dans ma peau. Mon père tient la mer dans sa main, et toi, petit homme, tu viens me prendre ma plage."
+  },
+  "athena": {
+    "voix": "A woman of about thirty-five with a warm, clear, gentle mezzo voice. A wise goddess guiding a beginner like a kind teacher: very benevolent, patient, encouraging, smiling, calm and reassuring, clear articulation, moderate pace.",
+    "reference": "Prends ton temps, je suis avec toi. Touche ta troupe, puis glisse le doigt jusqu’ici. Voilà, c’est parfait ! Tu apprends vite."
+  },
+  "zeus": {
+    "voix": "A man of about sixty-five with a deep, warm, round, soft bass voice. The father of the gods guiding a beginner like a loving grandfather: very benevolent, patient, encouraging, smiling, calm and reassuring, clear articulation, moderate pace.",
+    "reference": "Prends ton temps, je suis avec toi. Touche ta troupe, puis glisse le doigt jusqu’ici. Voilà, c’est parfait ! Tu apprends vite."
+  }
+}
