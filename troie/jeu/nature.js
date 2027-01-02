@@ -12,14 +12,14 @@ const image = f => new Promise((ok, ko) => { const i = new Image(); i.onload = (
 export const MAT = {}; // tout ce qui est chargé une fois : textures et modèles d'arbres
 // un éperon de falaise ne cache jamais la plaine : si le regard qui le touche retombait, derrière lui, sur une terre où l'on se bat, la roche s'efface
 const grille = (() => { const { w, h, d } = grilleParoi(), t = new THREE.DataTexture(d, w, h, THREE.RGFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return { value: t }; })();
-export const masquer = s => { s.uniforms.uPa = grille; }, MASQUE = `uniform sampler2D uPa;
+export const masquer = s => { s.uniforms.uPa = grille; s.uniforms.uEcran = uni.cav; }, MASQUE = `uniform sampler2D uPa;
 float auMur(vec2 p){ return texture2D(uPa, (p+vec2(262.,356.))/vec2(528.,716.)+vec2(.5/132.,.5/179.)).r*63.75-16.; }
 float seuil(vec2 p){ return texture2D(uPa, (p+vec2(262.,356.))/vec2(528.,716.)+vec2(.5/132.,.5/179.)).g*63.75; }
 float masque(vec3 P){ vec3 v = P-cameraPosition; if(P.y < 12. || v.y > -.5) return 0.; vec2 g = cameraPosition.xz+v.xz*((12.-cameraPosition.y)/v.y); if(abs(g.x) > 256. || g.y < -350. || g.y > 296.) return 0.; return smoothstep(.34,.44,-v.y/length(v))*smoothstep(.5,2.5,auMur(g)); }
 `;
 // les terres inconnues sont noires vues du ciel ; au ras du sol, les cimes se devinent toujours au-dessus d'elles (ras vient de brume.js)
 export const SOMMETS = (m, e = 44) => THREE.ShaderChunk.fog_fragment.replace('uBrumeP.x); }', `uBrumeP.x*(1.-smoothstep(${m.toFixed(1)},${(m + e).toFixed(1)},vBrume.y)*.94*ras)); }`);
-export const uni = { ciel: { value: null }, soleil: { value: new THREE.Vector3() }, regard: { value: new THREE.Vector4() }, bruit: { value: null }, teinte: { value: null }, fleurs: { value: null }, nuit: { value: 0 }, saison: { value: new THREE.Vector4(1, 0, 0, 0) }, dore: { value: 0 }, aube: { value: 0 }, pave: { value: new THREE.Vector4(0, 0, 0, 1e4) } }; // nuit : 0 plein jour, 1 nuit noire
+export const uni = { ciel: { value: null }, soleil: { value: new THREE.Vector3() }, regard: { value: new THREE.Vector4() }, bruit: { value: null }, teinte: { value: null }, fleurs: { value: null }, nuit: { value: 0 }, saison: { value: new THREE.Vector4(1, 0, 0, 0) }, dore: { value: 0 }, aube: { value: 0 }, cav: { value: new THREE.Vector4(0, -1e4, 0, 0) }, pave: { value: new THREE.Vector4(0, 0, 0, 1e4) } }; // nuit : 0 plein jour, 1 nuit noire
 
 // bandes d'images → textures en couches
 async function couches(nom, n) {
@@ -54,8 +54,8 @@ float nuage(vec2 p){ return .97; }
 float nuage(vec2 p){ return mix(.78,1.04, nuee(vec3(p.x,0.,p.y))); }
 #endif
 `;
-// ce qui frôle la caméra s'efface, tout le reste demeure plein
-export const VOILE = 'float voile(vec3 w){ return smoothstep(6.5,3.5,length(w-cameraPosition))*smoothstep(-2.5,-1.5,w.y-cameraPosition.y); }\nfloat trame(){ vec2 px = mod(floor(gl_FragCoord.xy), 4.); return fract(px.x*.25+px.y*.5+floor(px.y*.5)*.125+.0625+px.x*px.y*.31); }\n';
+// ce qui frôle la caméra s'efface, tout le reste demeure plein. À cheval (uEcran : le cavalier, puis 1), ce qui passe entre l'œil et lui s'efface aussi : ni branche ni arche ne le cache
+export const VOILE = 'uniform vec4 uEcran; float voile(vec3 w){ vec3 r = w-cameraPosition; float a = smoothstep(6.5,3.5,length(r))*smoothstep(-2.5,-1.5,r.y); if(uEcran.w > .01){ vec3 h = uEcran.xyz-cameraPosition; float L = length(h), t = dot(r,h)/L, g = mix(.8,2.5,clamp(t/L,0.,1.)); a = max(a, uEcran.w*smoothstep(g,g*.62,length((r-h*(t/L))*vec3(1.,.66,1.)))*smoothstep(L-1.,L-2.4,t)); } return a; }\nfloat trame(){ vec2 px = mod(floor(gl_FragCoord.xy), 4.); return fract(px.x*.25+px.y*.5+floor(px.y*.5)*.125+.0625+px.x*px.y*.31); }\n';
 
 // Matières sans répétition : le sol est pavé d'hexagones, chacun pioche ailleurs dans l'image (décalée, tournée),
 // et les morceaux se rejoignent par les creux et les bosses. Aucun motif ne revient à intervalle régulier.
