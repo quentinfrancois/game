@@ -7,7 +7,7 @@ import io
 OLD={}
 for f in('soldats','heros'):g=lambda e:subprocess.check_output(['git','-C',D,'show',f'e746f4b:troie/donnees/{f}.{e}']);OLD[f]=(json.loads(g('json')),g('bin'))
 Z.P_=Co.P_=lambda n:next(v for v in OLD.values() if n in v[0]['types'])
-TENUE=dict(achille='apparat',agamemnon='apparat',menelas='bronze',ajax='cuir',diomede='bronze',patrocle='bronze',ulysse='lin',hector='apparat',enee='bronze',paris='lin',nestor='lin',idomenee='bronze',hoplite='bronze',myrmidon='apparat',cavalier='cuir',garde='lin',dardanien='bronze',archer='tunique',archerTroyen='tunique',cocher='tunique')
+TENUE=dict(achille='apparat',agamemnon='apparat',menelas='bronze',ajax='bronze',diomede='bronze',patrocle='bronze',ulysse='lin',hector='apparat',enee='bronze',paris='lin',nestor='lin',idomenee='bronze',hoplite='bronze',myrmidon='apparat',cavalier='cuir',garde='lin',dardanien='bronze',archer='tunique',archerTroyen='tunique',cocher='tunique')
 def ancien(n):
     q,p,u,j,i0,L=Co.comps(n);T=q[0]['types'][n];nr=Z.lire(q,n+'_n').reshape(-1,4)[:,:3]/127.;J4=Z.lire(q,n+'_j').reshape(-1,4);W4=Z.lire(q,n+'_w').reshape(-1,4)
     dos=set()
