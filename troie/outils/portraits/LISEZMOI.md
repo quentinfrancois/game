@@ -26,3 +26,5 @@ Dans la bataille, chaque héros porte le visage de son portrait. Python avec med
 - `parures.py` : bandeaux et diadèmes. `apercu.py nom` : un aperçu rapide.
 - `paupieres.py nom…` : après `visage.py`, repeint les paupières en peau (sinon l'œil du portrait y reste peint et paraît quand le héros cligne) et règle leur course jusqu'à la paupière du bas. `nulles.py` vérifie qu'aucun sommet n'est sans normale (sinon : visage noir de loin).
 - `mettre.py nom…` : écrit `donnees/tetes.*` et `donnees/tetes/H_*.webp`. Puis `tasser.mjs`, `versions.mjs`, et changer le `?v=` de `jeu/tetes.js`. `elaguer.py` retire les têtes qui ne servent plus.
+
+Ajouts du 1er janvier 2027 : les huit femmes de la campagne ont aussi leur tête (base `f17`, options de lumière dans `persos.py`). `creux.py` et `coins.py` ombrent les narines et ferment le coin des lèvres, `plis.py` les applique aux héros. `rubans.py` pose sur la masse de cheveux des héros de vraies mèches fines qui suivent leur coupe et prennent le vent (à relancer après `mettre.py`, puis `node outils/tasser.mjs tetes`).

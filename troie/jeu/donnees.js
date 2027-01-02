@@ -9,6 +9,8 @@ async function lireFlux(r, suivi) { const lec = r.body.getReader(), L = []; let 
 const ouvrir = u => new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(deplier);
 const demander = async (u, o) => { const r = await fetch(u, o); if (!r.ok) throw new Error(`${r.status} ${u}`); return r; };
 
+// la description d'un modèle porte la même empreinte que son paquet : une ancienne, gardée par le navigateur, ne peut plus se mêler à un paquet neuf
+export const fiche = n => demander(new URL(`${n}.json?v=${PAQUETS[n][0]}`, D).href).then(r => r.json());
 export const poids = L => L.reduce((s, n) => s + PAQUETS[n][1], 0);
 // rend le fichier déplié ; suivi reçoit les octets arrivés
 export async function prendre(nom, suivi) {

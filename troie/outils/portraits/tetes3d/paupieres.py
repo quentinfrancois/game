@@ -35,6 +35,6 @@ def paupieres(n):
     np.save(f'/tmp/tete3d/r/{n}-paup.npy',np.clip(gf(MW,1.5)*1.5,0,1).astype('f2'));mu0=mu.copy()
     for _ in range(3):
         kk=binary_dilation(mu)&~mu;g_=gf(Y*mu[...,None],(1,1,0))/(gf(mu*1.,1)[...,None]+1e-6);Y[kk]=g_[kk];mu=mu|kk
-    Y=np.where(mu0[...,None]|(mu&~mu0)[...,None],Y,X);Image.fromarray((np.clip(srgb(Y),0,1)*255).round().astype('u1')).save(fp);z['v']=v.astype(z['v0'].dtype);np.savez_compressed(ft,**z)
+    Y=np.where(mu0[...,None]|(mu&~mu0)[...,None],Y,X);Image.fromarray((np.clip(srgb(Y),0,1)*255).round().astype('u1')).save(fp);z['v']=v.astype(z['v0'].dtype);z['bord0'],z['bord1']=[np.array(b) for b in bords];np.savez_compressed(ft,**z)
 if __name__=='__main__':
     for n in sys.argv[1:]:paupieres(n)

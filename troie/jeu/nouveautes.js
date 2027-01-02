@@ -3,6 +3,7 @@
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
   ['2027-01-02', 'Une main pour le cheval, une pour le héros', 'Incarne un héros : à gauche tu mènes le cheval, à droite l’arme suit ton doigt, le bouclier se lève, la lance se tire en arrière et part. Au-dessus, un vrai ciel qui change avec l’heure.', 'essai'],
+  ['2027-01-02', 'De vrais visages en 3D', 'Thétis, Idaia, les nymphes et les héros ont le visage de leur portrait : ils parlent, sourient et se regardent, cheveux et habits flottent au vent. Relance la première mission.', 'campagne'],
   ['2027-01-01', 'Thétis, les nymphes et Ulysse', 'Des plans plus proches, une lumière sur les visages, et une image bien plus nette sur iPhone. Ulysse débarque avec toi et se bat. Relance la première mission.', 'campagne'],
   ['2027-01-01', 'Cape au vent et grand galop', 'Incarne un héros : casque à cimier à ta couleur, cape, crinière et queue en vrai tissu dans le vent, et un cheval bien plus rapide.', 'essai'],
   ['2027-01-01', 'La flotte à l’aube', 'Plus de mille nefs devant Troie, une volée de flèches, toute une armée qui débarque. Relance la première mission.', 'campagne'],

@@ -59,7 +59,7 @@ def reparer(d,b):
 def mettre(noms,D_=J):
     d=json.load(open(D_+'tetes.json'));b=bytearray(open(D_+'tetes.bin','rb').read());cles=[k for k in d if not k.startswith('H_')];
     if any(k.startswith('H_') for k in d):
-        deb=min(x[0] for k in d if k.startswith('H_') for x in [d[k]['p']]);anc={k:d.pop(k) for k in list(d) if k.startswith('H_')};vieux=bytes(b);b=b[:deb]
+        deb=min(d[k]['p'][0] for k in d if k.startswith('H_') and 'p' in d[k]);anc={k:d.pop(k) for k in list(d) if k.startswith('H_')};vieux=bytes(b);b=b[:deb]
     else:anc={};vieux=b''
     TY={'Int16Array':2,'Int8Array':1,'Uint16Array':2,'Uint8Array':1}
     def pose(x):
@@ -67,6 +67,7 @@ def mettre(noms,D_=J):
         o=len(b);b.extend(x.tobytes());return [o,int(x.size),{'i2':'Int16Array','i1':'Int8Array','u2':'Uint16Array','u1':'Uint8Array'}[x.dtype.str[1:]]]
     for k,e in anc.items():
         if k[2:] in noms:continue
+        if 'p' not in e:d[k]=e;continue # une femme de la campagne : sa tête est dans nymphes.bin
         def rec(q):o,n,c=q;return pose(np.frombuffer(vieux,{'Int16Array':'i2','Int8Array':'i1','Uint16Array':'u2','Uint8Array':'u1'}[c],n,o))
         for q in('p','no','t','j','w','v'):e[q]=rec(e[q])
         e['i']=[rec(q) for q in e['i']];d[k]=e

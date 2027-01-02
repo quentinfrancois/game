@@ -42,10 +42,21 @@ def fabriquer(n,taille=768,voir=True):
     peau=S[...,3]+S[...,2]*O.get('cou',1.);peau=gf(np.where(binary_erosion(peau>.6,iterations=5),1.,0.),3);w=lisser(nv,.18,.50)*peau*ma;w=np.clip(w,0,1)
     if O.get('front'):w*=1-lisser(pos[...,1],O['front']-.008,O['front']+.002)
     nc=lambda I,W,sg:gf(I*W[...,None],(sg,sg,0))/(gf(W,sg)[...,None]+1e-4)
+    if O.get('cote'):x_=(np.arange(W0)+.5)/E+X0;w=w*lisser(x_*O['cote'],-.014,-.001)[None] # un seul côté du portrait est bien éclairé : l'autre en est le reflet
     # la lumière du portrait s'efface : chaque côté reprend la moyenne des deux
     lum=lambda I:(I@np.array([.3,.55,.15]))[...,None]
     for sg,pl in((70,O.get('plat',.55)),(26,O.get('plat2',.25))):
         LF=nc(A,w,sg);LS=(LF+LF[:,::-1])/2;mo=(LS*w[...,None]).sum((0,1))/w.sum();ci=LS*(mo/np.maximum(LS,1e-3))**pl;A=A*np.clip(ci/np.maximum(LF,1e-3),.35,3.2)
+    if O.get('chroma'):
+        # un portrait au couchant a une joue jaune et l'autre mauve : la peau reprend partout sa teinte moyenne, sauf les lèvres
+        from skimage.draw import polygon2mask
+        LE=[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185];g=np.c_[(q2[LE,0]-X0)*E,(Y0-q2[LE,1])*E];ml=gf(polygon2mask((H0,W0),g[:,::-1])*1.,6);wl=w*(1-np.clip(ml*1.3,0,1));L_=np.array([.3,.55,.15])
+        for sg in(40,9):
+            LF=nc(A,wl,sg);te=LF/np.maximum(LF@L_,1e-3)[...,None];mo=(te*wl[...,None]).sum((0,1))/wl.sum();gain=np.clip(mo/np.maximum(te,.05),.4,2.5)**O['chroma'];k_=(1-ml*.8)[...,None];A=A*(gain*k_+1-k_)
+    if O.get('vise'):mo=(A*w[...,None]).sum((0,1))/w.sum();A=A*(np.array(O['vise'])/mo) # le teint voulu, quand la lumière du portrait l'a faussé
+    if O.get('levres'):
+        from skimage.draw import polygon2mask
+        LE=[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185];g=np.c_[(q2[LE,0]-X0)*E,(Y0-q2[LE,1])*E];ml=gf(polygon2mask((H0,W0),g[:,::-1])*1.,4);L_=np.array([.3,.55,.15]);LF=nc(A,ml+1e-3,8);te=LF/np.maximum(LF@L_,1e-3)[...,None];v_=np.array(O['levres']);v_=v_/(v_@L_);A=A*(1+(np.clip(v_/np.maximum(te,.05),.4,2.5)-1)*ml[...,None]*.9)*(1-.22*ml[...,None])
     Af,wf=A[:,::-1],w[:,::-1];w2=wf*(1-w)*.98;C=(A*w[...,None]+Af*w2[...,None])/(w+w2+1e-4)[...,None];wt=np.clip(w+w2,0,1)
     # sur la planche de la tête
     uv=uvs(b['t']);N=taille;TU,BU,_=raster(uv*N,F,N,z=v[:,2]*0+1);mu=TU>=0;pu=interp(TU,BU,F,v);p0u=interp(TU,BU,F,p0);nu=interp(TU,BU,F,N_);ou=interp(TU,BU,F,b['t'][:,:2]/65535.);vi=interp(TU,BU,F,(b['v'][:,3]==2)*1.);int_=(ou[...,0]<.36)&(ou[...,1]>.58)&(p0u[...,1]>(1.55 if f else 1.595))
