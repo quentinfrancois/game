@@ -22,7 +22,13 @@ Il faut Python avec `bpy`, `numpy`, `scipy`, `pillow` et `meshoptimizer`, et les
    - `joyaux.py` (un dossier plus haut) : colliers, boucles d'oreilles, fibules, bracelets. `aTete.w` dit la matière du bijou ;
    - `assemble.py` : robe, cheveux, parures, finesses, puis écriture dans `donnees/nymphes.*`. Il se sert de `chevelures.py` (les mèches, dont la carte graphique dessine les fils), `coiffes.py` (diadème, couronnes), `etoffer.py` (plis de la robe) et de quelques outils de `visages.py`, l'ancienne greffe, qui ne se lance plus ;
    - `fentes.py idaia` : cherche les bords ouverts et les sommets jumeaux qui se sépareraient.
-7. Dans `tetes-heros/`, les nouvelles têtes des héros (`heros2.py`), pas encore dans le jeu. D'ici là, les héros gardent la tête de `outils/portraits/tetes3d`. Dans l'ordre : `heros_parlent.py` (les mêmes expressions, portées sur leur tête et leur barbe), `couture.py` (les deux bords d'une couture bougent ensemble, sinon le front s'ouvre d'un cheveu), `heros_peau.py` (un seul teint, le cou sans barbe égarée ; il repart de l'image rangée dans le dernier commit), puis `node outils/tasser.mjs tetes`. Ne jamais lancer deux scripts qui écrivent `tetes.json` en même temps.
+7. `tetes-heros/` : les têtes des dix héros d'aujourd'hui. `node outils/personnages/tetes-heros/casque.mjs` (une fois), puis `python3 heros2.py <noms>` dans `/tmp/mh4`, à côté de `/tmp/mh2` (les scripts de `tetes-vivantes/`), puis `node outils/tasser.mjs tetes`. Une minute pour quatre têtes.
+   - `coupes_h.py` : `boucles` (des guides poussent du crâne, montent, se couchent dans le sens du peigne et retombent ; les mèches voisines s'y rassemblent et tournent ensemble), `peignee` pour les cheveux courts, `barbe` poil par poil. `COUPES_H` et `LISIERE_H` règlent chaque héros ;
+   - `coiffes_h.py` : la couronne d'Agamemnon, le bandeau de Diomède, les casques d'Hector et d'Énée (la forme vient de `jeu/casque.js`) et leur cimier ;
+   - `sans_coiffes.py --ecrire` : a retiré des corps (`donnees/hommes`) les vieux casques, barbes et cheveux. À relancer après chaque `exporter_h.py` ;
+   - dans le jeu, `aTete.z` dit la matière : .5 peau, .56 œil, .66 métal et gemmes, .74 cimier, .835 et .91 barbe, .86 cheveux. Tout est dans `COIFFE_H`, `TETE_HEROS` et `BANDES` (`jeu/figures.js`) ;
+   - moins de 52 000 points par tête : le corps en a 12 000, et le total doit rester sous 65 536.
+   Penthésilée garde encore la tête de `outils/portraits/tetes3d`. Ne jamais lancer deux scripts qui écrivent `tetes.json` en même temps.
 8. `tetes-vivantes/col_plein.py` : bouche les trous de peau au ras du col des hommes. Une seule fois, après chaque `exporter_h.py`, puis `node outils/tasser.mjs hommes`.
 
 `voir_f.py` et `voir_h.py` donnent une image de contrôle sans ouvrir le jeu.

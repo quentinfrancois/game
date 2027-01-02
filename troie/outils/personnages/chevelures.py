@@ -76,7 +76,7 @@ def decasser(P,seuil=.80):
     return P
 class Tas:
     """les cartes de toutes les mèches, avec leurs trois finesses"""
-    def __init__(s,graine):s.L=[];s.g=np.random.default_rng(graine)
+    def __init__(s,graine,bombe=.55):s.L=[];s.g=np.random.default_rng(graine);s.b=bombe # bombe : l'arrondi de chaque mèche sous la lumière
     def poser(s,P,O,larg,sorte,libre,pointe=.45,racine=.75):
         """P : (S, n, 3) points, O : dehors, larg : (S,), sorte 0 fond 1 mèche 2 fils fous, libre : rang du premier point qui bouge"""
         pl=plis(P) if P.shape[1]>6 else np.zeros(len(P)) # une mèche repliée sur elle-même se voit comme un fil de fer : on l'assouplit, et si elle reste pliée on s'en passe
@@ -92,7 +92,7 @@ class Tas:
                 n=max(5,len(P)//(2,4)[lod-1]) if lod else m_;u=np.linspace(0,l[-1],n);yl=l[min(li,len(l)-1)];P=np.stack([np.interp(u,l,P[:,k]) for k in range(3)],-1);O=norme(np.stack([np.interp(u,l,O[:,k]) for k in range(3)],-1));l=u
             else:yl=l[min(li,len(l)-1)]
             n=len(P);v=l/l[-1];T,O_,La=(x[0] for x in cadre(P[None],O[None]));la=w*el*np.minimum(1,ra+(1-ra)*v/.15)*(1-(1-pt)*np.clip((v-.55)/.45,0,1)**1.5);ll=np.maximum(l-yl,0)
-            for e in(-1,1):V.append(P+La*(la*e*.5)[:,None]);N.append(norme(O_+La*e*.55));U.append(np.c_[np.full(n,(nu+.5+.48*e)/64),v]);dv=(P[ll>0][:,2].max(initial=-9)>-.01);VI.append(np.c_[lis(ll,0,.16)*127,np.full(n,(1 if dv else -1)*max(4,abs(ph)*127)),np.clip(ll/.60,0,1)*127,np.full(n,7)]);A.append(np.full(n,so))
+            for e in(-1,1):V.append(P+La*(la*e*.5)[:,None]);N.append(norme(O_+La*e*s.b));U.append(np.c_[np.full(n,(nu+.5+.48*e)/64),v]);dv=(P[ll>0][:,2].max(initial=-9)>-.01);VI.append(np.c_[lis(ll,0,.16)*127,np.full(n,(1 if dv else -1)*max(4,abs(ph)*127)),np.clip(ll/.60,0,1)*127,np.full(n,7)]);A.append(np.full(n,so))
             i=np.arange(n-1);a=n0+i;b=a+n;F.append(np.r_[np.c_[a,a+1,b],np.c_[b,a+1,b+1]]);n0+=2*n
         V,N,U,F,A,VI=(np.concatenate(x) for x in(V,N,U,F,A,VI));c=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);e=(c*N[F].sum(1)).sum(1)<0;F[e]=F[e][:,[0,2,1]]
         # ce qui est sous d'autres cheveux reçoit moins de ciel

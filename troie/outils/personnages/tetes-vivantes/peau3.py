@@ -38,7 +38,7 @@ def droit(t):
     for id_ in(hi,ba):L1[id_,1]=np.interp(L1[id_,0],gx_,gy_)+(.0004 if id_ is hi else -.0004);k[id_]=True
     a,b=L1[k][:,:2],L0[k][:,:2];u=np.unique(np.round(a,5),axis=0,return_index=True)[1];T=plan(a[u],b[u]);pas=8;yy,xx=np.mgrid[0:HI+pas:pas,0:LI+pas:pas];P=np.c_[xx.ravel()/E+X0,Y0-yy.ravel()/E];M=T(P);gx=((M[:,0]-X0)*E).reshape(xx.shape);gy=((Y0-M[:,1])*E).reshape(xx.shape);Y,X=np.mgrid[0:HI,0:LI]/pas;fx=mc(gx,[Y,X],order=1);fy=mc(gy,[Y,X],order=1)
     C=z['face'].astype(float);W=z['fw'].astype(float);return np.stack([mc(C[...,c],[fy,fx],order=1,mode='nearest') for c in range(3)],-1),mc(W,[fy,fx],order=1),L1
-def visage(t,ton,taches=.0,force=.85,levre=(1.24,.96,1.08),moyen=.50,nez_=1.,barbe=0.,poil=None):
+def visage(t,ton,taches=.0,force=.85,levre=(1.24,.96,1.08),moyen=.50,nez_=1.,barbe=0.,poil=None,orbite=1.):
     D,W,L=droit(t);lg=np.log(np.clip(D,.003,3.));ov=poly(gros(L[OVALE],.97,.985))
     yeux=np.maximum(poly(L[H_['o1']+H_['b1'][::-1]]),poly(L[H_['o2']+H_['b2'][::-1]]));ye=G((G(yeux,2.2)>.20)*1.,.9)
     lev=poly(gros(L[LEV],1.0,1.02),1.6);sou=sum(poly(gros(L[s],1.10,1.5,.0006),5) for s in([70,63,105,66,107,55,65,52,53,46],[336,296,334,293,300,276,283,282,295,285]));sou=np.clip(sou*1.2,0,1)
@@ -66,6 +66,7 @@ def visage(t,ton,taches=.0,force=.85,levre=(1.24,.96,1.08),moyen=.50,nez_=1.,bar
     trait=np.clip(np.maximum.reduce([np.clip(mb*1.3,0,1),nez,philtre*1.,sou*1.3,lev*1.5,poly(gros(L[H_['o1']+H_['b1'][::-1]],1.45,2.4,.001),6)+poly(gros(L[H_['o2']+H_['b2'][::-1]],1.45,2.4,.001),6)]),0,1)[...,None]
     fin=lum-G(lum[...,0],3.0)[...,None];moy=G(lum[...,0],3.0)[...,None]-G(lum[...,0],20)[...,None];gr=G(lum[...,0],20)[...,None]
     sage=np.clip(fin,-.030,.035)+np.clip(moy,-.045,.050)*moyen+gr*.9;nu=np.clip(ar[...,0]*(1-np.clip(poly(gros(np.array([[L[i,0],L[i,1],0] for i in(129,98,2,327,358,1)]),1.2,1.3),4)*1.3,0,1)),0,1)[...,None];doux=np.clip(fin,-.030,.05)*nez_+np.clip(moy,-.14,.14)*nez_+gr*.95;plat=sage*(1-trait)+nu*trait*doux+(1-nu)*trait*(fin*1.10+moy+gr*.95)
+    if orbite<1:zy=np.clip(np.maximum(poly(gros(L[H_['o1']+H_['b1'][::-1]],1.45,2.4,.001),6),poly(gros(L[H_['o2']+H_['b2'][::-1]],1.45,2.4,.001),6))-sou*1.6,0,1)[...,None];plat=plat-(1-orbite)*zy*(np.minimum(moy,0)+.95*np.minimum(gr,0)) # un regard noyé dans l'ombre du portrait s'éclaire
     chro=np.stack([G(chro[...,c],2.) for c in range(3)],-1);cm=np.abs(chro).max(-1,keepdims=True);zn=np.clip(np.maximum(nez*1.2,poly(np.array([[L[i,0],L[i,1],0] for i in(98,2,327,269,0,39)]),4)*1.3),0,1)[...,None]*(1-np.clip(lev*1.6,0,1))[...,None];plat=plat*(1-.52*zn);chro=chro*np.minimum(1,(.05+.13*np.clip(lev*1.6,0,1)[...,None]+.30*mb[...,None]*(barbe>0))/np.maximum(cm,1e-3));o=lt+plat*force*[.90,1.03,1.07]+chro*(.30+.70*np.clip(trait-zn,0,1))
     # pas de liseré clair autour des sourcils ni des lèvres : près d'eux, rien n'est plus clair que la joue
     pres=np.clip(G(np.clip(sou*1.4,0,1),9)*2.2+G(lev,6)*.8,0,1)[...,None]*(1-np.clip(lev*2,0,1))[...,None];ex=o-lt;ex=np.where(ex>.035,.035+(ex-.035)*(1-.85*pres),ex);o=lt+ex
