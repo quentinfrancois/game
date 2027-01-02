@@ -13,6 +13,9 @@ import { NYMPHES } from './chapitre.js';
 import { brume } from './brume.js';
 import { AUBE, lent, face, vers } from './plans.js';
 import { Demarche, eauProfonde } from './demarche.js';
+import { Film } from './film.js';
+import { brise } from './brise.js';
+import { heure } from './paroles.js';
 import { Galene } from './galene.js';
 import { TOMBE } from './figures.js';
 
@@ -80,11 +83,15 @@ export function prologue(j, r) {
   const partir = dt => { c.att += dt; if (!lu && c.att < 9) return false; if (son?.muet || !son?.charger || son.libre || seuil > 1 && c.att - seuil > 1.6) { j.dire('seuil', null); c.musique = 'thetis'; son?.taire?.(.3); son?.musique?.('thetis', .3, AIR); return true; } if (!seuil && c.att > .5) { seuil = 1; j.dire('seuil', () => { seuil = Math.max(1.001, c.att); son.ouvrir(); }); } return false; };
   // sa marche est celle d'une vraie femme. Sous l'eau, là où l'on ne voit pas le fond, la pente est plus raide : elle la monte, et la mer descend le long d'elle
   const pas = new Demarche(T, q => [but[0] - dx / D * q, but[1] - dz / D * q], q => hauteur(but[0] - dx / D * q, but[1] - dz / D * q) - (c.plan === 'large' || c.plan === 'calme' || c.plan === 'surgir' ? FOND * (1 - doux((qL - q) / MONTE)) : 0)), poser = d => pas.poser(reste(d)), profond = () => eauProfonde(-T.y / T.ech);
+  // les plans filmés d'avance, avec le vrai visage de Thétis. Un film absent, ou pas encore arrivé : le plan se joue en 3D, comme les autres
+  const sortie = new Film('thetis'), parle = new Film('thetis-parle', { puis: 'thetis-attend' }), adieu_ = new Film('thetis-adieu', { puis: 'thetis-adieu-attend' }), FILMS = { surgir: sortie, elle: parle, retour: parle, adieu: adieu_ }, tous = [sortie, parle, adieu_], DIT = .5; // DIT : dans les films, la voix part après une demi-seconde
+  (async () => { for (const f of tous) if (await f.charger()) await f.essayer(); })(); // l'un après l'autre : le premier qui sert arrive le premier
+  const filmer = k => { if (c.film === sortie && (k === 'gloire' || k === 'marche')) return; c.film?.arreter(); c.film = FILMS[k]?.lancer(0) ? FILMS[k] : null; if (!c.film) for (const h of c.fig) h.cheveux && (h.cheveux.frais = true); }; // « sortie » mène ses propres coupes
   const voir = k => {
-    if (c.plan === k || c.fini) return; c.plan = k; c.tp = 0; c.coupe = 1; c.flou = { soeurs: .25, calme: .45, surgir: .5, gloire: .3 }[k] ?? .6; c.clarte = k === 'lui' ? [1.5, .62, .5] : SOIR.clarte; /* lui, il a le soleil en face */ c.rayons = { surgir: .34, gloire: .45, calme: .4 }[k] ?? .3; j.figurants = k === 'lui' || k === 'large' ? c.fig : c.fig.filter(f => f !== A); // sa lance passerait devant l'objectif
+    if (c.plan === k || c.fini) return; c.plan = k; c.tp = 0; c.coupe = 1; filmer(k); c.flou = { soeurs: .25, calme: .45, surgir: .5, gloire: .3 }[k] ?? .6; c.clarte = k === 'lui' ? [1.5, .62, .5] : SOIR.clarte; /* lui, il a le soleil en face */ c.rayons = { surgir: .34, gloire: .45, calme: .4 }[k] ?? .3; j.figurants = k === 'lui' || k === 'large' ? c.fig : c.fig.filter(f => f !== A); // sa lance passerait devant l'objectif
     if (k === 'gloire') { ranger('marche'); poser(19.5); } else if (k === 'marche') poser(7.5); else if (!['calme', 'surgir'].includes(k)) { if (k === 'soeurs') { ranger('soeurs'); for (const f of SOEURS) f.regarde = A; } pas.arrivee(); } // dès qu'on la quitte des yeux, elle est arrivée
   };
-  const fin = () => { if (c.fini) return; c.fini = 1; j.dire('bulle', null); j.dire('carton', null); j.dire('seuil', null); for (const b of autres) b.cache = false; c.eau = null; eau.fermer(); TOMBE.uTombe.value = 0; j.M.vives.m.visible = true; arrivee(j, r); };
+  const fin = () => { if (c.fini) return; c.fini = 1; j.dire('bulle', null); j.dire('carton', null); j.dire('seuil', null); for (const b of autres) b.cache = false; c.film = null; for (const f of tous) f.fermer(); c.eau = null; eau.fermer(); TOMBE.uTombe.value = 0; j.M.vives.m.visible = true; arrivee(j, r); };
   const rester = ['thetis', 'Reste, et tu vivras vieux, aimé, oublié. Pars, et tu mourras jeune, et l’on dira ton nom tant qu’il y aura des hommes.', { choix: [['rester', 'Rester'], ['partir', 'Partir']], grand: 1 }];
   const choisir = k => {
     if (c.fini) return; if (k === 'partir') return j.parler([['achille', 'Je pars.'], ['thetis', 'Alors écoute encore ta mère. Le premier qui touchera le sable de Troie y mourra. Que ce ne soit pas toi.']], () => { j.noircir(1); c.suite = [[1.1, () => j.carton({ titre: 'Kléos', bas: 'La gloire : ce que l’on dit encore de toi quand tu n’es plus là.', t: 6 })], [7.3, () => j.carton({ mot: 1, titre: 'Des années plus tard, à la table d’un roi, un aède aveugle chante cette histoire. Un inconnu l’écoute, et cache ses yeux sous son manteau.', t: 10.6 })], [17.8, fin]]; c.ts = 0; }, { ligne: i => voir(i ? 'adieu' : 'lui') });
@@ -112,7 +119,7 @@ export function prologue(j, r) {
   const CALME = 7.6, LEVE = 13.4, GLOIRE = 21, MARCHE = 27.4, PAROLE = 31.5; poser(AU);
   c.passer = fin; c.pas = dt => {
     if (!c.joue_) { if (partir(dt)) c.joue_ = 1; else dt = 0; } else if (c.t < PAROLE && !son?.muet) { const m = son?.temps?.('thetis'); if (m != null) { const e = m - AIR - c.t; if (Math.abs(e) > .05) dt = Math.max(0, dt + borne(e, -dt * .6, dt * 1.5)); } } // l'image suit la musique, jamais l'inverse
-    const t = c.t += dt, s = t - LEVE; c.tp += dt; r.tM += dt; if (t > .1 && !c.ouvert) { c.ouvert = 1; j.noircir(0); } c.sortie = c.suite ? 0 : 1 - doux((t - .2) / 3.4); T.mouille = 1 - .45 * doux((s - 8) / 30); c.mouille = ['large', 'lui'].includes(c.plan) ? 0 : T.mouille; if (c.suite) { c.ts += dt; while (c.suite?.length && c.ts > c.suite[0][0]) { const f = c.suite.shift()[1]; f(); } if (c.fini) return; }
+    const t = c.t += dt, s = t - LEVE; c.tp += dt; if (c.film) { const P = j.parole; c.film === sortie ? sortie.caler(t - LEVE) : P?.qui === 'thetis' && c.film.caler(heure(j) - P.t + DIT); } /* le film de la sortie suit la musique ; ceux où elle parle suivent sa voix */ r.tM += dt; if (t > .1 && !c.ouvert) { c.ouvert = 1; j.noircir(0); } c.sortie = c.suite ? 0 : 1 - doux((t - .2) / 3.4); const br = brise(t); for (const f of c.fig) f.brise = br; T.mouille = mel(.30, 1, br.eau); c.mouille = ['large', 'lui'].includes(c.plan) ? 0 : T.mouille; if (c.suite) { c.ts += dt; while (c.suite?.length && c.ts > c.suite[0][0]) { const f = c.suite.shift()[1]; f(); } if (c.fini) return; }
     // la mer se tait quand elles approchent, et se remet à respirer quand sa fille l'a quittée
     eau.agite = t < CALME + 8 ? 1 - .92 * doux((t - 4.5) / 4.5) : .08 + .55 * doux((t - GLOIRE) / 9);
     // la mer la retient, puis la laisse aller : plus l'eau descend, plus son pas s'allonge

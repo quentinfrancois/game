@@ -25,6 +25,8 @@ export class Film {
   // un lecteur arrêté par l'économie d'énergie refuse de partir seul : on essaie une fois, à l'avance, pour le savoir
   async essayer() { if (!this.charge || this.mort) return false; await this.puis?.essayer(); try { await this.v.play(); if (!this.joue) { this.v.pause(); this.v.currentTime = 0; } return this.pret = true; } catch { return this.pret = false; } }
   lancer(t = 0) { if (!this.pret || this.mort) return false; const v = this.v; if (Math.abs(v.currentTime - t) > .03) v.currentTime = t; this.joue = true; v.playbackRate = 1; v.play().catch(() => { this.pret = this.joue = false; }); return true; }
+  // le plan change : il se tait, sa boucle aussi. Il peut repartir plus tard
+  arreter() { this.puis?.arreter(); this.joue = false; this.v.pause(); }
   // l'image suit la scène : en avance, elle ralentit à peine ; perdue, elle saute
   caler(t) { const v = this.v; if (!this.joue || this.boucle || v.seeking || v.ended) return; const e = v.currentTime - t; if (Math.abs(e) > .4) v.currentTime = serre(t + .04, 0, v.duration - .05); else v.playbackRate = Math.abs(e) < .03 ? 1 : serre(1 - e * .6, .9, 1.1); }
   // la boucle part sur la dernière image de la phrase : elles se ressemblent, on ne voit pas le passage
