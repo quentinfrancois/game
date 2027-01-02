@@ -69,6 +69,7 @@ export const Poigne = {
   abaisser_(a, D, X, Z, dr) {
     const s = S(a.cap), c = C(a.cap), y0 = Math.atan2(X, Z), hs = a.y + (a.ty || 0) + 2.10 * (a.monte ? 1.4 : a.ech); /* son épaule */ let b = 0, t = 0; const voir = (m, h) => { const x = m.x - a.x, z = m.z - a.z, d = H(x, z); if (d > 5) return; const k = (1 - doux(Math.abs(angle(Math.atan2(x * c - z * s, x * s + z * c) - y0)), .30, .95)) * (1 - doux(d, 3.9, 5)); if (k > b) { b = k; t = borne((m.y + (m.ty || 0) + h - hs) / Math.max(1.3, d), -1.35, .6); } };
     this.autour(a.x, a.z, 5, m => { if (m === a || m.camp === a.camp || m.etat === 'mort' || m.bat?.paix) return; voir(m, m.T.geant ? 2.6 : m.T.cheval ? 1.7 : 1.15 * (m.ech || 1)); }); if (b < .9 && this.betes) for (const q of this.betes) if (q.etat !== 'mort') voir(q, .8);
+    if (b < .3) this.autour(a.x, a.z, 5, m => { /* personne à combattre : ses propres hommes aussi sentent la lance */ if (m !== a && m.camp === a.camp && m.etat !== 'mort' && !m.bat?.paix && !m.T.hero) voir(m, m.T.cheval ? 1.7 : 1.15 * (m.ech || 1)); });
     if (b < .5) for (const e of [2.6, 3.3]) { /* un mur à portée : la pointe va dedans */ const w = a.cap + y0; if (bloque(a.x + S(w) * e, a.z + C(w) * e)) { b = .8; t = -.28; break; } }
     const k = 1 - Math.exp(-dr * (b > (D.ai || 0) ? 16 : 7)); if (b > .01) D.ait = (D.ai || 0) < .05 ? t : D.ait + (t - D.ait) * k; D.ai = (D.ai || 0) + (b * .92 - (D.ai || 0)) * k; return D.ai;
   },
