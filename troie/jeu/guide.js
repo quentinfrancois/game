@@ -1,7 +1,7 @@
 // Athéna guide la première mission : une consigne à la fois, le geste montré sur le terrain, et l'on n'avance qu'une fois le geste fait, puis félicité.
 // Les leçons et leurs phrases sont dans lecons.js. Ici : le fil, la main, la lumière au sol, le laurier, et l'écran qui se découvre peu à peu.
 import * as THREE from '../lib/three.module.min.js';
-import { hauteur } from './monde.js';
+import { hauteur } from './monde.js'; import { brume } from './brume.js';
 import { VOIX } from './recitvue.js';
 import { LECONS, VUE } from './lecons.js'; import { Voix } from './voix.js';
 
@@ -105,7 +105,7 @@ export const Guide = {
     // la phrase change quand l'on avance : [rang, texte]. Un rang gagné se fête d'une coche
     const d = l.d.call ? l.d(g) : l.d, [n, s] = Array.isArray(d) ? d : [0, d]; if (n !== g.n) { if (n > g.nM) { if (g.nM >= 0) { this.laurier_('', false); this.son.jouer('valider'); } g.nM = n; } g.n = n; g.tp = 0; g.aide = 0; g.tV = Math.max(g.tV || 0, 2.1); /* la consigne change : la vue la suit sans attendre */ this.dire_(s); } else if (!g.aide && !(g.rat > 0) && s !== g.s) this.dire_(s);
     // elle voit que l'on hésite, ou que l'on se trompe : elle redit autrement, sans gronder
-    if (g.rat > 0 && (g.rat -= dt) <= 0) { g.E.classList.remove('presque'); this.dire_(g.aide && this.aideDe_(g) || s, true); } const e = !(g.rat > 0) && (l.rate?.(g) || this.butee_(dt)); if (e && e !== g.der) { g.der = e; g.rat = lecture(e) + 1.2; g.E.classList.add('presque'); this.dire_(e); }
+    if (g.rat > 0 && (g.rat -= dt) <= 0) { g.E.classList.remove('presque'); this.dire_(g.aide && this.aideDe_(g) || s, true); } const e = !(g.rat > 0) && (l.rate?.(g) || this.carteBouge_() || this.butee_(dt)); if (e && e !== g.der) { g.der = e; g.rat = lecture(e) + 1.2; g.E.classList.add('presque'); this.dire_(e); }
     if (!(g.rat > 0) && g.tp > 15 + 20 * g.aide && g.aide < 3 && !this.mode && !this.inc_?.stick) { g.aide++; const a = this.aideDe_(g); if (a) { if (a === g.s) g.s = ''; this.dire_(a); } this.ramener_(true); }
     const Q = l.lueur?.(g); g.L.maj(Q || null, dt, !!this.inc_, this.camera.position); this.pointer_(Q); this.montrer_(g.t > 1.1 ? l.doigt?.(g) : null); if (!this.inc_) this.ramener_();
   },
@@ -119,6 +119,9 @@ export const Guide = {
   feliciter_(s, grand, deja) { const g = this.guide; g.etat = 'bravo'; g.t = 0; g.petit = !grand; g.E.classList.remove('presque'); g.E.classList.add('bravo'); if (!deja) this.laurier_(grand ? g.l.mot || 'Bravo !' : '', grand); this.son.jouer(grand ? 'pret' : 'valider'); navigator.vibrate?.(grand ? [14, 60, 22] : 14); g.E.querySelector('.rangG .ici')?.classList.add('fait'); this.dire_(s); },
   passerLecon_() { const g = this.guide; if (!g?.l) return; g.l.passer?.(g); if (++g.sauts > 1 && !g.E.querySelector('[data-g=seul]')) g.E.querySelector('nav').insertAdjacentHTML('beforeend', '<button data-g="seul">Jouer sans guide</button>'); if (g.P[g.i + 1]) this.leconG_(); else this.redire_(); },
   // en selle, le pouce pousse et le cheval ne bouge plus : un tronc, un mur
+  // au doigt, glisser depuis une troupe qui n'est pas choisie bouge la carte : on la touche d'abord
+  aChoisir_(o) { const b = o?.glisser?.[0]; return !!b?.membres && !VUE.souris && !this.sel.has(b); },
+  carteBouge_() { const g = this.guide; return g.G.has('carte') && g.tp > 3 && !this.inc_ && !this.touches?.size && this.aChoisir_(g.l.doigt?.(g)) ? 'C’est la carte qui a bougé. Touche d’abord la troupe, puis glisse depuis elle.' : ''; },
   butee_(dt) { const g = this.guide, I = this.inc_, a = I && this.jeu.heros?.membres?.[0], va = I && (I.stick ? Math.hypot(I.sx || 0, I.sy || 0) > .4 : ['ArrowUp', 'KeyW', 'KeyZ'].some(c => this.clav?.has(c))); if (!a || !va || a.v > .5) { g.bute = 0; return ''; } if ((g.bute = (g.bute || 0) + dt) < 1.8) return ''; g.bute = -9; g.der = ''; return VUE.souris ? 'Quelque chose te barre la route. Tourne avec les flèches des côtés, et contourne-le.' : 'Quelque chose te barre la route. Pousse ton pouce vers le côté, et contourne-le.'; },
   redire_() { const g = this.guide; if (!g?.l) return; const s = g.aide && this.aideDe_(g) || g.s; g.s = ''; this.dire_(s); g.t = Math.max(g.t, 1.2); this.ramener_(true); },
 
@@ -136,7 +139,7 @@ export const Guide = {
   },
 
   /* ----- montrer ----- */
-  laurier_(mot, grand) { const E = document.createElement('div'); E.className = 'laurierG' + (grand ? '' : ' petit'); const d = this.doigtG_, x = grand || !d ? this.W / 2 : borne(d[0], 60, this.W - 60), y = grand ? this.H * .27 : d ? borne(d[1], 70, this.H - 60) : this.H * .4; E.style.left = x + 'px'; E.style.top = y + 'px'; E.innerHTML = LAURIER + (mot ? `<b>${mot}</b>` : ''); E.setAttribute('aria-hidden', 'true'); document.body.append(E); setTimeout(() => E.remove(), grand ? 2400 : 1500); },
+  laurier_(mot, grand) { const E = document.createElement('div'); E.className = 'laurierG' + (grand ? '' : ' petit'); const d = this.doigtG_, x = grand || !d ? this.W / 2 : borne(d[0], 60, this.W - 60), y = grand ? Math.max(this.H * .27, (document.getElementById('troupes')?.getBoundingClientRect().bottom || 0) + 94) /* sous la ligne de l'armée, même sur téléphone */ : d ? borne(d[1], 70, this.H - 60) : this.H * .4; E.style.left = x + 'px'; E.style.top = y + 'px'; E.innerHTML = LAURIER + (mot ? `<b>${mot}</b>` : ''); E.setAttribute('aria-hidden', 'true'); document.body.append(E); setTimeout(() => E.remove(), grand ? 2400 : 1500); },
   cibler_(s) { let e = null; if (s) for (const q of s.split(',')) if (e ??= [...document.querySelectorAll(q)].find(o => o.offsetWidth)) break; if (this.cibleG_ === e) return e; this.cibleG_?.classList.remove('cibleG'); this.cibleG_ = e; e?.classList.add('cibleG'); return e; },
   // un coin de sable sans soldat, pour montrer les gestes de la vue
   vide_() { const g = this.guide; if (g.vide && g.t - g.videT < 1.5 && g.t >= g.videT) return g.vide; g.videT = g.t; for (const [u, v] of [[.40, .56], [.40, .70], [.55, .36], [.30, .62], [.58, .78], [.40, .84], [.40, .44]]) { const x = u * this.W, y = v * this.H; if (![0, .08, .16].some(d => this.batSous(x + d * this.W, y, 1, 80))) return g.vide = [x, y]; } return g.vide = [.42 * this.W, .6 * this.H]; },
@@ -150,7 +153,7 @@ export const Guide = {
   },
   surTour_(R, q) { const w = R[4] + 6.6 * q; return [(R[0] + R[2]) / 2 + Math.cos(w) * (R[2] - R[0]) / 2, (R[1] + R[3]) / 2 + Math.sin(w) * (R[3] - R[1]) / 2]; },
   // montrer des lieux ou des troupes, un peu en bas à droite : en haut à gauche, c'est Athéna qui parle
-  cadrer_(L, d0, d1 = 92) { const P = L.filter(Boolean).map(q => q.centre ? q.centre() : q), X = P.map(p => p[0]), Z = P.map(p => p[1]), m = Math.min, M = Math.max; if (!P.length) return; const x = (m(...X) + M(...X)) / 2, z = (m(...Z) + M(...Z)) / 2, d = borne(Math.hypot(M(...X) - x, (M(...Z) - z) * 1.25) * 2.5 + 26, d0, d1); this.viser(x - d * .07, z - d * .03, d); this.cam.lent = 2; },
+  cadrer_(L, d0, d1 = 92) { const P = L.filter(Boolean).map(q => q.centre ? q.centre() : q), X = P.map(p => p[0]), Z = P.map(p => p[1]), m = Math.min, M = Math.max; if (!P.length) return; const x = (m(...X) + M(...X)) / 2, z = (m(...Z) + M(...Z)) / 2, d = borne(Math.hypot(M(...X) - x, (M(...Z) - z) * 1.25) * 2.5 + 26, d0, d1); for (const p of P) brume.devoiler(p[0], p[1], 34); /* on ne montre jamais un pays encore noir */ this.viser(x - d * .07, z - d * .03, d); this.cam.lent = 2; },
   // ce qu'il faut voir est sorti de l'écran : la vue y revient d'elle-même, sans changer de hauteur, et jamais pendant un geste
   ramener_(vite) {
     const g = this.guide, l = g.l, c = this.cam; if (!l || this.inc_ || this.mode || this.pose || this.touches?.size) { g.tV = 0; return; } const o = l.doigt?.(g), q = l.vers?.(g) || l.lueur?.(g), L = (l.cadre?.(g).map(p => p && !p.centre && p.x !== undefined ? [p.x, p.z] : p) || o?.glisser || (o?.toucher || o?.tenir ? [o.toucher || o.tenir] : o?.retour ? [o.retour] : [q])).filter(Boolean); if (!L.length) return;
@@ -161,6 +164,7 @@ export const Guide = {
   },
   // la main refait le geste ; elle s'écarte dès que l'on touche l'écran
   montrer_(o) {
+    if (this.aChoisir_(o)) o = { toucher: o.glisser[0] };
     const g = this.guide, [A, B] = g.M, E = o?.el ? this.cibler_(o.el) : this.cibler_(null), t = performance.now() / 1000 % 2.6 / 2.6, pose = (M, e, ap) => { const v = this.dedans_(e, 8) && !this.touches?.size; M.hidden = !v; if (v) { M.style.transform = `translate(${e[0].toFixed(1)}px,${e[1].toFixed(1)}px)`; M.classList.toggle('appui', ap); } }, va = (a, b, k) => a && b && [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], k = doux((t - .24) / .46); if (!o) { A.hidden = B.hidden = true; return; }
     let e = null, f = null, ap = t > .16 && t < .80, a2 = ap; if (E) { const r = E.getBoundingClientRect(); e = [r.left + r.width / 2, r.top + r.height * .56]; ap = t > .36 && t < .58; } else if (o.toucher) { e = this.aLecran_(o.toucher); ap = t > .36 && t < .58; } else if (o.tenir) { e = this.aLecran_(o.tenir); ap = t > .16 && t < .92; } else if (o.fronde) { const T = this.gesteTir_(o.fronde[0], ...o.fronde[1]); e = T && va(...T, k); } else if (o.glisser) e = va(this.aLecran_(o.glisser[0]), this.aLecran_(o.glisser[1]), k);
     else if (o.retour) { const c = this.aLecran_(o.retour), q = Math.sin(borne((t - .22) / .52, 0, 1) * Math.PI); e = c && [c[0] + q * this.W * .11, c[1] + q * this.H * .06]; } else if (o.entourer) { const R = this.tour_(o.entourer); if (R) { const q = borne((t - .30) / .52, 0, 1); e = VUE.souris ? va([R[0], R[1]], [R[2], R[3]], k) : this.surTour_(R, q); ap = t > .08 && t < .86; } }
