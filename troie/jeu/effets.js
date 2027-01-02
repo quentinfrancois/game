@@ -24,7 +24,7 @@ float rPi(vec3 p){ return bPi(p*5.)*.55+bPi(p*13.)*.30+bPi(p*31.)*.15; }`).repla
 { float e_ = .03; vec3 gr = vec3(rPi(vPi+vec3(e_,0,0)), rPi(vPi+vec3(0,e_,0)), rPi(vPi+vec3(0,0,e_)))-gPi; vec3 dx = dFdx(vPi), dy = dFdy(vPi), px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float hx = dot(gr,dx)/e_, hy = dot(gr,dy)/e_; vec3 r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1); normal = normalize(abs(dt)*normal-sign(dt)*(hx*r1+hy*r2)*.085); }`); }; return m;
 }
 // la poussière a la couleur du sol : herbe, pavé, terre, sable, galets ; puis son épaisseur
-const TERRES = [[.63, .395, .205, .95], [.52, .45, .36, .40], [.66, .42, .22, 1.15], [.74, .55, .35, 1.1], [.52, .44, .34, .7]];
+const TERRES = [[.62, .43, .255, .95], [.52, .45, .36, .40], [.66, .42, .22, 1.15], [.74, .55, .35, 1.1], [.52, .44, .34, .7]];
 /* ---------- les flèches ---------- */
 // un roseau mince, trois plumes, une pointe de bronze à deux tranchants, et un trait d'air derrière elle tant qu'elle vole
 const MAXF = 420;

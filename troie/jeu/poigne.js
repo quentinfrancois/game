@@ -91,12 +91,12 @@ export const Poigne = {
   // Un héros des nôtres n'est que jeté à terre ; un géant, un roi, une machine encaissent selon l'élan. Rend 0 s'il tient, 1 s'il tombe, 2 s'il meurt
   percuter_(m, a, ux, uz, v, pointe) {
     const l = H(ux, uz) || 1, x = l > .5 ? ux / l : S(a.cap), z = l > .5 ? uz / l : C(a.cap), e = Math.min(v, 26), D = a.vie?.dr, ami = m.camp === a.camp, b = m.bat; if (D) D.touche++; if (!b) return 0;
-    const gros = m.T.geant || m.T.creature, chef = m.T.hero || b.main, pied = !b.cav && !gros && !b.T.cata, jet = e > 20 ? 1 : 0, tombe = () => this.projeter(m, x, z, 1.9 + e * .25 + jet * 2.6, { vy: .9 + e * .075 + jet * 1.5 }); // la lance jetée l'arrache au rang
+    const gros = m.T.geant || m.T.creature, chef = m.T.hero || b.main, pied = !b.cav && !gros && !b.T.cata, jet = e > 20 ? 1 : 0, tombe = () => this.projeter(m, x, z, 2.7 + e * .30 + jet * .5, { vy: 1.6 + e * .11 }); // la lance jetée l'arrache au rang
     if (chef && ami) { if (pied) tombe(); return 1; }
     if (gros || chef || b.T.cata || m.T.char) { if (!ami) { if (pied && e > 9) tombe(); this.blesser(m, a.T.deg * borne(.5 + .13 * v, .8, 3.6) * (pointe ? 1.4 : .8), a, x * 4, z * 4); } return m.etat === 'mort' ? 2 : 1; }
     if (b.egide > 0 || b.cache) return 0; if (pied) tombe(); else if (!m.pied) m.cabre = Math.max(m.cabre || 0, 1.2);
     if (!pointe && e < 8 && R() < .6) { if (!ami) this.blesser(m, a.T.deg * .6, a, x * 2, z * 2); return 1; }
-    m.parQui = a; this.tuer(m, x * (3 + e * .22 + jet * 3), z * (3 + e * .22 + jet * 3)); this.son.jouer('mort', m.x, m.z); return 2;
+    m.parQui = a; this.tuer(m, x * (3.6 + e * .28 + jet), z * (3.6 + e * .28 + jet)); this.son.jouer('mort', m.x, m.z); return 2;
   },
   // la pointe dans un mur ennemi : la pierre saute, et le bâtiment finit par tomber. part : ce qu'un coup emporte
   ebrecher_(a, x, y, z, part) {
