@@ -21,6 +21,20 @@ def degager(D,*A):
     c,dx=cou(D)
     for _ in range(4):dx[:,1:-1]=np.maximum(dx[:,1:-1],(dx[:,:-2]+2*dx[:,1:-1]+dx[:,2:])/4);dx[:,-1]=np.maximum(dx[:,-1],dx[:,-2])
     D[...,0]+=c*dx;return (D,*A,LO)
+def degager_front(D,M,O,SO,W,gi,gj,be,u,h,g,zc):
+    """aucun brin ne barre le front : ceux qui passent sous la racine des cheveux sont remplacés par d'autres"""
+    m=np.where((SO>1.2)&(SO<1.3)&(D[:,0,2]>zc+.02))[0];x=abs(D[m,0,0]);y=D[m,0,1];b=np.linspace(0,.064,9);f=np.array([np.percentile(y[abs(x-c)<.0075],12) if (abs(x-c)<.0075).sum()>2 else np.nan for c in b]);ok=~np.isnan(f);f=np.interp(b,b[ok],f[ok])
+    def mauvais(a):
+        r=np.zeros(len(a),bool)
+        for X in(D,M):
+            P=X[gi[a],:12]*(1-be[a,None,None])+X[gj[a],:12]*be[a,None,None];T=norme(np.gradient(P,axis=1));o=O[gi[a],:12]*(1-be[a,None,None])+O[gj[a],:12]*be[a,None,None];l=np.cross(T,norme(o-(o*T).sum(-1,keepdims=True)*T));P=P+l*(u[a]*W[gi[a]]*.62)[:,None,None]
+            r|=((P[...,2]>zc+.015)&(abs(P[...,0])<.060)&(P[...,1]>1.61)&(P[...,1]<np.interp(abs(P[...,0]),b,f)-.0012)).any(1)
+        return r
+    bad=np.where(mauvais(np.arange(len(gi)))&(SO[gi]<1.2))[0];n=len(bad)
+    for _ in range(8):
+        if not len(bad):break
+        q=g.integers(0,len(gi),len(bad));gi[bad]=gi[q];gj[bad]=gj[q];be[bad]=be[q];u[bad]=np.clip(u[q]+g.normal(0,.12,len(bad)),-1.25,1.25);h[bad]=g.uniform(-.5,.8,len(bad));bad=bad[mauvais(bad)]
+    be[bad]=0;u[bad]=0;print('front dégagé',n,'reste',len(bad))
 def mesurer(nom,L,C,K,N,graine=5):
     g=np.random.default_rng(graine);D=[];O=[];LO=[];LI=[];W=[];SO=[]
     for P,o,w,so,li,pt,ra,nu,ph in L:
@@ -43,7 +57,7 @@ def mesurer(nom,L,C,K,N,graine=5):
     le=m[ch_] if len(m) else np.zeros(0,int);A=D[:,::3];me=np.sqrt(((A[:,None]-A[le][None])**2).sum(-1)).mean(-1) if len(le) else np.zeros((G,1));co=np.sign(D[:,NN//2,0])[:,None]*np.sign(D[le,NN//2,0])[None] if len(le) else 1;me=me+np.where((co<0)&(abs(D[:,NN//2,:1])>.03),.5,0) # jamais tiré par une mèche de l'autre côté
     i3=np.argsort(me,1)[:,:3];w3=1/(np.take_along_axis(me,i3,1)+.004)**2;w3/=w3.sum(1,keepdims=True)
     # les brins
-    so=SO;pl=W*np.sqrt(LO)*np.select([so<.5,so<1.1,so<1.3,so<1.45],[.55,1.,1.2,.8],.25)
+    so=SO;pl=W*np.sqrt(LO)*np.select([so<.5,so<1.1,so<1.3,so<1.45],[.55,1.,1.2,0.],.25) # le duvet est peint sur la peau, ses brins feraient des craquelures aux tempes
     gi=g.choice(G,N,p=pl/pl.sum());dv=np.sqrt(((D[:,None,::4]-D[None,:,::4])**2).sum(-1)).mean(-1);dv[np.arange(G),np.arange(G)]=9;dv+=np.where(np.sign(D[:,NN//2,0])[:,None]*np.sign(D[:,NN//2,0])[None]<0,.3,0);dv+=abs(LO[:,None]-LO[None])*.5;vo=np.argsort(dv,1)[:,:4];gj=vo[gi,g.integers(0,4,N)];pr=dv[gi,gj];be=np.where(pr<.05,g.beta(1.2,2.2,N)*.9,g.random(N)*.25*(pr<.09))
     x=np.zeros(N)
     if nom in TRESSES: # chaque brin appartient à l'un des trois brins de sa tresse
@@ -51,6 +65,7 @@ def mesurer(nom,L,C,K,N,graine=5):
     if nom in ARGENT:x=(g.random(N)<ARGENT[nom])*g.uniform(.5,1.,N) # des fils d'argent
     u=np.clip(g.normal(0,.55,N),-1.25,1.25);hz=np.clip(g.normal(.1,.5,N),-1,1);lo=1-.42*g.random(N)**2.2;
     fo=so[gi]>1.9;u[fo]*=2.5;lo[fo]=.6+.4*g.random(fo.sum())
+    if nom not in TRESSES and nom not in BOUCLES:degager_front(D,M,O,SO,W,gi,gj,be,u,hz,g,C.c[2])
     return dict(D=D,M=M,O=O,ao=ao,tete=tete,LO=LO,LI=LI,W=W,so=SO,mob=mob,le=le,i3=i3,w3=w3,gi=gi,gj=gj,be=be,u=u,h=hz,lo=lo,se=g.random(N),x=x)
 def faire(a):
     nom,N=a;import assemble as A;import subprocess

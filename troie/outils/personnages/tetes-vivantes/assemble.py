@@ -9,7 +9,7 @@ import outils3d as o3
 D=V.D;NT=V.NT;lire=V.lire
 CHV={k:(v[:3],v[3:]) for k,v in dict(thetis=(.036,.0165,.0082,.300,.155,.078),idaia=(.052,.0165,.0065,.440,.170,.058),naiade=(.0095,.0062,.0052,.088,.058,.046),dryade=(.0100,.0060,.0044,.105,.062,.040),oreade=(.070,.0135,.0040,.560,.150,.036),charite=(.120,.060,.021,.700,.440,.190),baigneuse=(.018,.0080,.0040,.165,.080,.038),ondine=(.034,.0095,.0042,.290,.092,.034),
  galatee=(.300,.190,.085,.920,.700,.400),glauce=(.0045,.0040,.0045,.040,.034,.036),cymodoce=(.0050,.0038,.0034,.034,.024,.020),doris=(.040,.0160,.0085,.270,.125,.065),thalie=(.085,.0180,.0055,.600,.170,.042)).items()}
-IRIS=dict(thetis=(.105,.285,.165),idaia=(.100,.135,.085),naiade=(.085,.130,.140),dryade=(.058,.024,.009),oreade=(.080,.145,.190),charite=(.085,.140,.175),baigneuse=(.104,.098,.028),ondine=(.098,.094,.030),galatee=(.130,.210,.300),glauce=(.130,.170,.130),cymodoce=(.045,.020,.009),doris=(.110,.095,.035),thalie=(.085,.160,.085))
+IRIS=dict(thetis=(.105,.285,.165),idaia=(.100,.135,.085),naiade=(.085,.130,.140),dryade=(.058,.024,.009),oreade=(.080,.145,.190),charite=(.085,.140,.175),baigneuse=(.104,.098,.028),ondine=(.098,.094,.030),galatee=(.115,.230,.350),glauce=(.105,.092,.085),cymodoce=(.045,.020,.009),doris=(.130,.130,.100),thalie=(.125,.150,.105))
 OURLET=dict(dryade=.60,oreade=.60) # le chiton court des chasseresses
 # les Néréides de l'ouverture : elles sortent d'une baigneuse, sans son étoffe ; dans l'eau jusqu'aux épaules, un corselet d'écailles de nacre dessous, et rien sous la taille
 EAU=dict(galatee='ondine',glauce='ondine',cymodoce='baigneuse',doris='baigneuse',thalie='ondine');EPAIS=dict(galatee=-.0012,glauce=.0,cymodoce=.0012,doris=.0035,thalie=.0010)

@@ -106,7 +106,7 @@ def peindre(t,p,F,uv,cheveux,marge,graine=3,rendu=None):
     # le modelé du nez, au pinceau comme un maquilleur : les flancs de l'arête un peu plus sombres, un fil de lumière dessus, le dessous dans l'ombre
     if 'nez' in t:
         tp,A_,S_=t['nez'];xm,ym=ax*1e3,(y-tp[1])*1e3;K_=(zz>.04)*m;zn=lisser(ym,-3.,5.)*lisser(-ym,-34.,-20.);fl=np.exp(-((xm-(7.6+1.1*lisser(-ym,-9.,2.)))/2.7)**2)*zn;cr=np.exp(-(xm/2.1)**2)*lisser(ym,-1.,6.)*lisser(-ym,-34.,-16.);po=np.exp(-(xm/3.4)**2-((ym-.8)/2.6)**2);de=lisser(-nu[...,1],.15,.95)*(ym<1.)*(ym>S_[0]-1.5)*lisser(-xm,-A_-1.,-A_+4.);cl=np.exp(-((xm-A_*.56)/2.0)**2-((ym+3.2)/3.6)**2)
-        fl,cr,po,de,cl=(G(a*K_,1.)*m for a in(fl,cr,po,de,cl));X=X*(1-(.19*fl+.13*de+.10*cl)[...,None]*np.array([.80,1.06,1.14]))*(1+(.055*cr+.075*po)[...,None])
+        fl,cr,po,de,cl=(G(a*K_,1.)*m for a in(fl,cr,po,de,cl));X=X*(1-(.55 if n in MER else 1.)*(.19*fl+.13*de+.10*cl)[...,None]*np.array([.80,1.06,1.14]))*(1+(.055*cr+.075*po)[...,None])
     # les narines
     X*=1-so_[...,None]*np.array([.10,.17,.19]);no=G(lisser(narines(t,p,F,T_,Bc),.14,.85)*m,1.5)[...,None];X=X*(1-.93*no)+np.array([.030,.010,.008])*.93*no
     # un grain de peau, léger
@@ -118,8 +118,9 @@ def peindre(t,p,F,uv,cheveux,marge,graine=3,rendu=None):
     X[~mu]=ton;X[H+4:]=ton;u=np.linspace(0,1,256)[None,:,None];X[H+8:H+40,8:264]=ton*(1+u*np.array([.04,-.30,-.24]));X[H+8:H+40,272:304]=ton*[1.12,.86,.86];X[H+8:H+40,312:344]=[.055,.012,.011];X[H+8:H+40,352:384]=[.30,.085,.080];X[H+8:H+40,392:424]=[.33,.10,.095];X[H+8:H+40,432:688]=P2.dentition(256)
     return (np.clip(P2.srgb(X),0,1)*255).round().astype('u1'),m
 FARD=dict(thetis=((.56,.44,.40),.60),idaia=((.72,.47,.34),1.),naiade=((.60,.46,.44),.95),dryade=((.66,.40,.24),1.15),oreade=((.74,.50,.38),.85),charite=((.74,.52,.48),.95),baigneuse=((.68,.47,.38),.9),ondine=((.55,.40,.36),1.05),
- galatee=((.74,.52,.50),.85),glauce=((.58,.44,.40),1.05),cymodoce=((.90,.56,.30),1.0),doris=((.60,.46,.42),.95),thalie=((.70,.50,.36),.85)) # la teinte du fard à paupières, la force de l'ensemble
-JOUES=dict(thetis=.30) # le rose des joues, quand le portrait en a moins que le fard des paupières
+ galatee=((.70,.52,.53),.50),glauce=((.56,.44,.42),.65),cymodoce=((.62,.42,.34),.60),doris=((.58,.46,.46),.60),thalie=((.66,.50,.44),.55)) # la teinte du fard à paupières, la force de l'ensemble
+MER=('thetis','glauce','galatee','cymodoce','doris','thalie')
+JOUES=dict(thetis=.30,glauce=.34,galatee=.42,cymodoce=.36,doris=.34,thalie=.44) # le rose des joues, quand le portrait en a moins que le fard des paupières
 def maquiller(n,X,pu,nu,m,L,marge,ton):
     x,y,zz=pu[...,0],pu[...,1],pu[...,2];ax=abs(x);fa,fo=FARD[n];fa=np.array(fa);yn=L[1,1];ye=L[[33,133,263,362],1].mean();xe=abs(L[[33,133,263,362],0]).mean();de=lisser(nu[...,2],.0,.25)*(zz>0)*m
     # les joues : la pommette, en fondu vers la tempe
@@ -128,7 +129,8 @@ def maquiller(n,X,pu,nu,m,L,marge,ton):
         for s in(-1,1):
             q=M[M[:,0]*s>0];q=q[np.argsort(q[:,0])];l=np.linspace(0,1,120);k=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];k/=k[-1];c=np.stack([np.interp(l,k,q[:,i]) for i in range(3)],-1);zo=m&(ax>.008)&(x*s>0)&(abs(y-ye)<.03)&(zz>0);d,i=cKDTree(c).query(pu[zo]);ext=l[i] if s>0 else 1-l[i];o=(np.exp(-(d/lar)**2)*(.45+.55*ext)*f_*fo*.62)[:,None];X[zo]=X[zo]*(1-o)+X[zo]*fa*o;tr=(np.clip(np.exp(-(d/(la*(.65+.65*ext)))**2)*1.2,0,1)*(.45+.50*ext)*f_)[:,None];X[zo]=X[zo]*(1-tr)+np.array([.022,.012,.009])*tr
     return X
-REGL=dict(thetis=dict(force=1.06,moyen=.85,nez_=1.05,levre=(1.38,1.12,1.42),sourcil=.95,paupiere=1.,ample=.40),dryade=dict(moyen=.36,nez_=.9,levre=(1.14,.90,1.02)),oreade=dict(moyen=.10,nez_=.35),naiade=dict(moyen=.25,nez_=.8))
+REGL=dict(thetis=dict(force=1.06,moyen=.85,nez_=1.05,levre=(1.38,1.12,1.42),sourcil=.95,paupiere=1.,ample=.40),dryade=dict(moyen=.36,nez_=.9,levre=(1.14,.90,1.02)),oreade=dict(moyen=.10,nez_=.35),naiade=dict(moyen=.25,nez_=.8),
+ glauce=dict(force=1.0,moyen=.70,levre=(2.05,1.74,1.94),paupiere=1.,ample=.45),galatee=dict(force=1.0,moyen=.70,levre=(2.06,1.66,1.98),paupiere=1.,ample=.45),cymodoce=dict(force=1.0,moyen=.75,levre=(1.06,.86,.94),paupiere=1.,ample=.50),doris=dict(force=1.0,moyen=.65,levre=(1.44,1.26,1.46),paupiere=1.,ample=.45),thalie=dict(force=1.0,moyen=.65,levre=(1.32,1.10,1.30),paupiere=1.,ample=.50))
 def ligne(n,L,ax,zz):
     """hauteur de la racine des cheveux : basse au milieu, elle descend sur les tempes, passe devant l'oreille puis derrière"""
     yf=L[10,1]+FRONT.get(n,.021);d=np.where(zz>-.005,yf-(ax/.066)**2.2*.056,np.where(zz>-.045,1.668,1.602));return np.where(zz>-.005,d,d+(yf-.056-d)*lisser(zz,-.030,-.005))
@@ -138,7 +140,7 @@ def racine(n,L,x,y,zz,g,N):
     ax=abs(x);f=lambda a:ligne(n,L,abs(a),0*a+.05);l=ligne(n,L,ax,zz);pe=(f(ax+5e-4)-f(ax-5e-4))/1e-3*lisser(zz,-.030,-.002);r=np.sqrt(1+np.minimum(pe*pe,9.));e=(y-l)/r;s=ax+e*pe/r+e*.30;t=np.linspace(0,.12,4096);arc=np.r_[0,np.cumsum(np.hypot(np.diff(t),np.diff(f(np.minimum(t,.075)))))];a=np.interp(s,t,arc)+(x<0)*.31
     def fils(pas,ph):
         q=a/pas+ph;i=np.floor(q);h=np.modf(np.sin(i*12.9898+ph*7.)*43758.5453)[0]%1.;return h,1-abs(q-i-.5)*2
-    h1,b1=fils(.00036,0.);h2,b2=fils(.00083,.37);h3,b3=fils(.0031,.71);av=.0026*(h1-.5)+.0024*(h2-.5)+.0022*(h3-.5)
+    h1,b1=fils(.00036,0.);h2,b2=fils(.00083,.37);h3,b3=fils(.0031,.71);av=.0016*(h1-.5)+.0015*(h2-.5)+.0014*(h3-.5)
     vo=lisser(e+av*.9,-.0030,.0052);fin=np.clip(b1*1.5,0,1)*lisser(e+av*1.6-.0004,-.0030,.0035)*.50*(h1>.35);sc=np.clip(np.maximum(vo*(.84+.16*b1),fin*(1-vo*.3)),0,1);a_=lisser(zz,-.030,-.004);return sc*a_+lisser(e,-.004,.010)*(1-a_),(h1-.5)*1.5+(h2-.5)*1.
 if __name__=='__main__':
     import sys;from PIL import Image;from peau2 import TEINT,srgb;R=[]
