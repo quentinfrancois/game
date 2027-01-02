@@ -64,7 +64,7 @@ def canons(Q,n):
         c=(Q[a_]+Q[b_])/2;g=np.exp(-(((Q[:,:2]-c[:2])/[.023,.020])**2).sum(1));Q[:,0]-=np.sign(c[0])*de*g
         if not HOM:g=np.exp(-(((Q[:,:2]-c[:2]+[np.sign(c[0])*de,0])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*[.03,.03,0]*g[:,None]
     # le nez : d'une aile à l'autre, l'écart des yeux
-    ec=abs(Q[133,0]-Q[362,0]);la=abs(Q[129,0]-Q[358,0]);k=1-f*max(0,1-ec*(1.10 if HOM else {'dryade':1.10}.get(n,1.0))/la);y1=Q[1,1];g=np.exp(-((Q[:,1]-y1+.003)/.011)**2)+.45*np.exp(-((Q[:,1]-y1-.016)/.010)**2);g=np.clip(g,0,1)*lisser(-abs(Q[:,0]),-.030,-.021);Q[:,0]*=1-(1-k)*g
+    ec=abs(Q[133,0]-Q[362,0]);la=abs(Q[129,0]-Q[358,0]);k=1-f*max(0,1-ec*(1.10 if HOM else {'dryade':1.10,'cymodoce':1.20}.get(n,1.0))/la);y1=Q[1,1];g=np.exp(-((Q[:,1]-y1+.003)/.011)**2)+.45*np.exp(-((Q[:,1]-y1-.016)/.010)**2);g=np.clip(g,0,1)*lisser(-abs(Q[:,0]),-.030,-.021);Q[:,0]*=1-(1-k)*g
     return Q
 def fabriquer(n,sym=.8,lisse=.0015):
     z=np.load(f'/tmp/tete3d/r/{n}-tete.npz');Q=z['q'].astype(float);q=R0['q'].astype(float).copy();ok=R0['ok'];x=B['x'].astype(float)

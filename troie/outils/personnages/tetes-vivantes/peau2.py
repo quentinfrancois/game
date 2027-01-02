@@ -13,11 +13,12 @@ def depliage(p):
     th=np.arctan2(p[:,0],p[:,2]-ZC);u=plier(.5+th/(2*np.pi),.5,.13,3.4);v=plier(np.clip((Y1-p[:,1])/(Y1-Y2),0,1),.53,.20,1.6)*HT;return np.c_[u,v]
 SD=[70,63,105,66,107,55,65,52,53,46];SG=[336,296,334,293,300,276,283,282,295,285];LE=[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185]
 # un teint choisi pour chacune, frais et lumineux (couleur vraie, non celle de la lumière du portrait)
-TEINT=dict(thetis=(.560,.335,.240),idaia=(.600,.375,.285),naiade=(.530,.315,.220),dryade=(.415,.228,.140),oreade=(.590,.350,.250),charite=(.580,.360,.265),baigneuse=(.560,.335,.240),ondine=(.545,.310,.210))
+TEINT=dict(thetis=(.560,.335,.240),idaia=(.600,.375,.285),naiade=(.530,.315,.220),dryade=(.415,.228,.140),oreade=(.590,.350,.250),charite=(.580,.360,.265),baigneuse=(.560,.335,.240),ondine=(.545,.310,.210),
+ galatee=(.630,.425,.340),glauce=(.470,.268,.170),cymodoce=(.206,.099,.067),doris=(.525,.305,.210),thalie=(.605,.385,.295))
 TEINT={k:tuple(np.array(c)*[1.09,.930,.690]) for k,c in TEINT.items()}
 TEINT.update(achille=(.470,.245,.145),patrocle=(.440,.225,.130),menelas=(.480,.245,.145),ulysse=(.400,.195,.108),agamemnon=(.385,.185,.105),ajax=(.375,.178,.100),diomede=(.395,.190,.108),hector=(.375,.178,.100),paris=(.420,.205,.118),enee=(.380,.180,.100))
 for k in 'achille patrocle menelas ulysse agamemnon ajax diomede hector paris enee'.split():TEINT[k]=tuple(np.array(TEINT[k])*np.array([1.05,.965,.85])*dict(diomede=1.16,agamemnon=1.12,ajax=1.10,hector=1.08,enee=1.08).get(k,1.)) # un hâle plus chaud, comme sur les portraits
-LEVRE=dict(dryade=(.98,.74,.84))
+LEVRE=dict(dryade=(.98,.74,.84),cymodoce=(1.02,.70,.80),glauce=(1.0,.62,.68))
 def nappe_(z,C):
     o=np.zeros(C.shape[:2],bool);o[520:1000,300:660]=True;return o
 def poly(P,s,w=(1100,1330)):return G(polygon2mask((1330,952),np.c_[(Y0-P[:,1])*E,(P[:,0]-X0)*E])*1.,s)
