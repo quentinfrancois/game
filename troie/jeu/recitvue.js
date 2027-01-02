@@ -1,5 +1,5 @@
 // La bulle de la campagne : un visage, un nom, une phrase. On touche pour passer à la suite. Et les grands titres, et le noir entre deux scènes.
-import { HEROS } from './heros.js'; import { prendreParole } from './paroles.js';
+import { HEROS } from './heros.js'; import { prendreParole } from './paroles.js'; import { inviter, figer, copier } from './visages.js';
 const $ = i => document.getElementById(i);
 // ceux qui parlent dans l'histoire sans être de ceux que l'on joue ; img : le portrait, s'il porte un autre nom
 export const VOIX = {
@@ -12,7 +12,7 @@ export const VOIX = {
 };
 const fine = s => s.replace(/ ([!?;:»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const STYLE = `
-.bulleR{position:fixed;z-index:5;left:50%;bottom:calc(2.2vh + var(--b));width:min(780px,calc(100vw - 28px - var(--g) - var(--d)));transform:translateX(-50%);display:grid;grid-template-columns:132px 1fr;align-items:center;gap:0 6px;cursor:pointer;word-spacing:.04em;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.bulleR{position:fixed;z-index:5;left:50%;bottom:calc(2.2vh + var(--b));width:min(780px,calc(100vw - 28px - var(--g) - var(--d)));transform:translateX(-50%);display:grid;grid-template-columns:132px 1fr;align-items:end;gap:0 6px;cursor:pointer;word-spacing:.04em;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .bulleR[hidden]{display:none}
 .bulleR.droite{grid-template-columns:1fr 132px}.bulleR.droite .visage{grid-column:2}.bulleR.droite .mots{grid-column:1;grid-row:1}
 .bulleR .visage{position:relative;display:block;animation:bulleVisage .9s ease-out both}
@@ -28,13 +28,13 @@ const STYLE = `
 .bulleR nav.grand button{font-size:23px;min-height:56px}
 .bulleR u{position:absolute;right:17px;bottom:11px;width:9px;height:9px;border:solid var(--or);border-width:0 2px 2px 0;transform:rotate(-45deg);animation:bulleSuite 1.5s ease-in-out infinite}.bulleR.choix u{display:none}
 /* dans une scène, celui qui parle se voit en grand */
-.cine .bulleR{grid-template-columns:188px 1fr}.cine .bulleR.droite{grid-template-columns:1fr 188px}.cine .bulleR .tete{width:188px;height:188px}.cine .bulleR .visage{margin-top:-44px}
-body:not(.cine) .bulleR{width:min(640px,calc(100vw - 28px - var(--g) - var(--d)));grid-template-columns:104px 1fr}body:not(.cine) .bulleR.droite{grid-template-columns:1fr 104px}body:not(.cine) .bulleR .tete{width:104px;height:104px}body:not(.cine) .bulleR .mots{min-height:88px;padding:11px 18px 13px}body:not(.cine) .bulleR p{font-size:18px;line-height:23px}body:not(.cine) .bulleR b{font-size:19px;line-height:22px}
+.bulleR.grande{grid-template-columns:188px 1fr}.bulleR.grande.droite{grid-template-columns:1fr 188px}.bulleR.grande .tete{width:188px;height:188px}.bulleR.grande .visage{margin-top:-44px}
+.bulleR:not(.grande){width:min(640px,calc(100vw - 28px - var(--g) - var(--d)));grid-template-columns:104px 1fr}.bulleR.droite:not(.grande){grid-template-columns:1fr 104px}.bulleR:not(.grande) .tete{width:104px;height:104px}.bulleR:not(.grande) .mots{min-height:88px;padding:11px 18px 13px}.bulleR:not(.grande) p{font-size:18px;line-height:23px}.bulleR:not(.grande) b{font-size:19px;line-height:22px}
 .bulleR p,.bulleR nav{animation:bulleTexte 1.2s ease-out .45s both}.bulleR.suite .visage,.bulleR.suite .mots{animation:none}
 .bulleR.part{pointer-events:none;animation:bullePart .7s ease-in both}.bulleR.part *{animation:none!important}.bulleR.part u{display:none}.bulleR.part.suite .visage{visibility:hidden}
-body:not(.cine) .bulleR .visage{animation-duration:.45s}body:not(.cine) .bulleR .mots{animation-duration:.45s}body:not(.cine) .bulleR p,body:not(.cine) .bulleR nav{animation-duration:.5s;animation-delay:.1s}
-@keyframes bulleVisage{from{opacity:0;transform:scale(.965)}}@keyframes bulleMots{from{opacity:0}}@keyframes bulleTexte{from{opacity:0;filter:blur(3px)}}@keyframes bullePart{to{opacity:0;filter:blur(2px)}}@keyframes bulleSuite{50%{transform:translateX(4px) rotate(-45deg);opacity:.5}}
-@media(max-width:560px),(max-height:460px){.cine .bulleR{grid-template-columns:116px 1fr}.cine .bulleR.droite{grid-template-columns:1fr 116px}.cine .bulleR .tete{width:116px;height:116px}.cine .bulleR .visage{margin-top:-22px}.bulleR,body:not(.cine) .bulleR{grid-template-columns:84px 1fr}.bulleR.droite,body:not(.cine) .bulleR.droite{grid-template-columns:1fr 84px}.bulleR .tete,body:not(.cine) .bulleR .tete{width:84px;height:84px}.bulleR .mots,body:not(.cine) .bulleR .mots{min-height:80px;padding:10px 15px 12px}.bulleR p,body:not(.cine) .bulleR p{font-size:17px;line-height:21px}.bulleR i{margin-bottom:4px;font-size:13px;line-height:15px}.bulleR b{font-size:18px;line-height:20px}}
+.bulleR:not(.grande) .visage{animation-duration:.45s}.bulleR:not(.grande) .mots{animation-duration:.45s}.bulleR:not(.grande) p,.bulleR:not(.grande) nav{animation-duration:.5s;animation-delay:.1s}
+@keyframes bulleVisage{from{opacity:0}}@keyframes bulleMots{from{opacity:0}}@keyframes bulleTexte{from{opacity:0;filter:blur(3px)}}@keyframes bullePart{to{opacity:0;filter:blur(2px)}}@keyframes bulleSuite{50%{transform:translateX(4px) rotate(-45deg);opacity:.5}}
+@media(max-width:560px),(max-height:460px){.bulleR.grande{grid-template-columns:116px 1fr}.bulleR.grande.droite{grid-template-columns:1fr 116px}.bulleR.grande .tete{width:116px;height:116px}.bulleR.grande .visage{margin-top:-22px}.bulleR,.bulleR:not(.grande){grid-template-columns:84px 1fr}.bulleR.droite,.bulleR.droite:not(.grande){grid-template-columns:1fr 84px}.bulleR .tete,.bulleR:not(.grande) .tete{width:84px;height:84px}.bulleR .mots,.bulleR:not(.grande) .mots{min-height:80px;padding:10px 15px 12px}.bulleR p,.bulleR:not(.grande) p{font-size:17px;line-height:21px}.bulleR i{margin-bottom:4px;font-size:13px;line-height:15px}.bulleR b{font-size:18px;line-height:20px}}
 #noirR{position:fixed;inset:0 0 calc(0px - var(--m));z-index:3;background:#050302;opacity:0;pointer-events:none;transition:opacity 1.5s ease-in-out}#noirR.plein{opacity:1}
 #cartonR{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;padding:0 24px;text-align:center;word-spacing:.04em;pointer-events:none;animation:cartonR var(--t,5s) ease-in-out both}
 #cartonR small{font:400 clamp(16px,2.2vw,23px)/1.2 var(--ft);letter-spacing:.34em;text-transform:uppercase;text-indent:.34em;color:var(--or)}
@@ -63,15 +63,16 @@ export const VueRecit = {
     addEventListener('pointerup', e => { if (this.bulle_ && !this.bulle_.choix && document.body.classList.contains('cine') && !e.target.closest('#bulle,button')) this.suiteBulle_(); });
   },
   // les visages d'une mission se chargent avant que l'on parle
-  chargerVoix_(L) { for (const k of L) { const i = new Image(); i.src = `portraits/${VOIX[k]?.img || k}.webp`; (this.voix_ ??= []).push(i); } },
+  chargerVoix_(L) { for (const k of L) { const i = new Image(); i.src = `portraits/${VOIX[k]?.img || k}.webp`; (this.voix_ ??= []).push(i); } inviter(L.map(k => VOIX[k]?.img || k)); },
+  // La bulle garde sa taille tant que le même personnage parle, même si la scène se referme pendant ce temps ; son visage est calé sur le bas, il ne monte pas quand le texte s'allonge.
   // la bulle qui s'en va : une image d'elle reste un instant et s'éteint. suite : le même personnage continue, seul son texte change
-  eteindre_(suite) { const E = $('bulle'); if (!E || E.hidden) return; for (const v of document.querySelectorAll('.bulleR.part')) v.remove(); const F = E.cloneNode(true); F.removeAttribute('id'); F.removeAttribute('role'); F.removeAttribute('aria-live'); F.setAttribute('aria-hidden', 'true'); F.classList.remove('suite'); F.classList.add('part'); if (suite) F.classList.add('suite'); E.after(F); setTimeout(() => F.remove(), 720); },
+  eteindre_(suite) { const E = $('bulle'); if (!E || E.hidden) return; for (const v of document.querySelectorAll('.bulleR.part')) v.remove(); if (!suite) figer(E); const F = E.cloneNode(true); copier(E, F); F.removeAttribute('id'); F.removeAttribute('role'); F.removeAttribute('aria-live'); F.setAttribute('aria-hidden', 'true'); F.classList.remove('suite'); F.classList.add('part'); if (suite) F.classList.add('suite'); E.after(F); setTimeout(() => F.remove(), 720); },
   ajouterBulle_(o) { this.stylerRecit_(); (this.bulles_ ??= []).push(o); if (!this.bulle_) this.prochaineBulle_(); },
   prochaineBulle_() { const o = this.bulles_.shift(); if (!o) { this.bulle_ = null; this.eteindre_(); $('bulle').hidden = true; return; } this.bulle_ = { o, i: -1 }; this.suiteBulle_(); },
   suiteBulle_() {
     const B = this.bulle_, l = B.o.L[++B.i]; if (!l) { this.bulle_ = null; const f = B.o.fin; if (!this.bulles_.length) { this.eteindre_(); $('bulle').hidden = true; } f?.(B.rep); if (!this.bulle_ && this.bulles_.length) this.prochaineBulle_(); return; }
     const [qui, txt, x = {}] = l, E = $('bulle'), v = VOIX[qui] || {}, nom = v.nom || HEROS[qui]?.nom || ''; B.choix = x.choix; B.t = x.choix ? 1e9 : x.t || 2.4 + txt.length * .058; B.o.ligne?.(B.i); prendreParole(this.jeu, qui, txt);
-    const meme = B.qui === qui && !E.hidden; this.eteindre_(meme); B.qui = qui; E.className = 'bulleR ' + (v.droite ? 'droite ' : '') + (qui ? '' : 'seule ') + (x.choix ? 'choix ' : '') + (meme ? 'suite' : ''); const nav = x.choix ? `<nav class="${x.grand ? 'grand' : ''}">${x.choix.map(([k, t]) => `<button data-k="${k}">${fine(t)}</button>`).join('')}</nav>` : '<nav></nav>';
+    const meme = this.quiB_ === qui && !E.hidden; this.eteindre_(meme); this.quiB_ = qui; if (!meme) this.grandeB_ = document.body.classList.contains('cine'); E.className = 'bulleR ' + (this.grandeB_ ? 'grande ' : '') + (v.droite ? 'droite ' : '') + (qui ? '' : 'seule ') + (x.choix ? 'choix ' : '') + (meme ? 'suite' : ''); const nav = x.choix ? `<nav class="${x.grand ? 'grand' : ''}">${x.choix.map(([k, t]) => `<button data-k="${k}">${fine(t)}</button>`).join('')}</nav>` : '<nav></nav>';
     if (meme) { const M = E.querySelector('.mots'), N = M.cloneNode(false); N.innerHTML = `<b>${nom}</b><i>${v.titre || ''}</i><p>${fine(txt)}</p>${nav}<u></u>`; M.replaceWith(N); } else E.innerHTML = (qui ? `<span class="visage"><img class="tete" src="portraits/${v.img || qui}.webp" alt=""></span>` : '') + `<div class="mots">${qui ? `<b>${nom}</b><i>${v.titre || ''}</i>` : ''}<p>${fine(txt)}</p>${nav}<u></u></div>`; E.hidden = false; $('recit').hidden = true;
   },
   // un choix : il part aussitôt, ou la bulle montre d'abord la bonne réponse
