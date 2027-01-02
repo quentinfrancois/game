@@ -23,6 +23,8 @@ float bPi(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mi
 float rPi(vec3 p){ return bPi(p*5.)*.55+bPi(p*13.)*.30+bPi(p*31.)*.15; }`).replace('#include <color_fragment>', '#include <color_fragment>\nfloat gPi = rPi(vPi); diffuseColor.rgb *= mix(.70, 1.30, gPi)*mix(vec3(1.), vec3(1.07,.98,.84), smoothstep(.45,.75,bPi(vPi*2.3+7.)));').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { float e_ = .03; vec3 gr = vec3(rPi(vPi+vec3(e_,0,0)), rPi(vPi+vec3(0,e_,0)), rPi(vPi+vec3(0,0,e_)))-gPi; vec3 dx = dFdx(vPi), dy = dFdy(vPi), px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float hx = dot(gr,dx)/e_, hy = dot(gr,dy)/e_; vec3 r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1); normal = normalize(abs(dt)*normal-sign(dt)*(hx*r1+hy*r2)*.085); }`); }; return m;
 }
+// la poussière a la couleur du sol : herbe, pavé, terre, sable, galets ; puis son épaisseur
+const TERRES = [[.63, .395, .205, .95], [.52, .45, .36, .40], [.66, .42, .22, 1.15], [.74, .55, .35, 1.1], [.52, .44, .34, .7]];
 /* ---------- les flèches ---------- */
 // un roseau mince, trois plumes, une pointe de bronze à deux tranchants, et un trait d'air derrière elle tant qu'elle vole
 const MAXF = 420;
@@ -76,10 +78,17 @@ void main(){ vec4 m = viewMatrix*vec4(aP, 1.); float z = -m.z; if(aS.x <= 0. || 
   poussiere(x, y, z, vx, vz, f = 1) { const r = Math.random, k = .9 + r() * .2; if (this.place(.62)) this.vol.nuage(x + (r() - .5) * .6, y + .3, z + (r() - .5) * .6, vx * .25 + (r() - .5), .5 + r() * .7, vz * .25 + (r() - .5), 1.5 + r() * 1.1, 0, 1.2 * f, (4.2 + r() * 1.6) * f, .63 * k, .405 * k, .215 * k, .36); }
   // la poussière du passage a la couleur du sol (herbe, pavé, terre, sable, galets). Au galop : une gerbe sous les sabots, et par moments un grand nuage lent que les suivants prolongent
   sillage(x, y, z, vx, vz, f = 1, m = 2) {
-    const r = Math.random, q = .92 + r() * .16, [a, b, c, o] = [[.63, .395, .205, .95], [.52, .45, .36, .40], [.66, .42, .22, 1.15], [.74, .55, .35, 1.1], [.52, .44, .34, .7]][m], V = this.vol;
+    const r = Math.random, q = .92 + r() * .16, [a, b, c, o] = TERRES[m], V = this.vol;
     if (f > .7) { if (this.place(.55)) V.nuage(x + (r() - .5) * .5, y + .28, z + (r() - .5) * .5, vx * .30 + (r() - .5) * 1.4, .7 + r() * .9, vz * .30 + (r() - .5) * 1.4, .9 + r() * .7, 0, .9 * f, (3.0 + r() * 1.2) * f, a * q, b * q, c * q, .95 * o); if (this.place(.42)) V.nuage(x + (r() - .5) * 1.6, y + .6, z + (r() - .5) * 1.6, vx * .34 + (r() - .5), .30 + r() * .35, vz * .34 + (r() - .5), 3.8 + r() * 2.2, 0, 2.6 * f, (7.6 + r() * 3) * f, a * q, b * q, c * q, .70 * o, (r() - .5) * .3); }
     else if (this.place(f > .4 ? .16 : .06)) V.nuage(x, y + .22, z, vx * .3 + (r() - .5) * .5, .16 + r() * .25, vz * .3 + (r() - .5) * .5, 1.8 + r() * 1.2, 0, .9, 3.0 + r() * 1.6, a * q, b * q, c * q, .34 * o);
   }
+  // le cheval que l'on monte : chaque sabot arrache sa bouffée au sol et la rejette en arrière, puis une traînée basse reste dans la lumière, derrière lui
+  foulee(x, y, z, vx, vz, f = 1, m = 2) {
+    const r = Math.random, q = .92 + r() * .16, [a, b, c, o] = TERRES[m], V = this.vol; if (V.plein > .85) return;
+    V.nuage(x - vx * .03, y + .14, z - vz * .03, -vx * .07 + (r() - .5) * 1.1, .55 + r() * .8, -vz * .07 + (r() - .5) * 1.1, .75 + r() * .5, 0, .42 * f, (1.9 + r() * .8) * f, a * q, b * q, c * q, .95 * o * f, (r() - .5) * .6); if (m === 1) return;
+    for (let i = f > .8 ? 3 : 1; i--;) this.grain(x, y + .06, z, -vx * (.10 + r() * .16) + (r() - .5) * 1.6, 1.1 + r() * 2.6, -vz * (.10 + r() * .16) + (r() - .5) * 1.6, .45 + r() * .3, -9, .035 + r() * .035, .03, a * .42, b * .42, c * .42, 1.1);
+  }
+  trainee(x, y, z, vx, vz, f = 1, m = 2) { const r = Math.random, q = .94 + r() * .14, [a, b, c, o] = TERRES[m], V = this.vol; if (V.plein > .7) return; V.nuage(x - vx * .10, y + .35, z - vz * .10, vx * .06 + (r() - .5) * .6, .16 + r() * .2, vz * .06 + (r() - .5) * .6, 3.2 + r() * 1.8, 0, 1.3 * f, (4.6 + r() * 1.6) * f, a * q, b * q, c * q, .62 * o, (r() - .5) * .3); }
   // là où l'on se bat, la terre monte des rangs et reste en l'air
   voile(x, y, z) { const r = Math.random, k = .92 + r() * .16; if (this.place(.6)) this.vol.nuage(x + (r() - .5) * 3, y + .7, z + (r() - .5) * 3, (r() - .5) * 1.2, .18 + r() * .25, (r() - .5) * 1.2, 4.4 + r() * 2.4, 0, 3.4, 8.5 + r() * 3.5, .64 * k, .41 * k, .215 * k, .46, (r() - .5) * .3); }
   brouee(x, y, z) { const r = Math.random, k = .92 + r() * .16; if (this.place(.6)) this.vol.nuage(x + (r() - .5) * 2, y + .4, z + (r() - .5) * 2, (r() - .5) * 1.6, .25 + r() * .3, (r() - .5) * 1.6, 2.0 + r() * 1.4, 0, 1.7, 5.0 + r() * 1.6, .63 * k, .405 * k, .215 * k, .50); }

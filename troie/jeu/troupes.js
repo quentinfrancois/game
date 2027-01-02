@@ -170,7 +170,7 @@ const tabGLSL = k => ROBES.map(r => `vec3(${r[k].map(v => v.toFixed(4)).join(','
 
 const ROBE_DECL = DECL_HABITS + `
 const vec3 R_S[7] = vec3[7](${tabGLSL('s')}); const vec3 R_C[7] = vec3[7](${tabGLSL('c')}); const vec3 R_P[7] = vec3[7](${tabGLSL('p')});
-float gCuir = 0., gDrap = 0., gOr = 0., gOeil = 0.;
+float gCuir = 0., gDrap = 0., gOr = 0., gOeil = 0.; vec3 gVif = vec3(0.); uniform float uT;
 float hp(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); } float np(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(hp(i),hp(i+vec3(1,0,0)),f.x),mix(hp(i+vec3(0,1,0)),hp(i+vec3(1,1,0)),f.x),f.y),mix(mix(hp(i+vec3(0,0,1)),hp(i+vec3(1,0,1)),f.x),mix(hp(i+vec3(0,1,1)),hp(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float hh(float n){ return fract(sin(n*91.345)*47453.5453); }`;
 const ROBE_FRAG = `{
@@ -191,8 +191,12 @@ const ROBE_FRAG = `{
   { float fl = max(fwidth(q.y), fwidth(q.z)), pr = 1.-smoothstep(.002,.008,fl); if(pr > .01) robe *= mix(1., .80+.24*np(q*(q.y < .9 ? vec3(150.,26.,150.) : vec3(120.,95.,24.)))+.16*np(q*vec3(11.,11.,7.)), pr); }
   // la tête : paupières et naseaux sombres, un oeil humide, l'intérieur de la bouche
   if(q.z > 1.05 && q.y > 1.6){ vec2 uc = fract(vMapUv); vec3 dc = diffuseColor.rgb; float yx = abs(q.x-.0235)-.090, dO = length(vec3(yx*.8, q.y-2.055, (q.z-1.213)*.85));
-    robe *= mix(1., mix(.16, 1., smoothstep(.02,.20,L)), step(.5,uc.x)*step(uc.y,.95)*smoothstep(1.12,1.2,q.z)); robe = mix(robe, vec3(.030,.022,.019), smoothstep(.046,.026,dO)*.9);
-    if(uc.x < .09 && uc.y > .76 && uc.y < .86){ robe = mix(vec3(.050,.022,.009), vec3(.004), smoothstep(.022,.012,length(vec2((q.y-2.055)*1.5, q.z-1.216)))); gOeil = 1.; }
+    robe *= mix(1., mix(.16, 1., smoothstep(.02,.20,L)), step(.5,uc.x)*step(uc.y,.95)*smoothstep(1.12,1.2,q.z)); robe *= 1.+.16*smoothstep(.030,.052,dO)*smoothstep(.078,.056,dO)*step(2.055,q.y); robe = mix(robe, vec3(.030,.022,.019), smoothstep(.041,.029,dO)*.88); /* la paupière : un trait sombre, pas un trou */
+    if(uc.x < .09 && uc.y > .76 && uc.y < .86){ // l'oeil : un grand iris brun doré, la pupille couchée, un peu de blanc au coin, et la lumière du ciel dedans. Il cligne de temps en temps
+      vec2 e = vec2(q.z-1.216, q.y-2.055); float ri = length(e*vec2(1.,1.06)), an = atan(e.y, e.x), fib = .78+.44*hh(floor(an*26.))*smoothstep(.006,.020,ri); vec3 iris = mix(vec3(.46,.215,.062), vec3(.150,.058,.018), smoothstep(.010,.026,ri))*fib; iris *= 1.+.55*smoothstep(.012,-.016,e.y);
+      robe = mix(iris, vec3(.34,.27,.225), smoothstep(.0262,.0285,ri)); robe *= 1.-.85*smoothstep(.0225,.0262,ri)*smoothstep(.0305,.0270,ri); robe = mix(robe, vec3(.0035,.0035,.006), smoothstep(1.12,.88,length(e/vec2(.0135,.0078))));
+      float cl = fract(uT*.17+hh(has+2.)), pa = smoothstep(0.,.013,cl)*smoothstep(.040,.022,cl), ba = mix(.040, -.040, pa); robe *= .42+.58*smoothstep(ba, ba-.020, e.y); /* l'ombre des cils */ float fe = smoothstep(ba-.0015, ba+.0015, e.y);
+      float ec = smoothstep(.0068,.0042,length(e-vec2(-.0070,.0098)))+.38*smoothstep(.0036,.0018,length(e-vec2(.0088,-.0088))); gVif = (vec3(1.05,1.05,1.)*ec+vec3(.16,.19,.24)*smoothstep(.024,.010,length((e-vec2(0.,.014))*vec2(.62,1.5)))*.5)*(1.-fe); robe = mix(robe, vec3(.050,.038,.032), fe); gOeil = 1.-fe; }
     else if(uc.x < .12 && uc.y > .13 && uc.y < .385 || uc.x > .46 && uc.x < .556 && uc.y > .475 && uc.y < .535) robe = vec3(.020,.011,.009);
     else if(uc.x > .88 && uc.y > .67 && uc.y < .881) robe = vec3(.050,.034,.024)*(.5+L); }
   // tapis de selle brodé
@@ -238,7 +242,7 @@ export async function chargerCheval(suivi) {
   // de près, la selle est un vrai objet : on ne la peint sur la robe que de loin
   const nue = ROBE_FRAG.replace(/  \/\/ tapis de selle brodé[\s\S]*?(?=  diffuseColor\.rgb = robe;)/, '');
   const fab = (nm) => habiller(new THREE.MeshStandardMaterial({ map: robe, normalMap: nm ? relief : null, normalScale: new THREE.Vector2(1.15, 1.15), roughness: .52, metalness: 0 }), os, {
-    fragDecl: ROBE_DECL, frag: nm ? nue : ROBE_FRAG, rug: 'roughnessFactor = gOeil>.5 ? .30 : gOr>.5 ? .38 : gDrap>.5 ? .92 : gCuir>0. ? .5 : roughnessFactor;',
+    fragDecl: ROBE_DECL, frag: nm ? nue : ROBE_FRAG, rug: 'totalEmissiveRadiance += gVif*(1.-.72*uLune); roughnessFactor = gOeil>.5 ? .12 : gOr>.5 ? .38 : gDrap>.5 ? .92 : gCuir>0. ? .5 : roughnessFactor;',
   });
   return { os, meta, geos, mats: [fab(true), fab(true), fab(false)], crins: crins(P, at, os, meta), selle: await selle(meta, os, base, P), clips: dl.clips, assise: dl.assise, D: dl.D, fin: dl.fin, libres: 3 };
 }
