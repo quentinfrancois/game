@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.module.min.js'; import { Etale } from './et
 import { temps } from './troupes.js';
 import { MAT, uni, NUAGE, CIEL, DENTELLE } from './nature.js';
 
-const MI = { uRe: { value: null }, uReM: { value: new THREE.Matrix4() }, uReA: { value: 0 } };
+export const MI = { uRe: { value: null }, uReM: { value: new THREE.Matrix4() }, uReA: { value: 0 } };
 export const BASSIN = [-199.5, -419]; // là où tombe la grande cascade, au fond de la gorge (cascade.js)
 export const NIVEAU = .12; // le plan d'eau passe un peu au-dessus du bord : c'est la transparence qui dessine la rive, jamais une arête
 

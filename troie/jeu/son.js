@@ -57,6 +57,12 @@ export class Son {
   lancer(P, f, de = 0, T = 2) { const n = P.n = (P.n || 0) + 1; this.arreter(P); this.charger(f).then(b => { if (P.n !== n || !this.c) return; const c = this.c, s = c.createBufferSource(), t = c.currentTime + .03; s.buffer = b; s.connect(P.g); s.start(t, Math.min(de, b.duration - 1)); P.s = s; P.b = b; P.t = t; P.o = de; P.g.gain.cancelScheduledValues(0); P.g.gain.setValueAtTime(0, t); P.g.gain.setTargetAtTime(1, t, T / 3); }).catch(() => { }); }
   arreter(P) { if (P.s) { try { P.s.stop(); } catch { } P.s.disconnect(); P.s = null; } }
   baisser(P, T) { const t = this.c.currentTime, s = P.s; P.n = (P.n || 0) + 1; P.g.gain.cancelScheduledValues(0); P.g.gain.setValueAtTime(P.g.gain.value, t); P.g.gain.setTargetAtTime(0, t, T / 3.2); setTimeout(() => { if (P.s === s) this.arreter(P); }, T * 1600); }
+  // plus d'air du tout, en attendant celui d'une scène
+  taire(T = 1.2) { if (!this.piste) return; this.baisser(this.platines[this.pl], T); this.piste = this.fichier = null; this.pause_ = 0; }
+  // le navigateur laisse-t-il le son sortir ? Sur iPhone et iPad, jamais avant que l'on ait touché la page
+  get libre() { return this.c?.state === 'running'; }
+  // où en est l'air nommé, en secondes ; rien s'il ne joue pas
+  temps(nom) { const P = this.platines?.[this.pl]; return this.piste === nom && P?.s && this.libre ? this.ou(P) : null; }
   /* quel morceau pour ce moment ? le jour, l'air de la saison alterne avec celui de la cité ; la nuit a ses deux airs ; les airs de guerre se relaient */
   tour(nom) { const T = this.tours ??= {}; if (T[nom] === undefined) { T[nom] = 0; try { T[nom] = +localStorage.getItem('kleos-air-' + nom) || 0; } catch { } } return TOURS[nom][T[nom] % TOURS[nom].length]; }
   // le prochain air de guerre est lu d'avance : il part à l'instant du signal
@@ -65,9 +71,9 @@ export class Son {
     const A = this.enCours ??= {}, S = this.sais ?? 0; if (TOURS[nom]) { const f = this.tour(nom); this.tours[nom]++; this.pret_ = null; try { localStorage.setItem('kleos-air-' + nom, this.tours[nom] % TOURS[nom].length); } catch { } return f; }
     if (nom !== 'plaine' && nom !== 'nuit') return nom; const a = A[nom]; if (a && a.s === (nom === 'nuit' ? 0 : S) && this.reprise[a.f] > 0) return a.f; const neuf = !a || a.s !== (nom === 'nuit' ? 0 : S), n = neuf ? 0 : a.n + 1, L = nom === 'nuit' ? ['nuit2', 'nuit'] : [SAISON_M[S], 'plaine']; A[nom] = { s: nom === 'nuit' ? 0 : S, n, f: L[n % 2] }; return A[nom].f;
   }
-  musique(nom, T = 2.6) {
+  musique(nom, T = 2.6, de = null) {
     if (!this.c) { this.veut = nom; return; } if (this.piste === nom) return; this.reprise ??= {}; const A = this.platines[this.pl]; if (this.piste && this.fichier && A.s) { const q = this.ou(A); this.reprise[this.fichier] = A.b.duration - q < 20 ? 0 : q; } this.piste = nom; this.pause_ = 0; this.baisser(A, T);
-    this.pl = 1 - this.pl; const B = this.platines[this.pl]; this.fichier = this.morceau(nom); B.sort = false; this.lancer(B, this.fichier, nom === 'plaine' || nom === 'nuit' ? this.reprise[this.fichier] || 0 : 0, T);
+    this.pl = 1 - this.pl; const B = this.platines[this.pl]; this.fichier = this.morceau(nom); B.sort = false; this.lancer(B, this.fichier, de ?? (nom === 'plaine' || nom === 'nuit' ? this.reprise[this.fichier] || 0 : 0), T);
   }
   // un air de jour ou de nuit s'éteint doucement ; quelques secondes de vent et d'oiseaux, puis le suivant commence. Au combat, les morceaux se fondent l'un dans l'autre, sans silence
   enchainer() {
@@ -92,7 +98,7 @@ export class Son {
     { const chant = (o.chant ?? 1) * (.30 + .70 * o.foret) * paix * (1 - .5 * haut) * (1 - .75 * o.mer) * (1 - o.nuit); this.oisT = (this.oisT ?? 3) - dt; if (this.oisT <= 0) { this.oisT = 5 + Math.random() * 13 + 9 * (1 - Math.min(1, chant)); if (chant > .08 && this.table?.oiseau1) { const D = this.oisD ??= []; let k; do k = 1 + (Math.random() * 19 | 0); while (D.includes(k)); D.push(k); if (D.length > 9) D.shift(); this.echantillon('oiseau' + k, Math.min(1.3, chant) * (.05 + .10 * Math.random() ** 2), .95 + Math.random() * .09, Math.random() * 1.5 - .75); } } }
     // un cheval s'ébroue, un mors tinte
     this.calmeCh = (this.calmeCh ?? 5) - dt; if (this.calmeCh <= 0) { this.calmeCh = 5 + Math.random() * 8; if (o.pasC > .4) { const R = Math.random(); this.echantillon(R < .7 ? 'ebroue' + (1 + (Math.random() * 3 | 0)) : 'mors' + (1 + (Math.random() * 3 | 0)), Math.min(.24, .10 + .05 * o.pasC), .92 + Math.random() * .16, o.panC); } }
-    this.sais = o.saison ?? 0; this.enchainer(); if (o.fin) return; if (o.guerre > .9 || o.menace) { this.feu += dt; this.calme = 0; } else { this.calme += dt; if (this.calme > 7) this.feu = 0; } if (o.gb === 1 && this.piste === 'veille' && this.platines[this.pl].s) this.preparer('bataille'); const v = o.scene ? o.scene : o.demo ? 'titre' : o.gb ? o.gb === 1 ? 'veille' : 'bataille' : o.nuit > .5 && this.feu <= 1.2 && !o.assaut ? 'nuit' : o.assaut && this.feu > .6 ? 'assaut' : this.feu > 1.2 ? 'bataille' : this.calme > 7 || this.piste === 'titre' || this.piste === 'nuit' ? 'plaine' : this.piste; if (this.piste === 'assaut' && v === 'bataille' && this.feu < 25) return; if (v && v !== this.piste) this.musique(v, o.demo ? 1 : v === 'plaine' ? 4.5 : 1.8);
+    this.sais = o.saison ?? 0; if (o.scene === 'rien') return this.taire(); this.enchainer(); if (o.fin) return; if (o.guerre > .9 || o.menace) { this.feu += dt; this.calme = 0; } else { this.calme += dt; if (this.calme > 7) this.feu = 0; } if (o.gb === 1 && this.piste === 'veille' && this.platines[this.pl].s) this.preparer('bataille'); const v = o.scene ? o.scene : o.demo ? 'titre' : o.gb ? o.gb === 1 ? 'veille' : 'bataille' : o.nuit > .5 && this.feu <= 1.2 && !o.assaut ? 'nuit' : o.assaut && this.feu > .6 ? 'assaut' : this.feu > 1.2 ? 'bataille' : this.calme > 7 || this.piste === 'titre' || this.piste === 'nuit' ? 'plaine' : this.piste; if (this.piste === 'assaut' && v === 'bataille' && this.feu < 25) return; if (v && v !== this.piste) this.musique(v, o.demo ? 1 : v === 'plaine' ? 4.5 : 1.8);
   }
   // une foulée : terre, pierre ou eau, plus lourde au galop. « pied » : un des quatre sabots du cheval que l'on monte, chacun a sa voix
   sabot(x, z, force, sol, pied = -1) {
