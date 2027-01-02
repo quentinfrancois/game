@@ -1,8 +1,10 @@
 // La voix des personnages. Les répliques d'une mission sont dites d'avance (sons/voix/, fabriquées par outils/voix) et retrouvées par leur texte exact.
 // Une réplique nouvelle ou changée, qui n'a pas encore sa voix, est lue en direct par l'appareil. Sans voix française, ou si l'on coupe les voix, la bulle reste muette comme avant.
 import { heure } from './paroles.js';
-// les missions qui ont leurs voix
-const DITES = new Set(['plage']), base = new URL('../sons/voix/', import.meta.url);
+// les missions qui ont leurs voix, et celles où Athéna guide qui apprend à jouer
+const DITES = new Set(['plage']), GUIDEES = new Set(['plage']), base = new URL('../sons/voix/', import.meta.url);
+// un paquet : une table, puis les répliques bout à bout
+const ouvrir = nom => fetch(new URL(nom + '.voix', base)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(a => { const n = new DataView(a).getUint32(0, true); return { a, o: 4 + n, t: JSON.parse(new TextDecoder().decode(new Uint8Array(a, 4, n))) }; });
 const S = window.speechSynthesis, CLE = 'kleos-voix', POMME = /iPhone|iPad/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 
 /* ----- un ton par personnage ----- */
@@ -34,16 +36,16 @@ function poserBouche(P, M, T) {
 export const Voix = {
   on: (() => { try { return localStorage.getItem(CLE) !== '0'; } catch { return true; } })(), n: 0, dit: null, piste: null,
   mettre(v) { this.on = v; if (!v) this.taire(); },
-  // les voix d'une mission, toutes dans un fichier : une table, puis les répliques bout à bout. Chacune n'est décodée qu'au moment de la dire
-  charger(nom) {
-    if (this.nom === nom) return; this.nom = nom; this.sac = null; if (!DITES.has(nom)) return;
-    this.sac = fetch(new URL(nom + '.voix', base)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(a => { const n = new DataView(a).getUint32(0, true); return { a, o: 4 + n, t: JSON.parse(new TextDecoder().decode(new Uint8Array(a, 4, n))) }; }).catch(() => { this.nom = null; return null; });
-  },
+  // les voix d'une mission, toutes dans un fichier. Chacune n'est décodée qu'au moment de la dire
+  charger(nom) { if (this.nom === nom) return; this.nom = nom; this.sac = this.sacG = this.nomG = null; if (DITES.has(nom)) this.sac = ouvrir(nom).catch(() => { this.nom = null; return null; }); },
+  // le guide parle beaucoup : son paquet à part ne se charge que pour qui l'a demandé
+  guider(nom) { if (this.nomG === nom || !GUIDEES.has(nom)) return; this.nomG = nom; this.sacG = ouvrir(nom + '-guide').catch(() => { this.nomG = null; return null; }); },
+  async chercher(k) { for (const p of [this.sac, this.sacG]) { const s = await p, q = s?.t[k]; if (q) return [s, q]; } },
   // debut, fin : quand la voix part, quand elle a tout dit
   async lire(jeu, qui, txt, debut, fin) {
-    this.taire(); const son = jeu?.son, n = this.n, moi = () => this.n === n; if (!this.on || !txt || son?.muet || document.hidden) return; this.charger(jeu.ch?.histoire);
-    if (this.sac && son?.c?.state === 'running') try {
-      const s = await Promise.race([this.sac, new Promise(ok => setTimeout(ok, 3500))]), q = s?.t[qui + '|' + txt]; if (!moi()) return;
+    this.taire(); const son = jeu?.son, n = this.n, moi = () => this.n === n; if (!this.on || !txt || son?.muet || document.hidden) return; this.charger(jeu.ch?.histoire); if (qui === 'athena' && jeu.recit?.guide === 1) this.guider(this.nom);
+    if ((this.sac || this.sacG) && son?.c?.state === 'running') try {
+      const [s, q] = await Promise.race([this.chercher(qui + '|' + txt), new Promise(ok => setTimeout(ok, 3500))]) || []; if (!moi()) return;
       if (q) { const b = await son.decoder(s.a.slice(s.o + q[0], s.o + q[0] + q[1])); if (!moi()) return; const P = jeu.parole?.qui === qui ? jeu.parole : null; if (P) poserBouche(P, q[2], b.duration); this.baisser(son, true); debut?.(); return this.passer({ jeu, son, b, P, n, fin }, 0); }
     } catch { if (!moi()) return; }
     this.lireEnDirect(jeu, son, qui, txt, moi, debut, fin);

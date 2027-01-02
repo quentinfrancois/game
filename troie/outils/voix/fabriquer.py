@@ -4,12 +4,13 @@ import argparse, difflib, hashlib, json, os, re, struct, subprocess, sys, tempfi
 import numpy as np, soundfile as sf
 ICI = os.path.dirname(os.path.abspath(__file__)); SONS = os.path.join(ICI, '../../sons/voix')
 a = argparse.ArgumentParser(); a.add_argument('mission'); a.add_argument('--prises', default=os.path.expanduser('~/.cache/kleos-voix')); a.add_argument('--refaire', nargs='*', default=[]); a.add_argument('--essais', type=int, default=3); a.add_argument('--de', type=int, default=1, help='premier essai'); a.add_argument('--aussi', nargs='*', default=[]); A = a.parse_args()
+DEBIT = '48k' if A.mission.endswith('-guide') else '64k' # le guide parle beaucoup : un peu plus léger
 os.makedirs(A.prises, exist_ok=True); os.makedirs(SONS, exist_ok=True)
 MODELE, OREILLE = os.environ.get('VOIX_MODELE', 'Qwen/Qwen3-TTS-12Hz-1.7B-Base'), os.environ.get('VOIX_OREILLE', 'deepdml/faster-whisper-large-v3-turbo-ct2')
 node = lambda *x, entree=None: json.loads(subprocess.run(['node', os.path.join(ICI, 'repliques.mjs'), *x], input=entree, capture_output=True, text=True, check=True).stdout)
 cle = lambda q, t: hashlib.sha1((q + '|' + t).encode()).hexdigest()[:10]
-# des noms dont la fin se perdrait : on les dit autrement qu'on ne les écrit
-DIRE = [(r'\b([Kk])léos\b', r'\1léosse')]
+# des mots dont la fin se perdrait : on les dit autrement qu'on ne les écrit (« le plus » : le bouton +)
+DIRE = [(r'\b([Kk])léos\b', r'\1léosse'), (r'\bBalios\b', 'Baliosse'), (r'\ble plus(?=,| à côté)', 'le plusse')]
 def dicte(t):
     for a, b in DIRE: t = re.sub(a, b, t)
     return t
@@ -80,7 +81,7 @@ for (l, (note, dit, M, g)), B in zip(neuf.items(), mots):
     x, sr = sf.read(f'{A.prises}/{cle(*l)}-{g}.wav'); x, d = propre(x, sr); T = len(x) / sr
     P = reperes(x, sr, d, M, B)
     with tempfile.TemporaryDirectory() as D:
-        sf.write(D + '/a.wav', x, sr); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', D + '/a.wav', '-af', 'highpass=f=55', '-ac', '1', '-ar', '24000', '-b:a', '64k', '-map_metadata', '-1', '-write_xing', '0', D + '/a.mp3'], check=True); son = open(D + '/a.mp3', 'rb').read()
+        sf.write(D + '/a.wav', x, sr); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', D + '/a.wav', '-af', 'highpass=f=55', '-ac', '1', '-ar', '24000', '-b:a', DEBIT, '-map_metadata', '-1', '-write_xing', '0', D + '/a.mp3'], check=True); son = open(D + '/a.mp3', 'rb').read()
     faits['|'.join(l)] = (son, P); print(f'{cle(*l)} prise {g} note {note:.2f} {T:.1f} s {l[0]} | {l[1]}' + (f'\n           entendu : {dit}' if note < .97 else ''), flush=True)
 table, corps, o = {}, b'', 0
 for q, t in L: son, M = faits[q + '|' + t]; table[q + '|' + t] = [o, len(son), M]; corps += son; o += len(son)
