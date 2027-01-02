@@ -129,8 +129,8 @@ void main(){ vU = position.xy; float T = .55+aD.x*.75, u = uT/T+aD.y*7., k = flo
     r.setRenderTarget(null); r.shadowMap.autoUpdate = u;
   }
   // avant chaque image ; le reflet en dernier, vu exactement d'où l'on regarde
-  dessiner(r, sc, cam, cacher) {
-    this.avancer(r); const U = this.U, u = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
+  dessiner(r, sc, cam, cacher, lent = false) {
+    this.avancer(r); if (lent && this.nr_ && (this.nr_ = 0, 1)) return; this.nr_ = 1; /* une puce qui peine ne refait le reflet qu'une image sur deux */ const U = this.U, u = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
     { const m = this.M.miroir, T = m.taille, C0 = this.cc ??= new THREE.Color(), a0 = r.getClearAlpha(); r.getClearColor(C0); m.actif = false; m.taille = .55; m.viser_(cam); r.setClearColor(0, 0); const ac = r.autoClear; r.autoClear = true; m.cote(m.cam, [...cacher, this.e, this.pe, this.M.ciel, this.ligne], () => r.render(sc, m.cam)); r.autoClear = ac; r.setClearColor(C0, a0); m.taille = T; U.uRe.value = m.rt.texture; U.uReM.value.copy(m.vue); U.uReA.value = 1; }
     r.setRenderTarget(null); r.shadowMap.autoUpdate = u;
   }
