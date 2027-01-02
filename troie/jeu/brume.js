@@ -12,7 +12,7 @@ const doux = (t, a, b) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); ret
 const C = THREE.ShaderChunk;
 C.fog_pars_vertex = '#ifdef USE_FOG\nvarying float vFogDepth; varying vec3 vBrume;\n#endif';
 C.fog_vertex = '#ifdef USE_FOG\nvFogDepth = - mvPosition.z; vBrume = cameraPosition + mvPosition.xyz*mat3(viewMatrix);\n#endif';
-C.fog_pars_fragment = C.fog_pars_fragment.replace('varying float vFogDepth;', `varying float vFogDepth; varying vec3 vBrume; uniform sampler2D uBrume; uniform vec4 uBrumeP;
+C.fog_pars_fragment = C.fog_pars_fragment.replace('varying float vFogDepth;', `varying float vFogDepth; varying vec3 vBrume; uniform sampler2D uBrume; uniform vec4 uBrumeP, uLb; uniform vec3 uLa;
 float brH(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float brN(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3.-2.*f); return mix(mix(brH(i),brH(i+vec2(1.,0.)),f.x),mix(brH(i+vec2(0.,1.)),brH(i+vec2(1.,1.)),f.x),f.y); }`);
 // Le lointain : l'air se charge vers l'horizon, doré du côté du soleil, bleuté à l'opposé ; vu d'en haut, il reste limpide.
@@ -20,7 +20,7 @@ float brN(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f*(3.-2.*f); return mix
 // Ce qui est haut et lointain en sort peu à peu, à la même hauteur que les falaises (SOMMETS dans nature.js) : sinon la cité du fond paraît découpée dans du papier
 C.fog_fragment = `#ifdef USE_FOG
 { vec3 vB = vBrume-cameraPosition; vB /= max(.01, length(vB)); float ras = smoothstep(-.50,-.12,vB.y), so = .5+.5*dot(normalize(vB.xz+1e-4), uAz), jour = 1.-uNv.w;
- vec3 cB = fogColor*mix(vec3(1.), mix(vec3(.80,.90,1.03), vec3(1.06,1.,.90), so), jour)+(brH(gl_FragCoord.xy)-.5)*.009; float fB = (1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth))*mix(.25,1.,ras);
+ vec3 cB = fogColor*mix(vec3(1.), mix(uLa, uLb.xyz, pow(so,uLb.w)), jour)+(brH(gl_FragCoord.xy)-.5)*.009; float fB = (1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth))*mix(.25,1.,ras);
  gl_FragColor.rgb = mix(gl_FragColor.rgb, cB, fB);
  if(uBrumeP.x > .001){ float bv = texture2D(uBrume, (vBrume.xz+vec2(${LX}.,${LZ}.))/vec2(${LX * 2}.,${LZ * 2}.)).r, hors = max(step(${LX}.,abs(vBrume.x)), step(${LZ}.,abs(vBrume.z))); vec3 bc = cB*ras*mix(1., .90+.10*smoothstep(-.12,.03,vB.y), jour); bc = mix(bc, gl_FragColor.rgb, (1.-hors)*ras*max(.22*smoothstep(.0,.10,vB.y), .94*smoothstep(2.,46.,vBrume.y)*smoothstep(60.,170.,vFogDepth)));
   if(hors > .5) bv = max(bv, ras*(1.-(1.-bv)*smoothstep(.15,.015,vB.y)));
