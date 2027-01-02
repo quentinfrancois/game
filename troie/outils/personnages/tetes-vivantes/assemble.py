@@ -86,13 +86,21 @@ def bretelles(v,no,fb,x0=.118,la=.0128,m=22):
     return dict(v=V_,n=N_,uv=np.full((N0,2),.5),j=j,w=w,t=t,vi=np.zeros((N0,4)),lod=[F,F,F[:0]]),np.array([x0,c[0],c[1]])+np.array([0,np.cos(th[i]),np.sin(th[i])])*(R[i]+.006),W[i*4+1],W[m*4+i*4+1]
 def encolure(p):
     x=abs(p[:,0]);d=1-lis(p[:,2],-.020,.020);y=(1.322+.66*x+4.2*x*x)*(1-d)+(1.150+24*x*x)*d;e=(y-p[:,1])/np.sqrt(1+((.66+8.4*x)*(1-d)+48*x*d)**2);e=np.maximum(e,x-.112);return np.minimum(e,np.hypot(x-.195,p[:,1]-1.445)-.071)
+def lisser_buste(v,F):
+    """sous une étoffe tendue, le buste reste une courbe douce : aucune pointe"""
+    from scipy.sparse import coo_matrix
+    N=len(v);A=coo_matrix((np.ones(len(F)*6),(np.r_[F[:,0],F[:,1],F[:,2],F[:,1],F[:,2],F[:,0]],np.r_[F[:,1],F[:,2],F[:,0],F[:,0],F[:,1],F[:,2]])),(N,N)).tocsr();A.data[:]=1;dg=np.maximum(np.asarray(A.sum(1)).ravel(),1)
+    for s in(-1,1):
+        k=np.unique(F);k=k[(v[k,0]*s>.03)&(v[k,0]*s<.15)&(v[k,1]>1.14)&(v[k,1]<1.34)];b=k[v[k,2].argmax()];w=(1-lis(np.linalg.norm(v-v[b],axis=1),.016,.042))[:,None];z0=v[b].copy()
+        for _ in range(60):v+=.6*w*((A@v)/dg[:,None]-v)
+        print('buste',np.round(z0,3),'recul mm',round(float((z0-v[b])[2]*1000),1))
 def coller(R,v,no,fb):
     """au bord du décolleté, l'étoffe quitte ses plis et se couche sur la peau : un bord net, d'un seul trait"""
-    nu=np.unique(fb);a=cKDTree(v[nu]);P=R['v'];k=np.where((P[:,1]>1.10)&(P[:,1]<1.50))[0];e=encolure(P[k]);f=np.maximum(1-lis(abs(e),.022,.060),lis(P[k][:,1],1.285,1.335));k=k[f>0];f=f[f>0];d,i=a.query(P[k],k=8);w=1/(d+2e-3)**2;w/=w.sum(1,keepdims=True);pr=(v[nu[i]]*w[...,None]).sum(1);nr=norme((no[nu[i]]*w[...,None]).sum(1));h=((P[k]-pr)*nr).sum(1);P[k]-=nr*(np.clip(h-.0048,-.03,.05)*f)[:,None];R['n'][k]=norme(R['n'][k]*(1-.97*f)[:,None]+nr*(.97*f)[:,None]);print('décolleté',len(k),np.round(np.percentile(h*1e3,[10,50,90]),1));return R
+    nu=np.unique(fb);a=cKDTree(v[nu]);P=R['v'];k=np.where((P[:,1]>1.10)&(P[:,1]<1.50))[0];e=encolure(P[k]);f=np.maximum(1-lis(abs(e),.022,.060),lis(P[k][:,1],1.285,1.335));f=np.maximum(f,.62*lis(P[k][:,1],1.11,1.18));k=k[f>0];f=f[f>0];d,i=a.query(P[k],k=8);w=1/(d+2e-3)**2;w/=w.sum(1,keepdims=True);pr=(v[nu[i]]*w[...,None]).sum(1);nr=norme((no[nu[i]]*w[...,None]).sum(1));h=((P[k]-pr)*nr).sum(1);P[k]-=nr*(np.clip(h-.0048,-.03,.05)*f)[:,None];R['n'][k]=norme(R['n'][k]*(1-.97*f)[:,None]+nr*(.97*f)[:,None]);R['t'][k,1]=np.maximum(R['t'][k,1],0)+(65535.-R['t'][k,1])*.6*f;print('décolleté',len(k),np.round(np.percentile(h*1e3,[10,50,90]),1));return R
 def assembler(m,b,n):
     L=lambda k:lire(m,b,n+k);p=L('_p').reshape(-1,4)[:,:3]/32767*3.2;nn=L('_n').reshape(-1,4)[:,:3]/127.;t=L('_t').reshape(-1,4);uv=L('_u').reshape(-1,2)/65535.;j=L('_j').reshape(-1,4);w=L('_w').reshape(-1,4);vi=L('_v').reshape(-1,4);I=[L(f'_i{l}').reshape(-1,3).astype(int) for l in range(3)];cl=np.round(t[:,0]/65535*8).astype(int);cl[t[:,2]>20000]=9
     garde=(cl!=4)&(cl!=9)&(cl!=1)&~((cl==0)&(p[:,1]>1.66));vers=np.cumsum(garde)-1;I=[vers[f[garde[f].all(1)]] for f in I];c=cl[garde];P=dict(v=p[garde],n=nn[garde],uv=uv[garde],j=j[garde],w=w[garde],t=t[garde].astype(float),vi=vi[garde]);f0=I[0];cf=c[f0[:,0]]
-    te=fabriquer(n);v=te['v'];haute=P['v'][(c==2)][:,1].max()>1.45;R,FF,noB=chair(n,te,haute);fb=tri(B['f'][~DEDANS]);corps=(v,noB,fb[(v[fb][:,:,1].max(1)<1.53)]);tout=(v,noB,fb)
+    te=fabriquer(n);v=te['v'];lisser_buste(v,tri(B['f'][~DEDANS]));haute=P['v'][(c==2)][:,1].max()>1.45;R,FF,noB=chair(n,te,haute);fb=tri(B['f'][~DEDANS]);corps=(v,noB,fb[(v[fb][:,:,1].max(1)<1.53)]);tout=(v,noB,fb)
     fr=f0[(cf==2)|(cf==3)];x_=P['v'][fr];fr=fr[~((x_[:,:,1].max(1)>1.415)&(abs(x_[:,:,0]).min(1)>.080))];u,inv=np.unique(fr,return_inverse=True);Ro,g_=etoffer({k:a[u] for k,a in P.items()},inv.reshape(-1,3),corps);k_=np.unique(g_);ve=np.zeros(len(Ro['v']),int);ve[k_]=np.arange(len(k_));Ro={k:a[k_] for k,a in Ro.items()};g_=ve[g_];Ro['lod']=[g_,simpl(Ro['v'],Ro['n'],Ro['uv'],g_,1900,2),simpl(Ro['v'],Ro['n'],Ro['uv'],g_,560,2)]
     o_=V.ombre(Ro['v'],Ro['n'],g_,corps);o_=V.etaler(o_,g_,3);Ro['t'][:,1]=(1-np.clip((o_-.12)/.70,0,1))*65535;Ro=V.redresser(Ro);g_=Ro['lod'][0];Ro=coller(Ro,v,noB,fb)
     # les bijoux : chaque perle se pose sur la nouvelle peau
