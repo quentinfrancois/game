@@ -50,6 +50,8 @@ void main(){ float fl = abs(flou(vU)); vec4 b = vec4(0.); for(int i = -1; i <= 1
  vec3 ha = texture2D(uHa, vU).rgb, ra = texture2D(uRa, vU).rgb; c = 1.-(1.-c)*(1.-ha*vec3(.40,.32,.24))*(1.-min(vec3(1.), ra*uTr));
  // l'étalonnage : des noirs profonds et froids, des lumières chaudes, et entre les deux les vraies couleurs
  c = mix(c, c*c*(3.-2.*c), .42); float L = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(L), c, 1.10); c *= mix(vec3(.90,1.,1.10), vec3(1.035,1.,.945), smoothstep(.08,.62,L)); gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }`, { uIm: null, uFl: null, uHa: null, uRa: null, uProf: null, uPf: new V2(), uPx: new V2(), uNet: new THREE.Vector4(), uHo: new THREE.Vector4(), uAir: new THREE.Vector4(), uAir2: new THREE.Vector4(), uSol: new THREE.Vector3(), uTr: new THREE.Vector3(), uBr: null, uNap: new THREE.Vector4(), uNax: new V2(), uTm: 0, uO: new THREE.Vector3(), uDa: new THREE.Vector3(), uDx: new THREE.Vector3(), uDy: new THREE.Vector3(), uSd: new THREE.Vector3() });
+    // un plan filmé d'avance (film.js) entre ici, à la place du tirage ; sur un téléphone debout, on en garde le milieu
+    this.m7 = mat(`uniform sampler2D uIm; uniform float uLa; varying vec2 vU; void main(){ gl_FragColor = vec4(texture2D(uIm, vec2(.5+(vU.x-.5)*uLa, vU.y)).rgb, 1.); }`, { uIm: null, uLa: 1 });
     // 6. la projection : un plan se fond dans le suivant ; les bords un peu plus sombres, le grain de la pellicule, et le noir quand la scène s'ouvre ou se ferme
     this.m6 = mat(`uniform sampler2D uIm, uAv; uniform vec2 uTa; uniform float uT, uK, uNoir; varying vec2 vU;
 float h(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -58,7 +60,7 @@ void main(){ vec3 c = texture2D(uIm, vU).rgb; if(uK < .999) c = sqrt(mix(pow(tex
  vec2 g = vU*uTa; float n = gr(g*.92+uT*vec2(37.1,17.7))*.75+gr(g*.43+uT*vec2(-11.3,29.9))*.45; c += n*vec3(1.,.96,1.06)*mix(.060, .026, smoothstep(.05,.85,L))*uNoir; gl_FragColor = vec4(c, 1.); }`, { uIm: null, uAv: null, uTa: new V2(), uT: 0, uK: 1, uNoir: 1 });
   }
   // l'heure de la prochaine image : vingt-quatre par seconde, tenues à l'horloge de l'écran ; en retard, on n'essaie pas de rattraper
-  tic(t) { t /= 1000; if (t < this.suite - .005) return 0; if (!this.suite || t - this.suite > .5) { this.suite = t; this.chauffe = t + 2.5; } const tard = t - this.suite, n = 1 + Math.floor(tard / PAS + .1); this.suite += n * PAS; if (tard > PAS * .7) { if (t > this.chauffe && ++this.lent > 14 && this.ech > .55) { this.ech *= .82; this.lent = 0; this.w = 0; } } else this.lent = Math.max(0, (this.lent || 0) - .25); return Math.min(.1, n * PAS); }
+  tic(t) { t /= 1000; const F = this.film; if (F?.court) { const d = t - (this.vu ?? t - PAS); if (!F.neuve && d < .15) return 0; F.neuve = false; this.vu = t; this.suite = 0; return Math.min(.15, Math.max(.001, d)); } this.vu = undefined; if (t < this.suite - .005) return 0; if (!this.suite || t - this.suite > .5) { this.suite = t; this.chauffe = t + 2.5; } const tard = t - this.suite, n = 1 + Math.floor(tard / PAS + .1); this.suite += n * PAS; if (tard > PAS * .7) { if (t > this.chauffe && ++this.lent > 14 && this.ech > .55) { this.ech *= .82; this.lent = 0; this.w = 0; } } else this.lent = Math.max(0, (this.lent || 0) - .25); return Math.min(.1, n * PAS); }
   tailler(L, A) {
     const w = Math.round(Math.min(LARGE, L) * this.ech / 8) * 8, h = Math.round(w / A / 8) * 8; if (this.w === w && this.h === h) return; this.jeter(); this.w = w; this.h = h;
     const P = { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, D = new THREE.DepthTexture(w, h, THREE.UnsignedInt248Type); D.format = THREE.DepthStencilFormat;
@@ -68,7 +70,7 @@ void main(){ vec3 c = texture2D(uIm, vU).rgb; if(uK < .999) c = sqrt(mix(pow(tex
   // la taille d'un grain de lumière à un mètre, en points de cette image
   echelle(cam) { const E = this.r.domElement, K = cadre(E.width, E.height); this.tailler(K.w, K.a); return this.h / (2 * Math.tan(cam.fov * Math.PI / 360)); }
   jeter() { for (const k of ['rt', 'a1', 'a2', 'h1', 'h2', 'ra', 'g1', 'g2']) { this[k]?.depthTexture?.dispose(); this[k]?.dispose(); this[k] = null; } this.w = this.h = 0; }
-  fermer() { if (!this.ouvert) return false; this.ouvert = false; eclairer(null); ruisseler(0, 0); this.jeter(); this.suite = this.lent = 0; this.ech = Math.min(1, this.ech / .82); /* une scène trop lourde n'abîme pas toutes les suivantes */ this.noir = 0; this.plan = null; return true; }
+  fermer() { if (!this.ouvert) return false; this.ouvert = false; eclairer(null); ruisseler(0, 0); this.jeter(); this.suite = this.lent = 0; this.ech = Math.min(1, this.ech / .82); /* une scène trop lourde n'abîme pas toutes les suivantes */ this.noir = 0; this.plan = this.film = null; return true; }
   // une seule fois : cette puce sait-elle rendre la profondeur de la scène ? Sinon, sans lissage des bords ; et sinon encore, l'image nue dans son cadre
   sonder_() {
     const g = this.r.getContext(), { width: w, height: h } = this.a1, P = new Uint8Array(w * 4); let a = 255, b = 0; for (const y of [.25, .45, .6, .8]) { this.r.readRenderTargetPixels(this.a1, 0, Math.floor(h * y), w, 1, P); for (let i = 3; i < P.length; i += 4) { a = Math.min(a, P[i]); b = Math.max(b, P[i]); } }
@@ -84,9 +86,22 @@ void main(){ vec3 c = texture2D(uIm, vU).rgb; if(uK < .999) c = sqrt(mix(pow(tex
   }
   // le dernier tirage du plan qui finit est gardé, le temps du fondu ; net : d'une coupe franche, sans fondu
   couper_(c) { if (c.franc) { c.franc = 0; this.fondu = 1; return; } [this.g1, this.g2] = [this.g2, this.g1]; this.fondu = 0; }
+  // dans son cadre, sur l'écran noir
+  ecran_(K) { const r = this.r, E = r.domElement, p = r.getPixelRatio(); r.setRenderTarget(null); r.clear(); r.setViewport(K.x / p, K.y / p, K.w / p, K.h / p); return () => r.setViewport(0, 0, E.width / p, E.height / p); }
+  tirer_(K, c, dt) {
+    this.fondu = Math.min(1, this.fondu + dt / (c.fondu ?? FONDU)); this.noir = Math.min(1, (this.noir ?? 1) + dt / 1.6); const k = this.fondu, no = Math.min(this.noir, 1 - (c.sortie || 0));
+    { const u = this.m6.uniforms, l = x => x * x * (3 - 2 * x); u.uIm.value = this.g1.texture; u.uAv.value = this.g2.texture; u.uK.value = l(k); u.uNoir.value = l(Math.max(0, no)); u.uTa.value.set(1080 * K.a, 1080); u.uT.value = this.n; }
+    { const fin = this.ecran_(K); this.passe(this.m6, null); fin(); }
+  }
+  // le film d'une scène : rien n'est calculé, l'image est prête. Entrée et sortie se fondent comme entre deux plans ; dedans, il mène ses propres coupes
+  projeter(F, c, dt) {
+    const E = this.r.domElement, K = cadre(E.width, E.height); this.tailler(K.w, K.a); this.n = (this.n + 1) % 997; if (this.film !== F) { if (this.ouvert) this.couper_(c); this.film = F; } c.coupe = 0;
+    const u = this.m7.uniforms; u.uIm.value = F.image; u.uLa.value = Math.min(1, K.a / F.large); this.passe(this.m7, this.g1); this.tirer_(K, c, dt); this.ouvert = true;
+  }
   rendre(sc, cam, c, dt) {
+    if (c.film?.image) return this.projeter(c.film, c, dt); this.film = null;
     const r = this.r, E = r.domElement, K = cadre(E.width, E.height), R = this.viser(c, cam, dt); this.tailler(K.w, K.a); const { w, h } = this, A = r.shadowMap.autoUpdate; this.n = (this.n + 1) % 997;
-    const cadrerEcran = () => { const p = r.getPixelRatio(); r.setRenderTarget(null); r.clear(); r.setViewport(K.x / p, K.y / p, K.w / p, K.h / p); return () => r.setViewport(0, 0, E.width / p, E.height / p); };
+    const cadrerEcran = () => this.ecran_(K);
     if (this.brut > 1) { const fin = cadrerEcran(), ac = r.autoClear; r.autoClear = false; r.render(sc, cam); r.autoClear = ac; fin(); this.ouvert = true; return; }
     { const e = r.toneMappingExposure; r.toneMappingExposure = e * (c.pose ?? 1); r.setRenderTarget(this.rt); r.render(sc, cam); r.toneMappingExposure = e; } r.shadowMap.autoUpdate = false; { const e = cam.matrixWorld.elements, t = Math.tan(cam.fov * Math.PI / 360), X = e[1] * t * cam.aspect, Y = e[5] * t; this.ho.set(-e[9] - X - Y, 2 * X, 2 * Y, Math.max(.3, cam.position.y - .12)); } for (const m of [this.m1, this.m4]) m.uniforms.uHo.value.copy(this.ho); const net = [cam.near, cam.far, this.d, R], prof = this.rt.depthTexture, { m1, m2, m3, m4 } = this;
     { const u = m1.uniforms; u.uIm.value = this.rt.texture; u.uProf.value = prof; u.uPx.value.set(1 / w, 1 / h); u.uNet.value.set(net[0], net[1], net[2], this.su ? R : -1); this.passe(m1, this.a1); if (!this.su && this.sonder_()) { u.uNet.value.w = R; this.passe(m1, this.a1); } } if (!this.su) { r.shadowMap.autoUpdate = A; r.shadowMap.needsUpdate = true; return this.rendre(sc, cam, c, dt); }
@@ -96,8 +111,6 @@ void main(){ vec3 c = texture2D(uIm, vU).rgb; if(uK < .999) c = sqrt(mix(pow(tex
     const so = this.so.copy(c.soleil_ || uSoleil.value); let sz = 0; { const p = this.p2.copy(so).multiplyScalar(1000).add(cam.position).project(cam), f = so.dot(this.a); if (f > .25 && c.rayons) { sz = c.rayons * Math.min(1, (f - .25) * 2.2) * Math.max(0, 1 - Math.max(0, Math.max(Math.abs(p.x), Math.abs(p.y)) - 1.05) * 2.2); this.sol.set(p.x * .5 + .5, p.y * .5 + .5, sz); } else this.sol.z = 0; }
     if (sz > .01) { const u = this.m5.uniforms; u.uIm.value = this.a1.texture; u.uProf.value = prof; u.uSol.value.copy(this.sol); this.passe(this.m5, this.ra); }
     { const u = m4.uniforms, A_ = c.air || SANS_AIR; u.uIm.value = this.rt.texture; u.uFl.value = this.a2.texture; u.uHa.value = this.h1.texture; u.uRa.value = sz > .01 ? this.ra.texture : RIEN; u.uProf.value = prof; u.uPf.value.set(1 / this.a2.width, 1 / this.a2.height); u.uPx.value.set(1 / w, 1 / h); u.uNet.value.set(...net); u.uAir.value.set(...A_[0], A_[2]); u.uAir2.value.set(...A_[1], A_[3] ?? 20); u.uSol.value.copy(this.sol); u.uTr.value.set(...(c.teinteR || DORES)); { const q = c.nappe; u.uNap.value.set(q?.d || 0, q?.h || 1, q?.k || 0, q?.r || 1); if (q) { const e = cam.matrixWorld.elements, t = Math.tan(cam.fov * Math.PI / 360), X = t * cam.aspect; u.uBr.value = uni.bruit.value; u.uNax.value.set(q.x, q.z); u.uTm.value = c.t; u.uO.value.copy(cam.position); u.uDa.value.set(-e[8], -e[9], -e[10]); u.uDx.value.set(e[0] * X, e[1] * X, e[2] * X); u.uDy.value.set(e[4] * t, e[5] * t, e[6] * t); u.uSd.value.copy(so); } } this.passe(m4, this.g1); }
-    this.fondu = Math.min(1, this.fondu + dt / (c.fondu ?? FONDU)); this.noir = Math.min(1, (this.noir ?? 1) + dt / 1.6); const k = this.fondu, no = Math.min(this.noir, 1 - (c.sortie || 0));
-    { const u = this.m6.uniforms, l = x => x * x * (3 - 2 * x); u.uIm.value = this.g1.texture; u.uAv.value = this.g2.texture; u.uK.value = l(k); u.uNoir.value = l(Math.max(0, no)); u.uTa.value.set(1080 * K.a, 1080); u.uT.value = this.n; }
-    { const fin = cadrerEcran(); this.passe(this.m6, null); fin(); } r.shadowMap.autoUpdate = A; this.ouvert = true;
+    this.tirer_(K, c, dt); r.shadowMap.autoUpdate = A; this.ouvert = true;
   }
 }
