@@ -69,20 +69,28 @@ def branche(j,c,d,o,L,r,g,niveau=2,met=jo.ARG,perles=1.):
         else:j.feuille(q,e,o,L*g.uniform(.26,.36),L*.13,met,TETE,pli=.25)
         j.boule(q+o*r*1.3,r*g.uniform(1.1,1.7),jo.PERLE,TETE,n=7,m=4)
 def diademe_marin(j,D,g,incl=.074):
-    """le diadème de Thétis : des rameaux de corail en argent, semés de perles, autour d'une grande turquoise"""
-    n=63;P,d=anneau(D,1.760,.0032,incl,n,-108,108) # il descend le long de la tête, jusqu'au-dessus des oreilles, comme sur le portrait
-    y=np.array([0,1.,0])
-    for h,r in((0,.0021),(.0066,.0016)):j.tube(P+y*h+d*.0006,r,jo.ARG,TETE,K=6,O=d)
-    for k in range(1,n-1):j.boule(P[k]+y*.0031+d[k]*.0016,.0017 if k%2 else .0011,jo.PERLE if k%2 else jo.ARG,TETE,n=7,m=4)
-    M=23
+    """le diadème de Thétis, celui de son portrait : un bandeau de perles fines posé bas sur les cheveux, et au-dessus des bouquets serrés de petits coquillages et de perles, autour d'une grande turquoise"""
+    n=63;P,d=anneau(D,1.757,.0026,incl,n,-106,106);y=np.array([0,1.,0]);T=norme(np.gradient(P,axis=0)) # il descend le long de la tête, jusqu'au-dessus des oreilles
+    for h,r in((-.0006,.0013),(.0072,.0012)):j.tube(P+y*h+d*.0008,r,jo.ARG,TETE,K=5,O=d)
+    for k in range(2*n-3): # deux rangs de perles qui se touchent
+        A,o=suivre(P,d,k/2+.5);j.boule(A+y*(.0020+.0003*g.normal())+o*.0022,.00185*g.uniform(.86,1.12),jo.PERLE,TETE,n=6,m=4)
+        if k%2==0:j.boule(A+y*.0056+o*.0020,.0022*g.uniform(.85,1.15),jo.PERLE if k%6 else jo.ARG,TETE,g.uniform(.1,.7),n=6,m=4)
+    M=29
+    def coquille(c,e,o,L,l):
+        """un pétale de nacre, creux et galbé, dressé dans la direction e"""
+        la=norme(np.cross(e,o));j.boule(c+e*L*.5+o*.0008,L*.5,jo.PERLE if g.random()<.78 else jo.ARG,TETE,g.uniform(.25,1.),n=7,m=5,axes=[la*(l/L)*2*.5,norme(np.cross(la,e))*.26,e*1.])
     for m in range(M):
-        u=(m-(M-1)/2)/((M-1)/2);A,o=suivre(P,d,(n-1)/2+u*(n-1)/2*.94);h=.014+.027*(1-abs(u))**.85
-        if m==M//2:continue
-        la=norme(np.cross(y,o));branche(j,A+y*.006+o*.001,norme(y+la*u*.55+o*.10),o,h*g.uniform(.86,1.12),.00170,g)
-    A,o=suivre(P,d,(n-1)/2);la=norme(np.cross(y,o));c=A+y*.0185+o*.0035;j.boule(c,.0088,jo.GEMME,TETE,jo.TURQ,n=14,m=8,axes=[la*.86,o*.55,y*1.08])
-    for k in range(18):t=k*np.pi/9;j.boule(c+la*np.cos(t)*.0095+y*np.sin(t)*.0115+o*.0008,.00155,jo.PERLE,TETE,n=7,m=4)
-    a=np.arange(24)*np.pi/12;j.tube(c+la*(np.cos(a)*.0079)[:,None]+y*(np.sin(a)*.0098)[:,None]+o*.0012,.0009,jo.ARG,TETE,K=5,ferme=True,O=np.tile(o,(24,1)))
-    for s in(-1,0,1):branche(j,c+y*.0112+la*s*.0035,norme(y+la*s*.55+o*.06),o,.0225-.006*abs(s),.0017,g)
+        u=(m-(M-1)/2)/((M-1)/2);A,o=suivre(P,d,(n-1)/2+u*(n-1)/2*.965);la=norme(np.cross(y,o));pres=abs(m-M//2);h=(.0105+.0165*(1-abs(u))**.9)*g.uniform(.84,1.18)
+        if pres<2:h*=.72
+        b=A+y*.0075+o*.0012;pen=la*(u*.35+g.normal(0,.12));tige=norme(y+pen+o*.06);j.tube(b+tige*(np.linspace(0,h*.8,4))[:,None],.0009,jo.ARG,TETE,K=4,O=np.tile(o,(4,1)))
+        for f in(1.,.74,.60,.34,.22): # des coquillages de toutes les tailles, serrés et jetés en désordre, comme un bouquet
+            e=norme(tige*g.uniform(.5,1.)+la*g.uniform(-1.25,1.25)*(1.25-f*.8)+o*g.uniform(.05,.75));L=g.uniform(.0068,.0125)*(.78+.45*(1-abs(u)));coquille(b+tige*h*f*.72+la*g.normal(0,.0012),e,o,L,L*g.uniform(.46,.74))
+        for q in range(3):j.boule(b+tige*h*g.uniform(.15,.95)+la*g.normal(0,.0036)+o*g.uniform(.0018,.0040),g.uniform(.0014,.0024),jo.PERLE if q else jo.ARG,TETE,n=6,m=4)
+        j.boule(b+tige*(h*1.02+.0035)+o*.0012,.0019*g.uniform(.8,1.2),jo.PERLE,TETE,n=6,m=4)
+    A,o=suivre(P,d,(n-1)/2);la=norme(np.cross(y,o));c=A+y*.0195+o*.0062;j.boule(c,.0104,jo.GEMME,TETE,jo.TURQ,n=16,m=9,axes=[la*.90,o*.50,y*1.05])
+    for k in range(20):t=k*np.pi/10;j.boule(c+la*np.cos(t)*.0111+y*np.sin(t)*.0127-o*.0002,.0015,jo.PERLE,TETE,n=6,m=4)
+    a=np.arange(24)*np.pi/12;j.tube(c+la*(np.cos(a)*.0097)[:,None]+y*(np.sin(a)*.0112)[:,None]+o*.0008,.0009,jo.ARG,TETE,K=5,ferme=True,O=np.tile(o,(24,1)))
+    for s in(-1,0,1):coquille(c+y*.0125+la*s*.0045,norme(y+la*s*.60+o*.10),o,.0125-.0025*abs(s),.0062)
 def laurier_or(j,D,g,incl=.050,n=54,met=jo.OR,L=.021,l=.0098,haut=1.757,rangs=4,fleurs=7,gem=None):
     """la couronne d'Idaia : des feuilles d'or martelées, en quatre rangs serrés, des fleurs et des grains entre elles"""
     P,d=anneau(D,haut,.0035,incl,n);j.tube(P,.0017,met,TETE,K=5,ferme=True,O=d);T=norme(np.roll(P,-1,0)-np.roll(P,1,0))

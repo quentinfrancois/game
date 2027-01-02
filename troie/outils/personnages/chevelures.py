@@ -102,14 +102,17 @@ def onduler(P,O,amp,onde,ph,debut=.05,relief=.8,irr=None):
     """amp : (S, n) amplitude ; onde : longueur d'une boucle ; les voisines ondulent presque ensemble"""
     l=rang(P);T,O,La=cadre(P,O);k=2*np.pi/np.asarray(onde).reshape(-1,1);a=amp*lis(l,debut,debut+.10);w=k*l+ph[:,None];return P+La*(a*np.sin(w))[...,None]+O*(a*relief*(np.cos(w)+.25))[...,None]
 # ---------------------------------------------------------------- les coupes
-def longue(C,corps,g,tas,nb=(64,62,56),longueur=(.44,.58),front=29,devant=.30,ep=(.004,.009,.015),onde=.13,boucle=(.0045,.010),volume=0.,fous=26,avance=.0,joue=.30,leve=.006,relief=.35,larg=(.030,.022,.018),points=0):
+def longue(C,corps,g,tas,nb=(64,62,56),longueur=(.44,.58),front=29,devant=.30,ep=(.004,.009,.015),onde=.13,boucle=(.0045,.010),volume=0.,fous=26,avance=.0,joue=.30,leve=.006,relief=.35,larg=(.030,.022,.018),points=0,derriere=0.):
     """raie au milieu ; les premières mèches encadrent le visage et passent devant l'épaule, les autres tombent dans le dos"""
     n0,n1=11,15
     for c,(n,e) in enumerate(list(zip(nb,ep))+[(fous,ep[-1]+.007)]):
         if n<2:continue
         fou=c==len(nb);n=n//2;b=(np.arange(n)+.5+g.uniform(-.3,.3,n))/n;s=np.ones(n);a=1-abs(b);f0=front+a**.85*112;d0=sag(f0)+np.c_[s*(.016+.004*c)*(1-a*.7),0*a,0*a]
         k=lis(a,0,.95);dv_=joue*(1-lis(a,.04,.42));d1=np.c_[s*(.99-.90*k**1.3),.34-.16*k+.06*(dv_>0)*dv_/max(joue,1e-3)+g.normal(0,.03,n),.46+avance+dv_-1.34*k**.85+g.normal(0,.03,n)];d2=np.c_[s*(.97-.85*k**1.6),-.50+g.normal(0,.04,n)-.10*k,.10+avance+.55*dv_-1.0*np.minimum(1,k*1.5)**.9+g.normal(0,.03,n)]
-        t=np.linspace(0,1,n0);d=bez(d0,d1,d2,t);ee=np.maximum(e*(.25+.75*lis(t,0.,.16)),.0022)+volume*lis(t,.08,.75)[None]*(.5+.5*c/len(nb))+(leve*lis(t,0,.14)*(1-.45*lis(t,.5,1.)))[None]*(.55+.45*c/len(nb))+.004*np.sin(np.pi*t)[None];P=C.c+d*(C.rayon(d)+ee)[...,None]
+        t=np.linspace(0,1,n0);d=bez(d0,d1,d2,t)
+        if derriere: # les mèches du devant longent la racine des cheveux sur la tempe, puis passent au-dessus de l'oreille et derrière elle
+            w=(derriere*(1-lis(a,.44,.70)))[:,None,None];q=np.clip(a/.5,0,1);j=lambda e:g.normal(0,e,n);c1=np.c_[s*(1.12-.16*q),.33+.48*q+j(.03),1.20-.94*q+j(.03)];c2=np.c_[s*(1.30-.12*q),-.02+.16*q+j(.04),.02-.52*q+j(.03)];c3=np.c_[s*(.78-.12*q),-.44+.04*q+j(.05),-.46-.22*q+j(.03)];T_=t[None,:,None];e_=norme((1-T_)**3*d0[:,None]+3*(1-T_)**2*T_*c1[:,None]+3*(1-T_)*T_**2*c2[:,None]+T_**3*c3[:,None]);d=norme(d*(1-w)+e_*w)
+        ee=np.maximum(e*(.25+.75*lis(t,0.,.16)),.0022)+volume*lis(t,.08,.75)[None]*(.5+.5*c/len(nb))+(leve*lis(t,0,.14)*(1-.45*lis(t,.5,1.)))[None]*(.55+.45*c/len(nb))+.004*np.sin(np.pi*t)[None];P=C.c+d*(C.rayon(d)+ee)[...,None]
         L=g.uniform(*longueur,n)*np.where(a<devant,.86,1.);V0=P[:,-1]-P[:,-3];V0=norme(V0)+np.c_[0*a,0*a,np.where(a<devant,.35,-.15)];X=tomber(P[:,-1],V0,L,n1,corps,(.006+e*.75+volume*.35)*np.ones((n,1)),crane=C)
         P=adoucir(np.concatenate([P,X[:,1:]],1),2);O=P-C.c;O[:,:n0]=norme(O[:,:n0]);_,_,nn=corps.proche(P[:,n0:]);ax=P[:,n0:]-np.array([0,0,-.035]);ax[...,1]=0;O[:,n0:]=norme(nn*.5+norme(ax)*.8);O=adoucir(O,4);li=n0-3
         if points:
@@ -181,7 +184,7 @@ def avec(f,**k):
     def h(C,corps,g,tas):f(C,corps,g,tas);encadrer(C,corps,g,tas,**k)
     return h
 COUPES=dict(
- thetis=avec(lambda *a:longue(*a,points=35,front=31,longueur=(.44,.58),onde=.150,boucle=(.008,.0165),volume=.024,leve=.008,joue=.30,relief=.45,nb=(70,72,68),larg=(0.0258,0.0206,0.0163),fous=52),n=3,long=(.24,.40),onde=.135,rayon=.011,larg=0.0075,brins=5),
+ thetis=avec(lambda *a:longue(*a,points=37,front=29,longueur=(.42,.56),onde=.108,boucle=(.0110,.0240),volume=.027,leve=.009,joue=.30,relief=.62,nb=(74,74,68),larg=(0.0258,0.0206,0.0163),fous=40,derriere=1.),n=2,long=(.18,.28),onde=.070,rayon=.013,larg=0.0022,brins=1,haut=(.20,.30)),
  idaia=avec(lambda *a:longue(*a,points=37,front=31,longueur=(.27,.40),onde=.098,boucle=(.008,.0135),volume=.034,leve=.010,relief=.80,nb=(56,60,60),larg=(0.0275,0.0215,0.0172),fous=52,avance=.05,joue=.32),n=5,long=(.16,.30),onde=.080,rayon=.0125,larg=0.0081,brins=5),
  naiade=avec(lambda *a:longue(*a,points=28,front=31,longueur=(.40,.52),onde=.30,boucle=(.0015,.004),volume=.006,leve=.004,joue=.34,ep=(.003,.006,.010),fous=44,larg=(0.0224,0.0155,0.0120),nb=(78,84,78)),n=4,long=(.22,.36),onde=.22,rayon=.004,larg=0.0037,brins=5),
  dryade=lambda *a:anglaises(*a),
