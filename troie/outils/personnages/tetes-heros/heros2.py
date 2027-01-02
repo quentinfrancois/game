@@ -41,9 +41,9 @@ def tete(n):
     for e in FORMES:x=nrm(v+U[e],F,*souder(v));Np.append((x-no)[np.minimum(R['id'],len(no)-1)]*(R['id']<len(no))[:,None])
     Np=np.stack(Np,1);bo=(np.abs(De)>4e-5).any((1,2))|(np.abs(Np)>.03).any((1,2));DD=np.concatenate([De]+[q['de'] for q in mv]);NN=np.concatenate([Np]+[np.zeros_like(q['de']) for q in mv]);bo=np.r_[bo,np.concatenate([(np.abs(q['de'])>4e-5).any((1,2)) for q in mv])]
     cle=np.round(np.c_[DD.reshape(len(DD),-1)*2e4,NN.reshape(len(DD),-1)*50]).astype(int);li=np.where(bo)[0];_,pr,iv=np.unique(cle[li],axis=0,return_index=True,return_inverse=True);num=np.full(len(DD),-1);num[li]=iv.ravel();Dt,Nt=DD[li[pr]]/K_,NN[li[pr]];ec=np.abs(Dt).max((0,2))+1e-6;M=np.zeros(Dt.shape[:2]+(8,),'u1')+128;M[...,:3]=np.round(Dt/ec[None,:,None]*127)+128;M[...,3:6]=np.clip(np.round(Nt*64),-127,127)+128;assert len(M)<16384
-    vi_=lambda a:np.where((a>=0)[:,None],np.c_[a%128,a//128,0*a,np.full(len(a),8)],0);o1=np.nan_to_num(creux(v,no,F,rayons=40,portee=.016,seuls=len(no)),nan=1.)
+    vi_=lambda a:np.where((a>=0)[:,None],np.c_[a%128,a//128,0*a,np.full(len(a),8)],0);o1=creux_nez(te,v,no,creux)
     t_=np.zeros((ns,4));t_[:,:2]=np.clip(R['uv'],0,1)*65535;t_[:,2]=.5*65535;k=R['id']<len(no);t_[k,3]=np.clip((o1[R['id'][k]]-.22)/.55,0,1)*65535
-    vis=(R['v'][:,1]>1.53)[Fs].all(1);l0=np.r_[Fs[vis],simplifier(R['v'],R['n'],R['uv'],Fs[~vis],int((~vis).sum()*.5),bord=1)];l1=simplifier(R['v'],R['n'],R['uv'],l0,1900,bord=1);l2=simplifier(R['v'],R['n'],R['uv'],l1,430,bord=1);e0=np.zeros((0,3),int)
+    vis=(R['v'][:,1]>1.53)[Fs].all(1);l0=np.r_[alleger_nez(te,R,R['uv'],Fs[vis],3400),simplifier(R['v'],R['n'],R['uv'],Fs[~vis],int((~vis).sum()*.5),bord=1)];l1=simplifier(R['v'],R['n'],R['uv'],l0,1900,bord=1);l2=simplifier(R['v'],R['n'],R['uv'],l1,430,bord=1);e0=np.zeros((0,3),int)
     Q=[dict(v=R['v'],n=R['n'],j=R['j'],w=R['w'],t=t_,vi=vi_(num[:ns]),lod=[l0,l1,l2])];a=ns;dur=lambda m:dict(j=np.tile([5,0,0,0],(m,1)),w=np.tile([255,0,0,0],(m,1)))
     # les cils : une matière de cheveu très sombre
     m=len(ci['v']);tc=np.zeros((m,4));tc[:,0]=30.5/64*65535;tc[:,1]=.10*65535;tc[:,2]=.5*65535;tc[:,:2]=np.array(PAL['gorge'])*65535;tc[:,3]=65535*.6;Q.append(dict(v=ci['v'],n=ci['n'],t=tc,vi=vi_(num[a:a+m]),lod=[ci['f'],e0,e0],**dur(m)));a+=m
@@ -63,7 +63,7 @@ def tete(n):
         for l in range(3):J[l].append(np.asarray(q['lod'][l]).astype(int).reshape(-1,3)+n0)
         n0+=len(q['v'])
     X={k:np.concatenate(a) for k,a in X.items()};J=[np.concatenate(x) for x in J];tt=np.concatenate([x.ravel() for x in J]);_,pr=np.unique(tt,return_index=True);od=tt[np.sort(pr)];ve=np.zeros(n0,int);ve[od]=np.arange(len(od));J=[ve[x] for x in J];X={k:a[od] for k,a in X.items()};N0=len(od);assert N0<40000,(n,N0)
-    mg=[np.r_[v[ME['h1']],v[ME['h-1']]],np.r_[v[ME['b1']],v[ME['b-1']]]];fu=Fs[(R['uv'][Fs][:,:,1].max(1)<HT+.001)];te['nar']=NARINES[np.minimum(R['id'],len(NARINES)-1)];I_,_=P3.peindre(te,R['v'],fu,R['uv'],CH[n],mg,rendu=r);I_=np.asarray(I_)
+    mg=[np.r_[v[ME['h1']],v[ME['h-1']]],np.r_[v[ME['b1']],v[ME['b-1']]]];fu=Fs[(R['uv'][Fs][:,:,1].max(1)<HT+.001)];te['nar']=te['narv'][np.minimum(R['id'],len(te['narv'])-1)];I_,_=P3.peindre(te,R['v'],fu,R['uv'],CH[n],mg,rendu=r);I_=np.asarray(I_)
     pv=(X['v']-T0)/K_;nq=np.zeros((N0,4),'i1');nq[:,:3]=np.round(norme(X['n'])*127);ho=(o-T0)/K_;print(n,'points',N0,[len(x) for x in J],'expressions',len(M),'oeil',ho.round(4),flush=True)
     return dict(p=np.round(pv/3.2*32767).astype('i2').ravel(),no=nq.ravel(),t=np.round(np.clip(X['t'],0,65535)).astype('u2').ravel(),j=X['j'].astype('u1').ravel(),w=np.clip(X['w'],0,255).astype('u1').ravel(),v=np.round(np.clip(X['vi'],-127,127)).astype('i1').ravel(),i=[x.astype('u2').ravel() for x in J],m=M.ravel()),dict(rig='h',sc=0,ton=[round(float(x),4) for x in TEINT[n]],meches=False,iris=IR[n],poils=[*CH[n][0],*CH[n][1]],levre=round(float((L[[13,14],1].mean()-T0[1])/K_),5),o=[round(float(x),5) for x in ho],n=N0,expr=[round(float(x),6) for x in ec],neuve=1),I_
 if __name__=='__main__':
