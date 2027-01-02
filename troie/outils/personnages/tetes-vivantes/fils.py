@@ -4,7 +4,7 @@ import sys,os,json,numpy as np
 sys.path[:0]=['/tmp/mh2','/tmp/tete3d','/home/user/game/troie/outils/personnages']
 from scipy.spatial import cKDTree
 import chevelures as ch;from chevelures import norme,lis,rang,adoucir,cadre
-TRESSES={'cymodoce'};BOUCLES={'thalie'};ARGENT=dict(doris=.07);NN=24;ML=12;DOS='/tmp/ch/'
+TRESSES={'cymodoce'};BOUCLES={'thalie'};ARGENT={};NN=24;ML=12;DOS='/tmp/ch/'
 def couper(P,n):
     l=rang(P[None])[0];u=np.linspace(0,l[-1],n)
     from scipy.interpolate import CubicSpline
