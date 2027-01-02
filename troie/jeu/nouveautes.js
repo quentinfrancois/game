@@ -2,6 +2,7 @@
 // [le jour, un titre court, ce qu'il y a à essayer en une phrase, où l'essayer : 'essai', 'libre' ou 'campagne']
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
+  ['2027-01-02', 'Thétis marche hors de la mer', 'L’ouverture est refaite : la mer se tait au couchant, cinq Néréides paraissent une à une, puis Thétis sort de l’eau dans la brume. L’image part avec la musique. Et la flotte grecque porte partout le même fanion. Relance la première mission.', 'campagne'],
   ['2027-01-02', 'Sauvegarde quand tu veux', 'Touche « pause », puis « Sauvegarder » : ta partie est gardée avec son image, même en pleine bataille. Tu la reprends depuis « Mes parties », à l’accueil.', 'essai'],
   ['2027-01-02', 'Gare à tes propres hommes', 'En selle, ta lance renverse aussi les tiens quand aucun ennemi n’est proche. Et la nuit, l’herbe ne luit plus comme du givre.', 'essai'],
   ['2027-01-02', 'Dix héros fidèles à leur portrait', 'Achille, Ulysse, Hector et les autres : visages, boucles et barbes refaits d’après leur portrait, couronne d’or d’Agamemnon, casques à grand cimier de ta couleur, cuirasses de bronze aux ornements dorés. Incarne un héros, ou relance la première mission.', 'essai'],
