@@ -4,14 +4,14 @@ import * as THREE from '../lib/three.module.min.js';
 import { prendre } from './donnees.js'; import { NUQUE } from './regards.js'; import { FILS, MECHE } from './figures.js'; import { NYMPHES } from './chapitre.js';
 const CH = { blond: [.24, .105, .024, .96, .66, .26, 5.], roux: [.15, .036, .010, .78, .30, .09, 4.5], chatain: [.050, .021, .009, .42, .20, .086, 4.], brun: [.018, .009, .005, .21, .105, .052, 4.], noir: [.007, .006, .006, .052, .041, .037, 4.], gris: [.10, .095, .09, .62, .60, .56, 3.4], blanc: [.30, .29, .27, .95, .92, .86, 3.2] };
 // les héros de la bataille ont la tête de leur portrait : peau, barbe et chevelure en vraies couleurs (outils/portraits/tetes3d)
-const HEROS = (n, cl = 1.30, poil = [1, 1, 1]) => ['H_' + n, null, [1, 1, 1], cl, poil];
+const HEROS = (n, cl = 1.46, poil = [1, 1, 1], hale = [1, 1, 1]) => ['H_' + n, null, hale, cl, poil];
 // les femmes de la campagne aussi ; leurs cheveux, des mèches modelées avec le corps, vont d'une teinte sombre à une teinte claire ; boucles : combien d'ondulations de la racine à la pointe
 const FEMME = (n, sombre, clair, boucles = 0, cl = 1.30) => ['H_' + n, [...sombre, ...clair, boucles], [1, 1, 1], cl];
 export const TETES = {
   // les Achéens
-  achille: HEROS('achille', 1.30, [1.62, 1.16, .66]), ulysse: HEROS('ulysse'), agamemnon: HEROS('agamemnon'), menelas: HEROS('menelas'), ajax: HEROS('ajax'), diomede: HEROS('diomede'), patrocle: HEROS('patrocle'), nestor: ['m05', 'blanc'], idomenee: ['sm04', 'noir'], calchas: ['boucle', 'blanc'], helene: ['fp1', 'blond'],
+  achille: HEROS('achille', 1.66, [1.62, 1.16, .66], [1.05, .97, .82]), ulysse: HEROS('ulysse'), agamemnon: HEROS('agamemnon'), menelas: HEROS('menelas', 1.46, [1.28, .98, .62]), ajax: HEROS('ajax'), diomede: HEROS('diomede'), patrocle: HEROS('patrocle'), nestor: ['m05', 'blanc'], idomenee: ['sm04', 'noir'], calchas: ['boucle', 'blanc'], helene: ['fp1', 'blond'],
   // les Troyens
-  hector: HEROS('hector'), paris: HEROS('paris'), enee: HEROS('enee'), priam: ['m05', 'blanc'], cassandre: ['f08', 'noir'], penthesilee: HEROS('penthesilee'),
+  hector: HEROS('hector', 1.75), paris: HEROS('paris'), enee: HEROS('enee', 1.75), priam: ['m05', 'blanc'], cassandre: ['f08', 'noir'], penthesilee: HEROS('penthesilee'),
   // les dieux
   zeus: ['boucle', 'gris'], poseidon: ['boucle', 'brun'], athena: ['f17', 'chatain'], hera: ['mf2', 'brun'], apollon: ['m16', 'blond'], artemis: ['f09', 'chatain'], ares: ['p06', 'noir'], aphrodite: ['f15', 'blond'], hermes: ['m08', 'chatain'], hephaistos: ['barbu', 'brun'], demeter: ['sf01', 'blond'], dionysos: ['m06', 'noir'], hades: ['boucle', 'noir'],
   // le peuple
@@ -20,7 +20,7 @@ export const TETES = {
   hoplite: ['p06', 'brun'], myrmidon: ['m20', 'brun'], archer: ['m02', 'brun'], cavalier: ['bm06', 'brun'], garde: ['p07', 'noir'], dardanien: ['sm01', 'noir'], archerTroyen: ['sm04', 'noir'], amazone: ['f01', 'chatain'],
   // les nymphes
 baigneuse: FEMME('baigneuse', [.018, .0080, .0040], [.165, .080, .038], 4), ondine: FEMME('ondine', [.034, .0095, .0042], [.290, .092, .034], 5), naiade: FEMME('naiade', [.0095, .0062, .0052], [.088, .058, .046]), dryade: FEMME('dryade', [.0100, .0060, .0044], [.105, .062, .040], 4.5),
-  oreade: FEMME('oreade', [.070, .0135, .0040], [.560, .150, .036], 5), charite: FEMME('charite', [.120, .060, .021], [.700, .440, .190], 4), robe: ['f15', 'roux'],
+  oreade: FEMME('oreade', [.070, .0135, .0040], [.560, .150, .036], 5), charite: FEMME('charite', [.150, .066, .017], [.830, .470, .155], 4), robe: ['f15', 'roux'],
   thetis: FEMME('thetis', [.036, .0165, .0082], [.300, .155, .078], 3.2), idaia: FEMME('idaia', [.050, .0125, .0045], [.420, .135, .042], 8),
   // les poètes et le devin
   homere: ['boucle', 'blanc'], hesiode: ['m05', 'gris'], tiresias: ['m03', 'blanc'],
@@ -43,7 +43,7 @@ export const VIVRE = (meches = true) => `
 // leur visage garde ses ombres et ses joues roses, mais prend exactement la teinte du corps
 export const POSER_NYMPHE = p => p.replace('mix(vec3(1.06), vec3(.78,.71,.66), pow(hs(has+7.), 2.))', 'vec3(1.)').replace(': t*va,', ': uTete.x < -.5 ? t*va : uTon*uHale*mix(vec3(pow(clamp(l/dot(uTon, vec3(.3,.5,.2)), .0, 1.7), .86)), clamp(t/uTon, 0., 1.5), vec3(.34,.30,.16)),');
 // de près, l'œil d'un portrait est redessiné : iris aux fibres fines, cerclé de sombre, pupille nette, blanc ombré par la paupière. Et rien ne luit entre les lèvres closes
-const OEIL = `if(vTete.x < .125 && vTete.y > .705) t *= vec3(.16, .07, .06);
+const OEIL = `if(vTete.x < .125 && vTete.y > .705) t *= mix(vec3(.16, .07, .06), vec3(.46, .42, .37), smoothstep(.22, .50, dot(t, vec3(.3, .5, .2))));
  else { vec2 eO = (vTete.xy-vec2(CXO, CYO))/vec2(RXO, RYO); float rO = length(eO); if(rO < 3.4 && vTete.y > .86){ float aO = atan(eO.y, eO.x), fO = fwidth(rO), hO = smoothstep(-.0015, .0052, vRepos.y-uOeil.y); vec3 iO = texture2D(uTPeau, vec2(CXO+.62*RXO, CYO+.30*RYO), 1.5).rgb;
   float nO = .5+.25*sin(aO*23.+1.7*sin(aO*5.))+.25*sin(aO*41.+2.3*sin(aO*7.+1.)); iO *= (.50+.55*mix(.5, nO, smoothstep(.9, .15, fO*6.)))*mix(1.18, .80, smoothstep(.42, .85, rO)); iO = mix(iO*vec3(1.30,1.08,.72), iO, smoothstep(.36, .60, rO)); iO *= 1.-.82*smoothstep(.76, 1.0, rO); iO *= smoothstep(.34-fO, .40+fO, rO);
   vec3 bO = mix(vec3(.50,.44,.40), vec3(.34,.22,.19), smoothstep(1.5, 2.9, rO)); t = mix(iO, bO, smoothstep(.97-fO, 1.05+fO, rO))*mix(1., .42, hO)*mix(1., .80, smoothstep(1.3, 2.4, abs(eO.x))); gHum = 1.; } }`.replace(/CXO/g, '.1707').replace(/CYO/g, '.9505').replace(/RXO/g, '.0168').replace(/RYO/g, '.0153');
@@ -86,7 +86,7 @@ const rien = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); rien.nee
 const uni = c => { const x = new THREE.DataTexture(new Uint8Array([...c.map(v => 255 * Math.pow(v, 1 / 2.2)), 255]), 1, 1); x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; return x; };
 const tl = new THREE.TextureLoader(), cache = {};
 let T = null, B = null;
-export async function chargerTetes(base, suivi) { [T, B] = await Promise.all([fetch(new URL('tetes.json?v=49', base)).then(r => r.json()), prendre('tetes', suivi)]); T.base = base;
+export async function chargerTetes(base, suivi) { [T, B] = await Promise.all([fetch(new URL('tetes.json?v=50', base)).then(r => r.json()), prendre('tetes', suivi)]); T.base = base;
   // la tête des enfants, un peu plus petite sur leurs épaules
   for (const k in T) if (T[k].rig === 'f' && T[k].p) { const q = lire(T[k].p), te = lire(T[k].t), U = 32767 / 3.2; for (let i = 0, v = 0; i < q.length; i += 3, v++) { const y = q[i + 1] / U; if (te[v * 4 + 2] > 50000 || y > 1.515) continue; const x = q[i] / U, z = q[i + 2] / U + .03, r = Math.hypot(x, z), e = r - .070; if (e <= 0) continue; const f = (.070 + e * .45) / r; q[i] = x * f * U; q[i + 2] = (z * f - .03) * U; q[i + 1] = (y - e * .55) * U; } }
   for (const [k, c] of [['gar', 1.53], ['gar2', 1.53], ['fil', 1.485], ['fil2', 1.485]]) { const q = lire(T[k].p), U = 32767 / 3.2, s = .87; for (let i = 0; i < q.length; i += 3) { const y = q[i + 1] / U, w = Math.max(0, Math.min(1, (y - c + .05) / .06)), f = 1 + (s - 1) * w; q[i] *= f; q[i + 1] = (c + (y - c) * f) * U; q[i + 2] = (-.02 + (q[i + 2] / U + .02) * f) * U; } const o = T[k].o; T[k].o = [o[0] * s, c + (o[1] - c) * s, -.02 + (o[2] + .02) * s]; }
@@ -104,8 +104,9 @@ const Ty = { Int16Array, Int8Array, Uint16Array, Uint8Array }, lire = ([o, n, c]
 // une image n'est demandée qu'à la première apparition du personnage
 // un soldat n'est jamais vu d'assez près pour montrer plus de trente points de visage : la moitié de la taille suffit, et pèse quatre fois moins
 const reduire = i => { const L = i.width >> 1, H = i.height >> 1, c = document.createElement('canvas'); c.width = L; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, L, H); const t = new THREE.DataTexture(new Uint8Array(x.getImageData(0, 0, L, H).data.buffer), L, H); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; };
-const charge_ = (nom, srgb) => cache[nom] ??= new Promise(ok => tl.load(new URL('tetes/' + nom + '.webp?v=49', T.base).href, t => { if (COMMUNS.has(nom.slice(0, nom.lastIndexOf('-'))) && !nom.endsWith('-meches')) t = reduire(t.image); t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, () => ok(null)));
+const charge_ = (nom, srgb) => cache[nom] ??= new Promise(ok => tl.load(new URL('tetes/' + nom + '.webp?v=50', T.base).href, t => { if (COMMUNS.has(nom.slice(0, nom.lastIndexOf('-'))) && !nom.endsWith('-meches')) t = reduire(t.image); t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, () => ok(null)));
 function image(u, k, quoi, srgb) { charge_(k + '-' + quoi, srgb).then(t => { if (t) u.value = t; }); }
+export const gestesDe = t => lire(t.m); // les expressions sculptées d'un héros (paroles.js)
 export function teteDe(n) { return T && TETES[n] && T[TETES[n][0]] ? T[TETES[n][0]] : null; }
 export function matiereTete(n) {
   const [k, ch, dore = [1, 1, 1], cl = 1.10, poil = [1, 1, 1]] = TETES[n], t = T[k], vrai = k.startsWith('H_'), hale = (vrai ? [1, 1, 1] : t.rig === 'h' ? [.80, .68, .55] : [.92, .82, .71]).map((v, i) => v * dore[i]), c = Array.isArray(ch) ? ch : CH[ch], ton = new THREE.Vector3(...t.ton), u = { uTPeau: { value: vrai ? uni(t.ton) : defaut[t.rig] || vide }, uTRel: { value: plat }, uTMec: { value: t.poil ? uni(t.poil) : rien }, uTon: { value: ton }, uHale: { value: new THREE.Vector3(...hale) }, uChA: { value: new THREE.Vector3(...(c ? c.slice(0, 3) : poil)) }, uChB: { value: new THREE.Vector3(...(c ? c.slice(3, 6) : [0, 0, 0])) }, uTete: { value: new THREE.Vector4(vrai ? -1 : c ? 1 : 0, cl, c ? c[6] : t.boucles || 0, t.rig === 'h' ? 1.515 : 1.462) } };

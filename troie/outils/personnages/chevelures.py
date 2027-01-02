@@ -38,11 +38,10 @@ def slerp(a,b,t):
 def bez(d0,d1,d2,t):return norme(slerp(d0,d1,t)*(1-t)[None,:,None]+slerp(d1,d2,t)*t[None,:,None])
 def rang(P):return np.concatenate([np.zeros((len(P),1)),np.cumsum(np.linalg.norm(np.diff(P,axis=1),axis=-1),axis=1)],1)
 def echantillonner(P,n):
-    """la même mèche avec n points, également espacés"""
+    """la même mèche avec n points, également espacés, sur une courbe lisse : aucun angle"""
+    from scipy.interpolate import PchipInterpolator,CubicSpline
     l=rang(P);o=np.empty((len(P),n,3))
-    for i in range(len(P)):
-        u=np.linspace(0,l[i,-1],n)
-        for k in range(3):o[i,:,k]=np.interp(u,l[i],P[i,:,k])
+    for i in range(len(P)):u=np.linspace(0,l[i,-1],n);o[i]=CubicSpline(l[i],P[i],bc_type='natural')(u)
     return o
 def tomber(P0,V0,L,n,corps,marge,raide=.25,pas=170,crane=None):
     """de chaque point P0, une mèche de longueur L part dans la direction V0 puis tombe, sans entrer dans le corps"""
@@ -66,12 +65,23 @@ def cadre(P,O):
 def adoucir(P,n,fixe=True):
     for _ in range(n):P[:,1:-1]=(P[:,:-2]+2*P[:,1:-1]+P[:,2:])/4
     return P
+def plis(P):
+    """l'angle le plus vif de chaque mèche, sur deux chaînons"""
+    d=norme(P[:,2:]-P[:,:-2]);return np.arccos(np.clip((d[:,2:]*d[:,:-2]).sum(-1),-1,1)).max(1)
+def decasser(P,seuil=.80):
+    """là où le corps a repoussé la mèche, elle peut faire un coude : on l'assouplit à cet endroit seulement"""
+    for _ in range(14):
+        d=norme(P[:,2:]-P[:,:-2]);a=np.zeros(P.shape[:2]);a[:,2:-2]=np.arccos(np.clip((d[:,2:]*d[:,:-2]).sum(-1),-1,1));w=np.clip((a-seuil*.7)/(seuil*.3),0,1);w=np.maximum(w,np.maximum(np.pad(w[:,1:],((0,0),(0,1))),np.pad(w[:,:-1],((0,0),(1,0)))));w=np.maximum(w,np.maximum(np.pad(w[:,1:],((0,0),(0,1))),np.pad(w[:,:-1],((0,0),(1,0)))))
+        w[:,0]=w[:,-1]=0;q=P.copy();q[:,1:-1]=(P[:,:-2]+2*P[:,1:-1]+P[:,2:])/4;P=P+(q-P)*w[...,None]
+    return P
 class Tas:
     """les cartes de toutes les mèches, avec leurs trois finesses"""
     def __init__(s,graine):s.L=[];s.g=np.random.default_rng(graine)
     def poser(s,P,O,larg,sorte,libre,pointe=.45,racine=.75):
         """P : (S, n, 3) points, O : dehors, larg : (S,), sorte 0 fond 1 mèche 2 fils fous, libre : rang du premier point qui bouge"""
-        for i in range(len(P)):s.L.append((P[i],O[i],float(larg[i]),sorte,int(libre[i]) if np.ndim(libre) else libre,pointe,racine,s.g.integers(0,64),s.g.uniform(-1,1)))
+        pl=plis(P) if P.shape[1]>6 else np.zeros(len(P)) # une mèche repliée sur elle-même se voit comme un fil de fer : on l'assouplit, et si elle reste pliée on s'en passe
+        if (pl>1.5).any():P=P.copy();P[pl>1.5]=decasser(P[pl>1.5],1.1);pl=plis(P)
+        for i in np.where(pl<1.75)[0]:s.L.append((P[i],O[i],float(larg[i]),sorte,int(libre[i]) if np.ndim(libre) else libre,pointe,racine,s.g.integers(0,64),s.g.uniform(-1,1)))
     def mailler(s,lod):
         """lod 0 : tout ; 1 : une carte sur trois, plus large, moitié moins de points ; 2 : une sur huit"""
         V=[];N=[];U=[];F=[];A=[];VI=[];n0=0;q=[s.L,[c for c in s.L if c[3]<2][::3],[c for c in s.L if c[3]<2][::7]][lod];el=(1,1.85,3.0)[lod]
@@ -91,34 +101,34 @@ def onduler(P,O,amp,onde,ph,debut=.05,relief=.8,irr=None):
     """amp : (S, n) amplitude ; onde : longueur d'une boucle ; les voisines ondulent presque ensemble"""
     l=rang(P);T,O,La=cadre(P,O);k=2*np.pi/np.asarray(onde).reshape(-1,1);a=amp*lis(l,debut,debut+.10);w=k*l+ph[:,None];return P+La*(a*np.sin(w))[...,None]+O*(a*relief*(np.cos(w)+.25))[...,None]
 # ---------------------------------------------------------------- les coupes
-def longue(C,corps,g,tas,nb=(64,62,56),longueur=(.44,.58),front=33,devant=.30,ep=(.004,.009,.015),onde=.13,boucle=(.0045,.010),volume=0.,fous=26,avance=.0,larg=(.030,.022,.018),points=0):
+def longue(C,corps,g,tas,nb=(64,62,56),longueur=(.44,.58),front=29,devant=.30,ep=(.004,.009,.015),onde=.13,boucle=(.0045,.010),volume=0.,fous=26,avance=.0,larg=(.030,.022,.018),points=0):
     """raie au milieu ; les premières mèches encadrent le visage et passent devant l'épaule, les autres tombent dans le dos"""
     n0,n1=11,15
     for c,(n,e) in enumerate(list(zip(nb,ep))+[(fous,ep[-1]+.007)]):
-        fou=c==len(nb);b=(np.arange(n)+.5+g.uniform(-.3,.3,n))/n*2-1;s=np.where(b>0,1.,-1.);a=1-abs(b);f0=front+a**.85*112;d0=sag(f0)+np.c_[s*(.016+.004*c)*(1-a*.7),0*a,0*a]
+        fou=c==len(nb);n=n//2;b=(np.arange(n)+.5+g.uniform(-.3,.3,n))/n;s=np.ones(n);a=1-abs(b);f0=front+a**.85*112;d0=sag(f0)+np.c_[s*(.016+.004*c)*(1-a*.7),0*a,0*a]
         k=lis(a,0,.95);d1=np.c_[s*(.99-.90*k**1.3),.34-.16*k+g.normal(0,.03,n),.46+avance-1.34*k**.85+g.normal(0,.03,n)];d2=np.c_[s*(.97-.85*k**1.6),-.50+g.normal(0,.04,n)-.10*k,.10+avance-1.0*np.minimum(1,k*1.5)**.9+g.normal(0,.03,n)]
         t=np.linspace(0,1,n0);d=bez(d0,d1,d2,t);ee=np.maximum(e*(.25+.75*lis(t,0.,.24)),.0022)+volume*lis(t,.25,.9)[None]*(.5+.5*c/len(nb))+.004*np.sin(np.pi*t)[None];P=C.c+d*(C.rayon(d)+ee)[...,None]
         L=g.uniform(*longueur,n)*np.where(a<devant,.86,1.);V0=P[:,-1]-P[:,-3];V0=norme(V0)+np.c_[0*a,0*a,np.where(a<devant,.35,-.15)];X=tomber(P[:,-1],V0,L,n1,corps,(.006+e*.75+volume*.35)*np.ones((n,1)),crane=C)
         P=adoucir(np.concatenate([P,X[:,1:]],1),2);O=P-C.c;O[:,:n0]=norme(O[:,:n0]);_,_,nn=corps.proche(P[:,n0:]);ax=P[:,n0:]-np.array([0,0,-.035]);ax[...,1]=0;O[:,n0:]=norme(nn*.5+norme(ax)*.8);O=adoucir(O,4);li=n0-3
         if points:
-            m=points;l=rang(P);li=np.array([np.searchsorted(np.linspace(0,l[i,-1],m),l[i,n0-3]) for i in range(n)]);o_=np.stack([np.stack([np.interp(np.linspace(0,l[i,-1],m),l[i],O[i,:,k]) for k in range(3)],-1) for i in range(n)]);P=echantillonner(P,m);O=norme(o_)
+            P=adoucir(P,3);m=points;l=rang(P);li=np.array([np.searchsorted(np.linspace(0,l[i,-1],m),l[i,n0-3]) for i in range(n)]);o_=np.stack([np.stack([np.interp(np.linspace(0,l[i,-1],m),l[i],O[i,:,k]) for k in range(3)],-1) for i in range(n)]);P=echantillonner(P,m);O=norme(o_)
         gr=np.round(b*9);ph=gr*1.3+b*5+g.normal(0,.35,n)+c*2.1;A=(boucle[0]+(boucle[1]-boucle[0])*lis(rang(P),.12,.40))*(1.25 if fou else 1.)*g.uniform(.75,1.2,n)[:,None];P=onduler(P,O,A,onde*g.uniform(.88,1.14,n),ph)
-        bas=P[...,1]<1.66;P=np.where(bas[...,None],corps.pousse(corps.pousse(P,.009+e*.55),.009+e*.55),P);P=P if points else adoucir(P,1);y=P[:,P.shape[1]//2:,1];haut=(y-np.minimum.accumulate(y,1)).max(1)>.04;P,O=P[~haut],O[~haut];li=li[~haut] if np.ndim(li) else li;n=len(P);tas.poser(P,O,(.010 if fou else larg[c])*g.uniform(.85,1.15,n),2 if fou else min(c,1),li)
-def courte(C,corps,g,tas,n=330,front=1.752,rayon=(.026,.058),boucle=.004,onde=.07,larg=.027,bas=1.56):
+        bas=P[...,1]<1.66;P=np.where(bas[...,None],corps.pousse(corps.pousse(P,.009+e*.55),.009+e*.55),P);P=decasser(P) if points else adoucir(P,1);casse=plis(P)>1.05 if points else np.zeros(n,bool);y=P[:,P.shape[1]//2:,1];haut=((y-np.minimum.accumulate(y,1)).max(1)>.04)|casse;P,O=P[~haut],O[~haut];li=li[~haut] if np.ndim(li) else li;r_=[-1,1,1];P,O=np.concatenate([P,P*r_]),np.concatenate([O,O*r_]);li=np.r_[li,li] if np.ndim(li) else li;n=len(P);tas.poser(P,O,(.010 if fou else larg[c])*g.uniform(.85,1.15,n),2 if fou else min(c,1),li)
+def courte(C,corps,g,tas,n=560,front=1.748,rayon=(.024,.050),boucle=.0062,onde=.040,larg=.0155,bas=1.56):
     """une couronne de boucles serrées : chaque mèche sort du crâne, monte, puis retombe"""
     i=np.arange(900)+.5;y=1-2*i/900;r=np.sqrt(1-y*y);th=np.pi*(1+5**.5)*i;d=np.c_[r*np.cos(th),y,r*np.sin(th)];P=C.c+d*C.rayon(d)[:,None];ligne=front-1.1*np.clip(P[:,2]+.0,0,.1)*0-.0;x=abs(P[:,0]);h=np.where(P[:,2]>-.01,ligne-(x/.075)**2*.062,np.where(P[:,2]>-.055,1.672,1.600));ok=P[:,1]>h;d=d[ok];P=P[ok];k=g.permutation(len(P))[:n];d=d[k];P=P[k];S=len(P)
     m=14;t=np.linspace(0,1,m)[None,:,None];H=g.uniform(*rayon,S)[:,None,None];bo=norme(d+np.c_[g.normal(0,.35,S),g.uniform(-.1,.5,S),g.normal(0,.35,S)+.0]);to=norme(d*[1,0,1]+[0,0,.02]);ch=g.uniform(.05,.095,S)[:,None,None];X=P[:,None]+bo[:,None]*H*np.sin(np.minimum(t*1.6,1)*np.pi/2)+to[:,None]*.028*t**1.4-np.array([0,1.,0])*ch*t**2
     q=X-C.c;r_=np.linalg.norm(q,axis=-1);R=C.rayon(q)+.006+.016*t[...,0];X=np.where(((r_<R)&(q[...,1]>-.1))[...,None],C.c+q*(R/r_)[...,None],X)
     # rien devant les yeux
     v=(X[...,2]>.02)&(X[...,1]<front+.004);X[...,1]=np.where(v,X[...,1]+(front+.004-X[...,1])*.8,X[...,1]);v=(X[...,2]>.0)&(abs(X[...,0])<.078)&(X[...,1]<1.72);X[...,0]=np.where(v,np.sign(X[...,0]+1e-6)*.080,X[...,0])
-    O=norme(X-C.c-[0,-.02,0]);X=adoucir(X,1);X=onduler(echantillonner(X,13),echantillonner(O,13),np.full((S,13),boucle)*g.uniform(.8,1.25,S)[:,None],onde*g.uniform(.85,1.2,S),g.uniform(0,6.28,S),0.,1.);X=corps.pousse(X,.006);tas.poser(X,echantillonner(O,13),larg*g.uniform(.8,1.3,S),1,np.full(S,7),pointe=.6,racine=.6)
+    O=norme(X-C.c-[0,-.02,0]);X=adoucir(X,1);X=onduler(echantillonner(X,24),echantillonner(O,24),np.full((S,24),boucle)*g.uniform(.8,1.25,S)[:,None],onde*g.uniform(.85,1.2,S),g.uniform(0,6.28,S),0.,1.);X=corps.pousse(X,.006);tas.poser(X,echantillonner(O,24),larg*g.uniform(.8,1.3,S),1,np.full(S,12),pointe=.6,racine=.6)
     # le fond, peigné court sur le crâne
     b=(np.arange(70)+.5)/70*2-1;s=np.sign(b);a=1-abs(b);d0=sag(40+a**.9*110)+np.c_[s*.02,0*a,0*a];d1=np.c_[s*(.95-.85*a),.35-.1*a,.42-1.3*a**.85];d2=np.c_[s*(.95-.80*a**1.4),-.30-.25*a,-.06-.85*np.minimum(1,a*1.5)];d=bez(d0,d1,d2,np.linspace(0,1,10));P=C.c+d*(C.rayon(d)+.007)[...,None];P=onduler(P,d,np.full(P.shape[:2],.004),np.full(70,.04),b*9);tas.poser(P,d,np.full(70,.032),0,np.full(70,9),pointe=.8)
-def relevee(C,corps,g,tas,nb=(52,48),front=33,hauteur=.02,boucles=7,long=(.13,.26),ep=(.005,.011),fous=18):
+def relevee(C,corps,g,tas,nb=(52,48),front=29,hauteur=.02,boucles=7,long=(.13,.26),ep=(.005,.011),fous=18):
     """cheveux relevés : tout remonte vers un chignon bouclé, des mèches s'échappent aux tempes et sur la nuque"""
     B=norme(np.array([0,hauteur+.10,-1.]));cb=C.c+B*(C.rayon(B[None])[0]+.024)
     for c,(n,e) in enumerate(list(zip(nb,ep))+[(fous,.017)]):
-        fou=c==len(nb);b=(np.arange(n)+.5+g.uniform(-.3,.3,n))/n*2-1;s=np.where(b>0,1.,-1.);a=1-abs(b);k=a;d0=sag(front+a**.9*100)+np.c_[s*(.016+.03*c*0)*(1-a*.8),0*a,0*a];d1=np.c_[s*(1.0-.90*k**1.2),.04+.56*k,.50-1.08*k**.8];e2=np.c_[s*.13*(1-k),.06*(2*k-1),0*a];d=bez(d0,d1,B+e2,np.linspace(0,1,14));t=np.linspace(0,1,14);P=C.c+d*(C.rayon(d)+e+(.005+.008*k[:,None])*np.sin(np.pi*t)+.012*t)[...,None];P=onduler(P,d,np.full(P.shape[:2],.0032*(1.7 if fou else 1)),.085*g.uniform(.9,1.1,n),b*9+g.normal(0,.4,n),.02);tas.poser(P,d,(.009 if fou else (.029,.020)[c])*g.uniform(.85,1.15,n),2 if fou else c,np.full(n,13),pointe=.8,racine=.4)
+        fou=c==len(nb);n=n//2;b=(np.arange(n)+.5+g.uniform(-.3,.3,n))/n;s=np.ones(n);a=1-abs(b);k=a;d0=sag(front+a**.9*100)+np.c_[s*(.016+.03*c*0)*(1-a*.8),0*a,0*a];d1=np.c_[s*(1.0-.90*k**1.2),.04+.56*k,.50-1.08*k**.8];e2=np.c_[s*.13*(1-k),.06*(2*k-1),0*a];d=bez(d0,d1,B+e2,np.linspace(0,1,14));t=np.linspace(0,1,14);P=C.c+d*(C.rayon(d)+e+(.005+.008*k[:,None])*np.sin(np.pi*t)+.012*t)[...,None];P=onduler(P,d,np.full(P.shape[:2],.0032*(.8 if fou else 1)),.085*g.uniform(.9,1.1,n),b*9+g.normal(0,.4,n),.02);P=adoucir(P,3) if fou else P;P,d=np.concatenate([P,P*[-1,1,1]]),np.concatenate([d,d*[-1,1,1]]);n*=2;tas.poser(P,d,(.009 if fou else (.029,.020)[c])*g.uniform(.85,1.15,n),2 if fou else c,np.full(n,13),pointe=.8,racine=.4)
     n=34;b=(np.arange(n)+.5)/n*2-1;s=np.sign(b);d0=norme(np.c_[b*1.0,-.60+.62*abs(b)**2,-.72+.95*abs(b)**1.5]);d=bez(d0,(d0+B)*.5+np.c_[b*.15,0*b-.05,0*b],B+np.c_[b*.12,0*b-.10,0*b],np.linspace(0,1,10));t=np.linspace(0,1,10);P=C.c+d*(C.rayon(d)+.004+.016*t)[...,None];tas.poser(P,d,np.full(n,.027),0,np.full(n,9),pointe=.8)
     # le chignon : des boucles enroulées les unes dans les autres
     U=norme(np.cross(B,[1,0,0]));W=np.array([1.,0,0]);n=46;m=16;t=np.linspace(0,1,m);a0=g.uniform(0,6.28,n);R=g.uniform(.022,.050,n);H=g.uniform(-.006,.030,n);an=a0[:,None]+t[None]*g.uniform(2.4,4.2,n)[:,None]*np.where(g.random(n)<.5,1,-1)[:,None];rr=R[:,None]*(.55+.45*np.sin(np.pi*(.10+.85*t)))[None];P=cb+(np.cos(an)*rr)[...,None]*W+(np.sin(an)*rr)[...,None]*U+((H*(1-(R/.055)**2*.6))[:,None]+.010*np.sin(t*9+a0[:,None]))[...,None]*B;O=norme(P-cb+B*.012);tas.poser(P,O,g.uniform(.011,.019,n),1,np.full(n,15),pointe=.6)
@@ -126,14 +136,14 @@ def relevee(C,corps,g,tas,nb=(52,48),front=33,hauteur=.02,boucles=7,long=(.13,.2
     for q in range(boucles):
         sg=1 if q%2 else -1;z=q//2;d=norme(np.array([[sg*(.80+.06*z),.40-.20*z,.50-.42*z]]));P0=C.c+d*(C.rayon(d)+.008)[:,None];L=g.uniform(*long,2);X=tomber(np.repeat(P0,2,0)+g.normal(0,.003,(2,3)),np.repeat(d,2,0)*.7+[0,-.3,.1],L,18,corps,.010*np.ones((2,1)),crane=C);O=norme(X-[0,0,-.03]-np.array([0,1,0])*X[...,1:2]);X=onduler(echantillonner(X,20),echantillonner(O,20),np.full((2,20),.0045),np.full(2,.075),g.uniform(0,6,2),.0,1.);tas.poser(X,echantillonner(O,20),np.full(2,.019),1,np.full(2,1),pointe=.5)
 COUPES=dict(
- thetis=lambda *a:longue(*a,longueur=(.42,.56),onde=.145,boucle=(.010,.019),volume=.014,larg=(.031,.026,.022)),
- idaia=lambda *a:longue(*a,longueur=(.27,.40),onde=.125,boucle=(.004,.0095),volume=.024,nb=(58,60,62),larg=(.034,.030,.027),fous=34,avance=.05),
- naiade=lambda *a:longue(*a,longueur=(.40,.52),onde=.30,boucle=(.0015,.004),volume=.0,ep=(.003,.006,.010),fous=14),
+ thetis=lambda *a:longue(*a,points=44,longueur=(.42,.56),onde=.16,boucle=(.006,.013),volume=.014,nb=(78,76,66),larg=(.025,.020,.017)),
+ idaia=lambda *a:longue(*a,points=44,longueur=(.27,.40),onde=.125,boucle=(.004,.0095),volume=.024,nb=(58,60,62),larg=(.034,.030,.027),fous=34,avance=.05),
+ naiade=lambda *a:longue(*a,points=34,longueur=(.40,.52),onde=.30,boucle=(.0015,.004),volume=.0,ep=(.003,.006,.010),fous=14),
  dryade=lambda *a:courte(*a),
  oreade=lambda *a:relevee(*a),
  charite=lambda *a:relevee(*a,boucles=5,long=(.10,.18)),
  baigneuse=lambda *a:relevee(*a,boucles=8,long=(.10,.22)),
- ondine=lambda *a:longue(*a,longueur=(.38,.50),onde=.135,boucle=(.005,.012),volume=.012,nb=(62,62,56),larg=(.032,.027,.023)))
+ ondine=lambda *a:longue(*a,points=44,longueur=(.38,.50),onde=.135,boucle=(.005,.012),volume=.012,nb=(62,62,56),larg=(.032,.027,.023)))
 def coiffer(nom,p,F,lots,graine=3):
     """p, F : la tête ; lots : [(sommets, normales, faces)] du corps, de la robe et de la tête → trois maillages"""
     g=np.random.default_rng(graine);C=Crane(p,F);tas=Tas(graine);COUPES[nom](C,Corps(lots),g,tas);return [tas.mailler(l) for l in range(3)],C

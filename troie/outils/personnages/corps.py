@@ -1,6 +1,7 @@
 # 1. Le corps : base MakeHuman (CC0, données du paquet « anny »), morphée puis mise dans la pose de repos du jeu, doigts posés
 import json,gzip,sys,numpy as np
 S='/tmp/mh3/anny/data/mpfb2/'; J='/home/user/game/troie/donnees/'
+FEMME_={'caucasian-female-young':1.,'universal-female-young-averagemuscle-averageweight':.55,'universal-female-young-averagemuscle-minweight':.45,'female-young-averagemuscle-averageweight-idealproportions':.55,'female-young-averagemuscle-minweight-idealproportions':.45}
 def base():
     V=[];VT=[];F=[];FT=[];G={};g=''
     for l in open(S+'3dobjs/base.obj'):
@@ -78,7 +79,7 @@ def corps(rig,cibles,doigts,haut,tronc=(1,1),gros={},pied=1.,main=1.):
     for i,b in enumerate(L):w22[:,N.index(b if b in N else 'hand_'+b[-1])]+=WW[:,i]
     M=body.max()+1;y0=X[body,1].min();print(rig,'taille',X[body,1].max()-y0,'sol',y0)
     tr_=[];
-    return dict(v=X[:M],f=np.array(F),ft=np.array(FT),vt=VT,w=w22[:M],ferme=PO)
+    return dict(v=X[:M],f=np.array(F),ft=np.array(FT),vt=VT,w=w22[:M],ferme=PO,tout=X,poids=w22,k=k)
 if __name__=='__main__':
     dF={c:dict(index=(8,14,10,4),middle=(14,20,14,1),ring=(20,24,16,-2),pinky=(24,26,18,-6),thumb=(0,0,0),pouce=[(12,14,0),(6,2,0),(4,6,0)]) for c in 'lr'}
     F=corps('f',{'caucasian-female-young':1.,'universal-female-young-averagemuscle-averageweight':.55,'universal-female-young-averagemuscle-minweight':.45,'female-young-averagemuscle-averageweight-idealproportions':.55,'female-young-averagemuscle-minweight-idealproportions':.45},dF,1.70,tronc=(1.03,1.0))
