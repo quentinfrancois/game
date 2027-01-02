@@ -43,7 +43,7 @@ def chair(n,t,robe_haute):
     a=uv0.copy();a[:,0]=np.where(a[:,0]<.5,a[:,0]+1,a[:,0]);a[:,0]=np.minimum(a[:,0],.9995);piece(fh[cr],a,.5)
     piece(f_d,np.array(PAL['gorge']),.5)
     # le corps : le même teint, un peu plus rose aux doigts, aux coudes et aux genoux
-    ax=abs(v[:,0]);ro=.55*np.exp(-((ax-.392)/.035)**2)*np.clip((-v[:,2]-.05)/.02,0,1)*(v[:,1]>1.3)+.5*np.clip((ax-.735)/.05,0,1)+.35*np.exp(-((v[:,1]-.49)/.05)**2)*(v[:,2]>.02)+.45*np.clip((.05-v[:,1])/.05,0,1)
+    ax=abs(v[:,0]);ro=.55*np.exp(-((ax-.392)/.035)**2)*np.clip((-v[:,2]-.05)/.02,0,1)*(v[:,1]>1.3)+(B['rose_m'] if 'rose_m' in B else .5*np.clip((ax-.735)/.05,0,1))+.35*np.exp(-((v[:,1]-.49)/.05)**2)*(v[:,2]>.02)+.45*np.clip((.05-v[:,1])/.05,0,1)
     fb=Fq[ga&~tete_&~DEDANS];on=ongles()[ga&~tete_&~DEDANS];piece(fb[~on],PAL['corps'](ro),.42);piece(fb[on],np.array(PAL['ongle']),.42)
     piece(B['g_helper-tongue'],np.array(PAL['langue']),.5)
     R={k:np.concatenate(a) for k,a in P.items() if a};
@@ -148,10 +148,10 @@ def assembler(m,b,n):
     Np=np.stack(Np,1);bouge|=(np.abs(Np)>.03).any((1,2));De=np.concatenate([De,ci['de']]);Np=np.concatenate([Np,np.zeros_like(ci['de'])]);bouge=np.r_[bouge,np.ones(len(ci['v']),bool)]
     cle=np.round(np.c_[De.reshape(len(De),-1)*2e4,Np.reshape(len(De),-1)*50]).astype(int);li=np.where(bouge)[0];_,pr,iv=np.unique(cle[li],axis=0,return_index=True,return_inverse=True);num=np.full(len(De),-1);num[li]=iv.ravel();Dt,Nt=De[li[pr]],Np[li[pr]];ec=np.abs(Dt).max((0,2))+1e-6;M=np.zeros(Dt.shape[:2]+(8,),'u1')+128;M[...,:3]=np.round(Dt/ec[None,:,None]*127)+128;M[...,3:6]=np.clip(np.round(Nt*64),-127,127)+128
     o1=creux_nez(te,v,noB,creux);o2=V.ombre(v[:len(noB)],noB,np.zeros((0,3),int),(Ro['v'],Ro['n'],g_)) if 0 else 0*o1
-    t_=np.zeros((ns,4));t_[:,:2]=np.clip(R['uv'],0,1)*65535;t_[:,2]=R['z']*65535;k=R['id']<len(noB);t_[k,3]=np.clip((o1[R['id'][k]]-.22)/.55,0,1)*65535;vie=np.zeros((ns,4));a=num[:ns];vie[a>=0]=np.c_[a[a>=0]%128,a[a>=0]//128,0*a[a>=0],np.full((a>=0).sum(),8)]
+    t_=np.zeros((ns,4));t_[:,:2]=np.clip(R['uv'],0,1)*65535;t_[:,2]=R['z']*65535;k=R['id']<len(noB);t_[k,3]=np.clip((o1[R['id'][k]]-.22)/.55,0,1)*65535;mn=k.copy();mn[k]=(B['w'][R['id'][k]][:,[9,13]].max(1)>.3)&(R['z'][k]<.45);t_[mn,3]=np.clip((.97-B['ombre_m'][R['id'][mn]])*1.05,0,.80)*65535;vie=np.zeros((ns,4));a=num[:ns];vie[a>=0]=np.c_[a[a>=0]%128,a[a>=0]//128,0*a[a>=0],np.full((a>=0).sum(),8)]
     tu=R['uv'];haut=R['z']>.45;fx=haut|((R['v'][:,1]>1.37)&(abs(R['v'][:,0])<.16));ht=haut[Fs].all(1)
     # LOD 0 : le visage entier, le reste allégé ; 1 et 2 : le visage garde la plus grosse part
-    l0=np.r_[alleger_nez(te,R,tu,Fs[ht]),simplifier(R['v'],R['n'],tu,Fs[~ht],7600,fixes=fx)];l1=np.r_[simplifier(R['v'],R['n'],tu,l0[haut[l0].all(1)],1700,bord=1),simplifier(R['v'],R['n'],tu,l0[~haut[l0].all(1)],1100,bord=1)];l2=np.r_[simplifier(R['v'],R['n'],tu,l1[haut[l1].all(1)],420,bord=1),simplifier(R['v'],R['n'],tu,l1[~haut[l1].all(1)],330,bord=1)]
+    l0=np.r_[alleger_nez(te,R,tu,Fs[ht]),simplifier(R['v'],R['n'],tu,Fs[~ht&mn[Fs].all(1)],4700,bord=1),simplifier(R['v'],R['n'],tu,Fs[~ht&~mn[Fs].all(1)],5200,fixes=fx|mn)];l1=np.r_[simplifier(R['v'],R['n'],tu,l0[haut[l0].all(1)],1700,bord=1),simplifier(R['v'],R['n'],tu,l0[~haut[l0].all(1)],1100,bord=1)];l2=np.r_[simplifier(R['v'],R['n'],tu,l1[haut[l1].all(1)],420,bord=1),simplifier(R['v'],R['n'],tu,l1[~haut[l1].all(1)],330,bord=1)]
     S=dict(v=R['v'],n=R['n'],uv=np.full((ns,2),300/65535),j=R['j'],w=R['w'],t=t_,vi=vie,lod=[l0,l1,l2])
     nc=len(ci['v']);tc=np.zeros((nc,4));tc[:,0]=32768;tc[:,1]=.12*65535;tc[nl:]=np.c_[dt['uv']*65535,np.full(nc-nl,.5*65535),dt['oc']*65535];fd=dt['f']+nl;a=num[ns:];Ci=dict(v=ci['v'],n=ci['n'],uv=np.r_[np.tile([30.5/64,.05],(nl,1)),np.full((nc-nl,2),300/65535)],j=np.tile([5,0,0,0],(nc,1)),w=np.tile([255,0,0,0],(nc,1)),t=tc,vi=np.c_[a%128,a//128,0*a,np.full(nc,8)],lod=[np.r_[ci['f'],fd],np.r_[ci['f'][(np.arange(len(ci['f']))//6)%3==0],fd],e0])
     # les yeux : deux globes parfaits
@@ -164,7 +164,7 @@ def assembler(m,b,n):
         for k in X:X[k].append(q[k])
         for l in range(3):J[l].append(np.asarray(q['lod'][l]).astype(int).reshape(-1,3)+n0)
         n0+=len(q['v'])
-    X={k:np.concatenate(a) for k,a in X.items()};J=[np.concatenate(x) for x in J];tt=np.concatenate([x.ravel() for x in J]);_,pr=np.unique(tt,return_index=True);od=tt[np.sort(pr)];ve=np.zeros(n0,int);ve[od]=np.arange(len(od));J=[ve[x] for x in J];X={k:a[od] for k,a in X.items()};n0=len(od);assert n0<65536
+    X={k:np.concatenate(a) for k,a in X.items()};J=[np.concatenate(x) for x in J];tt=np.concatenate([x.ravel() for x in J]);_,pr=np.unique(tt,return_index=True);od=tt[np.sort(pr)];ve=np.zeros(n0,int);ve[od]=np.arange(len(od));J=[ve[x] for x in J];X={k:a[od] for k,a in X.items()};n0=len(od);assert n0<65536,(n,n0)
     pp=np.zeros((n0,4),'i2');pp[:,:3]=np.round(X['v']/3.2*32767);nq=np.zeros((n0,4),'i1');nq[:,:3]=np.round(norme(X['n'])*127);print(n,n0,[len(x) for x in J],'peau',[len(x) for x in S['lod']],'robe',len(g_),'cheveux',len(H[0]['f']),'expressions',M.shape,flush=True)
     mg=[np.r_[v[ME['h1']],v[ME['h-1']]],np.r_[v[ME['b1']],v[ME['b-1']]]];fu=Fs[(R['z'][Fs]==.5).all(1)&(tu[Fs][:,:,1].max(1)<HT+.001)];te['nar']=te['narv'][np.minimum(R['id'],len(te['narv'])-1)];I_,mk=peindre(te,R['v'],fu,tu,CHV[n],mg)
     return dict(_p=pp,_n=nq,_u=np.round(np.clip(X['uv'],0,1)*65535).astype('u2'),_j=X['j'].astype('u1'),_w=np.clip(X['w'],0,255).astype('u1'),_t=np.round(np.clip(X['t'],0,65535)).astype('u2'),_v=np.round(np.clip(X['vi'],-127,127)).astype('i1'),_i0=J[0].astype('u2'),_i1=J[1].astype('u2'),_i2=J[2].astype('u2'),_m=M.reshape(-1)),dict(expr=[round(float(x),6) for x in ec],o=[round(float(x),5) for x in o],peau=I_,levre=round(float(te['Q'][[13,14],1].mean()),5),haute=bool(haute))
