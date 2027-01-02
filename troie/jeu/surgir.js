@@ -96,12 +96,14 @@ ${FIN}}` }), 3.5);
   }
   // l'écume blanche, en vraies bouffées : serrée au pied des ailes tant qu'elles tiennent, soulevée là où elles retombent, et qui traîne autour d'elle
   ecumer(fx, s, dt) {
-    const R = Math.random, un = (r, a, vr, vy, f) => { const x = this.x + Math.sin(a) * r * 1.18, z = this.z + Math.cos(a) * r, vx = Math.sin(a) * vr, vz = Math.cos(a) * vr; if (fx.ecume) return fx.ecume(x, EAU + .1, z, vx, vy, vz, f); fx.vol.nuage(x, EAU + .18, z, vx, vy, vz, .7 + R() * .8, -2.2, .42 * f, 1.5 * f, 1, 1, 1, 1.5, (R() - .5) * .8, EAU - .2); };
+    const R = Math.random, un = (r, a, vr, vy, f) => { const x = this.x + Math.sin(a) * r * 1.18, z = this.z + Math.cos(a) * r, vx = Math.sin(a) * vr, vz = Math.cos(a) * vr; if (fx.ecume) return fx.ecume(x, EAU + .1, z, vx, vy, vz, f);
+      // un peu de blanc serré, et les gouttes qu'il lance
+      fx.vol.nuage(x, EAU + .10, z, vx, vy * .6, vz, .60 + R() * .7, -1.8, .40 * f, 1.35 * f, 1, 1, 1, 1.15, (R() - .5) * 1.2, EAU - .2); if (R() < .7) fx.un(x, EAU + .1, z, vx * 1.5 + (R() - .5) * .8, vy * 1.5 + R(), vz * 1.5 + (R() - .5) * .8, .5 + R() * .5, -7, .05 + R() * .05, .03, 1, 1, 1, .8); };
     const de = (k, n, f) => { const d = this.du ??= {}; d[k] = (d[k] || 0) + n * dt; while (d[k] > 1) { d[k]--; f(); } }, cote = () => (R() < .5 ? -1 : 1) * (.2 + R() * 2.1), A = s - 1.05;
-    if (A > -.3 && A < 9) de('pied', 64 * Math.min(1, (9 - A) / 3), () => un((R() < .5 ? 1.25 : 2.3) + Math.max(0, A) * .17 + (R() - .5) * .5, cote(), .1 + R() * .5, .25 + R() * .9, .7 + R() * .7));
-    if (A > -.3 && A < 2) de('elan', 40, () => un(1.4 + R() * .9, cote(), .5 + R() * 1.1, 1.4 + R() * 2.2, .8 + R() * .8));
-    if (A > 4.4 && A < 8.6) de('chute', 46, () => un(3.0 + R() * 2.4 + (A - 4.4) * .22, cote(), .4 + R() * .9, .7 + R() * 1.3, .9 + R() * .9));
-    if (A > 7 && A < 14) de('reste', 9, () => un(1.2 + R() * 4, R() * TAU, .2, .1 + R() * .3, .8 + R() * .6));
+    if (A > -.3 && A < 9) de('pied', 110 * Math.min(1, (9 - A) / 3), () => un((R() < .5 ? 1.25 : 2.3) + Math.max(0, A) * .17 + (R() - .5) * .5, cote(), .1 + R() * .5, .25 + R() * .9, .7 + R() * .7));
+    if (A > -.3 && A < 2) de('elan', 60, () => un(1.4 + R() * .9, cote(), .5 + R() * 1.1, 1.4 + R() * 2.2, .8 + R() * .8));
+    if (A > 4.4 && A < 8.6) de('chute', 90, () => un(2.6 + R() * 2.6 + (A - 4.4) * .22, cote(), .4 + R() * .9, .5 + R() * .9, .7 + R() * .8));
+    if (A > 7 && A < 14) de('reste', 16, () => un(1.2 + R() * 4, R() * TAU, .2, .1 + R() * .2, .7 + R() * .6));
   }
   // elle monte avec l'eau : d'abord cachée, puis debout sur le flot
   hauteur(s) { const u = Math.min(1, Math.max(0, (s - .9) / 6.2)); return -3.75 + 3.45 * (1 - (1 - u) ** 2.2) * doux(u, -.25, .35); }
