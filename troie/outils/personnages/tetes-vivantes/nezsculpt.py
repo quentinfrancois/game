@@ -11,7 +11,7 @@ NEZ=dict(
  charite=dict(larg=0.94,pointe=5.6,double=1.9,aile=.84,narine=.78,chute=1.2),
  baigneuse=dict(larg=0.97,pointe=6.2,double=2.2,aile=.86,narine=.82,chute=1.3),
  ondine=dict(larg=0.96,pointe=5.8,double=2.0,aile=.87,narine=.88,chute=.9),
- achille=dict(pointe=8.4,double=2.2,aile=1.12,narine=1.0),ulysse=dict(pointe=9.0,double=2.2,aile=1.15,narine=1.05),agamemnon=dict(pointe=9.3,double=2.3,aile=1.2,narine=1.05),menelas=dict(pointe=9.0,double=2.2,aile=1.16,narine=1.),ajax=dict(pointe=9.6,double=2.6,aile=1.22,narine=1.1),diomede=dict(pointe=8.6,double=2.2,aile=1.12,narine=1.),patrocle=dict(pointe=8.5,double=2.2,aile=1.12,narine=1.),hector=dict(pointe=9.,double=2.3,aile=1.16,narine=1.05),paris=dict(pointe=8.3,double=2.,aile=1.08,narine=.95),enee=dict(pointe=8.9,double=2.2,aile=1.14,narine=1.))
+ achille=dict(larg=1.,pointe=7.0,double=2.3,aile=.98,narine=.95,chute=.5),ulysse=dict(larg=1.,pointe=7.6,double=2.4,aile=1.02,narine=1.,chute=.3),agamemnon=dict(larg=1.02,pointe=7.9,double=2.5,aile=1.05,narine=1.,chute=.3),menelas=dict(larg=1.,pointe=7.5,double=2.4,aile=1.02,narine=.95,chute=.5),ajax=dict(larg=1.03,pointe=8.0,double=2.7,aile=1.06,narine=1.05,chute=.2),diomede=dict(larg=1.,pointe=7.2,double=2.3,aile=.99,narine=.95,chute=.4),patrocle=dict(larg=1.,pointe=7.1,double=2.3,aile=.98,narine=.95,chute=.4),hector=dict(larg=1.01,pointe=7.6,double=2.4,aile=1.02,narine=1.,chute=.3),paris=dict(larg=.99,pointe=6.8,double=2.2,aile=.96,narine=.90,chute=.6),enee=dict(larg=1.,pointe=7.5,double=2.3,aile=1.01,narine=.95,chute=.4))
 lis=lambda u,a,b:(lambda t:t*t*(3-2*t))(np.clip((u-a)/(b-a),0,1))
 def smin(a,b,k):h=np.clip(.5+.5*(b-a)/k,0,1);return b*(1-h)+a*h-k*h*(1-h)
 def smax(a,b,k):return -smin(-a,-b,k)
