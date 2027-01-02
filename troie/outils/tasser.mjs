@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { deplier } from '../jeu/deplier.js';
 
 const D = fileURLToPath(new URL('../donnees/', import.meta.url)), J = fileURLToPath(new URL('../jeu/', import.meta.url));
-const NOMS = ['soldats', 'heros', 'hommes', 'tetes', 'cheval', 'betes', 'creatures', 'arbres', 'geants', 'nymphes'], TAILLE = { Int8Array: 1, Uint8Array: 1, Int16Array: 2, Uint16Array: 2 }, FEUILLE = { p: 2, e: 2, o: 1, u: 2, q: 1, i: 2 };
+const NOMS = ['soldats', 'heros', 'hommes', 'tetes', 'cheval', 'betes', 'creatures', 'arbres', 'geants', 'nymphes', 'dame', 'chevelures'], TAILLE = { Int8Array: 1, Uint8Array: 1, Int16Array: 2, Uint16Array: 2 }, FEUILLE = { p: 2, e: 2, o: 1, u: 2, q: 1, i: 2 };
 // les morceaux d'un fichier, lus dans sa description : [début, octets, octets par nombre]
 const morceaux = (o, L = []) => { if (!o || typeof o !== 'object') return L; if (Array.isArray(o) && o.length === 3 && TAILLE[o[2]]) L.push([o[0], o[1] * TAILLE[o[2]], TAILLE[o[2]]]); else for (const k in o) if (FEUILLE[k] && Array.isArray(o[k]) && o[k].length === 2 && o[k].every(Number.isInteger)) L.push([o[k][0], o[k][1] * FEUILLE[k], FEUILLE[k]]); else morceaux(o[k], L); return L; };
 const coder = (b, t, pas, sep) => { const n = b.length / t, A = t === 2 ? new Uint16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) : Uint8Array.from(b), E = A.slice(); for (let i = pas; pas && i < n; i++) E[i] = A[i] - A[i - pas]; const u = new Uint8Array(E.buffer); if (t === 1 || !sep) return u; const r = new Uint8Array(u.length); for (let i = 0; i < n; i++) { r[i] = u[2 * i]; r[n + i] = u[2 * i + 1]; } return r; };

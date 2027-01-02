@@ -1,14 +1,13 @@
-// L'armada : mille cent quatre-vingt-six nefs, le compte du Catalogue des vaisseaux (Iliade II, 494 à 759), et vingt rameurs à bord (Iliade I, 309).
-// Trois finesses selon la distance, chacune d'un seul dessin : de près la coque, les hommes, les rames et la toile bougent ; au loin, il ne reste que des voiles.
+// L'armada : l'avant-garde des mille cent quatre-vingt-six nefs du Catalogue des vaisseaux (Iliade II, 494 à 759), vingt rameurs à bord (Iliade I, 309). On en voit cent cinquante, espacées : la mer reste ouverte entre elles, et la brume garde les autres.
+// Trois finesses de coque selon la distance, mais une seule toile : le même fanion, du large jusqu'au sable.
 import * as THREE from '../lib/three.module.min.js';
 import { cote } from './monde.js';
-import { nef, Bati, matBati, BOIS, BOISC, NOIR, ROUGE, BLEU, TOILE2, BRONZE, OR } from './bati.js';
-import { coque } from './debarquement.js';
+import { nef, Bati, matBati, BOIS, BOISC, NOIR, ROUGE, BLEU, BRONZE, OR } from './bati.js';
 import { Voiles, Rames, Sillages } from './greement.js';
 
 const S = Math.sin, C = Math.cos, TAU = Math.PI * 2, K = 1.12, EAU = .72, borne = (v, a, b) => v < a ? a : v > b ? b : v;
-export const TOUTES = 1186;
-const PRES = 34, MOYEN = 120, SILLONS = 170, ILOTS = [[-250, 596, 112], [-130, 636, 76], [330, 640, 104]];
+export const TOUTES = 150;
+const PRES = 30, MOYEN = 70, SILLONS = 120, ILOTS = [[-250, 596, 112], [-130, 636, 76], [330, 640, 104]];
 const sorte = n => { const q = Math.sin(n * 127.1 + 3.7) * 43758.5453; return q - Math.floor(q); };
 
 /* ---------- la nef vue de loin : cent triangles ---------- */
@@ -17,7 +16,6 @@ function nefLoin() {
   for (let i = 0; i < 6; i++) { const p = S_[i], q = S_[i + 1]; for (const s of [-1, 1]) { const Q = (a, b, c, d, col) => s > 0 ? B.quad(b, a, d, c, col, 3) : B.quad(a, b, c, d, col, 3); Q([s * p.w * .5, p.k, p.z], [s * q.w * .5, q.k, q.z], [s * q.w, q.g - .4, q.z], [s * p.w, p.g - .4, p.z], NOIR); Q([s * p.w, p.g - .4, p.z], [s * q.w, q.g - .4, q.z], [s * q.w * 1.03, q.g, q.z], [s * p.w * 1.03, p.g, p.z], ROUGE); } if (i && i < 5) B.quad([-p.w, p.g - .5, p.z], [-q.w, q.g - .5, q.z], [q.w, q.g - .5, q.z], [p.w, p.g - .5, p.z], BOISC, 3); }
   for (const s of [-1, 1]) B.quad([s * .8, 1.5, -5], [s * .8, 1.5, 5.4], [s * .5, 2.75, 5.0], [s * .5, 2.75, -4.6], s > 0 ? [.34, .24, .18] : [.16, .20, .34], 3); // la foule du pont
   B.quad([-.1, 4.2, -L], [.1, 4.2, -L], [.1, 6.3, -L * .97], [-.1, 6.3, -L * .97], NOIR, 3).quad([0, 4.2, -L - .15], [0, 4.2, -L + .2], [0, 6.2, -L * .9], [0, 6.3, -L], NOIR, 3).boite(0, 1.2, .4, .22, 8.4, .22, BOIS, 3);
-  const X = [-3.5, -2.4, 2.4, 3.5], Z = v => .6 + 1.15 * S(Math.PI * v); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const y = v => 8.3 - v * 5.6, a = j / 2, b = (j + 1) / 2, m = x => 1 - .35 * (x / 3.5) ** 2; B.quad([X[i], y(b), Z(b * .86) * m(X[i])], [X[i + 1], y(b), Z(b * .86) * m(X[i + 1])], [X[i + 1], y(a), Z(a * .86) * m(X[i + 1])], [X[i], y(a), Z(a * .86) * m(X[i])], i === 1 ? TOILE2 : BLEU, 10); }
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -5 + i * 2; B.quad([s * 2.1, 1.95, z - .05], [s * 2.1, 1.95, z + .05], [s * 6.0, .62, z + .55], [s * 6.0, .62, z + .2], BOISC, 3); }
   return B.geo();
 }
@@ -52,36 +50,37 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 export class Armada {
   // tete : les nefs qui viendront toucher le sable, [x, z] de leur place
   constructor(j, tete) {
-    const sc = j.sc; GEO ??= { pres: (() => { const b = new Bati().echelle(K); nef(b, { voile: 3, rames: 0 }); return b.geo(); })(), loin: nefLoin(), rameurs: gens(rameurs()), debout: gens(debout()) };
+    const sc = j.sc; GEO ??= { pres: (() => { const b = new Bati().echelle(K); nef(b, { voile: 3, rames: 0 }); return b.geo(); })(), moyen: (() => { const b = new Bati().echelle(K); nef(b, { voile: 3, rames: 1 }); return b.geo(); })(), loin: nefLoin(), rameurs: gens(rameurs()), debout: gens(debout()) };
     const lot = (g, n, m, reflet = true) => { const q = new THREE.InstancedMesh(g, m, n); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.setColorAt(0, _c.set(1, 1, 1)); q.instanceColor.setUsage(THREE.DynamicDrawUsage); q.count = 0; q.frustumCulled = false; q.castShadow = false; q.receiveShadow = true; q.userData.mobile = true; sc.add(q); if (!reflet) j.M.sansReflet?.(q); return q; }, M0 = serie(0), M1 = serie(1);
-    this.pres = lot(GEO.pres, PRES, M0); this.moyen = lot(coque(2), MOYEN, M0); this.loin = lot(GEO.loin, TOUTES, M0, false); this.ram = lot(GEO.rameurs, PRES, M1, false); this.deb = lot(GEO.debout, PRES, M1, false);
+    this.pres = lot(GEO.pres, PRES, M0); this.moyen = lot(GEO.moyen, MOYEN, M0); this.loin = lot(GEO.loin, TOUTES, M0, false); this.ram = lot(GEO.rameurs, PRES, M1, false); this.deb = lot(GEO.debout, PRES, M1, false);
     for (const q of [this.ram, this.deb]) { q.geometry = q.geometry.clone(); q.geometry.setAttribute('iC', this[q === this.ram ? 'cR' : 'cD'] = new THREE.InstancedBufferAttribute(new Float32Array(PRES * 2), 2)); }
-    this.voiles = new Voiles(sc, PRES); this.sillages = new Sillages(sc, SILLONS); this.rames = new Rames(sc, Array.from({ length: 10 }, (_, i) => [2.15 * .99 * K, 2.02 * K - EAU, (-5.5 + i * 10.5 / 9) * K, 5.0, 0]), PRES + 40);
+    this.voiles = new Voiles(sc, PRES); this.toiles = new Voiles(sc, TOUTES, false); this.pli = 0; this.sillages = new Sillages(sc, SILLONS); this.rames = new Rames(sc, Array.from({ length: 10 }, (_, i) => [2.15 * .99 * K, 2.02 * K - EAU, (-5.5 + i * 10.5 / 9) * K, 5.0, 0]), PRES + 40);
     this.L = this.ranger(tete); this.ordre = this.L.map((_, i) => i); this.dist = new Float32Array(this.L.length); this.che = 0;
   }
   // la mer, rang après rang : la baie d'abord, puis le large, sans toucher aux îles
   ranger(tete) {
     const L = tete.map(([x, z], i) => ({ x, z, tete: i + 1 })); let k = 0;
-    for (let z = 318; L.length < TOUTES && z < 1440; z += z < 520 ? 33 : 31) { const w = z < 440 ? 216 : z < 530 ? 236 + (z - 440) * 3.4 : 1120, e = z < 520 ? 32 : 37 + (z - 520) * .006, n = Math.floor(w * 2 / e); for (let i = 0; i <= n && L.length < TOUTES; i++) { k++; const x = -w + (i + (k % 2 ? .3 : .7)) * e + (sorte(k) - .5) * 13, v = z + (sorte(k + 500) - .5) * 17; if (Math.abs(x) > w || v < cote(borne(x, -250, 250)) + 42 || ILOTS.some(([a, b, r]) => Math.hypot(x - a, (v - b) * 1.25) < r)) continue; L.push({ x, z: v }); } }
-    L.forEach((n, i) => { n.a = sorte(i + 7) * 6.28; n.cap = Math.PI + (n.tete ? 0 : (sorte(i + 31) - .5) * .16); const r = sorte(i + 77); n.style = n.tete ? 0 : r < .52 ? 0 : r < .74 ? 1 : r < .88 ? 3 : 2; n.ton = .84 + .26 * sorte(i + 11); n.ch = .9 + .2 * sorte(i + 13); }); return L;
+    for (let z = 332; L.length < TOUTES && z < 1440; z += z < 520 ? 47 : 58) { const w = z < 440 ? 216 : z < 530 ? 236 + (z - 440) * 3.4 : 1120, e = z < 520 ? 66 : 88 + (z - 520) * .04, n = Math.floor(w * 2 / e); for (let i = 0; i <= n && L.length < TOUTES; i++) { k++; const x = -w + (i + (k % 2 ? .3 : .7)) * e + (sorte(k) - .5) * 34, v = z + (sorte(k + 500) - .5) * 30; if (Math.abs(x) > w || v < cote(borne(x, -250, 250)) + 42 || ILOTS.some(([a, b, r]) => Math.hypot(x - a, (v - b) * 1.25) < r)) continue; L.push({ x, z: v }); } }
+    L.forEach((n, i) => { n.a = sorte(i + 7) * 6.28; n.cap = Math.PI + (n.tete ? 0 : (sorte(i + 31) - .5) * .16); const r = sorte(i + 77); n.style = n.tete ? 0 : r < .52 ? 0 : r < .74 ? 1 : r < .88 ? 3 : 2; n.ton = .84 + .26 * sorte(i + 11); n.ch = .9 + .2 * sorte(i + 13); n.pl = sorte(i + 43); }); return L;
   }
   // reste : les mètres qu'il leur reste à courir ; v : leur vitesse ; vue : [œil, but, angle] de la caméra ; sinon elles sont au mouillage
   maj(t, reste, v, vue, dt = 0) {
-    const L = this.L, D = this.dist, O = this.ordre, mouille = !vue, nb = mouille ? 150 : L.length; this.che += v * dt; this.ph = (this.ph || 0) + dt * TAU * (.16 + .09 * v) * (v > .2 ? 1 : 0); this.force = (this.force ?? 1) + ((v > .2 ? 1 : 0) - (this.force ?? 1)) * Math.min(1, dt * 1.5);
-    this.moyen.geometry = coque(mouille ? 1 : 2); let ex = 0, ey = 0, ez = 0, fx = 0, fy = 0, fz = 1, c0 = -1; if (vue) { const [P, Q, F] = vue; [ex, ey, ez] = P; fx = Q[0] - P[0]; fy = Q[1] - P[1]; fz = Q[2] - P[2]; const l = Math.hypot(fx, fy, fz) || 1; fx /= l; fy /= l; fz /= l; c0 = Math.cos(Math.min(1.5, Math.atan(Math.tan(F * .0087) * 1.9) + .10)); }
+    const L = this.L, D = this.dist, O = this.ordre, mouille = !vue, nb = mouille ? 90 : L.length; this.che += v * dt; this.ph = (this.ph || 0) + dt * TAU * (.16 + .09 * v) * (v > .2 ? 1 : 0); this.force = (this.force ?? 1) + ((v > .2 ? 1 : 0) - (this.force ?? 1)) * Math.min(1, dt * 1.5);
+    /* au mouillage, les voiles se retroussent sous leurs vergues */ this.pli = borne(this.pli + (v > .2 ? -1 : mouille ? 9 : 1) * dt / 9, 0, 1); let ex = 0, ey = 0, ez = 0, fx = 0, fy = 0, fz = 1, c0 = -1; if (vue) { const [P, Q, F] = vue; [ex, ey, ez] = P; fx = Q[0] - P[0]; fy = Q[1] - P[1]; fz = Q[2] - P[2]; const l = Math.hypot(fx, fy, fz) || 1; fx /= l; fy /= l; fz /= l; c0 = Math.cos(Math.min(1.5, Math.atan(Math.tan(F * .0087) * 1.9) + .10)); }
     for (let i = 0; i < L.length; i++) { const n = L[i]; if (i >= nb || n.posee) { D[i] = 1e9; continue; } const dx = n.x - ex, dy = 3 - ey, dz = n.z + reste - ez, d = Math.hypot(dx, dy, dz); D[i] = mouille ? n.z : d < 46 || (dx * fx + dy * fy + dz * fz) / d > c0 ? d : 1e9; }
-    O.sort((a, b) => D[a] - D[b]); let p = 0, m = 0, l = 0; this.voiles.vider();
+    O.sort((a, b) => D[a] - D[b]); let p = 0, m = 0, l = 0; this.voiles.vider(); this.toiles.vider();
     for (const i of O) {
       if (D[i] > 1e8) break; const n = L[i], T = t + n.a, roule = mouille ? .6 : 1, x = n.x + S(T * .3) * .5, z = n.z + reste; _p.set(x, -EAU + .15 * S(T * 1.2), z); _e.set((.020 * S(T * 1.05) - .0018 * v) * roule, n.cap + .03 * S(T * .21), .032 * S(T * .8 + 1) * roule); _q.setFromEuler(_e); _m.compose(_p, _q, _u); _c.setScalar(n.ton);
-      const pres = !mouille && p < PRES && D[i] < 190, moyen = !pres && m < (mouille ? 26 : MOYEN);
-      if (pres) { this.pres.setMatrixAt(p, _m); this.pres.setColorAt(p, _c); this.ram.setMatrixAt(p, _m); this.ram.setColorAt(p, _c.setScalar(1)); this.cR.setXY(p, this.ph * n.ch + n.a, this.force); this.deb.setMatrixAt(p, n.seule ? ZERO : _m); this.deb.setColorAt(p, _c); _v.set(0, 8.4 * K, .78 * K).applyMatrix4(_m); this.voiles.mettre(_v, _q, 7.6 * K, 5.7 * K, .86 + .12 * S(T * .7), 0, n.style, 1, .06 * S(n.a * 3), n.a, 0); this.rames.mettre(_m.multiply(_h), this.ph * n.ch + n.a, this.force, 0, 1); p++; }
+      const pres = !mouille && p < PRES && D[i] < 190, moyen = !pres && m < (mouille ? 26 : MOYEN), f = borne(this.pli * 1.5 - .5 * n.pl, 0, 1);
+      _v.set(0, 8.4 * K, .78 * K).applyMatrix4(_m); (pres ? this.voiles : this.toiles).mettre(_v, _q, 7.6 * K, 5.7 * K, (.86 + .12 * S(T * .7)) * (1 - .6 * this.pli), f, n.style, 1, .06 * S(n.a * 3), n.a, 0);
+      if (pres) { this.pres.setMatrixAt(p, _m); this.pres.setColorAt(p, _c); this.ram.setMatrixAt(p, _m); this.ram.setColorAt(p, _c.setScalar(1)); this.cR.setXY(p, this.ph * n.ch + n.a, this.force); this.deb.setMatrixAt(p, n.seule ? ZERO : _m); this.deb.setColorAt(p, _c); this.rames.mettre(_m.multiply(_h), this.ph * n.ch + n.a, this.force, 0, 1); p++; }
       else if (moyen) { this.moyen.setMatrixAt(m, _m); this.moyen.setColorAt(m, _c); m++; } else { this.loin.setMatrixAt(l, _m); this.loin.setColorAt(l, _c); l++; }
       if (v > .2 && D[i] < 620) this.sillages.mettre(x, z, n.cap, Math.min(1, v * .17), 11.2 * K * .9, 2.2 * K, 0, this.che + n.a * 20);
     }
     for (const [q, n] of [[this.pres, p], [this.ram, p], [this.deb, p], [this.moyen, m], [this.loin, l]]) { q.count = n; q.visible = n > 0; if (n) { for (const a of [q.instanceMatrix, q.instanceColor]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } } } this.cR.needsUpdate = this.cD.needsUpdate = true;
-    this.voiles.envoyer(); this.rames.envoyer(); this.sillages.envoyer();
+    this.voiles.envoyer(); this.toiles.envoyer(); this.rames.envoyer(); this.sillages.envoyer();
   }
   // la place d'une nef à cet instant, pour ceux qui se tiennent sur son pont
   poser(i, t, reste, v, m) { const n = this.L[i], T = t + n.a; m.position.set(n.x + S(T * .3) * .5, -EAU + .15 * S(T * 1.2), n.z + reste); m.rotation.set(.020 * S(T * 1.05) - .0018 * v, n.cap + .03 * S(T * .21), .032 * S(T * .8 + 1)); }
-  cacher() { for (const q of [this.pres, this.ram, this.deb, this.moyen, this.loin, this.voiles.mesh, this.rames.mesh, this.sillages.mesh]) q.visible = false; }
+  cacher() { for (const q of [this.pres, this.ram, this.deb, this.moyen, this.loin, this.voiles.mesh, this.toiles.mesh, this.rames.mesh, this.sillages.mesh]) q.visible = false; }
 }

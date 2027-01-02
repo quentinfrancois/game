@@ -32,7 +32,7 @@ export const CHAIR = {
  if(!pe && !et && !ga && !fl && p.y > .9 && lu.y > 1000. && lu.x < 1920.) { q = mix(uChA, uChB, clamp(dot(q, vec3(.3,.5,.2))*uTete.z*.85, 0., 1.))*uTete.y; gRu = .42; }
  diffuseColor.rgb = q; }`,
 };
-CHAIR.naiade = CHAIR.dryade = CHAIR.oreade = CHAIR.charite = CHAIR.baigneuse = CHAIR.ondine = CHAIR.nymphe;
+CHAIR.naiade = CHAIR.dryade = CHAIR.oreade = CHAIR.charite = CHAIR.baigneuse = CHAIR.ondine = CHAIR.galatee = CHAIR.glauce = CHAIR.cymodoce = CHAIR.doris = CHAIR.thalie = CHAIR.nymphe;
 // le vent dans la robe et dans le voile, avant que le corps ne les entraîne
 export const VENT = `{ vec2 zu = uv*2048.; float ph = iAnim.w*40., el = fract(iVar.w); if(zu.x > 1664. && zu.x < 1792. && zu.y > 1920.){ float k = 1.-smoothstep(.45,.74,abs(pR.x)), b = smoothstep(1.46,1.05,pR.y)*.6+.4; pR.y += k*(.10*sin(uT*1.9+pR.x*5.+ph)+.05*sin(uT*3.3-pR.x*9.+ph)); pR.z -= k*b*(.10+.10*sin(uT*1.5+pR.x*4.+ph)+.35*el); }
  if(zu.x > 1792. && zu.x < 1920. && zu.y > 1920.){ float b = smoothstep(1.35,.30,pR.y), q = abs(pR.x) > .5 ? .35 : 1.; b *= b*q; pR.x += b*(.030*sin(uT*1.7+pR.y*5.+ph)+.016*sin(uT*3.1+pR.z*14.+ph)); pR.z += b*(.034*sin(uT*1.4+pR.y*4.+pR.x*6.+ph)-.30*el-.012); }

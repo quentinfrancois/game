@@ -52,20 +52,23 @@ def clore(v):
         q=o[ha==bool(c)];dq=d[ha==bool(c)];kk=k[(v[k,1]>yk)==bool(c)];w=np.exp(-(np.linalg.norm(v[kk][:,None]-v[q][None],axis=-1)/.0032)**2);out[kk]=v[kk]+(w[:,:,None]*dq[None]).sum(1)/np.maximum(w.sum(1),1e-9)[:,None]*w.max(1)[:,None]
     return out
 CANON=dict(tiers=.0600,force=.85)
+MER=('thetis','glauce','galatee','cymodoce','doris','thalie') # Thétis et les Néréides gardent les hauteurs de leur portrait : un nez raccourci sans être aminci paraît gros
 def canons(Q,n):
     """les proportions des dessinateurs : le nez prend un tiers du visage, le bas un tiers ; l'aile du nez tombe sous le coin de l'œil ; entre les yeux, la place d'un œil ; la fente des lèvres au tiers du bas ; les commissures sous le bord des iris"""
     from scipy.interpolate import PchipInterpolator as Pc
-    Q=Q.copy();f=CANON['force'];so=Q[[105,334,52,282],1].mean();ne,bo,me=Q[2,1],Q[13,1],Q[152,1];T3=CANON['tiers']*(1.06 if HOM else 1.)
-    n1=so-(so-ne)+f*max(0,(so-ne)-T3);b1=(ne-me)-f*max(0,(ne-me)-T3);m1=n1-b1;o1=n1-b1*((ne-bo)/(ne-me)*.5+.5*.335);hi=Q[168,1]
+    Q=Q.copy();f=CANON['force'];fv={'thalie':.65,'glauce':.55}.get(n,.45) if n in MER else f;so=Q[[105,334,52,282],1].mean();ne,bo,me=Q[2,1],Q[13,1],Q[152,1];T3=CANON['tiers']*(1.06 if HOM else 1.)
+    n1=so-(so-ne)+fv*max(0,(so-ne)-T3);b1=(ne-me)-fv*max(0,(ne-me)-T3);m1=n1-b1;o1=n1-b1*((ne-bo)/(ne-me)*.5+.5*.335);hi=Q[168,1]
     dy=Pc([me-.06,me,bo,ne,hi,hi+.1],[m1-me,m1-me,o1-bo,n1-ne,0,0]);Q[:,1]+=dy(np.clip(Q[:,1],me-.059,hi+.09))
     # les yeux : un peu plus grands, et l'écart se rapproche de la largeur d'un œil
     oe=((abs(Q[33,0]-Q[133,0])+abs(Q[263,0]-Q[362,0]))/2);ec=abs(Q[133,0]-Q[362,0]);de=.5*max(0,ec-oe*1.05)/2*(0 if HOM else 1)
     for a_,b_ in((33,133),(263,362)):
         c=(Q[a_]+Q[b_])/2;g=np.exp(-(((Q[:,:2]-c[:2])/[.023,.020])**2).sum(1));Q[:,0]-=np.sign(c[0])*de*g
-        if not HOM:g=np.exp(-(((Q[:,:2]-c[:2]+[np.sign(c[0])*de,0])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*[.03,.03,0]*g[:,None]
+        if not HOM:g=np.exp(-(((Q[:,:2]-c[:2]+[np.sign(c[0])*de,0])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*([.08,.05,0] if n in MER else [.03,.03,0])*g[:,None]
     # le nez : d'une aile à l'autre, l'écart des yeux
-    ec=abs(Q[133,0]-Q[362,0]);la=abs(Q[129,0]-Q[358,0]);k=1-f*max(0,1-ec*(1.10 if HOM else {'dryade':1.10}.get(n,1.0))/la);y1=Q[1,1];g=np.exp(-((Q[:,1]-y1+.003)/.011)**2)+.45*np.exp(-((Q[:,1]-y1-.016)/.010)**2);g=np.clip(g,0,1)*lisser(-abs(Q[:,0]),-.030,-.021);Q[:,0]*=1-(1-k)*g
+    ec=abs(Q[133,0]-Q[362,0]);la=abs(Q[129,0]-Q[358,0]);k=1-f*max(0,1-ec*(1.10 if HOM else {'dryade':1.10,'cymodoce':1.16}.get(n,1.0))/la);y1=Q[1,1];g=np.exp(-((Q[:,1]-y1+.003)/.011)**2)+.45*np.exp(-((Q[:,1]-y1-.016)/.010)**2);g=np.clip(g,0,1)*lisser(-abs(Q[:,0]),-.030,-.021);Q[:,0]*=1-(1-k)*g
     return Q
+FIN=dict(thetis=.13,glauce=.13,galatee=.14,cymodoce=.12,doris=.14,thalie=.15)
+PULPE=dict(thetis=(.17,-.045),glauce=(.12,-.045),cymodoce=(.12,-.03),galatee=(.08,-.03))
 def fabriquer(n,sym=.8,lisse=.0015):
     z=np.load(f'/tmp/tete3d/r/{n}-tete.npz');Q=z['q'].astype(float);q=R0['q'].astype(float).copy();ok=R0['ok'];x=B['x'].astype(float)
     from scipy.spatial.distance import cdist
@@ -76,8 +79,10 @@ def fabriquer(n,sym=.8,lisse=.0015):
     for a_,b_ in((33,133),(263,362)):
         c=(Q[a_]+Q[b_])/2;g_=np.exp(-(((Q[:,:2]-c[:2])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*[.05,.03,0]*g_[:,None]*(not HOM)
     g_=np.exp(-((Q[:,1]-Q[1,1]+.002)/.012)**2)*(abs(Q[:,0])<.024);Q[:,0]*=1-.03*g_*(not HOM);g_=lisser(-Q[:,1],-Q[13,1]-.012,-Q[152,1]-.004)*(abs(Q[:,0])>.012);Q[:,0]*=1-.02*g_*(not HOM)
-    so_=[70,63,105,66,107,55,65,52,53,46,336,296,334,293,300,276,283,282,295,285];Q[so_,1]-=dict(thetis=.0026,idaia=.0022,oreade=.0018).get(n,.0012) # les sourcils à leur hauteur du portrait
+    so_=[70,63,105,66,107,55,65,52,53,46,336,296,334,293,300,276,283,282,295,285];Q[so_,1]-=dict(thetis=.0034,idaia=.0022,oreade=.0018).get(n,.0012) # les sourcils à leur hauteur du portrait
     Q=canons(Q,n)
+    if n in PULPE: # des lèvres aussi pleines que sur le portrait
+        k_,l_=PULPE[n];ym=Q[13,1];g_=np.exp(-(Q[:,0]/.030)**2-((Q[:,1]-ym)/.011)**2);Q[:,1]+=(Q[:,1]-ym)*k_*g_;Q[:,0]*=1+l_*g_;Q[:,2]+=.0012*g_
     w=ok*1.;w[OVALE]*=.15;w[468:]=0;s,R,t=procruste(q,Q,w);R=np.eye(3);P=s*q;t=(w[:,None]*(Q-P)).sum(0)/w.sum();sim=lambda X:s*X+t
     d=Q-sim(q);d[OVALE,2]*=.0;d[:,2]*=.8
     k=ok.copy();k[468:]=False
@@ -93,7 +98,7 @@ def fabriquer(n,sym=.8,lisse=.0015):
     U={}
     for e,M in EXPR.items():
         d_=sum(B['u_'+k_]*c for k_,c in M.items()).astype(float);i=np.where((np.abs(d_)>1e-5).any(1))[0];r=np.zeros_like(x);r[i]=T(x[i]+d_[i])-T(x[i]);dur=np.isin(i,g);r[i[dur]]=d_[i[dur]]*s;U[e]=r
-    v=v+U['cligne']*REPOS+U['sourire']*DOUX;v=clore(v);U['cligne']=U['cligne']*(1-REPOS)
+    v=v+U['cligne']*REPOS+U['sourire']*(0. if n in('thetis','glauce','galatee','cymodoce','doris') else DOUX);v=clore(v);U['cligne']=U['cligne']*(1-REPOS)
     # les paupières épousent le globe, ouvertes comme fermées : leur bord se pose dessus, le reste passe devant
     O=[];nb_=np.unique(B['f']);r=.0138;cs=[(v[g].min(0)+v[g].max(0))/2 for g in(OL,OR_)];cm_=(cs[0]+cs[1]*[-1,1,1])/2;zc_=None
     for sg,g in((1,OL),(-1,OR_)):
@@ -113,9 +118,13 @@ def fabriquer(n,sym=.8,lisse=.0015):
                 X=pose();e=X-c;d_=np.linalg.norm(e,axis=1);ja=.0004+.0008*it;m_=(d_<r+ja)&(d_>r*.60)&(e[:,2]>-.002);dd=e/d_[:,None]*(r+ja-d_)[:,None]*m_[:,None]
                 if it:U['cligne'][k]+=dd
                 else:v[k]+=dd
+            if it and n in MER: # le revers de la paupière reste derrière elle : il perçait en petits traits noirs
+                no_=normales(v,tri(B['f'][~DEDANS]))[k];e=v[k]-c;d_=np.linalg.norm(e,axis=1);rv=((no_*e).sum(1)/d_<.15)&(d_<r+.0045)&(e[:,2]>0);X=pose();e=X-c;d_=np.linalg.norm(e,axis=1);U['cligne'][k]+=e/d_[:,None]*(np.minimum(d_,r+.0003)-d_)[:,None]*rv[:,None]
     # le nez : sculpté par volumes dans la maille fine, la planche garde la place d'avant
     P=T(q[[129,358,2]]);F_=tri(B['f'][~DEDANS]);nb=np.unique(F_);k=nb[(abs(v[nb,0])<.003)&(v[nb,1]>P[2,1]+.004)&(v[nb,1]<P[2,1]+.022)];tip=v[k[v[k,2].argmax()]]*[0,1,1]
     zone=np.unique(B['f'][(B['f']>=N_FIN).any(1)&~DEDANS]);A=(P[1,0]-P[0,0])/2*1000;v,nar,vu,aon,fon=sculpter(v,F_,n,abs(A),(P[2,1:]-tip[1:])*1000,tip,zone,poche=NARINES)
+    if n in FIN: # tout le nez resserré d'un bloc, une fois sculpté : ailes, pointe et narines gardent leur dessin
+        dy=(v[:,1]-tip[1])*1000;ax_=abs(v[:,0])*1000;w_=lisser(dy,-17.,-9.5)*(1-lisser(dy,6.,36.))*(1-lisser(ax_,16.,32.))*lisser(v[:,2],tip[2]-.046,tip[2]-.030);v[:,0]*=1-FIN[n]*w_;A=A*(1-FIN[n])
     return dict(v=v,vu=vu,nez=(tip,abs(A),(P[2,1:]-tip[1:])*1000),U=U,O=O,s=s,Q=Q,q=q,T=T,z=z,n=n,narv=nar,aon=aon,zone=zone,fon=fon)
 def creux_nez(te,v,no,creux):
     """l'ombre des creux : lancer de rayons partout, sauf au nez où elle vient du volume sculpté (sa maille serrée rendait le calcul dix fois plus long)"""

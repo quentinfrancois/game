@@ -189,7 +189,9 @@ STYLE=dict(
  oreade=dict(met=OR,ore='pendants',o2=(GEMME,GRENAT),cou='lanieres',pi=GRENAT,bras='manchette',poignet='or'),
  charite=dict(met=OR,ore='perles',o2=(GEMME,GRENAT),cou='perles',pi=GRENAT,bras='serpent',poignet='perles'),
  baigneuse=dict(met=OR,ore='barque',o2=(GEMME,TURQ),cou='chaine',pi=TURQ,bras='serpent',poignet=''),
- ondine=dict(met=ARG,ore='perles',o2=(GEMME,EMER),cou='perles',pi=EMER,bras='manchette',poignet='perles'))
+ ondine=dict(met=ARG,ore='perles',o2=(GEMME,EMER),cou='perles',pi=EMER,bras='manchette',poignet='perles'),
+ galatee=dict(met=ARG,ore='perles',o2=(PERLE,0.),cou='chaine',pi=SAPH,bras='manchette',poignet='perles',eau=1),glauce=dict(met=OR,ore='pendants',o2=(GEMME,GRENAT),cou='lanieres',pi=GRENAT,bras='serpent',poignet='or',eau=1),cymodoce=dict(met=OR,ore='perles',o2=(PERLE,0.),cou='perles',pi=AMBRE,bras='serpent',poignet='perles',eau=1),
+ doris=dict(met=ARG,ore='perles',o2=(GEMME,TURQ),cou='perles',pi=TURQ,bras='manchette',poignet='perles',eau=1),thalie=dict(met=OR,ore='barque',o2=(GEMME,EMER),cou='chaine',pi=EMER,bras='manchette',poignet='perles',eau=1))
 def parer(nom,v,no,idx,poids,lobe,fib=None,ceint=None,graine=5):
     """v, no : la peau ; idx : ses points ; poids : ceux du corps ; fib : [(place, dehors, poids)] ; ceint : (place, dehors, poids) → une pièce"""
     S=STYLE[nom];g=np.random.default_rng(graine);p=v[idx];j=Joyau(p,cKDTree(p),no[idx],poids[idx]);met,pi=S['met'],S['pi'];T=np.zeros(poids.shape[1]);T[5]=1
@@ -204,7 +206,7 @@ def parer(nom,v,no,idx,poids,lobe,fib=None,ceint=None,graine=5):
     if S['poignet']:manchette(j,p,.600,met,g,[pi],.013,perles=S['poignet']=='perles')
     STYLE_PI[0]=pi
     if nom in('dryade','oreade'):lacets(j,p,met)
-    else:chevilliere(j,p,met,pi)
+    elif not S.get('eau'):chevilliere(j,p,met,pi)
     for c,o,w in fib or []:agrafe(j,c,o,w,met,(GEMME,pi) if met==OR else (PERLE,0.))
     if ceint:boucle_ceinture(j,*ceint,met,pi)
     return j.fin()

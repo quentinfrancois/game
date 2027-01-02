@@ -10,7 +10,7 @@ norme_=lambda a:np.asarray(a)/np.linalg.norm(a)
 if __name__=='__main__':
     R=[];F=tri(B['f'][~DEDANS])
     for n in NOMS:
-        t=fabriquer(n);v=t['v'];f=F[(v[F][:,:,1].min(1)>1.56)&(abs(v[F][:,:,0]).max(1)<.05)&(v[F][:,:,2].min(1)>0)];lm=LM[n];l=np.array(lm['l']);im=cv2.imread('/tmp/gen/'+n+'.png' if n in('charite','baigneuse','ondine') else O_+n+'.jpg')[...,::-1]
+        t=fabriquer(n);v=t['v'];f=F[(v[F][:,:,1].min(1)>1.56)&(abs(v[F][:,:,0]).max(1)<.05)&(v[F][:,:,2].min(1)>0)];lm=LM[n];l=np.array(lm['l']);im=cv2.imread('/tmp/gen/'+n+'.png' if not __import__('os').path.exists(O_+n+'.jpg') else O_+n+'.jpg')[...,::-1]
         yaw,pit,rol=lm['a'];e=np.linalg.norm(l[468,:2]-l[473,:2])/max(np.cos(np.radians(yaw)),.5);k=.0620*7200/e;c=(l[1,:2]+l[2,:2])/2;M=cv2.getRotationMatrix2D((float(c[0]),float(c[1])),0,k);M[:,2]+=N/2-c;ph=cv2.warpAffine(im,M,(N,N),flags=cv2.INTER_CUBIC);nz=v[(abs(v[:,0])<.004)&(v[:,1]>1.58)&(v[:,1]<1.72)];tip=nz[nz[:,2].argmax()]-[0,.0094,.012]
         R.append(np.vstack([ph,argile(v,f,yaw,pit,tip),argile(v,f,0,0,tip),argile(v,f,55,0,tip),argile(v,f,0,-35,tip)]))
     Image.fromarray(np.hstack(R)).save('/tmp/vues/NZ_'+NOMS[0]+'.png' if SEUL else '/tmp/vues/NZ.jpg',quality=90)

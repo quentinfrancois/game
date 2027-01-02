@@ -33,7 +33,7 @@ export const heure = jeu => jeu.t + (jeu.tS || 0);
 export function prendreParole(jeu, qui, txt) { jeu.parole = qui ? { qui, t: heure(jeu), ...dire_(txt) } : null; }
 
 /* ----- les humeurs ----- */
-const FEMMES = new Set('thetis idaia naiade dryade oreade charite baigneuse ondine'.split(' '));
+const FEMMES = new Set('thetis idaia naiade dryade oreade charite baigneuse ondine galatee glauce cymodoce doris thalie'.split(' '));
 const but = new Float32Array(8);
 // remplit s[4..7] : les huit forces du visage, deux par nombre
 export function exprimer(a, jeu, t, dt, part, s) {

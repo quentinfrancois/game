@@ -3,7 +3,7 @@ import numpy as np;from scipy.spatial import cKDTree
 # propre à chacun : larg = demi-largeur aux ailes (×), pointe = rayon, double = écart des deux dômes, aile = hauteur et épaisseur (×), narine = ouverture (×), chute = la cloison descend (mm), releve = pointe relevée (mm)
 DEF=dict(larg=1.,pointe=7.6,double=1.8,aile=1.,narine=1.,chute=0.,releve=0.,avance=0.,sillon=.75,arete=.8,fond=6.8,fonda=3.5)
 NEZ=dict(
- thetis=dict(larg=0.97,pointe=5.9,double=2.1,aile=.88,narine=.86,chute=.7),
+ thetis=dict(larg=0.97,pointe=5.9,double=2.1,aile=.88,narine=.86,chute=.5,sillon=.6),
  idaia=dict(larg=0.95,pointe=5.7,double=2.2,aile=.86,narine=.76,chute=1.2),
  dryade=dict(larg=0.99,pointe=6.6,double=2.7,aile=.95,narine=1.05,chute=.1),
  oreade=dict(larg=0.96,pointe=6.0,double=2.2,aile=.88,narine=.80,chute=.9),
@@ -11,6 +11,8 @@ NEZ=dict(
  charite=dict(larg=0.94,pointe=5.6,double=1.9,aile=.84,narine=.78,chute=1.2),
  baigneuse=dict(larg=0.97,pointe=6.2,double=2.2,aile=.86,narine=.82,chute=1.3),
  ondine=dict(larg=0.96,pointe=5.8,double=2.0,aile=.87,narine=.88,chute=.9),
+ galatee=dict(larg=0.95,pointe=5.7,double=2.0,aile=.85,narine=.80,chute=.6,sillon=.6),glauce=dict(larg=0.98,pointe=6.1,double=2.3,aile=.90,narine=.86,chute=.5,sillon=.6),cymodoce=dict(larg=1.04,pointe=6.9,double=3.0,aile=1.0,narine=1.02,chute=.1,sillon=.65),
+ doris=dict(larg=0.97,pointe=6.1,double=2.2,aile=.88,narine=.84,chute=.7,sillon=.6),thalie=dict(larg=0.97,pointe=6.2,double=2.4,aile=.88,narine=.84,chute=.5,sillon=.6),
  achille=dict(larg=1.,pointe=7.0,double=2.3,aile=.98,narine=.95,chute=.5),ulysse=dict(larg=1.,pointe=7.6,double=2.4,aile=1.02,narine=1.,chute=.3),agamemnon=dict(larg=1.02,pointe=7.9,double=2.5,aile=1.05,narine=1.,chute=.3),menelas=dict(larg=1.,pointe=7.5,double=2.4,aile=1.02,narine=.95,chute=.5),ajax=dict(larg=1.03,pointe=8.0,double=2.7,aile=1.06,narine=1.05,chute=.2),diomede=dict(larg=1.,pointe=7.2,double=2.3,aile=.99,narine=.95,chute=.4),patrocle=dict(larg=1.,pointe=7.1,double=2.3,aile=.98,narine=.95,chute=.4),hector=dict(larg=1.01,pointe=7.6,double=2.4,aile=1.02,narine=1.,chute=.3),paris=dict(larg=.99,pointe=6.8,double=2.2,aile=.96,narine=.90,chute=.6),enee=dict(larg=1.,pointe=7.5,double=2.3,aile=1.01,narine=.95,chute=.4))
 lis=lambda u,a,b:(lambda t:t*t*(3-2*t))(np.clip((u-a)/(b-a),0,1))
 def smin(a,b,k):h=np.clip(.5+.5*(b-a)/k,0,1);return b*(1-h)+a*h-k*h*(1-h)
@@ -28,7 +30,7 @@ class Nez:
         """P, N : la peau d'avant (mm, depuis la pointe) ; A : demi-largeur aux ailes ; S : bas de la cloison (y, z)"""
         s.K=cKDTree(P);s.P=P;s.N=N;s.g=g;A=A*g['larg'];a=g['aile'];s.A=A;s.S=S;y0,z0=S;c=g['chute'];rl=g['releve'];s.rt=g['pointe'];s.dt=g['double'];s.T=np.array([0,-1.2+rl,-s.rt-.2+g['avance']])
         s.al=np.array([A-5.0*a,y0+8.3*(.30+.70*a),z0-3.6]);s.Ra=rep((-.46,.10,.88));s.raa=np.array([4.7*a,7.7*a,9.2*(.4+.6*a)]) # l'aile
-        fe=a<=1.;s.rr=(2.3,2.3) if fe else (2.6,2.6);s.b0=(0,y0+5.6-c*.5-2.0*fe,z0+8.6+.6*fe);s.b1=(0,y0+2.7-c-.3*fe,z0+1.2);s.rb=(3.3,2.9) if a>1 else (3.6,2.8) # la cloison
+        fe=a<=1.;s.rr=(2.3,2.3) if fe else (2.6,2.6);s.b0=(0,max(y0+5.6-c*.5-2.0*fe,-2.7+rl-s.rt),z0+8.6+.6*fe);s.b1=(0,y0+2.7-c-.3*fe,z0+1.2);s.rb=(3.3,2.9) if a>1 else (3.6,2.8) # la cloison
         s.t0=(4.4,y0+5.5+1.5*fe,z0+7.0);s.t1=(A*.58,y0+5.9+1.1*fe,z0+2.4) # le bord souple de la narine, entre la pointe et l'aile
         n=g['narine'];s.cn=np.array([A*.445,y0+1.7,z0-1.0]);s.Rn=rep((-.46,.02,.88));s.rn=np.array([2.7*n**.6,4.1*n**.5,4.7*n**.3])
     def peau(s,p):

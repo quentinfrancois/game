@@ -36,6 +36,8 @@ const STYLE = `
 @keyframes bulleVisage{from{opacity:0}}@keyframes bulleMots{from{opacity:0}}@keyframes bulleTexte{from{opacity:0;filter:blur(3px)}}@keyframes bullePart{to{opacity:0;filter:blur(2px)}}@keyframes bulleSuite{50%{transform:translateX(4px) rotate(-45deg);opacity:.5}}
 @media(max-width:560px),(max-height:460px){.bulleR.grande{grid-template-columns:116px 1fr}.bulleR.grande.droite{grid-template-columns:1fr 116px}.bulleR.grande .tete{width:116px;height:116px}.bulleR.grande .visage{margin-top:-22px}.bulleR,.bulleR:not(.grande){grid-template-columns:84px 1fr}.bulleR.droite,.bulleR.droite:not(.grande){grid-template-columns:1fr 84px}.bulleR .tete,.bulleR:not(.grande) .tete{width:84px;height:84px}.bulleR .mots,.bulleR:not(.grande) .mots{min-height:80px;padding:10px 15px 12px}.bulleR p,.bulleR:not(.grande) p{font-size:17px;line-height:21px}.bulleR i{margin-bottom:4px;font-size:13px;line-height:15px}.bulleR b{font-size:18px;line-height:20px}}
 #noirR{position:fixed;inset:0 0 calc(0px - var(--m));z-index:3;background:#050302;opacity:0;pointer-events:none;transition:opacity 1.5s ease-in-out}#noirR.plein{opacity:1}
+#seuilR{position:fixed;inset:0 0 calc(0px - var(--m));z-index:4;display:grid;place-content:center;justify-items:center;gap:12px;width:100%;border:0;background:none;outline:0;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation;animation:seuilR 1.4s ease-out both}
+#seuilR span{font:400 clamp(24px,3.4vw,36px)/1.2 var(--ft);letter-spacing:.06em;color:var(--orc,#fbe9b4);animation:seuilS 3.4s ease-in-out 1.4s infinite}#seuilR small{font:400 clamp(16px,1.9vw,20px)/1.3 var(--fx);color:var(--doux)}#seuilR.part{pointer-events:none;opacity:0;transition:opacity .8s;animation:none}@keyframes seuilR{from{opacity:0}}@keyframes seuilS{50%{opacity:.5}}
 #cartonR{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;padding:0 24px;text-align:center;word-spacing:.04em;pointer-events:none;animation:cartonR var(--t,5s) ease-in-out both}
 #cartonR small{font:400 clamp(16px,2.2vw,23px)/1.2 var(--ft);letter-spacing:.34em;text-transform:uppercase;text-indent:.34em;color:var(--or)}
 #cartonR strong{margin:.10em 0 .12em;font:400 clamp(44px,8.6vw,112px)/1.05 var(--ft);letter-spacing:.06em;text-indent:.06em;color:#fbe9b4;text-shadow:0 0 34px rgba(255,190,80,.38),0 2px 12px rgba(0,0,0,.8)}
@@ -54,6 +56,7 @@ export const VueRecit = {
     if (k === 'carton') { this.carton_(o); return true; }
     if (k === 'voix') { this.chargerVoix_(o); return true; }
     if (k === 'noir') { this.stylerRecit_(); $('noirR').classList.toggle('plein', !!o); return true; }
+    if (k === 'seuil') { this.seuil_(o); return true; }
     return false;
   },
   stylerRecit_() {
@@ -61,6 +64,10 @@ export const VueRecit = {
     b.addEventListener('click', e => { const q = e.target.closest('button'), B = this.bulle_; if (!B) return; if (q) { this.son.jouer('touche'); return this.choisirBulle_(q.dataset.k, q); } if (!B.choix) this.suiteBulle_(); });
     // au cinéma, toucher l'image suffit
     addEventListener('pointerup', e => { if (this.bulle_ && !this.bulle_.choix && document.body.classList.contains('cine') && !e.target.closest('#bulle,button')) this.suiteBulle_(); });
+  },
+  // Safari ne laisse partir le son qu'une fois la page touchée : la scène attend ce geste, dans le noir, et part avec sa musique
+  seuil_(fait) {
+    $('seuilR')?.remove(); if (!fait) return; this.stylerRecit_(); const b = document.createElement('button'); b.id = 'seuilR'; b.innerHTML = '<span>Touche l’écran</span><small>et monte le son</small>'; let su = false; const va = () => { if (su) return; su = true; b.classList.add('part'); setTimeout(() => b.remove(), 900); fait(); }; for (const e of ['click', 'touchend', 'pointerup']) b.addEventListener(e, va); document.body.append(b); b.focus({ preventScroll: true });
   },
   // les visages d'une mission se chargent avant que l'on parle
   chargerVoix_(L) { for (const k of L) { const i = new Image(); i.src = `portraits/${VOIX[k]?.img || k}.webp`; (this.voix_ ??= []).push(i); } inviter(L.map(k => VOIX[k]?.img || k)); Voix.charger(this.jeu?.ch?.histoire); },

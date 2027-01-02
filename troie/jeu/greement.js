@@ -9,11 +9,13 @@ import { texEcu, couleursFanion } from './fanion.js';
 const PI = Math.PI, TAU = PI * 2, dyn = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
 
 /* ---------- les voiles ---------- */
-const VX = 16, VY = 11, MAXV = 24;
-function formeVoile() {
+const MAXV = 24;
+// fin : la toile de près ; sinon la même en quelques plis, pour le lointain
+function formeVoile(fin = true) {
+  const VX = fin ? 16 : 6, VY = fin ? 11 : 4;
   const P = [], K = [], I = []; for (let j = 0; j <= VY; j++) for (let i = 0; i <= VX; i++) { P.push(i / VX - .5, j / VY, 0); K.push(0); } for (let j = 0; j < VY; j++) for (let i = 0; i < VX; i++) { const a = j * (VX + 1) + i, b = a + VX + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
-  const tube = (k, n, s) => { const o = P.length / 3; for (let i = 0; i <= n; i++) for (let a = 0; a <= s; a++) { P.push(i / n - .5, Math.sin(a / s * TAU), Math.cos(a / s * TAU)); K.push(k); } for (let i = 0; i < n; i++) for (let a = 0; a < s; a++) { const p = o + i * (s + 1) + a; I.push(p, p + 1, p + s + 1, p + 1, p + s + 2, p + s + 1); } }; tube(1, 8, 7); tube(2, 8, 6);
-  for (const e of [-1, 1]) for (const f of [-1, 1]) { const o = P.length / 3; for (let i = 0; i <= 1; i++) for (let a = 0; a <= 3; a++) { P.push(e * (i + 1), Math.sin(a / 3 * TAU), Math.cos(a / 3 * TAU) * f); K.push(f > 0 ? 3 : 4); } for (let a = 0; a < 3; a++) { const p = o + a; I.push(p, p + 1, p + 4, p + 1, p + 5, p + 4); } } // balancines (3) et écoutes (4)
+  const tube = (k, n, s) => { const o = P.length / 3; for (let i = 0; i <= n; i++) for (let a = 0; a <= s; a++) { P.push(i / n - .5, Math.sin(a / s * TAU), Math.cos(a / s * TAU)); K.push(k); } for (let i = 0; i < n; i++) for (let a = 0; a < s; a++) { const p = o + i * (s + 1) + a; I.push(p, p + 1, p + s + 1, p + 1, p + s + 2, p + s + 1); } }; fin ? (tube(1, 8, 7), tube(2, 8, 6)) : tube(1, 2, 3);
+  if (fin) for (const e of [-1, 1]) for (const f of [-1, 1]) { const o = P.length / 3; for (let i = 0; i <= 1; i++) for (let a = 0; a <= 3; a++) { P.push(e * (i + 1), Math.sin(a / 3 * TAU), Math.cos(a / 3 * TAU) * f); K.push(f > 0 ? 3 : 4); } for (let a = 0; a < 3; a++) { const p = o + a; I.push(p, p + 1, p + 4, p + 1, p + 5, p + 4); } } // balancines (3) et écoutes (4)
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(P.length).fill(.577), 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 1)); g.setIndex(I); return g;
 }
 const LIRE_V = `attribute float aK; attribute vec4 iP, iQ, iV, iW; uniform float uT; varying vec2 vS; varying vec2 vR; flat varying vec3 vY;
@@ -49,7 +51,7 @@ function matiereVoile() {
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = decl; d.customProgramCacheKey = () => 'ombre-voiles-nefs'; U.uE.value = texEcu(); return [m, d];
 }
 export class Voiles {
-  constructor(sc, max = MAXV) { this.max = max; const g = this.g = formeVoile(); this.A = ['iP', 'iQ', 'iV', 'iW'].map(k => { const a = dyn(max, 4); g.setAttribute(k, a); return a; }); g.instanceCount = 0; const [m, d] = matiereVoile(), q = this.mesh = new THREE.Mesh(g, m); q.customDepthMaterial = d; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.userData.mobile = true; sc.add(q); this.n = 0; }
+  constructor(sc, max = MAXV, fin = true) { this.max = max; const g = this.g = formeVoile(fin); this.A = ['iP', 'iQ', 'iV', 'iW'].map(k => { const a = dyn(max, 4); g.setAttribute(k, a); return a; }); g.instanceCount = 0; const [m, d] = matiereVoile(), q = this.mesh = new THREE.Mesh(g, m); q.customDepthMaterial = d; q.castShadow = q.receiveShadow = fin; q.frustumCulled = false; q.userData.mobile = true; sc.add(q); this.n = 0; }
   vider() { this.n = 0; }
   // p : le milieu de la vergue ; q : comment penche le navire ; brasse : l'angle de la vergue ; b : gonflée, f : repliée
   mettre(p, q, w, h, b, f, style, nous, brasse, ph, bome) { const i = this.n; if (i >= this.max) return; this.n++; const [P, Q, V, W] = this.A; P.setXYZW(i, p.x, p.y, p.z, nous ? 1 : 0); Q.setXYZW(i, q.x, q.y, q.z, q.w); V.setXYZW(i, w, h, b, f); W.setXYZW(i, style, brasse, ph, bome ? 1 : 0); }

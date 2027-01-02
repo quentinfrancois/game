@@ -11,18 +11,19 @@ const has = n => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5453; return (v - 
 
 /* ---------- les os, lus sur la ligne calculée de cette image ---------- */
 const lireOs = (D, ligne, n, M) => { const o = ligne * n * 12; for (let i = 0; i < n * 12; i++) M[i] = dh(D[o + i]); return M; };
-const placer = (M, k, x, y, z, o) => { k *= 12; o[0] = M[k] * x + M[k + 1] * y + M[k + 2] * z + M[k + 3]; o[1] = M[k + 4] * x + M[k + 5] * y + M[k + 6] * z + M[k + 7]; o[2] = M[k + 8] * x + M[k + 9] * y + M[k + 10] * z + M[k + 11]; return o; };
-const fois = (T, x, y, z, o) => { o[0] = T[0] * x + T[1] * y + T[2] * z + T[3]; o[1] = T[4] * x + T[5] * y + T[6] * z + T[7]; o[2] = T[8] * x + T[9] * y + T[10] * z + T[11]; return o; };
+export const placer = (M, k, x, y, z, o) => { k *= 12; o[0] = M[k] * x + M[k + 1] * y + M[k + 2] * z + M[k + 3]; o[1] = M[k + 4] * x + M[k + 5] * y + M[k + 6] * z + M[k + 7]; o[2] = M[k + 8] * x + M[k + 9] * y + M[k + 10] * z + M[k + 11]; return o; };
+export const fois = (T, x, y, z, o) => { o[0] = T[0] * x + T[1] * y + T[2] * z + T[3]; o[1] = T[4] * x + T[5] * y + T[6] * z + T[7]; o[2] = T[8] * x + T[9] * y + T[10] * z + T[11]; return o; };
 const produit = (A, k, B, j, R) => { for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) R[r * 4 + c] = A[k + r * 4] * B[j + c] + A[k + r * 4 + 1] * B[j + 4 + c] + A[k + r * 4 + 2] * B[j + 8 + c] + (c === 3 ? A[k + r * 4 + 3] : 0); return R; };
 const E = new THREE.Euler(), M4 = new THREE.Matrix4(), v_ = [0, 0, 0], w_ = [0, 0, 0], MR = new Float64Array(12), MG = new Float64Array(12);
 // le repère d'un corps posé dans le monde, ramené à celui du cheval et à une taille de 1
-const poserCorps = (T, x, y, z, cap, tang, roul) => { const e = M4.makeRotationFromEuler(E.set(tang, cap, roul, 'YXZ')).elements; T[0] = e[0]; T[1] = e[4]; T[2] = e[8]; T[3] = x; T[4] = e[1]; T[5] = e[5]; T[6] = e[9]; T[7] = y; T[8] = e[2]; T[9] = e[6]; T[10] = e[10]; T[11] = z; return T; };
+export const poserCorps = (T, x, y, z, cap, tang, roul) => { const e = M4.makeRotationFromEuler(E.set(tang, cap, roul, 'YXZ')).elements; T[0] = e[0]; T[1] = e[4]; T[2] = e[8]; T[3] = x; T[4] = e[1]; T[5] = e[5]; T[6] = e[9]; T[7] = y; T[8] = e[2]; T[9] = e[6]; T[10] = e[10]; T[11] = z; return T; };
 
 /* ---------- le corps à ne pas traverser : des anneaux mesurés sur le maillage ---------- */
 const NA = 24;
-class Anneaux {
+export class Anneaux {
   // at : le maillage ; L : les centres au repos [y, z] ; ep : demi-épaisseur lue ; ok : quels sommets comptent
-  constructor(ats, L, ep, rmax, ok) {
+  constructor(ats, L, ep, rmax, ok, pente = 1.5) {
+    this.pente = pente; // jusqu'où la surface peut être couchée : une épaule l'est presque
     const n = this.n = L.length, N = n * NA; this.L = L; this.R = new Float32Array(N); this.i = new Int32Array(N).fill(-1); this.C = new Float64Array(n * 3); this.X = new Float64Array(n * 3); this.Y = new Float64Array(n * 3); this.D = new Float64Array(n * 3); this.l = new Float64Array(n);
     const B = L.map(() => new Map()), ax = L.map((_, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(n - 1, i + 1)], y = b[0] - a[0], z = b[1] - a[1], l = H(y, z); return [y / l, z / l]; });
     const qui = this.R.slice(); ats.forEach(({ position: P, aOs: J, aPoids: W }, m_) => { for (let v = 0; v < P.count; v++) { const x = P.getX(v), y = P.getY(v), z = P.getZ(v); if (!ok(x, y, z, J.getX(v), W.getX(v), m_)) continue; for (let i = 0; i < n; i++) { const dy = y - L[i][0], dz = z - L[i][1], [ay, az] = ax[i], t = dy * ay + dz * az; if (Math.abs(t) > ep) continue; const h = dy * az - dz * ay, r = H(x, h); if (r > rmax) continue; /* Y = D × X */ const k = i * NA + ((Math.round(Math.atan2(h, x) / TAU * NA) % NA) + NA) % NA; if (r > this.R[k]) { this.R[k] = r; this.i[k] = v; qui[k] = m_; } for (let q = 0; q < 4; q++) { const p = W.getComponent(v, q); if (p > .01) { const b = J.getComponent(v, q) | 0; B[i].set(b, (B[i].get(b) || 0) + p); } } } } });
@@ -42,16 +43,16 @@ class Anneaux {
   // repousse un point hors du corps, le long de la peau la plus proche ; rend vrai s'il la touchait
   // dessus : une étoffe entrée par la croupe ressort par le dos, jamais sous le ventre
   hors(P, k, m, dessus) {
-    const { n, C: c, D, X, Y, R, l } = this, x = P[k], y = P[k + 1], z = P[k + 2]; let bi = -1, bt = 0, bd = 1e9;
+    const { n, C: c, D, X, Y, R, l, pente: pe } = this, x = P[k], y = P[k + 1], z = P[k + 2]; let bi = -1, bt = 0, bd = 1e9;
     for (let i = 0; i < n - 1; i++) { const o = i * 3, ex = (c[o + 3] - c[o]) / l[i], ey = (c[o + 4] - c[o + 1]) / l[i], ez = (c[o + 5] - c[o + 2]) / l[i], u = x - c[o], v = y - c[o + 1], w = z - c[o + 2], t = u * ex + v * ey + w * ez; if (t < -.02 || t > l[i] + .02) continue; const d = u * u + v * v + w * w - t * t; if (d < bd) { bd = d; bi = i; bt = borne(t / l[i], 0, 1); } }
     if (bi < 0 || bd > .36) return false; const o = bi * 3, t = bt, s = 1 - t, u = x - c[o] * s - c[o + 3] * t, v = y - c[o + 1] * s - c[o + 4] * t, w = z - c[o + 2] * s - c[o + 5] * t, Xx = X[o] * s + X[o + 3] * t, Xy = X[o + 1] * s + X[o + 4] * t, Xz = X[o + 2] * s + X[o + 5] * t, Yx = Y[o] * s + Y[o + 3] * t, Yy = Y[o + 1] * s + Y[o + 4] * t, Yz = Y[o + 2] * s + Y[o + 5] * t, d = Math.sqrt((u * Xx + v * Xy + w * Xz) ** 2 + (u * Yx + v * Yy + w * Yz) ** 2) + 1e-6; let g = u * Xx + v * Xy + w * Xz, h = u * Yx + v * Yy + w * Yz; const bas = dessus ? g * Xy + h * Yy : 0, sous = bas < -.72 * d;
     if (sous) { g -= 2 * bas * Xy; h -= 2 * bas * Yy; }
     let a = Math.atan2(h, g) / TAU * NA; if (a < 0) a += NA; const a0 = Math.floor(a) % NA, a1 = (a0 + 1) % NA, f = a - Math.floor(a), i0 = bi * NA, i1 = i0 + NA, rA = R[i0 + a0] * s + R[i1 + a0] * t, rB = R[i0 + a1] * s + R[i1 + a1] * t, r = rA + (rB - rA) * f + m, e = d - r; if (e >= 0) return false; if (sous) { P[k] -= 2 * bas * (Xy * Xx + Yy * Yx); P[k + 1] -= 2 * bas * (Xy * Xy + Yy * Yy); P[k + 2] -= 2 * bas * (Xy * Xz + Yy * Yz); }
-    const gr = borne((rB - rA) * NA / TAU / d, -1.2, 1.2), gl = borne((R[i1 + a0] + R[i1 + a1] - R[i0 + a0] - R[i0 + a1]) * .5 / l[bi], -1.5, 1.5), cg = g / d, ch = h / d, ng = cg + gr * ch, nh = ch - gr * cg, q = -e / (ng * ng + nh * nh + gl * gl); P[k] += q * (ng * Xx + nh * Yx - gl * D[o]); P[k + 1] += q * (ng * Xy + nh * Yy - gl * D[o + 1]); P[k + 2] += q * (ng * Xz + nh * Yz - gl * D[o + 2]); return true;
+    const gr = borne((rB - rA) * NA / TAU / d, -1.2, 1.2), gl = borne((R[i1 + a0] + R[i1 + a1] - R[i0 + a0] - R[i0 + a1]) * .5 / l[bi], -pe, pe), cg = g / d, ch = h / d, ng = cg + gr * ch, nh = ch - gr * cg, q = -e / (ng * ng + nh * nh + gl * gl); P[k] += q * (ng * Xx + nh * Yx - gl * D[o]); P[k + 1] += q * (ng * Xy + nh * Yy - gl * D[o + 1]); P[k + 2] += q * (ng * Xz + nh * Yz - gl * D[o + 2]); return true;
   }
 }
 // un membre : un boudin entre deux jointures
-const boudin = (P, k, A, a, b, r) => { const x = A[a], y = A[a + 1], z = A[a + 2], ux = A[b] - x, uy = A[b + 1] - y, uz = A[b + 2] - z, px = P[k] - x, py = P[k + 1] - y, pz = P[k + 2] - z, t = borne((px * ux + py * uy + pz * uz) / (ux * ux + uy * uy + uz * uz + 1e-9), 0, 1), dx = px - ux * t, dy = py - uy * t, dz = pz - uz * t, d = dx * dx + dy * dy + dz * dz; if (d >= r * r || d < 1e-9) return false; const e = r / Math.sqrt(d) - 1; P[k] += dx * e; P[k + 1] += dy * e; P[k + 2] += dz * e; return true; };
+export const boudin = (P, k, A, a, b, r) => { const x = A[a], y = A[a + 1], z = A[a + 2], ux = A[b] - x, uy = A[b + 1] - y, uz = A[b + 2] - z, px = P[k] - x, py = P[k + 1] - y, pz = P[k + 2] - z, t = borne((px * ux + py * uy + pz * uz) / (ux * ux + uy * uy + uz * uz + 1e-9), 0, 1), dx = px - ux * t, dy = py - uy * t, dz = pz - uz * t, d = dx * dx + dy * dy + dz * dz; if (d >= r * r || d < 1e-9) return false; const e = r / Math.sqrt(d) - 1; P[k] += dx * e; P[k + 1] += dy * e; P[k + 2] += dz * e; return true; };
 
 /* ---------- l'air : celui du lieu, moins la course. Au grand galop, l'étoffe claque comme un drapeau par bon vent, sans se raidir à l'horizontale ---------- */
 class Air {

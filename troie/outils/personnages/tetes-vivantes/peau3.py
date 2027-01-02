@@ -38,7 +38,7 @@ def droit(t):
     for id_ in(hi,ba):L1[id_,1]=np.interp(L1[id_,0],gx_,gy_)+(.0004 if id_ is hi else -.0004);k[id_]=True
     a,b=L1[k][:,:2],L0[k][:,:2];u=np.unique(np.round(a,5),axis=0,return_index=True)[1];T=plan(a[u],b[u]);pas=8;yy,xx=np.mgrid[0:HI+pas:pas,0:LI+pas:pas];P=np.c_[xx.ravel()/E+X0,Y0-yy.ravel()/E];M=T(P);gx=((M[:,0]-X0)*E).reshape(xx.shape);gy=((Y0-M[:,1])*E).reshape(xx.shape);Y,X=np.mgrid[0:HI,0:LI]/pas;fx=mc(gx,[Y,X],order=1);fy=mc(gy,[Y,X],order=1)
     C=z['face'].astype(float);W=z['fw'].astype(float);return np.stack([mc(C[...,c],[fy,fx],order=1,mode='nearest') for c in range(3)],-1),mc(W,[fy,fx],order=1),L1
-def visage(t,ton,taches=.0,force=.85,levre=(1.24,.96,1.08),moyen=.50,nez_=1.,barbe=0.,poil=None,orbite=1.):
+def visage(t,ton,taches=.0,force=.85,levre=(1.24,.96,1.08),moyen=.50,nez_=1.,barbe=0.,poil=None,orbite=1.,sourcil=1.,paupiere=0.,ample=.9):
     D,W,L=droit(t);lg=np.log(np.clip(D,.003,3.));ov=poly(gros(L[OVALE],.97,.985))
     yeux=np.maximum(poly(L[H_['o1']+H_['b1'][::-1]]),poly(L[H_['o2']+H_['b2'][::-1]]));ye=G((G(yeux,2.2)>.20)*1.,.9)
     lev=poly(gros(L[LEV],1.0,1.02),1.6);sou=sum(poly(gros(L[s],1.10,1.5,.0006),5) for s in([70,63,105,66,107,55,65,52,53,46],[336,296,334,293,300,276,283,282,295,285]));sou=np.clip(sou*1.2,0,1)
@@ -64,9 +64,17 @@ def visage(t,ton,taches=.0,force=.85,levre=(1.24,.96,1.08),moyen=.50,nez_=1.,bar
     lum=(rel@LUM)[...,None];chro=rel-lum
     nez=poly(np.array([[L[i,0],L[i,1],0] for i in(168,122,198,129,98,164,327,358,420,351)]),6);philtre=poly(gros(L[LEV],1.15,1.7,.0010),7)
     trait=np.clip(np.maximum.reduce([np.clip(mb*1.3,0,1),nez,philtre*1.,sou*1.3,lev*1.5,poly(gros(L[H_['o1']+H_['b1'][::-1]],1.45,2.4,.001),6)+poly(gros(L[H_['o2']+H_['b2'][::-1]],1.45,2.4,.001),6)]),0,1)[...,None]
+    # la paupière du haut : sa peau seule, sans les cils du portrait, qui s'étalaient en taches quand l'œil se ferme
+    if paupiere>0:
+        zp=np.zeros(W.shape)
+        for h_ in('o1','o2'):
+            if h_ not in H_:continue
+            B_=L[H_[h_]];xs=np.sort(B_[:,0]);o_=np.argsort(B_[:,0]);yy,xx=np.mgrid[0:HI,0:LI];xm=xx/E+X0;yb=np.interp(xm,B_[o_,0],B_[o_,1]);dy=(Y0-yy/E)-yb;zp=np.maximum(zp,lisser(dy,-.0022,-.0008)*lisser(-dy,-.0052,-.0030)*lisser(xm,xs[0]-.001,xs[0]+.003)*lisser(-xm,-xs[-1]-.001,-xs[-1]+.003))
+        zp=(G(zp,2.)*paupiere)[...,None];lum=lum*(1-zp)+zp*np.maximum(G(lum[...,0],26)[...,None]*.45,-.16);chro=chro*(1-.7*zp)
     fin=lum-G(lum[...,0],3.0)[...,None];moy=G(lum[...,0],3.0)[...,None]-G(lum[...,0],20)[...,None];gr=G(lum[...,0],20)[...,None]
-    sage=np.clip(fin,-.030,.035)+np.clip(moy,-.045,.050)*moyen+gr*.9;nu=np.clip(ar[...,0]*(1-np.clip(poly(gros(np.array([[L[i,0],L[i,1],0] for i in(129,98,2,327,358,1)]),1.2,1.3),4)*1.3,0,1)),0,1)[...,None];doux=np.clip(fin,-.030,.05)*nez_+np.clip(moy,-.14,.14)*nez_+gr*.95;plat=sage*(1-trait)+nu*trait*doux+(1-nu)*trait*(fin*1.10+moy+gr*.95)
+    sage=np.clip(fin,-.030,.035)+np.clip(moy,-.045,.050)*moyen+gr*ample;nu=np.clip(ar[...,0]*(1-np.clip(poly(gros(np.array([[L[i,0],L[i,1],0] for i in(129,98,2,327,358,1)]),1.2,1.3),4)*1.3,0,1)),0,1)[...,None];doux=np.clip(fin,-.030,.05)*nez_+np.clip(moy,-.14,.14)*nez_+gr*.95;plat=sage*(1-trait)+nu*trait*doux+(1-nu)*trait*(fin*1.10+moy+gr*.95)
     if orbite<1:zy=np.clip(np.maximum(poly(gros(L[H_['o1']+H_['b1'][::-1]],1.45,2.4,.001),6),poly(gros(L[H_['o2']+H_['b2'][::-1]],1.45,2.4,.001),6))-sou*1.6,0,1)[...,None];plat=plat-(1-orbite)*zy*(np.minimum(moy,0)+.95*np.minimum(gr,0)) # un regard noyé dans l'ombre du portrait s'éclaire
+    if sourcil!=1:plat=plat*(1+(sourcil-1)*np.clip(sou*1.3,0,1)[...,None]*(plat<0)) # des sourcils aussi nets que sur la photo
     chro=np.stack([G(chro[...,c],2.) for c in range(3)],-1);cm=np.abs(chro).max(-1,keepdims=True);zn=np.clip(np.maximum(nez*1.2,poly(np.array([[L[i,0],L[i,1],0] for i in(98,2,327,269,0,39)]),4)*1.3),0,1)[...,None]*(1-np.clip(lev*1.6,0,1))[...,None];plat=plat*(1-.52*zn);chro=chro*np.minimum(1,(.05+.13*np.clip(lev*1.6,0,1)[...,None]+.30*mb[...,None]*(barbe>0))/np.maximum(cm,1e-3));o=lt+plat*force*[.90,1.03,1.07]+chro*(.30+.70*np.clip(trait-zn,0,1))
     # pas de liseré clair autour des sourcils ni des lèvres : près d'eux, rien n'est plus clair que la joue
     pres=np.clip(G(np.clip(sou*1.4,0,1),9)*2.2+G(lev,6)*.8,0,1)[...,None]*(1-np.clip(lev*2,0,1))[...,None];ex=o-lt;ex=np.where(ex>.035,.035+(ex-.035)*(1-.85*pres),ex);o=lt+ex
@@ -98,7 +106,7 @@ def peindre(t,p,F,uv,cheveux,marge,graine=3,rendu=None):
     # le modelé du nez, au pinceau comme un maquilleur : les flancs de l'arête un peu plus sombres, un fil de lumière dessus, le dessous dans l'ombre
     if 'nez' in t:
         tp,A_,S_=t['nez'];xm,ym=ax*1e3,(y-tp[1])*1e3;K_=(zz>.04)*m;zn=lisser(ym,-3.,5.)*lisser(-ym,-34.,-20.);fl=np.exp(-((xm-(7.6+1.1*lisser(-ym,-9.,2.)))/2.7)**2)*zn;cr=np.exp(-(xm/2.1)**2)*lisser(ym,-1.,6.)*lisser(-ym,-34.,-16.);po=np.exp(-(xm/3.4)**2-((ym-.8)/2.6)**2);de=lisser(-nu[...,1],.15,.95)*(ym<1.)*(ym>S_[0]-1.5)*lisser(-xm,-A_-1.,-A_+4.);cl=np.exp(-((xm-A_*.56)/2.0)**2-((ym+3.2)/3.6)**2)
-        fl,cr,po,de,cl=(G(a*K_,1.)*m for a in(fl,cr,po,de,cl));X=X*(1-(.19*fl+.13*de+.10*cl)[...,None]*np.array([.80,1.06,1.14]))*(1+(.055*cr+.075*po)[...,None])
+        fl,cr,po,de,cl=(G(a*K_,1.)*m for a in(fl,cr,po,de,cl));X=X*(1-(.55 if n in MER else 1.)*(.19*fl+.13*de+.10*cl)[...,None]*np.array([.80,1.06,1.14]))*(1+(.055*cr+.075*po)[...,None])
     # les narines
     X*=1-so_[...,None]*np.array([.10,.17,.19]);no=G(lisser(narines(t,p,F,T_,Bc),.14,.85)*m,1.5)[...,None];X=X*(1-.93*no)+np.array([.030,.010,.008])*.93*no
     # un grain de peau, léger
@@ -109,16 +117,28 @@ def peindre(t,p,F,uv,cheveux,marge,graine=3,rendu=None):
     for _ in range(8):k=dil(mu)&~mu;w_=G(mu*1.,1);a=np.stack([G(X[...,q]*mu,1) for q in range(3)],-1)/np.maximum(w_,1e-6)[...,None];X[k]=a[k];mu|=k
     X[~mu]=ton;X[H+4:]=ton;u=np.linspace(0,1,256)[None,:,None];X[H+8:H+40,8:264]=ton*(1+u*np.array([.04,-.30,-.24]));X[H+8:H+40,272:304]=ton*[1.12,.86,.86];X[H+8:H+40,312:344]=[.055,.012,.011];X[H+8:H+40,352:384]=[.30,.085,.080];X[H+8:H+40,392:424]=[.33,.10,.095];X[H+8:H+40,432:688]=P2.dentition(256)
     return (np.clip(P2.srgb(X),0,1)*255).round().astype('u1'),m
-FARD=dict(thetis=((.62,.50,.46),1.),idaia=((.72,.47,.34),1.),naiade=((.60,.46,.44),.95),dryade=((.66,.40,.24),1.15),oreade=((.74,.50,.38),.85),charite=((.74,.52,.48),.95),baigneuse=((.68,.47,.38),.9),ondine=((.55,.40,.36),1.05)) # la teinte du fard à paupières, la force de l'ensemble
+FARD=dict(thetis=((.56,.44,.40),.60),idaia=((.72,.47,.34),1.),naiade=((.60,.46,.44),.95),dryade=((.66,.40,.24),1.15),oreade=((.74,.50,.38),.85),charite=((.74,.52,.48),.95),baigneuse=((.68,.47,.38),.9),ondine=((.55,.40,.36),1.05),
+ galatee=((.70,.52,.53),.50),glauce=((.56,.44,.42),.65),cymodoce=((.62,.42,.34),.60),doris=((.58,.46,.46),.60),thalie=((.66,.50,.44),.55)) # la teinte du fard à paupières, la force de l'ensemble
+MER=('thetis','glauce','galatee','cymodoce','doris','thalie')
+JOUES=dict(thetis=.30,glauce=.34,galatee=.42,cymodoce=.36,doris=.34,thalie=.44) # le rose des joues, quand le portrait en a moins que le fard des paupières
+def paupieres(X,pu,nu,m,ye,M):
+    """la paupière du haut, nue et lisse : ouverte elle tient en deux millimètres, fermée elle s'étire ; les cils du portrait y feraient de grandes coulures noires"""
+    x,y,zz=pu[...,0],pu[...,1],pu[...,2];X=X.copy()
+    for s in(-1,1):
+        q=M[M[:,0]*s>0];q=q[np.argsort(q[:,0])];l=np.linspace(0,1,120);k=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];k/=k[-1];c=np.stack([np.interp(l,k,q[:,i]) for i in range(3)],-1);zo=m&(x*s>.006)&(abs(y-ye)<.022)&(zz>0);p=pu[zo];d,i=cKDTree(c).query(p);haut=p[:,1]>c[i,1]-.0006;a=X[zo];r=haut&(d>.0068)&(d<.0098);lu=a@np.array([.3,.55,.15])
+        ref=np.stack([np.median(a[r&(abs(i-j)<14)],0) if (r&(abs(i-j)<14)).sum()>8 else [np.nan]*3 for j in range(120)]);ok=~np.isnan(ref[:,0]);ref=np.stack([np.interp(np.arange(120),np.where(ok)[0],ref[ok,t]) for t in range(3)],-1);ref=np.stack([G(ref[:,t],14) for t in range(3)],-1);w=((1-lisser(d,.0046,.0076))*haut)[:,None];X[zo]=a*(1-w)+ref[i]*(.90+.10*lisser(d,0.,.005))[:,None]*w
+    return X
 def maquiller(n,X,pu,nu,m,L,marge,ton):
     x,y,zz=pu[...,0],pu[...,1],pu[...,2];ax=abs(x);fa,fo=FARD[n];fa=np.array(fa);yn=L[1,1];ye=L[[33,133,263,362],1].mean();xe=abs(L[[33,133,263,362],0]).mean();de=lisser(nu[...,2],.0,.25)*(zz>0)*m
     # les joues : la pommette, en fondu vers la tempe
-    u=(ax-.0455)*.86+(y-(yn+.009))*.50;w=-(ax-.0455)*.50+(y-(yn+.009))*.86;jo=.82*np.exp(-(u/.0235)**2-(w/.0130)**2)*de+.24*np.exp(-((ax-.036)/.016)**2-((y-yn-.001)/.013)**2)*de;jo=np.clip(jo,0,1)[...,None]*fo;X=X*(1-jo*np.array([-.030,.245,.215]))
+    u=(ax-.0455)*.86+(y-(yn+.009))*.50;w=-(ax-.0455)*.50+(y-(yn+.009))*.86;jo=.82*np.exp(-(u/.0235)**2-(w/.0130)**2)*de+.24*np.exp(-((ax-.036)/.016)**2-((y-yn-.001)/.013)**2)*de;jo=np.clip(jo,0,1)[...,None]*JOUES.get(n,fo);X=X*(1-jo*np.array([-.030,.245,.215]))
+    if n in MER:X=paupieres(X,pu,nu,m,ye,marge[0])
     for M,f_,la,lar in((marge[0],1.,.0011,.0074),(marge[1],.42,.0007,.0034)):
         for s in(-1,1):
-            q=M[M[:,0]*s>0];q=q[np.argsort(q[:,0])];l=np.linspace(0,1,120);k=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];k/=k[-1];c=np.stack([np.interp(l,k,q[:,i]) for i in range(3)],-1);zo=m&(ax>.008)&(x*s>0)&(abs(y-ye)<.03)&(zz>0);d,i=cKDTree(c).query(pu[zo]);ext=l[i] if s>0 else 1-l[i];o=(np.exp(-(d/lar)**2)*(.45+.55*ext)*f_*fo*.62)[:,None];X[zo]=X[zo]*(1-o)+X[zo]*fa*o;tr=(np.clip(np.exp(-(d/(la*(.65+.65*ext)))**2)*1.2,0,1)*(.45+.50*ext)*f_)[:,None];X[zo]=X[zo]*(1-tr)+np.array([.022,.012,.009])*tr
+            q=M[M[:,0]*s>0];q=q[np.argsort(q[:,0])];l=np.linspace(0,1,120);k=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];k/=k[-1];c=np.stack([np.interp(l,k,q[:,i]) for i in range(3)],-1);zo=m&(ax>.008)&(x*s>0)&(abs(y-ye)<.03)&(zz>0);d,i=cKDTree(c).query(pu[zo]);ext=l[i] if s>0 else 1-l[i];o=(np.exp(-(d/lar)**2)*(.45+.55*ext)*f_*fo*.62)[:,None];X[zo]=X[zo]*(1-o)+X[zo]*fa*o;tr=(np.clip(np.exp(-(d/(la*(.65+.65*ext)))**2)*1.2,0,1)*((.70+.28*ext) if n in MER else (.45+.50*ext))*f_)[:,None];X[zo]=X[zo]*(1-tr)+np.array([.022,.012,.009])*tr
     return X
-REGL=dict(dryade=dict(moyen=.36,nez_=.9,levre=(1.14,.90,1.02)),oreade=dict(moyen=.10,nez_=.35),naiade=dict(moyen=.25,nez_=.8))
+REGL=dict(thetis=dict(force=1.06,moyen=.85,nez_=1.05,levre=(1.38,1.12,1.42),sourcil=.95,paupiere=1.,ample=.40),dryade=dict(moyen=.36,nez_=.9,levre=(1.14,.90,1.02)),oreade=dict(moyen=.10,nez_=.35),naiade=dict(moyen=.25,nez_=.8),
+ glauce=dict(force=1.0,moyen=.70,levre=(2.05,1.74,1.94),paupiere=1.,ample=.45),galatee=dict(force=1.0,moyen=.70,levre=(2.06,1.66,1.98),paupiere=1.,ample=.45),cymodoce=dict(force=1.0,moyen=.75,levre=(1.06,.86,.94),paupiere=1.,ample=.50),doris=dict(force=1.0,moyen=.65,levre=(1.44,1.26,1.46),paupiere=1.,ample=.45),thalie=dict(force=1.0,moyen=.65,levre=(1.32,1.10,1.30),paupiere=1.,ample=.50))
 def ligne(n,L,ax,zz):
     """hauteur de la racine des cheveux : basse au milieu, elle descend sur les tempes, passe devant l'oreille puis derrière"""
     yf=L[10,1]+FRONT.get(n,.021);d=np.where(zz>-.005,yf-(ax/.066)**2.2*.056,np.where(zz>-.045,1.668,1.602));return np.where(zz>-.005,d,d+(yf-.056-d)*lisser(zz,-.030,-.005))
@@ -128,7 +148,7 @@ def racine(n,L,x,y,zz,g,N):
     ax=abs(x);f=lambda a:ligne(n,L,abs(a),0*a+.05);l=ligne(n,L,ax,zz);pe=(f(ax+5e-4)-f(ax-5e-4))/1e-3*lisser(zz,-.030,-.002);r=np.sqrt(1+np.minimum(pe*pe,9.));e=(y-l)/r;s=ax+e*pe/r+e*.30;t=np.linspace(0,.12,4096);arc=np.r_[0,np.cumsum(np.hypot(np.diff(t),np.diff(f(np.minimum(t,.075)))))];a=np.interp(s,t,arc)+(x<0)*.31
     def fils(pas,ph):
         q=a/pas+ph;i=np.floor(q);h=np.modf(np.sin(i*12.9898+ph*7.)*43758.5453)[0]%1.;return h,1-abs(q-i-.5)*2
-    h1,b1=fils(.00036,0.);h2,b2=fils(.00083,.37);h3,b3=fils(.0031,.71);av=.0026*(h1-.5)+.0024*(h2-.5)+.0022*(h3-.5)
+    h1,b1=fils(.00036,0.);h2,b2=fils(.00083,.37);h3,b3=fils(.0031,.71);av=.0016*(h1-.5)+.0015*(h2-.5)+.0014*(h3-.5)
     vo=lisser(e+av*.9,-.0030,.0052);fin=np.clip(b1*1.5,0,1)*lisser(e+av*1.6-.0004,-.0030,.0035)*.50*(h1>.35);sc=np.clip(np.maximum(vo*(.84+.16*b1),fin*(1-vo*.3)),0,1);a_=lisser(zz,-.030,-.004);return sc*a_+lisser(e,-.004,.010)*(1-a_),(h1-.5)*1.5+(h2-.5)*1.
 if __name__=='__main__':
     import sys;from PIL import Image;from peau2 import TEINT,srgb;R=[]

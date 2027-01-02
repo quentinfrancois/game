@@ -21,6 +21,8 @@ Il faut Python avec `bpy`, `numpy`, `scipy`, `pillow` et `meshoptimizer`, et les
    - `peau2.py`, `peau3.py` : la peau et le maquillage. Le teint est uni ; le grain, les sourcils et les lèvres viennent du portrait ; la racine des cheveux est peinte fil par fil ;
    - `joyaux.py` (un dossier plus haut) : colliers, boucles d'oreilles, fibules, bracelets. `aTete.w` dit la matière du bijou ;
    - `assemble.py` : robe, cheveux, parures, finesses, puis écriture dans `donnees/nymphes.*`. Il se sert de `chevelures.py` (les mèches, dont la carte graphique dessine les fils), `coiffes.py` (diadème, couronnes), `etoffer.py` (plis de la robe) et de quelques outils de `visages.py`, l'ancienne greffe, qui ne se lance plus ;
+   - les Néréides (`galatee glauce cymodoce doris thalie`) sont dans `EAU` (`assemble.py`) : la peau et les mailles d'Ondine, un visage, des cheveux, une couronne et des bijoux à elles, un corselet d'écailles de nacre, rien sous la taille. On ne les voit que dans la mer, jusqu'aux épaules ;
+   - `fils.py <noms>` puis `fils.py --ecrire` et `node outils/tasser.mjs chevelures` : les vrais brins des scènes, tirés des mèches modelées (sèches et mouillées). Le jeu les fait vivre dans `jeu/chevelure.js`. À relancer après chaque changement de coupe dans `chevelures.py` ;
    - `fentes.py idaia` : cherche les bords ouverts et les sommets jumeaux qui se sépareraient.
 7. `tetes-heros/` : les têtes des dix héros d'aujourd'hui. `node outils/personnages/tetes-heros/casque.mjs` (une fois), puis `python3 heros2.py <noms>` dans `/tmp/mh4`, à côté de `/tmp/mh2` (les scripts de `tetes-vivantes/`), puis `node outils/tasser.mjs tetes`. Une minute pour quatre têtes.
    - `coupes_h.py` : `boucles` (des guides poussent du crâne, montent, se couchent dans le sens du peigne et retombent ; les mèches voisines s'y rassemblent et tournent ensemble), `peignee` pour les cheveux courts, `barbe` poil par poil. `COUPES_H` et `LISIERE_H` règlent chaque héros ;
@@ -30,6 +32,7 @@ Il faut Python avec `bpy`, `numpy`, `scipy`, `pillow` et `meshoptimizer`, et les
    - moins de 52 000 points par tête : le corps en a 12 000, et le total doit rester sous 65 536.
    Penthésilée garde encore la tête de `outils/portraits/tetes3d`. Ne jamais lancer deux scripts qui écrivent `tetes.json` en même temps.
 8. `tetes-vivantes/col_plein.py` : bouche les trous de peau au ras du col des hommes. Une seule fois, après chaque `exporter_h.py`, puis `node outils/tasser.mjs hommes`.
+9. `mouvements/dame.py <prises> donnees` : la marche, l'arrêt et l'attente d'une vraie femme, pris dans la base CMU (licence libre, source citée dans `credits.html`) et posés sur le squelette du jeu. Télécharger `113_25.npz` et `113_21.npz` depuis `huggingface.co/datasets/kakakim/CMU-Mocap-SOMA`, dossier `motions/113/`, puis `node outils/tasser.mjs dame`. Les outils communs sont dans `mouvements/corps.py` : n'importe quelle autre prise de cette base se pose de la même façon. Dans le jeu, `jeu/demarche.js` fait avancer le corps exactement de ce que ses pas avancent.
 
 `voir_f.py` et `voir_h.py` donnent une image de contrôle sans ouvrir le jeu.
 
