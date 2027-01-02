@@ -1,12 +1,12 @@
 // Le cinéma : pendant une scène, l'image passe en 16/9 et à 24 images par seconde, comme sur pellicule. Celui qui joue est net, le reste se fond derrière et devant lui ;
 // une même lumière, un même grain et un léger halo recouvrent tout, pour que personnages, décor et ciel soient de la même matière.
-import { eclairer } from './figures.js';
+import { eclairer, ruisseler } from './figures.js';
 import * as THREE from '../lib/three.module.min.js';
 import { uni } from './nature.js';
 const V2 = THREE.Vector2, LARGE = 2560, PAS = 1 / 24, FONDU = 1.1;
 // le cadre : 16/9 partout ; sur un téléphone tenu debout, il n'en resterait qu'un ruban, alors l'image y reste carrée
 const RIEN = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); RIEN.needsUpdate = true;
-const uSoleil = uni.soleil, SANS_AIR = [[0, 0, 0], [0, 0, 0], 0]; // l'air d'une scène : sa couleur, celle qu'il prend du côté du soleil, son épaisseur, et d'où il commence
+const uSoleil = uni.soleil, SANS_AIR = [[0, 0, 0], [0, 0, 0], 0], DORES = [1, .80, .52]; // l'air d'une scène : sa couleur, celle qu'il prend du côté du soleil, son épaisseur, et d'où il commence
 const debout = (W, H) => W < H && W < 600;
 export function cadre(W, H) { const a = debout(W, H) ? 1 : 16 / 9, w = Math.min(W, H * a), h = w / a; return { a, w, h, x: (W - w) / 2, y: (H - h) * .70 }; } // un peu haut : les paroles ont leur place dessous
 // le champ d'une scène est écrit pour un écran d'iPad entier : on garde la même largeur de décor
@@ -34,15 +34,15 @@ void main(){ vec4 s0 = texture2D(uIm, vU); float c0 = s0.a*2.-1.; vec3 so = li(s
     // 4. les rayons : la clarté du ciel, tirée depuis le soleil et coupée par tout ce qui passe devant lui
     this.m5 = mat(`uniform sampler2D uIm, uProf; uniform vec3 uSol; varying vec2 vU; void main(){ vec2 d = (uSol.xy-vU)*.92/44.; vec3 c = vec3(0.); float w = 0.; for(int i = 0; i < 44; i++){ vec2 u = vU+d*(float(i)+.5); float k = exp(-float(i)*.045), b = step(0., u.x)*step(u.x, 1.)*step(0., u.y)*step(u.y, 1.)*step(.99995, texture2D(uProf, u).r); vec3 q = texture2D(uIm, u).rgb; c += q*smoothstep(.55, 1., dot(q, vec3(.3,.59,.11)))*b*k; w += k; } gl_FragColor = vec4(c/w*uSol.z, 1.); }`, { uIm: null, uProf: null, uSol: new THREE.Vector3() });
     // 5. le tirage : net ou flou, l'air entre la caméra et le lointain, halo, rayons, étalonnage
-    this.m4 = mat(`uniform sampler2D uIm, uFl, uHa, uRa; uniform vec2 uPf, uPx; uniform vec4 uAir, uAir2; uniform vec3 uSol; ${NET}
+    this.m4 = mat(`uniform sampler2D uIm, uFl, uHa, uRa; uniform vec2 uPf, uPx; uniform vec4 uAir, uAir2; uniform vec3 uSol, uTr; ${NET}
 float loin(vec2 u){ float z = prof(u); return z > uNet.y*.9 ? -1. : z; }
 void main(){ float fl = abs(flou(vU)); vec4 b = vec4(0.); for(int i = -1; i <= 1; i++) for(int j = -1; j <= 1; j++) b += texture2D(uFl, vU+uPf*vec2(float(i), float(j)))*(2.-abs(float(i)))*(2.-abs(float(j)))/16.;
  vec3 c = texture2D(uIm, vU).rgb; { vec3 n = texture2D(uIm, vU+vec2(0.,uPx.y)).rgb, s = texture2D(uIm, vU-vec2(0.,uPx.y)).rgb, e = texture2D(uIm, vU+vec2(uPx.x,0.)).rgb, o = texture2D(uIm, vU-vec2(uPx.x,0.)).rgb, lo = min(c, min(min(n,s),min(e,o))), hi = max(c, max(max(n,s),max(e,o))); c = clamp(c+(c*4.-n-s-e-o)*.16, lo, hi); } // un peu de piqué, sans liseré
  c = mix(c, b.rgb, max(smoothstep(.0009, .0030, fl), smoothstep(.12, .55, b.a)));
  { float z = loin(vU), a = z < 0. ? 0. : 1.-exp(-pow(max(0., z-uAir2.w)*uAir.w, 1.35)); vec3 h = mix(uAir.rgb, uAir2.rgb, uSol.z > 0. ? exp(-dot((vU-uSol.xy)*vec2(1.6,1.), (vU-uSol.xy)*vec2(1.6,1.))*3.2) : 0.); c = mix(c, h, a); }
- vec3 ha = texture2D(uHa, vU).rgb, ra = texture2D(uRa, vU).rgb; c = 1.-(1.-c)*(1.-ha*vec3(.40,.32,.24))*(1.-min(vec3(1.), ra*vec3(1.,.80,.52)));
+ vec3 ha = texture2D(uHa, vU).rgb, ra = texture2D(uRa, vU).rgb; c = 1.-(1.-c)*(1.-ha*vec3(.40,.32,.24))*(1.-min(vec3(1.), ra*uTr));
  // l'étalonnage : des noirs profonds et froids, des lumières chaudes, et entre les deux les vraies couleurs
- c = mix(c, c*c*(3.-2.*c), .42); float L = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(L), c, 1.10); c *= mix(vec3(.90,1.,1.10), vec3(1.035,1.,.945), smoothstep(.08,.62,L)); gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }`, { uIm: null, uFl: null, uHa: null, uRa: null, uProf: null, uPf: new V2(), uPx: new V2(), uNet: new THREE.Vector4(), uHo: new THREE.Vector4(), uAir: new THREE.Vector4(), uAir2: new THREE.Vector4(), uSol: new THREE.Vector3() });
+ c = mix(c, c*c*(3.-2.*c), .42); float L = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(L), c, 1.10); c *= mix(vec3(.90,1.,1.10), vec3(1.035,1.,.945), smoothstep(.08,.62,L)); gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }`, { uIm: null, uFl: null, uHa: null, uRa: null, uProf: null, uPf: new V2(), uPx: new V2(), uNet: new THREE.Vector4(), uHo: new THREE.Vector4(), uAir: new THREE.Vector4(), uAir2: new THREE.Vector4(), uSol: new THREE.Vector3(), uTr: new THREE.Vector3() });
     // 6. la projection : un plan se fond dans le suivant ; les bords un peu plus sombres, le grain de la pellicule, et le noir quand la scène s'ouvre ou se ferme
     this.m6 = mat(`uniform sampler2D uIm, uAv; uniform vec2 uTa; uniform float uT, uK, uNoir; varying vec2 vU;
 float h(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -61,7 +61,7 @@ void main(){ vec3 c = texture2D(uIm, vU).rgb; if(uK < .999) c = sqrt(mix(pow(tex
   // la taille d'un grain de lumière à un mètre, en points de cette image
   echelle(cam) { const E = this.r.domElement, K = cadre(E.width, E.height); this.tailler(K.w, K.a); return this.h / (2 * Math.tan(cam.fov * Math.PI / 360)); }
   jeter() { for (const k of ['rt', 'a1', 'a2', 'h1', 'h2', 'ra', 'g1', 'g2']) { this[k]?.depthTexture?.dispose(); this[k]?.dispose(); this[k] = null; } this.w = this.h = 0; }
-  fermer() { if (!this.ouvert) return false; this.ouvert = false; eclairer(null); this.jeter(); this.suite = this.lent = 0; this.ech = Math.min(1, this.ech / .82); /* une scène trop lourde n'abîme pas toutes les suivantes */ this.noir = 0; this.plan = null; return true; }
+  fermer() { if (!this.ouvert) return false; this.ouvert = false; eclairer(null); ruisseler(0, 0); this.jeter(); this.suite = this.lent = 0; this.ech = Math.min(1, this.ech / .82); /* une scène trop lourde n'abîme pas toutes les suivantes */ this.noir = 0; this.plan = null; return true; }
   // une seule fois : cette puce sait-elle rendre la profondeur de la scène ? Sinon, sans lissage des bords ; et sinon encore, l'image nue dans son cadre
   sonder_() {
     const g = this.r.getContext(), { width: w, height: h } = this.a1, P = new Uint8Array(w * 4); let a = 255, b = 0; for (const y of [.25, .45, .6, .8]) { this.r.readRenderTargetPixels(this.a1, 0, Math.floor(h * y), w, 1, P); for (let i = 3; i < P.length; i += 4) { a = Math.min(a, P[i]); b = Math.max(b, P[i]); } }
@@ -70,7 +70,7 @@ void main(){ vec3 c = texture2D(uIm, vU).rgb; if(uK < .999) c = sqrt(mix(pow(tex
   passe(m, vers) { this.q.material = m; this.r.setRenderTarget(vers); this.r.render(this.sc, this.cam); }
   // sur qui faire le point : la scène le dit (cine.net), sinon ce que la caméra regarde ; d'un visage à l'autre, le point glisse, et après une coupe il est déjà fait
   viser(c, cam, dt) {
-    const q = c.net || c.cam[1], v = Array.isArray(q) ? this.v.set(...q) : this.v.set(q.x, q.y + 1.4 * (q.ech || 1), q.z); cam.getWorldDirection(this.a); const d = Math.max(3, this.v.sub(cam.position).dot(this.a)), coupe = !this.ouvert || !!c.coupe || this.p.distanceTo(cam.position) > 5; c.coupe = 0; eclairer(c.lampe); this.p.copy(cam.position); this.d = coupe ? d : this.d + (d - this.d) * (1 - Math.exp(-dt * 3.2));
+    const q = c.net || c.cam[1], v = Array.isArray(q) ? this.v.set(...q) : this.v.set(q.x, q.y + 1.4 * (q.ech || 1), q.z); cam.getWorldDirection(this.a); const d = Math.max(3, this.v.sub(cam.position).dot(this.a)), coupe = !this.ouvert || !!c.coupe || this.p.distanceTo(cam.position) > 5; c.coupe = 0; eclairer(c.lampe); ruisseler(c.mouille || 0, c.t); this.p.copy(cam.position); this.d = coupe ? d : this.d + (d - this.d) * (1 - Math.exp(-dt * 3.2));
     if (coupe && this.ouvert) this.couper_(c); // un nouveau plan : le précédent s'efface dans le nouveau
     // un vrai objectif voit tout net de loin : flouter un paysage en ferait une maquette. Le flou reste à ce qui frôle la caméra, et au fond des plans serrés
     return .021 * (c.flou ?? 1) * Math.min(1, Math.pow(15 / this.d, 1.35));
@@ -88,7 +88,7 @@ void main(){ vec3 c = texture2D(uIm, vU).rgb; if(uK < .999) c = sqrt(mix(pow(tex
     // où est le soleil à l'écran, et combien il perce
     const so = this.so.copy(c.soleil_ || uSoleil.value); let sz = 0; { const p = this.p2.copy(so).multiplyScalar(1000).add(cam.position).project(cam), f = so.dot(this.a); if (f > .25 && c.rayons) { sz = c.rayons * Math.min(1, (f - .25) * 2.2) * Math.max(0, 1 - Math.max(0, Math.max(Math.abs(p.x), Math.abs(p.y)) - 1.05) * 2.2); this.sol.set(p.x * .5 + .5, p.y * .5 + .5, sz); } else this.sol.z = 0; }
     if (sz > .01) { const u = this.m5.uniforms; u.uIm.value = this.a1.texture; u.uProf.value = prof; u.uSol.value.copy(this.sol); this.passe(this.m5, this.ra); }
-    { const u = m4.uniforms, A_ = c.air || SANS_AIR; u.uIm.value = this.rt.texture; u.uFl.value = this.a2.texture; u.uHa.value = this.h1.texture; u.uRa.value = sz > .01 ? this.ra.texture : RIEN; u.uProf.value = prof; u.uPf.value.set(1 / this.a2.width, 1 / this.a2.height); u.uPx.value.set(1 / w, 1 / h); u.uNet.value.set(...net); u.uAir.value.set(...A_[0], A_[2]); u.uAir2.value.set(...A_[1], A_[3] ?? 20); u.uSol.value.copy(this.sol); this.passe(m4, this.g1); }
+    { const u = m4.uniforms, A_ = c.air || SANS_AIR; u.uIm.value = this.rt.texture; u.uFl.value = this.a2.texture; u.uHa.value = this.h1.texture; u.uRa.value = sz > .01 ? this.ra.texture : RIEN; u.uProf.value = prof; u.uPf.value.set(1 / this.a2.width, 1 / this.a2.height); u.uPx.value.set(1 / w, 1 / h); u.uNet.value.set(...net); u.uAir.value.set(...A_[0], A_[2]); u.uAir2.value.set(...A_[1], A_[3] ?? 20); u.uSol.value.copy(this.sol); u.uTr.value.set(...(c.teinteR || DORES)); this.passe(m4, this.g1); }
     this.fondu = Math.min(1, this.fondu + dt / (c.fondu ?? FONDU)); this.noir = Math.min(1, (this.noir ?? 1) + dt / 1.6); const k = this.fondu, no = Math.min(this.noir, 1 - (c.sortie || 0));
     { const u = this.m6.uniforms, l = x => x * x * (3 - 2 * x); u.uIm.value = this.g1.texture; u.uAv.value = this.g2.texture; u.uK.value = l(k); u.uNoir.value = l(Math.max(0, no)); u.uTa.value.set(1080 * K.a, 1080); u.uT.value = this.n; }
     { const fin = cadrerEcran(); this.passe(this.m6, null); fin(); } r.shadowMap.autoUpdate = A; this.ouvert = true;

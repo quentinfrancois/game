@@ -5,11 +5,14 @@ import * as THREE from '../lib/three.module.min.js';
 
 // Les projecteurs d'une scène filmée, comme sur un plateau : une lumière douce sur les visages (de, c), une autre par derrière qui dessine les cheveux et les épaules (dos, cd). Éteints hors des scènes.
 const NUL = [0, 0, 0], v3 = () => ({ value: new THREE.Vector3() });
-export const PROJ = { uPde: v3(), uPc: v3(), uPdos: v3(), uPcd: v3() };
+export const PROJ = { uPde: v3(), uPc: v3(), uPdos: v3(), uPcd: v3(), uRui: { value: new THREE.Vector2() } };
+// qui sort de la mer ruisselle : des filets descendent le long du corps et de l'étoffe, et la peau mouillée luit. f : combien ; t : l'heure de la scène
+export const ruisseler = (f, t) => PROJ.uRui.value.set(f, t);
 export const eclairer = l => { PROJ.uPde.value.set(...(l?.de || NUL)).normalize(); PROJ.uPc.value.set(...(l?.c || NUL)); PROJ.uPdos.value.set(...(l?.dos || NUL)).normalize(); PROJ.uPcd.value.set(...(l?.cd || NUL)); };
-export const PROJ_DECL = 'uniform vec3 uPde, uPc, uPdos, uPcd;\n';
+export const PROJ_DECL = 'uniform vec3 uPde, uPc, uPdos, uPcd; uniform vec2 uRui;\n';
 export const PROJECTEURS = metal => `if(uPc.g+uPcd.g > 0.){ vec3 nP = normalize(normal), vP = normalize(vViewPosition), aP = mat3(viewMatrix)*uPde, bP = mat3(viewMatrix)*uPdos; float kP = max(0., (dot(nP,aP)+.35)/1.35);
- totalEmissiveRadiance += diffuseColor.rgb*uPc*kP*kP${metal ? '*(1.-.65*metalnessFactor)' : ''} + uPc*.10*pow(max(dot(nP,normalize(aP+vP)),0.), 26.) + uPcd*(.10+diffuseColor.rgb)*pow(1.-max(dot(nP,vP),0.), 2.6)*max(0., dot(nP,bP)*.65+.35); }`;
+ totalEmissiveRadiance += diffuseColor.rgb*uPc*kP*kP${metal ? '*(1.-.65*metalnessFactor)' : ''} + uPc*.10*pow(max(dot(nP,normalize(aP+vP)),0.), 26.) + uPcd*(.10+diffuseColor.rgb)*pow(1.-max(dot(nP,vP),0.), 2.6)*max(0., dot(nP,bP)*.65+.35);
+ if(uRui.x > 0.){ float aR = (atan(vRepos.x, vRepos.z+.02)*2.3+vRepos.x*9.)*6., cR = floor(aR), rR = fract(sin(cR*91.7)*4375.5), yR = fract(vRepos.y*(1.1+rR)+uRui.y*(.30+.55*rR)+rR*7.), fR = smoothstep(.30, .0, abs(fract(aR)-.5+.20*sin(vRepos.y*21.+cR*2.)))*smoothstep(0., .03, yR)*smoothstep(.62, .04, yR)*step(.35, rR)*smoothstep(1.42, 1.28, vRepos.y); totalEmissiveRadiance += uRui.x*(vec3(.13,.17,.21)*fR*(.25+.75*pow(1.-max(dot(nP,vP),0.), 1.2))+vec3(.42,.52,.62)*(.35*pow(max(dot(nP,normalize(aP+vP)),0.), 46.)+.22*fR*pow(max(dot(nP,normalize(aP+vP)),0.), 8.))); } }`;
 // Les cheveux : chaque carte (uv.x : numéro et travers ; uv.y : de la racine à la pointe) porte une quinzaine de fils qui s'affinent et finissent chacun à sa hauteur. De loin, les fils se fondent en une seule teinte
 export const FILS = (x, y, sorte) => `float cF = ${x}*64., nF = floor(cF), xF = clamp((cF-nF-.02)/.96, 0., 1.), vF = ${y}, sF = ${sorte}, aF = sF > 1.5 ? 6. : 14., oF = uTete.z*6.2832, bF = oF > 0. ? smoothstep(.10, .34, vF) : 0., pnF = vF*oF+nF*1.7; xF = (xF-.5-.19*bF*sin(pnF))/(1.-.36*bF)+.5; if(xF < 0. || xF > 1.) discard; float lF = fwidth(xF), eF = 1.-smoothstep(.20, .62, lF*aF);
  float yF = xF*aF+.30*sin(vF*11.+nF*2.7)+.16*sin(vF*27.+nF), kF = clamp(floor(yF), 0., aF-1.), rF = fract(yF)-.5; vec2 hF = fract(sin(vec2(kF*12.9898+nF*78.233, kF*39.346+nF*11.135)+1.3)*vec2(43758.5453, 24634.6345));
