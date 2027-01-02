@@ -2,7 +2,7 @@
 // Les voiles prennent le vent du jeu (vent.js) et portent le fanion de la cité (fanion.js) ; repliées, elles se retroussent sous la vergue par leurs cargues, comme sur les vases.
 import * as THREE from '../lib/three.module.min.js';
 import { temps } from './troupes.js';
-import { uni } from './nature.js';
+import { MAT, uni, DENTELLE } from './nature.js';
 import { ombrer } from './ombres.js';
 import { texEcu, couleursFanion } from './fanion.js';
 
@@ -83,20 +83,23 @@ export class Rames {
 export class Sillages {
   constructor(sc, max = 16) {
     const g = this.g = new THREE.InstancedBufferGeometry(), P = new THREE.PlaneGeometry(1, 1, 6, 24); g.index = P.index; g.setAttribute('position', P.attributes.position); this.max = max; this.A = dyn(max, 4); this.B = dyn(max, 4); g.setAttribute('iA', this.A); g.setAttribute('iB', this.B); g.instanceCount = 0; this.n = 0;
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: temps, uBr: uni.bruit, uNu: uni.nuit },
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: temps, uBr: uni.bruit, uEc: { value: MAT.ecume }, uNu: uni.nuit },
       // iA : x, z, cap, vitesse (0 à 1) ; iB : demi-longueur, demi-largeur, virage, chemin fait
       vertexShader: `attribute vec4 iA, iB; varying vec2 vU; varying vec4 vI; varying float vD;
 #include <fog_pars_vertex>
 void main(){ float L = iB.x, l = iB.y; float y = mix(-4.2*L, 1.25*L, position.y+.5), x = position.x*2.*(l*2.2+max(0.,L-y)*.34); vU = vec2(x,y); vI = vec4(L,l,iA.w,0.); vD = iB.w; float d = max(0.,-y-L*.3); vec2 q = vec2(x+iB.z*d*d/L*.30, y), c = vec2(sin(iA.z),cos(iA.z)); vec4 mvPosition = modelViewMatrix*vec4(iA.x+q.x*c.y+q.y*c.x, .17, iA.y-q.x*c.x+q.y*c.y, 1.); gl_Position = projectionMatrix*mvPosition;
 #include <fog_vertex>
-}`, fragmentShader: `varying vec2 vU; varying vec4 vI; varying float vD; uniform sampler2D uBr; uniform float uT, uNu;
+}`, fragmentShader: `varying vec2 vU; varying vec4 vI; varying float vD; uniform sampler2D uBr, uEc; uniform float uT, uNu;
 #include <fog_pars_fragment>
-void main(){ float L = vI.x, l = vI.y, v = vI.z, x = abs(vU.x), y = vU.y; vec2 q = vec2(vU.x, y+vD); float n = texture2D(uBr, q*.055).g*.5+texture2D(uBr, q*.17+vec2(0.,uT*.03)).b*.5, n2 = texture2D(uBr, q.yx*.36-uT*.05).r;
+${DENTELLE}
+// r : la part de l'eau couverte d'écume. L'écume reste où elle est née pendant que le navire avance (q : l'eau, pas la coque), et se troue en vieillissant
+void main(){ float L = vI.x, l = vI.y, v = vI.z, y = vU.y; vec2 q = vec2(vU.x, y+vD); float n = texture2D(uBr, q*.055).g*.5+texture2D(uBr, q*.17+vec2(0.,uT*.03)).b*.5-.5, x = abs(vU.x)+n*(.5+.06*max(0.,L-y));
  float t = clamp(y/L,-1.,1.), w = l*pow(max(0.,1.-pow(abs(t),2.7)),.6), dq = abs(y) > L ? length(vec2(x, abs(y)-L)) : x-w; // distance à la coque
- float bord = smoothstep(1.5+v*1.6,.0,dq)*smoothstep(-.9,.0,dq)*(.34+.66*v)*(.6+.4*sin(uT*1.6+y*.5+n*6.));
- float av = L*1.02-y, ou = .7+av*.235, mo = smoothstep(.34+av*.022,.0,abs(x-ou))*smoothstep(3.3*L,.25*L,av)*step(0.,av)*v, mo2 = smoothstep(.25+av*.014,.0,abs(x-ou*.66-.4))*smoothstep(1.9*L,.2*L,av)*step(0.,av)*v*.6;
- float ar = -y-L*.86, tr = smoothstep(l*.95+ar*.05,l*.2,x)*smoothstep(3.2*L,.0,ar)*step(0.,ar)*v;
- float a = bord*smoothstep(.34,.58,n+.10)+(mo+mo2)*smoothstep(.40,.56,n*.55+n2*.45+.05)+tr*(smoothstep(.44,.62,n*.65+n2*.35)*.95+.16); a *= smoothstep(-4.2*L,-3.2*L,y); if(a < .012) discard; gl_FragColor = vec4(vec3(.90,.95,.94)*(1.-.86*uNu), min(1.,a)*.86);
+ float bord = smoothstep(1.3+v*2.4,.0,dq)*smoothstep(-.9,.0,dq)*(.36+.62*v)*(.72+.28*sin(uT*1.6+y*.5+n*12.));
+ float av = L*1.02-y, ou = .7+av*.235, de = ou-x, fu = smoothstep(3.3*L,.25*L,av)*step(0.,av), mo = smoothstep(-.30-av*.010,.10,de)*exp(-max(0.,de)/(.55+av*.055))*fu, mo2 = smoothstep(-.22,.08,de-ou*.34-.4)*exp(-max(0.,de-ou*.34-.4)/(.45+av*.035))*smoothstep(1.9*L,.2*L,av)*step(0.,av);
+ float ar = -y-L*.86, tr = smoothstep(l*1.05+ar*.06,l*.35,x)*exp(-max(0.,ar)/(1.25*L))*smoothstep(3.3*L,2.2*L,ar)*step(0.,ar);
+ float r = max(bord, max(max(mo*1.05, mo2*.72)*smoothstep(.06,.5,v), tr*smoothstep(.04,.45,v)*.95)); r = min(1., r*(1.+n*.9)); r *= smoothstep(-4.2*L,-3.2*L,y); if(r < .03) discard;
+ vec3 ti = dentelle(q*.105, q.yx*.29+.3); float px = length(fwidth(q)), a = ecume(r, ti.r, smoothstep(.05,.45,px)); if(a < .01) discard; gl_FragColor = vec4(vec3(.84,.91,.94)*mix(1., .70+.50*ti.b+.12*ti.g, smoothstep(.30,.05,px))*(1.-.86*uNu), min(1.,a)*.92);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 #include <fog_fragment>

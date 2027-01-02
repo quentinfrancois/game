@@ -1,8 +1,9 @@
 # La fumée du jeu : de vrais gaz calculés en volume, puis filmés.
-# python sim.py colonne|nuage|flamme|nappe graine echelle sortie.npz
+# python sim.py colonne|nuage|flamme|nappe|jet|gerbe|rouleau graine echelle sortie.npz
 #   colonne : la fumée d'une cheminée, qui monte sans fin (le film boucle)
 #   nuage   : la poussière soulevée d'un coup, qui roule au ras du sol, s'étale et se dissipe
 #   flamme, nappe : l’ancien feu, étroit ou large. Celui du jeu vient maintenant de outils/feu
+#   jet, gerbe, rouleau : l'écume. L'eau lancée en l'air se déchire en gouttes, tire l'air avec elle et retombe ; les plus fines restent et dérivent
 # chaque image garde la lumière reçue de droite, de gauche, d'en haut et de face, la matière traversée, et le mouvement jusqu'à l'image suivante
 import numpy as np, sys, time
 from numba import njit, prange, set_num_threads
@@ -13,6 +14,7 @@ AGITE, FIN = [float(v) for v in (sys.argv[6].split(',') if len(sys.argv) > 6 els
 if genre == 'colonne': X, Y, Z, NF, PAS, CHAUFFE, FONDU = int(104 * E), int(208 * E), int(104 * E), 32, max(1, round(5 * E)), int(330 * E), 10
 elif genre == 'flamme': X, Y, Z, NF, PAS, CHAUFFE, FONDU = int(84 * E), int(150 * E), int(66 * E), 64, max(1, round(2.2 * E)), int(110 * E), 10
 elif genre == 'nappe': X, Y, Z, NF, PAS, CHAUFFE, FONDU = int(156 * E), int(140 * E), int(62 * E), 64, max(1, round(2.2 * E)), int(110 * E), 10
+elif genre in ('jet', 'gerbe', 'rouleau'): X, Y, Z, NF, PAS, CHAUFFE, FONDU = int(144 * E), int(118 * E), int(144 * E), 16, 0, 0, 0
 else: X, Y, Z, NF, PAS, CHAUFFE, FONDU = int(144 * E), int(72 * E), int(144 * E), 16, 0, 0, 0
 
 @njit(inline='always', fastmath=True)
@@ -114,6 +116,51 @@ elif genre == 'colonne':
         haut = np.clip((gy / Y - .45) / .55, 0, 1); D *= 1 - (.0012 + .012 * haut) / E; D -= (.0002 + .0012 * haut) / E; D = np.maximum(D, 0); T *= 1 - .0045 / E
         if n >= CHAUFFE and (n - CHAUFFE) % PAS == 0: film.append(filmer(D, .5 * (U[1:] + U[:-1]) * PAS / X, .5 * (V[:, 1:] + V[:, :-1]) * PAS / Y, .115 / E))
         if n % 60 == 0: print(n, total, round(time.time() - t0), 'v', float(V.max()), 'd', float(D.sum()), flush=True)
+elif genre in ('jet', 'gerbe', 'rouleau'):
+    # l'eau part en nappes : des gouttes voisines au départ ont presque la même vitesse, et la nappe se troue puis s'effile en tombant.
+    # Les grosses suivent leur élan ; les fines sont freinées par l'air, l'entraînent, et finissent en brume
+    N, DUR = int(900e3 * (E / 1.25) ** 3), int((118 if genre == 'rouleau' else 98) * E); quand = np.round(1 + (DUR - 2) * (np.arange(NF) / (NF - 1)) ** 1.25).astype(int); GR = (.072 if genre != 'rouleau' else .085) / E; A = lambda *t: rng.random(t)
+    def grille(n, o=5): q = bruit((n, n, n), 4, o, .74); return gaussian_filter(q, .6) / q.std()
+    def lire_(g, a, b, c): n = g.shape[0]; return map_coordinates(g, [np.mod(v, 1) * (n - 1) for v in (a, b, c)], order=1).astype(f32)
+    G = [grille(96) for _ in range(3)]; J = {'jet': 15, 'gerbe': 24, 'rouleau': 46}[genre]; qui = np.minimum((A(N) ** (1.25 if genre != 'rouleau' else 1) * J).astype(int), J - 1); a, r, h = A(N), np.sqrt(A(N)), A(N); u_, v_ = r * np.cos(a * 6.2832), r * np.sin(a * 6.2832)
+    nj = [lire_(g, .5 + .24 * u_ + qui * .137, .5 + .24 * v_ + qui * .311, h * .22 + qui * .73) for g in G]
+    if genre == 'jet': ang, pen, vit_, lar, t0j = A(J) * 6.2832, .03 + .36 * A(J) ** 1.2, 1.1 + 2.3 * A(J), 3 + 6 * A(J), 20 * A(J) ** 1.3; X0, Z0 = rng.normal(0, 7, J), rng.normal(0, 7, J); duree = 9
+    elif genre == 'gerbe': ang, pen, vit_, lar, t0j = np.arange(J) / J * 6.2832 + rng.normal(0, .30, J), .12 + .62 * A(J), 1.0 + 1.75 * A(J) ** 1.2, 3 + 6 * A(J), 16 * A(J) ** 1.3; X0, Z0 = 11 * A(J) ** .5 * np.cos(ang), 11 * A(J) ** .5 * np.sin(ang); duree = 9
+    else: ang, pen, vit_, lar, t0j = A(J) * 6.2832, .2 + .8 * A(J), .55 + 1.10 * A(J) ** 1.5, 4 + 7 * A(J), 56 * A(J) ** 1.3; X0, Z0 = ((rng.permutation(J) + A(J)) / J - .5) * 96, rng.normal(0, 8, J); duree = 20
+    c_, s_ = np.cos(ang), np.sin(ang); p_ = pen[qui] * (.35 + .9 * r) ; a_ = ang[qui] + .9 * u_; q_ = vit_[qui] * np.clip(1 + .20 * nj[0] - .28 * r * r - (.22 * h if genre != 'rouleau' else 0), .15, 1.6) * (1 + .02 * rng.normal(0, 1, N)) ; P = np.stack([X0[qui] * E + lar[qui] * E * u_ + cx, 1.5 * E * A(N), Z0[qui] * E + lar[qui] * E * v_ + cz], 1).astype(f32)
+    VP = np.stack([q_ * np.sin(p_) * np.cos(a_) + (.15 * nj[1] + .03 * rng.normal(0, 1, N)) * vit_[qui], np.maximum(.05, q_ * np.cos(p_)), q_ * np.sin(p_) * np.sin(a_) + (.15 * nj[2] + .03 * rng.normal(0, 1, N)) * vit_[qui]], 1).astype(f32); nait = ((t0j[qui] + duree * h) * E).astype(f32)
+    fin_ = A(N) ** (5.5 if genre == 'rouleau' else 2.2); mur = (nait + ((2 + 34 * A(N)) * E if genre != 'rouleau' else 0)).astype(f32); TAU = ((1 / (.006 + .42 * fin_ ** 2)) * E * .6).astype(f32); POI = (1.25 - .55 * fin_).astype(f32); chute = (1 - .93 * fin_ ** .5).astype(f32)  # les fines tombent à peine ; dans une gerbe, elles ne se détachent des nappes qu'en route (mur)
+    @njit(fastmath=True)
+    def deposer(P, VP, nait, POI, n, D, MX, MY, MZ):
+        nx, ny, nz = D.shape
+        for i in range(len(P)):
+            if nait[i] > n or P[i, 1] < 0: continue
+            x, y, z = P[i, 0] - .5, P[i, 1] - .5, P[i, 2] - .5; a, b, c = int(np.floor(x)), int(np.floor(y)), int(np.floor(z))
+            if a < 1 or b < -1 or c < 1 or a > nx - 3 or b > ny - 3 or c > nz - 3: continue
+            u, v, w = x - a, y - b, z - c
+            for p in range(2):
+                for q in range(2):
+                    if b + q < 0: continue
+                    for r in range(2): e = POI[i] * (u if p else 1 - u) * (v if q else 1 - v) * (w if r else 1 - w); D[a + p, b + q, c + r] += e; MX[a + p, b + q, c + r] += e * VP[i, 0]; MY[a + p, b + q, c + r] += e * VP[i, 1]; MZ[a + p, b + q, c + r] += e * VP[i, 2]
+    @njit(parallel=True, fastmath=True)
+    def voler(P, VP, nait, TAU, chute, mur, n, U, V, W, g):
+        for i in prange(len(P)):
+            if nait[i] > n or P[i, 1] < 0: continue
+            x, y, z = P[i]; u, v, w = vit(U, V, W, x, y, z); f = 1 - np.exp(-1 / TAU[i]) if n > mur[i] else .002; ch = chute[i] if n > mur[i] else 1.
+            VP[i, 0] += (u - VP[i, 0]) * f; VP[i, 1] += (v - VP[i, 1]) * f - g * ch; VP[i, 2] += (w - VP[i, 2]) * f
+            b = .022 + .08 * f; VP[i, 0] += np.random.normal() * b; VP[i, 1] += np.random.normal() * b * .7; VP[i, 2] += np.random.normal() * b  # les gouttes se heurtent et se dispersent
+            P[i, 0] += VP[i, 0]; P[i, 1] += VP[i, 1]; P[i, 2] += VP[i, 2]
+            if P[i, 1] < 0: P[i, 1] = -99
+    for n_, a in ((5, .5), (11, .5), (23, .35)): m = np.exp(-(((gx - cx) / (50 * E)) ** 2 + (gy / (60 * E)) ** 2 + ((gz - cz) / (50 * E)) ** 2)).astype(f32) * a * .55; U[1:] += AGITE * bruit((X, Y, Z), n_, 1) * m; V[:, 1:] += AGITE * bruit((X, Y, Z), n_, 1) * m; W[:, :, 1:] += AGITE * bruit((X, Y, Z), n_, 1) * m
+    projeter(U, V, W); ENTR = f32(.010 if genre == 'rouleau' else .0025)
+    for n in range(DUR):
+        voler(P, VP, nait, TAU, chute, mur, n, U, V, W, f32(GR)); D[:] = 0; MX, MY, MZ = (np.zeros((X, Y, Z), f32) for _ in 'xyz'); deposer(P, VP, nait, POI, n, D, MX, MY, MZ); d = np.clip(D * ENTR, 0, .5); w_ = 1 / (D + 1e-4); ux, uy, uz = MX * w_, MY * w_, MZ * w_
+        for A_, m_, ax in ((U, ux, 0), (V, uy, 1), (W, uz, 2)): B = np.moveaxis(A_, ax, 0); dm, mm = np.moveaxis(d, ax, 0), np.moveaxis(m_, ax, 0); e = .5 * (dm[1:] + dm[:-1]); B[1:-1] += (.5 * (mm[1:] + mm[:-1]) - B[1:-1]) * e
+        projeter(U, V, W); k = f32(1 - .006 / E); U, V, W = porter(U, U, V, W, FU) * k, porter(V, U, V, W, FV) * k, porter(W, U, V, W, FW) * k
+        for i in np.nonzero(quand == n)[0]:
+            s = (quand[min(NF - 1, i + 1)] - n) / (X * .84); w = .60; c = int(140 * E); y0 = {'jet': 44, 'gerbe': 36, 'rouleau': 24}[genre] * E; L = gaussian_filter(D, .42); M_ = [gaussian_filter(q, .9) / (gaussian_filter(D, .9) + 1e-3) for q in (MX, MY, MZ)]
+            film.append(filmer(incline(L, w, c, y0)[:, :, ::-1], incline(M_[0], w, c, y0)[:, :, ::-1] * s, incline(M_[1] * np.cos(w) - M_[2] * np.sin(w), w, c, y0)[:, :, ::-1] * s, .055 / E))
+        if n % 30 == 0: print(n, DUR, round(time.time() - t0), 'v', float(VP[:, 1].max()), 'd', float(D.sum()), 'haut', float(P[:, 1].max() / E), flush=True)
 else:
     # le sol piétiné : des plaques de poussière molles, prises dans un air déjà brassé à toutes les échelles
     DUR = int(150 * E); quand = np.round(4 * E + (DUR - 5 * E) * (np.arange(NF) / (NF - 1)) ** 1.25).astype(int); H = int(30 * E)
