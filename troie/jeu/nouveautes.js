@@ -3,6 +3,9 @@
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
   ['2027-01-02', 'Huit femmes fidèles à leur portrait', 'Thétis, Idaia et les nymphes : nez, yeux, lèvres et cheveux refaits d’après leur portrait, diadèmes et bijoux ciselés, maquillage léger, robes fendues. Relance la première mission.', 'campagne'],
+  ['2027-01-02', 'Athéna te guide pas à pas', 'La première mission apprend tout, une chose à la fois : se battre, bâtir ta cité, mener Achille à cheval. Athéna montre le geste, attend, et te le dit quand c’est réussi.', 'campagne'],
+  ['2027-01-02', 'Thétis surgit de la mer', 'La première scène s’ouvre dans le noir, l’orchestre monte, et la mer se soulève, luit et s’ouvre en deux ailes d’eau. Les Néréides, ses sœurs, l’entourent. Relance la première mission.', 'campagne'],
+  ['2027-01-02', 'Ta lance renverse tout', 'En selle, la lance est ta seule arme : elle suit ton doigt et fait tomber tout ce qu’elle touche, hommes, bêtes et murs. Lance-la, le temps se retient. À l’arrêt, caresse ton cheval ; et « Bâtir » reste à portée.', 'essai'],
   ['2027-01-02', 'Une nature qui ne change plus à ton passage', 'Arbres, buissons, herbe et fleurs refaits rameau par rameau : la même forme de loin comme de près. Incarne un héros et galope vers un olivier ou un champ de lavande.', 'essai'],
   ['2027-01-02', 'Les personnages ont une voix', 'Thétis, Achille, Ulysse et les autres disent leurs répliques, chacun avec sa voix. Pour les couper : pause, « Voix des personnages ». Relance la première mission.', 'campagne'],
   ['2027-01-02', 'L’eau écume, gronde et tombe des falaises', 'Quatorze cascades autour de la plaine et sur la mer, de l’écume blanche partout où l’eau se brise, et chaque vague a son bruit. Promène-toi le long du rivage et des falaises.', 'essai'],

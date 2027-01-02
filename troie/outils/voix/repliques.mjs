@@ -4,7 +4,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const jeu = fileURLToPath(new URL('../../jeu/', import.meta.url)), sons = fileURLToPath(new URL('../../sons/voix/', import.meta.url));
-const FICHIERS = { plage: 'premier.js' };
+const FICHIERS = { plage: 'premier.js' }; const GUIDEES = new Set(['plage']);
 const mission = process.argv[2] || 'plage', lire = f => readFileSync(jeu + f, 'utf8');
 
 export function repliques(mission) {
@@ -15,7 +15,12 @@ export function repliques(mission) {
   for (const m of s.matchAll(/carton\(\{ mot: 1, titre: '([^']*)'/g)) noter(m.index, 'demodocos', m[1]); // les phrases sur fond noir
   const Q = s.indexOf('const QUIZ = ['); if (Q > 0) for (const m of s.slice(Q, s.indexOf('\n];', Q)).matchAll(/^ {2}\['([^']*)', \[\[.*?\]\], '([^']*)'\]/gm)) { noter(Q, 'idaia', m[1]); noter(Q, 'idaia', 'Oui. ' + m[2]); noter(Q, 'idaia', 'Non. ' + m[2]); }
   for (const m of s.matchAll(/\['(\w+)', n === 3 \? '([^']*)' : n \? '([^']*)' : '([^']*)'/g)) for (const t of m.slice(2)) noter(m.index, m[1], t);
-  return L.sort((a, b) => a[0] - b[0]).map(l => l.slice(1));
+  return L.sort((a, b) => a[0] - b[0]).map(l => l.slice(1)).concat(GUIDEES.has(mission) ? lecons() : []);
+}
+// les leçons d'Athéna (jeu/lecons.js) : toutes les phrases entières du fichier, et celles que `batir` compose avec le nom du bouton
+function lecons() {
+  const s = lire('lecons.js').replace(/^\s*\/\/.*$/gm, ''), L = new Set(); for (const m of s.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) if (!/\b(?:t|mot): $/.test(s.slice(0, m.index)) && / /.test(m[1]) && /^[A-ZÀ-Ý«]/.test(m[1]) && /[.!?]$/.test(m[1])) L.add(m[1]);
+  for (const m of s.matchAll(/batir\('\w+', '\w+', '[^']*', '([^']*)'/g)) { L.add(`Maintenant, touche « ${m[1]} ».`); L.add(`Ce n’est pas celui-là. Touche la croix, et nous allons chercher « ${m[1]} ».`); } return [...L].map(t => ['athena', t]);
 }
 if (process.argv.includes('--bouche')) {
   const s = lire('paroles.js'), bout = s.slice(s.indexOf('const LETTRES'), s.indexOf('// l\'horloge des visages')), dire = new Function(bout + '; return dire_;')();

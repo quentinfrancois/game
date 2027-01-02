@@ -8,18 +8,18 @@ const soldats = j => j.bats.filter(b => b.camp && !b.civ && !b.decor && !b.haut 
 
 // quand : 'avant' ou 'apres' le signal ; fait : le geste est accompli ; doigt : ce que la main montre
 const LECONS = [
-  { quand: 'avant', t: 'Choisis une troupe', d: 'Je suis Zeus, et je vais t’apprendre la guerre. Touche un de tes régiments : il est à tes ordres.', doigt: 'toucher', fait: u => [...u.sel].some(b => b.camp && !b.civ) },
-  { quand: 'avant', t: 'Place-la', d: 'Bien. Pose le doigt sur elle et fais-la glisser. L’ennemi attend : rien ne bouge avant ton signal.', doigt: 'glisser', fait: u => u.ecole.geste === 'place' },
-  { quand: 'avant', t: 'Regarde autour de toi', d: 'Glisse un doigt sur le terrain : la carte bouge, tes hommes non. Écarte deux doigts pour t’approcher.', doigt: 'carte', fait: u => u.ecole.geste === 'carte' },
-  { quand: 'avant', t: 'Qui bat qui', d: 'Retiens ma loi : les lances battent les cavaliers, les cavaliers les archers, les archers les épées, et les épées les lances.', montre: '#tactique .qui', suite: 'Compris' },
-  { quand: 'avant', t: 'Lance la bataille', d: 'Regarde-les, là-bas. Quand tu es prêt, touche « Donner le signal » : ils marcheront sur toi.', montre: '#force .signal', fait: u => u.jeu.gbP },
-  { quand: 'apres', t: 'Trace sa route', d: 'Pour toi, je ralentis le temps. Touche une troupe, puis glisse depuis elle jusqu’où elle doit aller.', doigt: 'fleche', fait: u => u.ecole.geste === 0 || u.ecole.geste === 5 },
-  { quand: 'apres', t: 'Attaque', d: 'Glisse maintenant de ta troupe jusque sur un ennemi. À portée, elle crie, baisse ses lances et charge : son premier choc est terrible. Flèche rouge, danger : cet ennemi-là bat ta troupe.', doigt: 'viser', fait: u => u.ecole.geste === 5 },
-  { quand: 'apres', t: 'Protège les tiens', d: 'Glisse d’une troupe jusque sur une autre des tiennes. La flèche devient bleue : elle l’entoure, boucliers levés, et la suit partout.', doigt: 'proteger', fait: u => u.ecole.geste === 'protege' },
-  { quand: 'apres', t: 'Appelle ses semblables', d: 'Touche deux fois de suite une troupe : toutes celles du même type, à l’écran, se joignent à elle.', doigt: 'doubler', fait: u => u.ecole.geste === 'semblables' },
-  { quand: 'apres', t: 'Ensemble', d: 'Touche le sol pour tout relâcher. Laisse ensuite le doigt appuyé dessus, et entoure plusieurs troupes : elles partiront ensemble.', doigt: 'entourer', fait: u => u.ecole.geste === 'entoure' },
-  { quand: 'apres', t: 'Replie-toi', d: 'Glisse hors de ta troupe, puis reviens sur elle : la flèche bleue l’entoure. Elle recule, serre les rangs, et les coups ricochent sur le bronze. Juste avant une charge, les chevaux s’y brisent.', doigt: 'replier', fait: u => u.ecole.geste === 'replie' },
-  { quand: 'apres', t: 'À toi de mener', d: 'Le sablier arrête presque le temps, et le drapeau appelle ta réserve, une seule fois. Montre-toi digne de moi.', montre: '#bataille .sab_, #bataille .res_', suite: 'À moi de jouer' },
+  { quand: 'avant', t: 'Choisis une troupe', d: 'Je suis Zeus, et je veille sur toi. Nous allons apprendre ensemble, sans nous presser. Touche une de tes troupes : elle se met à tes ordres.', doigt: 'toucher', fait: u => [...u.sel].some(b => b.camp && !b.civ), bravo: 'Très bien. Ces hommes te suivront partout.' },
+  { quand: 'avant', t: 'Place-la', d: 'Appuie sur elle, et fais-la glisser. Prends ton temps : l’ennemi ne bougera pas avant ton signal.', doigt: 'glisser', fait: u => u.ecole.geste === 'place', bravo: 'Parfait. Une bonne place vaut cent hommes.' },
+  { quand: 'avant', t: 'Regarde autour de toi', d: 'Glisse un doigt sur le terrain : la vue se déplace, tes hommes ne bougent pas. Écarte deux doigts pour t’approcher.', doigt: 'carte', fait: u => u.ecole.geste === 'carte', bravo: 'Voilà. Tu vois la plaine comme je la vois.' },
+  { quand: 'avant', t: 'Qui bat qui', d: 'Un secret, rien que pour toi : les lances battent les cavaliers, les cavaliers les archers, les archers les épées, et les épées les lances.', montre: '#tactique .qui', suite: 'Compris' },
+  { quand: 'avant', t: 'Lance la bataille', d: 'Respire. Quand tu voudras, touche « Donner le signal » : ils marcheront vers toi, et je serai là.', montre: '#force .signal', fait: u => u.jeu.gbP },
+  { quand: 'apres', t: 'Trace sa route', d: 'Je ralentis le temps pour toi. Appuie sur une troupe, et glisse jusqu’où elle doit aller.', doigt: 'fleche', fait: u => u.ecole.geste === 0 || u.ecole.geste === 5, bravo: 'Bien ! Elle y va.' },
+  { quand: 'apres', t: 'Attaque', d: 'Glisse de ta troupe jusque sur un ennemi : elle charge, et son premier choc est terrible. Si la flèche est rouge, choisis plutôt un autre ennemi.', doigt: 'viser', fait: u => u.ecole.geste === 5, bravo: 'Quelle charge ! Tu as l’œil.' },
+  { quand: 'apres', t: 'Protège les tiens', d: 'Glisse d’une troupe jusque sur une autre des tiennes. La flèche devient bleue : elle l’entoure, boucliers levés, et la suit partout.', doigt: 'proteger', fait: u => u.ecole.geste === 'protege', bravo: 'Beau geste. Ils ne l’oublieront pas.' },
+  { quand: 'apres', t: 'Appelle ses semblables', d: 'Touche deux fois de suite une troupe : toutes celles du même type, à l’écran, se joignent à elle.', doigt: 'doubler', fait: u => u.ecole.geste === 'semblables', bravo: 'Les voilà réunies, et toutes à toi.' },
+  { quand: 'apres', t: 'Ensemble', d: 'Touche le sol pour tout relâcher. Laisse ensuite le doigt appuyé dessus, et entoure plusieurs troupes : elles partiront ensemble.', doigt: 'entourer', fait: u => u.ecole.geste === 'entoure', bravo: 'C’est ça. Une seule armée, une seule volonté.' },
+  { quand: 'apres', t: 'Replie-toi', d: 'Une troupe souffre ? Glisse hors d’elle, puis reviens sur elle : elle recule, serre les rangs, et les coups ricochent sur le bronze.', doigt: 'replier', fait: u => u.ecole.geste === 'replie', bravo: 'Savoir reculer, c’est déjà savoir gagner.' },
+  { quand: 'apres', t: 'À toi de mener', d: 'Tu sais tout ce qu’il faut. Le sablier arrête presque le temps, et le drapeau appelle ta réserve, une seule fois. Je suis fier de toi.', montre: '#bataille .sab_, #bataille .res_', suite: 'À moi de jouer' },
 ];
 
 export const Ecole = {
@@ -27,7 +27,7 @@ export const Ecole = {
   finirEcole() { if (!this.ecole) return; const lent = this.ecole.lent; this.ecole = null; retenir(); $('ecole')?.remove(); $('main_')?.remove(); document.body.classList.remove('ecole'); for (const e of document.querySelectorAll('.montre')) e.classList.remove('montre'); if (lent) this.penser(false); },
   penser(v) { this.pense_ = v; $('bataille')?.querySelector('.sab_')?.classList.toggle('on', v); },
   poserLecon() {
-    const o = this.ecole, l = LECONS[o.i]; o.geste = null; o.t = 0; let E = $('ecole'); if (!E) { E = document.createElement('div'); E.id = 'ecole'; E.className = 'hud parch'; E.setAttribute('role', 'dialog'); E.setAttribute('aria-label', 'Apprendre la bataille'); $('gauche').prepend(E); E.onclick = e => { const b = e.target.closest('button'); if (!b) return; this.son.jouer('touche'); b.dataset.e === 'passer' ? this.finirEcole() : this.leconSuivante(); }; }
+    const o = this.ecole, l = LECONS[o.i]; o.geste = null; o.t = 0; o.bravo = 0; let E = $('ecole'); if (!E) { E = document.createElement('div'); E.id = 'ecole'; E.className = 'hud parch'; E.setAttribute('role', 'dialog'); E.setAttribute('aria-label', 'Apprendre la bataille'); $('gauche').prepend(E); E.onclick = e => { const b = e.target.closest('button'); if (!b) return; this.son.jouer('touche'); b.dataset.e === 'passer' ? this.finirEcole() : this.leconSuivante(); }; }
     E.innerHTML = `<img class="tete" src="portraits/zeus.webp" alt="Zeus"><small>Zeus, leçon ${o.i + 1} sur ${LECONS.length}</small><b>${l.t}</b><p>${l.d.replace(/ (?=[:;!?»])/g, '\u00a0')}</p><nav><button data-e="passer">Passer</button>${l.suite ? `<button class="or" data-e="suite">${l.suite}</button>` : ''}</nav>`; document.body.classList.add('ecole');
     for (const e of document.querySelectorAll('.montre')) e.classList.remove('montre'); if (l.montre) for (const e of document.querySelectorAll(l.montre)) e.classList.add('montre');
     if (l.doigt === 'viser') this.viser(PLAINE.x, PLAINE.z + (this.jeu.grec ? 12 : -12), 112); // l'ennemi et les nôtres dans la même vue
@@ -37,9 +37,11 @@ export const Ecole = {
   // appelée à chaque image
   majEcole() {
     const j = this.jeu, pret = j.gb && !j.demo && !this.intro_ && !j.fin; if (!this.ecole) { if (pret && !j.gbP && !j.ecoleVue) { j.ecoleVue = 1; if (!connue() && !this.enChoeur?.()) this.ouvrirEcole(); } return; }
-    if (!pret) { if (j.fin || j.demo) this.finirEcole(); return; } const o = this.ecole; let l = LECONS[o.i]; if (l.quand === 'avant' && j.gbP) { o.i = LECONS.findIndex(q => q.quand === 'apres'); this.poserLecon(); l = LECONS[o.i]; }
-    if (l.fait?.(this)) { this.son.jouer('ordre'); return this.leconSuivante(); } this.montrerGeste(l);
+    if (!pret) { if (j.fin || j.demo) this.finirEcole(); return; } const o = this.ecole; let l = LECONS[o.i]; if (o.bravo) { if (performance.now() > o.bravo) this.leconSuivante(); return; } if (l.quand === 'avant' && j.gbP) { o.i = LECONS.findIndex(q => q.quand === 'apres'); this.poserLecon(); l = LECONS[o.i]; }
+    if (l.fait?.(this)) { if (!l.bravo) { this.son.jouer('ordre'); return this.leconSuivante(); } return this.reussirEcole_(l); } this.montrerGeste(l);
   },
+  // le geste est bon : Zeus le dit, une couronne de laurier le montre, et la leçon suivante attend qu'on l'ait lu
+  reussirEcole_(l) { const o = this.ecole, E = $('ecole'); this.styleG_(); this.son.jouer('pret'); navigator.vibrate?.([14, 60, 22]); this.laurier_('Bien joué !', true); if (E) E.querySelector('p').textContent = l.bravo.replace(/ (?=[:;!?»])/g, '\u00a0'); $('main_')?.remove(); o.bravo = performance.now() + 2300; },
   // la main : posée sur une vraie troupe, elle refait le geste en boucle
   montrerGeste(l) {
     if (l.montre) for (const e of document.querySelectorAll(l.montre)) if (!e.classList.contains('montre')) e.classList.add('montre'); let M = $('main_'); if (!l.doigt || l.montre && this.sel.size) { M?.remove(); return; } if (!M) { M = document.createElement('div'); M.id = 'main_'; M.innerHTML = '<i></i><svg viewBox="0 0 32 40" aria-hidden="true"><path d="M11 21V6.500a3 3 0 0 1 6 0V16l8.200 1.700a4 4 0 0 1 3.200 4.400l-1 8.400A8 8 0 0 1 19.500 37.500h-3.200a8 8 0 0 1-6.300-3.100l-6.400-8.300a2.700 2.700 0 0 1 4-3.600Z" fill="#fffaf0" stroke="#20120a" stroke-width="2" stroke-linejoin="round"/></svg>'; document.body.append(M); }

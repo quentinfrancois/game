@@ -242,6 +242,8 @@ export const Visee = {
   /* ----- viser : on tire le bras ----- */
   // la course du doigt pour la portée entière, toujours la même : un même geste donne un même tir
   course_() { return borne(this.H * .24, 96, 210); },
+  // le geste, à l'écran, qui enverrait la pierre de `a` en (x, z) : [départ, arrivée] ; Athéna le montre
+  gesteTir_(a, x, z) { const y = a.y + a.hE, e = this.ecran(a.x, y, a.z), f = this.ecran(x, y, z); if (!e || !f) return null; const d = H_(x - a.x, z - a.z); let u = 0, v = 1; for (let i = 0; i < 14; i++) { const k = (u + v) / 2; jet_(k) < d ? u = k : v = k; } const l = Math.hypot(f[0] - e[0], f[1] - e[1]) || 1, m = MORT + v * (this.course_() - MORT); return [[e[0], e[1]], [e[0] - (f[0] - e[0]) / l * m, e[1] - (f[1] - e[1]) / l * m]]; },
   // le point visé par l'écran, à la hauteur y
   surPlan_(px, py, y) { const C = this.camera, a = new THREE.Vector3(px / this.W * 2 - 1, 1 - py / this.H * 2, .5).unproject(C).sub(C.position).normalize(), k = a.y < -.02 ? (y - C.position.y) / a.y : 0; return k > 0 && k < 900 ? [C.position.x + a.x * k, C.position.z + a.z * k] : null; },
   debutTir(p) {
