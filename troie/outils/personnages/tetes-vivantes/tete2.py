@@ -2,12 +2,18 @@
 # avec ses expressions : paupières, mâchoire, sourire, lèvres, sourcils. Rend tous les points du corps, yeux, dents et langue compris.
 import sys;sys.path.insert(0,'/tmp/mh2');sys.path.insert(0,'/tmp/tete3d')
 import numpy as np;from base2 import tri;from outils3d import TPS,procruste,lisser,normales
-B=dict(np.load('/tmp/mh2/base.npz'));R0=np.load('/tmp/mh2/reperes.npz')
+import os;HOM=os.environ.get('HOMME')=='1';B=dict(np.load('/tmp/mh4/b2.npz' if HOM else '/tmp/mh2/base.npz'));R0=dict(np.load('/tmp/mh4/r2.npz' if HOM else '/tmp/mh2/reperes.npz'))
 OVALE=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]
-ME=np.load('/tmp/mh2/marges.npz');DOUX=.28 # et la bouche garde un soupçon de sourire
-REPOS=-.01 # au repos, la paupière couvre le haut de l'iris
+ME=dict(np.load('/tmp/mh2/marges.npz'));DOUX=0. if HOM else .08 # et la bouche garde un soupçon de sourire
+NARINES=B['narines'].astype(float)
+REPOS=.07 # au repos, la paupière couvre le haut de l'iris
 # l'intérieur de la bouche : sa propre île sur la planche d'origine
 DEDANS=(lambda q:(q[:,0]>.755)&(q[:,1]<.145))(B['vt'][B['ft']].mean(1))&(abs(B['x'][B['f']].mean(1)[:,0])<.1) # le bout d'un doigt partage ce coin de la planche
+def _bouche(D):
+    """les narines partagent ce coin de la planche : on ne garde que la bouche, la plus grande pièce d'un seul tenant"""
+    from scipy.sparse import csr_matrix;from scipy.sparse.csgraph import connected_components
+    f=B['f'][D];n=len(B['x']);a=np.r_[f[:,0],f[:,1],f[:,2]];b=np.r_[f[:,1],f[:,2],f[:,3]];c=connected_components(csr_matrix((np.ones(len(a)),(a,b)),(n,n)),directed=False)[1][f[:,0]];k,m=np.unique(c,return_counts=True);r=D.copy();r[D]=c==k[m.argmax()];return r
+DEDANS=_bouche(DEDANS)
 # chaque expression du jeu : un mélange d'unités du visage
 EXPR=dict(
  cligne=dict(eyeBlinkLeft=1.,eyeBlinkRight=1.),
@@ -20,14 +26,15 @@ EXPR=dict(
  leve=dict(browInnerUp=.8,browOuterUpLeft=.8,browOuterUpRight=.8,eyeWideLeft=.25,eyeWideRight=.25),
  fronce=dict(browDownLeft=.8,browDownRight=.8,noseSneerLeft=.12,noseSneerRight=.12),
  plisse=dict(eyeSquintLeft=1.,eyeSquintRight=1.))
+from nezsculpt import sculpter;N_FIN=19158 # les points ajoutés autour du nez (affiner.py)
 def anneau(g):return np.unique(B[g])
 OL,OR_=anneau('g_helper-l-eye'),anneau('g_helper-r-eye');DH,DB,LA=anneau('g_helper-upper-teeth'),anneau('g_helper-lower-teeth'),anneau('g_helper-tongue')
-def bord_oeil(s):
+def _bord_oeil(s):
     """le bord libre des paupières : les points du corps les plus proches du globe, autour de l'ouverture"""
     x=B['x'];F=B['f'];c=x[OL if s>0 else OR_].mean(0);return c
 def globe(c,r,seg=28):
     """un œil rond et lisse ; rend points, faces et place sur l'iris (1 = bord de l'iris)"""
-    ri=.00605;ai=np.arcsin(ri/r);A=np.r_[0,ai*.25,ai*.45,ai*.72,ai*.97,ai*1.06,np.linspace(ai*1.35,1.75,8)];P=[[0,0,1.]];Q=[[0,0]];F=[];k0=1
+    ri=.00635;ai=np.arcsin(ri/r);A=np.r_[0,ai*.25,ai*.45,ai*.72,ai*.97,ai*1.06,np.linspace(ai*1.35,1.75,8)];P=[[0,0,1.]];Q=[[0,0]];F=[];k0=1
     for i,a in enumerate(A[1:]):
         t=np.arange(seg)/seg*2*np.pi+(i%2)*np.pi/seg;P+=list(np.c_[np.sin(a)*np.cos(t),np.sin(a)*np.sin(t),np.full(seg,np.cos(a))]);Q+=list(np.c_[np.cos(t),np.sin(t)]*(a/ai));j=np.arange(seg);n=(j+1)%seg
         if i==0:F+=list(np.c_[np.zeros(seg,int),1+j,1+n])
@@ -44,15 +51,33 @@ def clore(v):
     for c in(0,1):
         q=o[ha==bool(c)];dq=d[ha==bool(c)];kk=k[(v[k,1]>yk)==bool(c)];w=np.exp(-(np.linalg.norm(v[kk][:,None]-v[q][None],axis=-1)/.0032)**2);out[kk]=v[kk]+(w[:,:,None]*dq[None]).sum(1)/np.maximum(w.sum(1),1e-9)[:,None]*w.max(1)[:,None]
     return out
+CANON=dict(tiers=.0600,force=.85)
+def canons(Q,n):
+    """les proportions des dessinateurs : le nez prend un tiers du visage, le bas un tiers ; l'aile du nez tombe sous le coin de l'œil ; entre les yeux, la place d'un œil ; la fente des lèvres au tiers du bas ; les commissures sous le bord des iris"""
+    from scipy.interpolate import PchipInterpolator as Pc
+    Q=Q.copy();f=CANON['force'];so=Q[[105,334,52,282],1].mean();ne,bo,me=Q[2,1],Q[13,1],Q[152,1];T3=CANON['tiers']*(1.06 if HOM else 1.)
+    n1=so-(so-ne)+f*max(0,(so-ne)-T3);b1=(ne-me)-f*max(0,(ne-me)-T3);m1=n1-b1;o1=n1-b1*((ne-bo)/(ne-me)*.5+.5*.335);hi=Q[168,1]
+    dy=Pc([me-.06,me,bo,ne,hi,hi+.1],[m1-me,m1-me,o1-bo,n1-ne,0,0]);Q[:,1]+=dy(np.clip(Q[:,1],me-.059,hi+.09))
+    # les yeux : un peu plus grands, et l'écart se rapproche de la largeur d'un œil
+    oe=((abs(Q[33,0]-Q[133,0])+abs(Q[263,0]-Q[362,0]))/2);ec=abs(Q[133,0]-Q[362,0]);de=.5*max(0,ec-oe*1.05)/2*(0 if HOM else 1)
+    for a_,b_ in((33,133),(263,362)):
+        c=(Q[a_]+Q[b_])/2;g=np.exp(-(((Q[:,:2]-c[:2])/[.023,.020])**2).sum(1));Q[:,0]-=np.sign(c[0])*de*g
+        if not HOM:g=np.exp(-(((Q[:,:2]-c[:2]+[np.sign(c[0])*de,0])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*[.03,.03,0]*g[:,None]
+    # le nez : d'une aile à l'autre, l'écart des yeux
+    ec=abs(Q[133,0]-Q[362,0]);la=abs(Q[129,0]-Q[358,0]);k=1-f*max(0,1-ec*(1.10 if HOM else {'dryade':1.10}.get(n,1.0))/la);y1=Q[1,1];g=np.exp(-((Q[:,1]-y1+.003)/.011)**2)+.45*np.exp(-((Q[:,1]-y1-.016)/.010)**2);g=np.clip(g,0,1)*lisser(-abs(Q[:,0]),-.030,-.021);Q[:,0]*=1-(1-k)*g
+    return Q
 def fabriquer(n,sym=.8,lisse=.0015):
     z=np.load(f'/tmp/tete3d/r/{n}-tete.npz');Q=z['q'].astype(float);q=R0['q'].astype(float).copy();ok=R0['ok'];x=B['x'].astype(float)
     from scipy.spatial.distance import cdist
     # repères symétriques des deux côtés
     m=cdist(q*[-1,1,1],q).argmin(1);m2=cdist(Q*[-1,1,1],Q).argmin(1);q=(q+q[m]*[-1,1,1])/2;Qs=(Q+Q[m]*[-1,1,1])/2;Q=Qs*sym+Q*(1-sym);Q[:,0]-=np.median(Q[[1,4,9,8,168,152,10,0,17],0])
+    if HOM:Q=Q+np.array([0,.0104,-.0113]) # les yeux à la hauteur que les casques et les regards attendent
     # un peu de grâce : les yeux à peine plus grands, le nez et la mâchoire plus fins, les commissures qui remontent
     for a_,b_ in((33,133),(263,362)):
-        c=(Q[a_]+Q[b_])/2;g_=np.exp(-(((Q[:,:2]-c[:2])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*[.12,.22,0]*g_[:,None]
-    g_=np.exp(-((Q[:,1]-Q[1,1]+.002)/.012)**2)*(abs(Q[:,0])<.024);Q[:,0]*=1-.07*g_;g_=lisser(-Q[:,1],-Q[13,1]-.012,-Q[152,1]-.004)*(abs(Q[:,0])>.012);Q[:,0]*=1-.045*g_
+        c=(Q[a_]+Q[b_])/2;g_=np.exp(-(((Q[:,:2]-c[:2])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*[.05,.03,0]*g_[:,None]*(not HOM)
+    g_=np.exp(-((Q[:,1]-Q[1,1]+.002)/.012)**2)*(abs(Q[:,0])<.024);Q[:,0]*=1-.03*g_*(not HOM);g_=lisser(-Q[:,1],-Q[13,1]-.012,-Q[152,1]-.004)*(abs(Q[:,0])>.012);Q[:,0]*=1-.02*g_*(not HOM)
+    so_=[70,63,105,66,107,55,65,52,53,46,336,296,334,293,300,276,283,282,295,285];Q[so_,1]-=dict(thetis=.0026,idaia=.0022,oreade=.0018).get(n,.0012) # les sourcils à leur hauteur du portrait
+    Q=canons(Q,n)
     w=ok*1.;w[OVALE]*=.15;w[468:]=0;s,R,t=procruste(q,Q,w);R=np.eye(3);P=s*q;t=(w[:,None]*(Q-P)).sum(0)/w.sum();sim=lambda X:s*X+t
     d=Q-sim(q);d[OVALE,2]*=.0;d[:,2]*=.8
     k=ok.copy();k[468:]=False
@@ -88,7 +113,14 @@ def fabriquer(n,sym=.8,lisse=.0015):
                 X=pose();e=X-c;d_=np.linalg.norm(e,axis=1);ja=.0004+.0008*it;m_=(d_<r+ja)&(d_>r*.60)&(e[:,2]>-.002);dd=e/d_[:,None]*(r+ja-d_)[:,None]*m_[:,None]
                 if it:U['cligne'][k]+=dd
                 else:v[k]+=dd
-    return dict(v=v,U=U,O=O,s=s,Q=Q,q=q,T=T,z=z,n=n)
+    # le nez : sculpté par volumes dans la maille fine, la planche garde la place d'avant
+    P=T(q[[129,358,2]]);F_=tri(B['f'][~DEDANS]);nb=np.unique(F_);k=nb[(abs(v[nb,0])<.003)&(v[nb,1]>P[2,1]+.004)&(v[nb,1]<P[2,1]+.022)];tip=v[k[v[k,2].argmax()]]*[0,1,1]
+    zone=np.unique(B['f'][(B['f']>=N_FIN).any(1)&~DEDANS]);A=(P[1,0]-P[0,0])/2*1000;v,nar,vu,aon,fon=sculpter(v,F_,n,abs(A),(P[2,1:]-tip[1:])*1000,tip,zone,poche=NARINES)
+    return dict(v=v,vu=vu,nez=(tip,abs(A),(P[2,1:]-tip[1:])*1000),U=U,O=O,s=s,Q=Q,q=q,T=T,z=z,n=n,narv=nar,aon=aon,zone=zone,fon=fon)
+def creux_nez(te,v,no,creux):
+    """l'ombre des creux : lancer de rayons partout, sauf au nez où elle vient du volume sculpté (sa maille serrée rendait le calcul dix fois plus long)"""
+    z=te['zone'];k=np.zeros(len(v),bool);k[z]=True;F=tri(B['f']);k2=k.copy();c=np.full(len(v),-1);g=np.round(v/.0022).astype(int);ic=z;_,pr,iv=np.unique(g[ic],axis=0,return_index=True,return_inverse=True);c=np.arange(len(v));c[ic]=ic[pr[iv.ravel()]];Fo=c[F];Fo=Fo[(Fo[:,0]!=Fo[:,1])&(Fo[:,1]!=Fo[:,2])&(Fo[:,2]!=Fo[:,0])] # le nez grossi sert d'écran aux voisins
+    ut=np.setdiff1d(np.unique(F),z);o=np.zeros(len(no));V=np.r_[v[ut],v];m=len(ut);o[ut]=np.nan_to_num(creux(V,np.r_[no[ut],no[ut[:1]].repeat(len(v),0)],Fo+m,rayons=40,portee=.016,seuls=m)[:m],nan=1.);a=te['aon'];f=te['fon'];o[z]=a[z]*f;return o
 if __name__=='__main__':
     from vue import vue;from PIL import Image
     T_=np.r_[tri(B['f']),tri(B['g_helper-l-eye']),tri(B['g_helper-r-eye']),tri(B['g_helper-upper-teeth']),tri(B['g_helper-lower-teeth']),tri(B['g_helper-tongue'])];R=[]

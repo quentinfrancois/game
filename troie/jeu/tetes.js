@@ -19,9 +19,9 @@ export const TETES = {
   // les soldats
   hoplite: ['p06', 'brun'], myrmidon: ['m20', 'brun'], archer: ['m02', 'brun'], cavalier: ['bm06', 'brun'], garde: ['p07', 'noir'], dardanien: ['sm01', 'noir'], archerTroyen: ['sm04', 'noir'], amazone: ['f01', 'chatain'],
   // les nymphes
-baigneuse: FEMME('baigneuse', [.018, .0080, .0040], [.165, .080, .038], 4), ondine: FEMME('ondine', [.034, .0095, .0042], [.290, .092, .034], 5), naiade: FEMME('naiade', [.0095, .0062, .0052], [.088, .058, .046]), dryade: FEMME('dryade', [.0100, .0060, .0044], [.105, .062, .040], 4.5),
-  oreade: FEMME('oreade', [.070, .0135, .0040], [.560, .150, .036], 5), charite: FEMME('charite', [.150, .066, .017], [.830, .470, .155], 4), robe: ['f15', 'roux'],
-  thetis: FEMME('thetis', [.036, .0165, .0082], [.300, .155, .078], 3.2), idaia: FEMME('idaia', [.050, .0125, .0045], [.420, .135, .042], 8),
+baigneuse: FEMME('baigneuse', [.020, .0085, .0042], [.190, .088, .042], 4), ondine: FEMME('ondine', [.020, .0072, .0042], [.190, .066, .032], 5), naiade: FEMME('naiade', [.0095, .0062, .0052], [.088, .058, .046]), dryade: FEMME('dryade', [.0100, .0060, .0044], [.105, .062, .040], 4.5),
+  oreade: FEMME('oreade', [.070, .0135, .0040], [.560, .150, .036], 5), charite: FEMME('charite', [.165, .070, .018], [.880, .500, .170], 4), robe: ['f15', 'roux'],
+  thetis: FEMME('thetis', [.036, .0140, .0062], [.330, .150, .066], 3.2), idaia: FEMME('idaia', [.050, .0125, .0045], [.420, .135, .042], 8),
   // les poètes et le devin
   homere: ['boucle', 'blanc'], hesiode: ['m05', 'gris'], tiresias: ['m03', 'blanc'],
   // d'autres visages dans les mêmes rangs, visibles de près
@@ -30,7 +30,7 @@ baigneuse: FEMME('baigneuse', [.018, .0080, .0040], [.165, .080, .038], 4), ondi
 };
 export const VISAGES = {}; for (const k in TETES) { const i = k.indexOf('~'); if (i > 0) (VISAGES[k.slice(0, i)] ??= []).push(k); }
 export const DECL_TETE = `
-varying vec4 vTete; uniform sampler2D uTPeau, uTRel, uTMec; uniform vec3 uTon, uHale, uChA, uChB; uniform vec4 uTete; uniform vec3 uOeil; uniform vec3 uFiA, uFiB; float gTe = 0., gHum = 0., gF9 = 1.; vec4 gFil = vec4(0.);
+varying vec4 vTete; uniform sampler2D uTPeau, uTRel, uTMec; uniform vec3 uTon, uHale, uChA, uChB; uniform vec4 uTete; uniform vec3 uOeil; uniform vec3 uFiA, uFiB; float gTe = 0., gHum = 0., gF9 = 1.; vec4 gFil = vec4(0.); vec3 gTL = vec3(0.);
 vec3 cheveu(vec3 c){ return uTete.x > .5 ? mix(uChA, uChB, clamp(dot(c, vec3(.3,.5,.2))*uTete.z, 0., 1.)) : c; }`;
 // ce qui bouge dans un visage : 1 paupières, 2 yeux, 3 bouche et joues, 4 sourcils ; chacun à son rythme, tiré de son numéro
 export const VIVRE = (meches = true) => `
@@ -41,6 +41,7 @@ export const VIVRE = (meches = true) => `
  else if(kV == 5){ float a = aVie.x/127., s = pR.y*14. - tV*2.1; pR.xyz += a*vec3(.0055*sin(s + pR.z*9.) + .003*sin(s*1.9 + 1.3), 0., .0065*sin(s*.8 + pR.x*11.)); }
  else if(kV == 3) pR.xyz += dV*(.16*smoothstep(.55, .95, sin(tV*.23 + hV*12.))); else pR.xyz += dV*(.65*smoothstep(.45, .95, sin(tV*.61 + hV*21.)) - .10); } }`;
 // leur visage garde ses ombres et ses joues roses, mais prend exactement la teinte du corps
+export const VIVRE_MECHES = `{ if(int(aVie.w + .5) == 7) ${MECHE} }`; // les nouvelles têtes des héros : seuls leurs cheveux prennent le vent ici, le reste vient de paroles.js
 export const POSER_NYMPHE = p => p.replace('mix(vec3(1.06), vec3(.78,.71,.66), pow(hs(has+7.), 2.))', 'vec3(1.)').replace(': t*va,', ': uTete.x < -.5 ? t*va : uTon*uHale*mix(vec3(pow(clamp(l/dot(uTon, vec3(.3,.5,.2)), .0, 1.7), .86)), clamp(t/uTon, 0., 1.5), vec3(.34,.30,.16)),');
 // de près, l'œil d'un portrait est redessiné : iris aux fibres fines, cerclé de sombre, pupille nette, blanc ombré par la paupière. Et rien ne luit entre les lèvres closes
 const OEIL = `if(vTete.x < .125 && vTete.y > .705) t *= mix(vec3(.16, .07, .06), vec3(.46, .42, .37), smoothstep(.22, .50, dot(t, vec3(.3, .5, .2))));
@@ -49,7 +50,7 @@ const OEIL = `if(vTete.x < .125 && vTete.y > .705) t *= mix(vec3(.16, .07, .06),
   vec3 bO = mix(vec3(.50,.44,.40), vec3(.34,.22,.19), smoothstep(1.5, 2.9, rO)); t = mix(iO, bO, smoothstep(.97-fO, 1.05+fO, rO))*mix(1., .42, hO)*mix(1., .80, smoothstep(1.3, 2.4, abs(eO.x))); gHum = 1.; } }`.replace(/CXO/g, '.1707').replace(/CYO/g, '.9505').replace(/RXO/g, '.0168').replace(/RYO/g, '.0153');
 export const POSER = `
 if(vTete.z > .3){ vec3 va = uTete.x < -.5 ? uHale : mix(vec3(1.06), vec3(.78,.71,.66), pow(hs(has+7.), 2.))*uHale;
- if(vTete.z > .8 && vTete.z < .95){ ${FILS('vTete.x', 'vTete.y', '(nF > 47. ? 2. : 1.)')} gTe = 2.; diffuseColor.rgb = mix(uFiA, uFiB, toF)*uTete.y*vTete.w*(gl_FrontFacing ? 1. : .55); } // les mèches des héros, posées sur la masse de leurs cheveux
+ if(vTete.z > .8 && vTete.z < .95){ ${FILS('vTete.x', 'vTete.y', '(nF > 47. ? 2. : 1.)')} gTe = 2.; diffuseColor.a = cvF; diffuseColor.rgb = mix(uFiA, uFiB, toF)*uTete.y*vTete.w*(gl_FrontFacing ? 1. : .55); } // les mèches des héros, posées sur la masse de leurs cheveux
  else if(vTete.z > .8){ if(uTete.x < -.5 && vRepos.y < 1.585 && !gl_FrontFacing) discard; /* le revers des pointes, au ras des épaules, faisait des éclats noirs */ vec4 h = texture2D(uTMec, vTete.xy); if(h.a < .42) discard; gTe = 2.; float tH = h.g; diffuseColor.rgb = (uTete.x > .5 ? mix(uChA, uChB, tH) : uTete.x < -.5 ? h.rgb*uChA*(vTete.w > .5 ? 1. : mix(.46, 1., smoothstep(9., 24., length(vViewPosition)))) : h.rgb)*uTete.y; if(vTete.w > .5 && uTete.x < -.5) gTe = 3.; }
  else { gTe = 1.; vec3 t = texture2D(uTPeau, vTete.xy).rgb; float l = dot(t, vec3(.3,.5,.2)), k = vTete.w*(1.-smoothstep(.05,.20,l)); t = mix(vTete.y > .80 && vTete.x < .36 ? t*(uTete.x < -.5 ? mix(1.05, .58, smoothstep(.12, .45, l)) : 1.05) : t*va, cheveu(t), k); t = mix(uTon*va, t, smoothstep(uTete.w, uTete.w+.035, vRepos.y)); if(uTete.x < -.5) { gF9 = .45; if(!gl_FrontFacing && dot(normalize(vNormal), normalize(vViewPosition)) < -.25) t *= .04; t *= mix(vec3(1.), vec3(.36,.20,.17), vTete.w); gHum = -smoothstep(.45, .85, vTete.w)*step(vTete.y, .80); ${OEIL} } diffuseColor.rgb = t*uTete.y; } }`;
 export const RELIEF_TETE = `
@@ -111,7 +112,7 @@ export function teteDe(n) { return T && TETES[n] && T[TETES[n][0]] ? T[TETES[n][
 export function matiereTete(n) {
   const [k, ch, dore = [1, 1, 1], cl = 1.10, poil = [1, 1, 1]] = TETES[n], t = T[k], vrai = k.startsWith('H_'), hale = (vrai ? [1, 1, 1] : t.rig === 'h' ? [.80, .68, .55] : [.92, .82, .71]).map((v, i) => v * dore[i]), c = Array.isArray(ch) ? ch : CH[ch], ton = new THREE.Vector3(...t.ton), u = { uTPeau: { value: vrai ? uni(t.ton) : defaut[t.rig] || vide }, uTRel: { value: plat }, uTMec: { value: t.poil ? uni(t.poil) : rien }, uTon: { value: ton }, uHale: { value: new THREE.Vector3(...hale) }, uChA: { value: new THREE.Vector3(...(c ? c.slice(0, 3) : poil)) }, uChB: { value: new THREE.Vector3(...(c ? c.slice(3, 6) : [0, 0, 0])) }, uTete: { value: new THREE.Vector4(vrai ? -1 : c ? 1 : 0, cl, c ? c[6] : t.boucles || 0, t.rig === 'h' ? 1.515 : 1.462) } };
   { let f = (t.poil || [.05, .03, .02]).map((v, i) => v * poil[i]); const g = (f[0] + f[1] + f[2]) / 3; f = f.map((v, i) => v * .76 + g * [.30, .24, .15][i]); const cB = Math.min(2.3, .25 / ((f[0] * .3 + f[1] * .5 + f[2] * .2) * u.uTete.value.y)); u.uFiA = { value: new THREE.Vector3(...f).multiplyScalar(Math.min(.50, cB * .35)) }; u.uFiB = { value: new THREE.Vector3(...f).multiplyScalar(cB) }; // des mèches blondes, pas blanches, en plein soleil
-   } u.uNuque = { value: new THREE.Vector3(...NUQUE[t.rig]) }; u.uOeil = { value: new THREE.Vector3(...(t.o || [.03, 1.65, .045])) }; u.montrer = () => { u.montrer = null; image(u.uTPeau, k, 'peau', true); image(u.uTRel, k, 'relief'); if (t.meches) image(u.uTMec, k, 'meches', true); }; return u;
+   } if (t.neuve) { u.uTete.value.y = 1.12; u.uChA.value.set(...t.poils.slice(0, 3)); u.uChB.value.set(...t.poils.slice(3, 6)); } u.uNuque = { value: new THREE.Vector3(...NUQUE[t.rig]) }; u.uOeil = { value: new THREE.Vector3(...(t.o || [.03, 1.65, .045])) }; u.montrer = () => { u.montrer = null; image(u.uTPeau, k, 'peau', true); image(u.uTRel, k, 'relief'); if (t.meches) image(u.uTMec, k, 'meches', true); }; return u;
 }
 // l'encolure : une courbe lisse autour du cou, ajustée sur le haut de l'étoffe de chaque tunique
 export const COLS = {};

@@ -15,7 +15,8 @@ def unite(n,N):
         if l[0]=='#' or not l.strip():continue
         a=l.split();d[int(a[0])]+=[float(x) for x in a[1:4]]
     return d
-tri=lambda f:np.r_[f[:,[0,1,2]],f[:,[0,2,3]]]
+def tri(f):
+    t=np.r_[f[:,[0,1,2]],f[:,[0,2,3]]];return t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,2]!=t[:,0])] # les éventails ont des carrés à trois coins
 if __name__=='__main__':
     B=C.corps('f',dict(C.FEMME_,**{f'{c}-ear-{k}':a for c in 'lr' for k,a in (('wing-decr',1.),('scale-decr',.6),('lobe-decr',.5))}),dF,1.70,tronc=(1.03,1.0));G=groupes();x=B['tout'];N=len(x);print({k:v.shape for k,v in G.items()})
     for k in('helper-l-eye','helper-upper-teeth','helper-lower-teeth','helper-tongue'):q=x[np.unique(G[k])];print(k,len(q),q.min(0).round(4),q.max(0).round(4))
