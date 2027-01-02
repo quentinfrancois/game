@@ -32,6 +32,7 @@ Il faut Python avec `bpy`, `numpy`, `scipy`, `pillow` et `meshoptimizer`, et les
    - moins de 52 000 points par tête : le corps en a 12 000, et le total doit rester sous 65 536.
    Penthésilée garde encore la tête de `outils/portraits/tetes3d`. Ne jamais lancer deux scripts qui écrivent `tetes.json` en même temps.
 8. `tetes-vivantes/col_plein.py` : bouche les trous de peau au ras du col des hommes. Une seule fois, après chaque `exporter_h.py`, puis `node outils/tasser.mjs hommes`.
+9. `mouvements/dame.py <prises> donnees` : la marche, l'arrêt et l'attente d'une vraie femme, pris dans la base CMU (licence libre, source citée dans `credits.html`) et posés sur le squelette du jeu. Télécharger `113_25.npz` et `113_21.npz` depuis `huggingface.co/datasets/kakakim/CMU-Mocap-SOMA`, dossier `motions/113/`, puis `node outils/tasser.mjs dame`. Les outils communs sont dans `mouvements/corps.py` : n'importe quelle autre prise de cette base se pose de la même façon. Dans le jeu, `jeu/demarche.js` fait avancer le corps exactement de ce que ses pas avancent.
 
 `voir_f.py` et `voir_h.py` donnent une image de contrôle sans ouvrir le jeu.
 

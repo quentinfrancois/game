@@ -102,9 +102,9 @@ export class OmbresFixes {
 }
 // la petite carte d'ombres des unités suit la caméra par pas entiers, dans l'axe du soleil : elle ne glisse jamais
 // le soleil est bas : vu de lui, le sol est écrasé. La carte prend cette forme, et ses points deviennent presque deux fois plus fins
-const NIV = [18, 24, 32, 43, 57, 76, 100];
+const NIV = [8, 12, 18, 24, 32, 43, 57, 76, 100];
 export function calerSoleil(sol, S, x, y, z, besoin, taille, etat) {
-  let l = etat.l || 0; if (!l || besoin > l || besoin < l * .68) l = etat.l = NIV.find(v => v >= besoin * 1.08) || NIV[NIV.length - 1]; OMB.uCo.value = 12 * l / taille / 270;
+  let l = etat.l || 0; if (!l || besoin > l || besoin < l * .68) l = etat.l = NIV.find(v => v >= besoin * 1.08) || NIV[NIV.length - 1]; OMB.uCo.value = (l < 18 ? 4.5 : 12) * l / taille / 270;
   const h = l * S.y + 9, n = Math.hypot(S.x, S.z), rx = S.z / n, rz = -S.x / n, ux = S.y * rz, uy = S.z * rx - S.x * rz, uz = -S.y * rx, t = 2 * l / taille, k = 2 * h / taille, a = rx * x + rz * z, b = ux * x + uy * y + uz * z, da = Math.round(a / t) * t - a, db = Math.round(b / k) * k - b, X = x + rx * da + ux * db, Y = y + uy * db, Z = z + rz * da + uz * db;
   sol.target.position.set(X, Y, Z); sol.position.set(X + S.x * 150, Y + S.y * 150, Z + S.z * 150); const o = sol.shadow.camera; if (o.right !== l) { o.left = -l; o.right = l; o.bottom = -h; o.top = h; o.near = 20; o.far = 290; o.updateProjectionMatrix(); }
 }
