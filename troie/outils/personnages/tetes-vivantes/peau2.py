@@ -72,7 +72,7 @@ def peindre(t,p,F,uv,cheveux,marge,graine=3):
     for _ in range(8):k=dil(mu)&~mu;w=G(mu*1.,1);a=np.stack([G(X[...,c]*mu,1) for c in range(3)],-1)/np.maximum(w,1e-6)[...,None];X[k]=a[k];mu|=k
     X[~mu]=ton
     # le bas de la planche : palette du corps (de gauche à droite : teint, rose, ongle), intérieur de la bouche, gencives, langue, dents, œil
-    X[H+4:]=ton;u=np.linspace(0,1,256)[None,:,None];X[H+8:H+40,8:264]=ton*(1+u*np.array([.04,-.30,-.24]));X[H+8:H+40,272:304]=ton*[1.12,.86,.86];X[H+8:H+40,312:344]=[.055,.012,.011];X[H+8:H+40,352:384]=[.30,.085,.080];X[H+8:H+40,392:424]=[.33,.10,.095];d=np.linspace(0,1,32)[:,None,None];X[H+8:H+40,432:688]=dentition(256)
+    X[H+4:]=ton;u=np.linspace(0,1,256)[None,:,None];X[H+8:H+40,8:264]=ton*(1+u*np.array([.04,-.30,-.24]));X[H+8:H+40,272:304]=ton*[1.10,1.16,1.50];X[H+8:H+40,312:344]=[.055,.012,.011];X[H+8:H+40,352:384]=[.30,.085,.080];X[H+8:H+40,392:424]=[.33,.10,.095];d=np.linspace(0,1,32)[:,None,None];X[H+8:H+40,432:688]=dentition(256)
     return (np.clip(srgb(X),0,1)*255).round().astype('u1'),m
 def dentition(w,h=32):
     """une demi-arcade : incisives, canine, prémolaires ; gencive en haut, petits jours entre les dents"""

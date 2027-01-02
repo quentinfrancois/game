@@ -15,6 +15,7 @@ Il faut Python avec `bpy`, `numpy`, `scipy`, `pillow` et `meshoptimizer`, et les
    - `base2.py`, `reperes2.py`, `marges.py` : une fois pour toutes, le corps de départ et ses repères du visage ;
    - `tete2.py` : la tête, sculptée d'après les 478 repères du portrait, et ses neuf expressions ;
    - dans `tete2.py`, `canons` applique les proportions des dessinateurs : le nez prend un tiers du visage, le bas un tiers, l'aile du nez tombe sous le coin de l'œil. `canon.py <noms>` les mesure ;
+   - `mains.py` : une fois pour toutes, des mains détendues (flexion et écart de chaque doigt dans `DOIGTS`), des doigts plus fins, le rose des jointures et l'ombre entre les doigts ;
    - `affiner.py` : une fois pour toutes, resserre la maille autour du nez (les anciens numéros de points ne changent pas) ;
    - `nezsculpt.py` : le nez, sculpté par volumes, avec les réglages de chacune dans `NEZ`. `nez4.sh <noms>` le montre en argile à côté de la photo ;
    - `peau2.py`, `peau3.py` : la peau et le maquillage. Le teint est uni ; le grain, les sourcils et les lèvres viennent du portrait ; la racine des cheveux est peinte fil par fil ;
