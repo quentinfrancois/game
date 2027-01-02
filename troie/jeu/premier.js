@@ -187,7 +187,7 @@ function nymphe(j, r, s) {
 /* ---------- Cycnos ---------- */
 // le fer glisse sur lui ; une pierre l'assomme, et alors Achille peut l'étrangler
 function charmer(j, r, b) {
-  b.membres[0].teinte = [.93, .95, 1]; r.max = b.membres[0].T.pv; b.sonner = (a, t = 16, mot = 'La pierre l’a sonné. Achille, maintenant !') => { b.sonne = Math.max(b.sonne || 0, +t || 16); r.corps = 0; if (!(j.t - r.sonneD < 20)) { r.sonneD = j.t; j.dire('info', mot); } };
+  b.membres[0].teinte = [.93, .95, 1]; r.max = b.membres[0].T.pv; b.sonner = (a, t = 16, mot = 'La pierre l’a sonné. Achille, maintenant !') => { if (r.guide === 1) t = (+t || 16) * 2; /* le temps de choisir Achille, pour qui apprend */ b.sonne = Math.max(b.sonne || 0, +t || 16); r.corps = 0; if (!(j.t - r.sonneD < 20)) { r.sonneD = j.t; j.dire('info', mot); } };
   b.charme = (a, d, src) => { if (a.parQui === 'roc' || !src) { b.sonner(); return Math.min(d * 1.2, r.max * .42); } if (src.T?.geo === 'achille') { // Ovide : poussé à reculons, il bute sur une pierre, et Achille lui serre la gorge
       if (!(b.sonne > 0) && (r.corps = (r.corps || 0) + 1) > 15) b.sonner(a, 7, 'Il recule, et son talon heurte une pierre. Achille, à la gorge !'); return d * (b.sonne > 0 ? .9 : .16); } if (R() < .3) j.son.jouer('pierre', a.x, a.z); return d * (b.sonne > 0 ? .12 : .02); };
 }
