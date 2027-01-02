@@ -68,9 +68,10 @@ def branche(j,c,d,o,L,r,g,niveau=2,met=jo.ARG,perles=1.):
         if niveau>1 and g.random()<.75:branche(j,q,e,o,L*g.uniform(.34,.50),r*.72,g,1,met,perles)
         else:j.feuille(q,e,o,L*g.uniform(.26,.36),L*.13,met,TETE,pli=.25)
         j.boule(q+o*r*1.3,r*g.uniform(1.1,1.7),jo.PERLE,TETE,n=7,m=4)
-def diademe_marin(j,D,g):
+def diademe_marin(j,D,g,incl=.074):
     """le diadème de Thétis : des rameaux de corail en argent, semés de perles, autour d'une grande turquoise"""
-    n=57;P,d=anneau(D,1.757,.0032,.010,n,-96,96);y=np.array([0,1.,0])
+    n=63;P,d=anneau(D,1.760,.0032,incl,n,-108,108) # il descend le long de la tête, jusqu'au-dessus des oreilles, comme sur le portrait
+    y=np.array([0,1.,0])
     for h,r in((0,.0021),(.0066,.0016)):j.tube(P+y*h+d*.0006,r,jo.ARG,TETE,K=6,O=d)
     for k in range(1,n-1):j.boule(P[k]+y*.0031+d[k]*.0016,.0017 if k%2 else .0011,jo.PERLE if k%2 else jo.ARG,TETE,n=7,m=4)
     M=23
@@ -82,22 +83,22 @@ def diademe_marin(j,D,g):
     for k in range(18):t=k*np.pi/9;j.boule(c+la*np.cos(t)*.0095+y*np.sin(t)*.0115+o*.0008,.00155,jo.PERLE,TETE,n=7,m=4)
     a=np.arange(24)*np.pi/12;j.tube(c+la*(np.cos(a)*.0079)[:,None]+y*(np.sin(a)*.0098)[:,None]+o*.0012,.0009,jo.ARG,TETE,K=5,ferme=True,O=np.tile(o,(24,1)))
     for s in(-1,0,1):branche(j,c+y*.0112+la*s*.0035,norme(y+la*s*.55+o*.06),o,.0225-.006*abs(s),.0017,g)
-def laurier_or(j,D,g,n=54,met=jo.OR,L=.021,l=.0098,haut=1.757,rangs=4,fleurs=7,gem=None):
+def laurier_or(j,D,g,incl=.050,n=54,met=jo.OR,L=.021,l=.0098,haut=1.757,rangs=4,fleurs=7,gem=None):
     """la couronne d'Idaia : des feuilles d'or martelées, en quatre rangs serrés, des fleurs et des grains entre elles"""
-    P,d=anneau(D,haut,.0035,.016,n);j.tube(P,.0017,met,TETE,K=5,ferme=True,O=d);T=norme(np.roll(P,-1,0)-np.roll(P,1,0))
+    P,d=anneau(D,haut,.0035,incl,n);j.tube(P,.0017,met,TETE,K=5,ferme=True,O=d);T=norme(np.roll(P,-1,0)-np.roll(P,1,0))
     for k in range(n):
         s=1 if np.arctan2(P[k,0],P[k,2])<0 else -1;av=.5+.5*d[k,2]
         for m in range(rangs):
             v=(m-(rangs-1)/2)*.72+g.normal()*.16;j.feuille(P[k]+d[k]*.0018+T[k]*g.uniform(-.004,.004)+np.array([0,v*.003,0]),T[k]*s*.80+np.array([0,v,0])+d[k]*g.uniform(.15,.55),d[k]+[0,.30,0],L*(.72+.38*av)*g.uniform(.80,1.15),l*(.8+.3*av)*g.uniform(.85,1.15),met,TETE,g.uniform(0,1) if met==jo.VERT else 0.,pli=.28,cambre=g.uniform(.05,.30))
         if k%2==0:j.boule(P[k]+d[k]*.0070+[0,g.uniform(-.007,.009),0],.0021,jo.GEMME if gem is not None and k%4==0 else jo.PERLE if k%4 else met,TETE,gem or 0.,n=7,m=4)
         if fleurs and k%fleurs==0 and d[k,2]>-.35:j.rosette(P[k]+d[k]*.0085+[0,g.uniform(-.003,.006),0],d[k]+[0,.25,0],.0072*g.uniform(.85,1.2),met,TETE,n=6,coeur=(jo.PERLE,0.))
-def bandeau(j,D,met,g,gem=0.,haut=1.764,pierre=True):
+def bandeau(j,D,met,g,incl=.040,gem=0.,haut=1.764,pierre=True):
     """un fin bandeau d'orfèvre sous les fleurs"""
-    P,d=anneau(D,haut,.0028,.018,72);j.tube(P,.0012,met,TETE,K=5,ferme=True,O=d);j.tube(P+[0,.0038,0],.0008,met,TETE,K=5,ferme=True,O=d)
+    P,d=anneau(D,haut,.0028,incl,72);j.tube(P,.0012,met,TETE,K=5,ferme=True,O=d);j.tube(P+[0,.0038,0],.0008,met,TETE,K=5,ferme=True,O=d)
     for k in range(0,72,2):j.boule(P[k]+[0,.0019,0]+d[k]*.0010,.0013,jo.PERLE if k%4 else met,TETE,n=6,m=3)
-def diademe_pointe(j,D,g,met,gem=None,haut=1.757,h0=.008,h1=.024,M=15,fin=92):
+def diademe_pointe(j,D,g,met,gem=None,haut=1.757,h0=.008,h1=.024,M=17,fin=106,incl=.070):
     """un diadème ajouré, plus haut au front : volutes et palmettes entre deux joncs, une fleur ou une pierre au milieu"""
-    n=61;P,d=anneau(D,haut,.0032,.012,n,-fin,fin);y=np.array([0,1.,0]);x=np.linspace(-1,1,n);H=h0+(h1-h0)*(1-abs(x))**1.3
+    n=65;P,d=anneau(D,haut,.0032,incl,n,-fin,fin);y=np.array([0,1.,0]);x=np.linspace(-1,1,n);H=h0+(h1-h0)*(1-abs(x))**1.3
     j.tube(P+d*.0006,.0019,met,TETE,K=6,O=d);j.tube(P+y*H[:,None]+d*(.0006+.10*H)[:,None],.0013,met,TETE,K=5,O=d)
     for k in range(1,n-1,2):j.boule(P[k]+y*.0030+d[k]*.0016,.0013,jo.PERLE if k%4==1 else met,TETE,n=6,m=3)
     for m in range(M):
@@ -109,21 +110,21 @@ def diademe_pointe(j,D,g,met,gem=None,haut=1.757,h0=.008,h1=.024,M=15,fin=92):
     if gem is None:j.rosette(c,o,.0092,met,TETE,n=8,coeur=(jo.PERLE,0.))
     else:
         j.boule(c,.0062,jo.GEMME,TETE,gem,n=12,m=7,axes=[la*.85,o*.55,y*1.2]);a=np.arange(20)*np.pi/10;j.tube(c+la*(np.cos(a)*.0058)[:,None]+y*(np.sin(a)*.0080)[:,None]+o*.0008,.0010,met,TETE,K=5,ferme=True,O=np.tile(o,(20,1)));j.feuille(A+y*h1*.85+o*.003,y,o,h1*.75,.0062,met,TETE,pli=.35)
-def semis(j,D,places,r,g,teinte=0.,rangs=3,feuilles=3):
+def semis(j,D,places,r,g,incl=0.,teinte=0.,rangs=3,feuilles=3):
     """des fleurs piquées dans les cheveux : places = [(angle depuis le front, hauteur, taille)]"""
     for an,y,f in places:
-        a=np.radians(an);o=np.array([np.sin(a),.0,np.cos(a)]);R=.09
+        a=np.radians(an);o=np.array([np.sin(a),.0,np.cos(a)]);R=.09;y=y+incl*(np.cos(a)-1)/2
         for _ in range(8):q=np.array([o[0]*R,y-D.c[1],o[2]*R]);R+=(D.rayon(q[None])[0]-np.linalg.norm(q))*.9
         c=D.c+[o[0]*R,y-D.c[1],o[2]*R]+o*.002;j.fleur(c+o*.003,o+[g.uniform(-.2,.2),.30,0],r*f,TETE,g,teinte,rangs,feuilles=feuilles)
 def porter(nom,C,H):
     p=Parure();D=Dessus(C,H);g=np.random.default_rng(6);j=Joyau()
     if nom=='thetis':diademe_marin(j,D,g)
     elif nom=='idaia':laurier_or(j,D,g)
-    elif nom=='naiade':bandeau(j,D,jo.ARG,g);laurier_or(j,D,g,met=jo.VERT,fleurs=0,n=44,L=.015,l=.006,rangs=2);semis(j,D,[(-62,1.752,1.2),(-48,1.772,.9),(-20,1.775,.6),(4,1.776,.65),(26,1.775,.6),(52,1.770,.9),(66,1.748,1.3),(-76,1.738,.9),(78,1.732,.8)],.0155,g,0.,3,2)
-    elif nom=='dryade':semis(j,D,[(-62,1.760,1.),(-34,1.785,.85),(-6,1.792,.9),(20,1.795,1.2),(52,1.765,1.25),(-105,1.76,.9),(100,1.75,.9),(150,1.77,1.)],.0185,g,0.,3,4)
-    elif nom=='oreade':laurier_or(j,D,g,met=jo.VERT,fleurs=0,n=60,L=.021,l=.0088,rangs=4);semis(j,D,[(a,1.770+.005*np.cos(a),f) for a,f in((-70,.8),(-46,1.),(-20,.9),(4,1.),(26,.8),(48,1.1),(74,.9),(105,.8),(-110,.9),(140,.8))],.0120,g,0.,3,1)
+    elif nom=='naiade':bandeau(j,D,jo.ARG,g);laurier_or(j,D,g,met=jo.VERT,fleurs=0,n=44,L=.015,l=.006,rangs=2,incl=.040);semis(j,D,[(-62,1.752,1.2),(-48,1.772,.9),(-20,1.775,.6),(4,1.776,.65),(26,1.775,.6),(52,1.770,.9),(66,1.748,1.3),(-76,1.738,.9),(78,1.732,.8)],.0155,g,.030,0.,3,2)
+    elif nom=='dryade':semis(j,D,[(-62,1.760,1.),(-34,1.785,.85),(-6,1.792,.9),(20,1.795,1.2),(52,1.765,1.25),(-105,1.76,.9),(100,1.75,.9),(150,1.77,1.)],.0185,g,.030,0.,3,4)
+    elif nom=='oreade':laurier_or(j,D,g,met=jo.VERT,fleurs=0,n=60,L=.021,l=.0088,rangs=4);semis(j,D,[(a,1.770+.005*np.cos(a),f) for a,f in((-70,.8),(-46,1.),(-20,.9),(4,1.),(26,.8),(48,1.1),(74,.9),(105,.8),(-110,.9),(140,.8))],.0120,g,.030,0.,3,1)
     elif nom=='charite':diademe_pointe(j,D,g,jo.OR)
-    elif nom=='ondine':diademe_pointe(j,D,g,jo.OR,h0=.011,h1=.013,M=19,fin=100);semis(j,D,[(-72,1.752,1.1),(-60,1.768,.8),(70,1.752,1.1)],.0145,g,0.,3,2)
+    elif nom=='ondine':diademe_pointe(j,D,g,jo.OR,h0=.011,h1=.013,M=19,fin=100);semis(j,D,[(-72,1.752,1.1),(-60,1.768,.8),(70,1.752,1.1)],.0145,g,.030,0.,3,2)
     elif nom=='baigneuse':diademe_pointe(j,D,g,jo.ARG,gem=jo.TURQ,h0=.008,h1=.021,M=13,fin=86)
     if p.V:
         q=p.fin();f=q['f'];c=np.cross(q['v'][f[:,1]]-q['v'][f[:,0]],q['v'][f[:,2]]-q['v'][f[:,0]]);N=np.zeros((len(q['v']),3))

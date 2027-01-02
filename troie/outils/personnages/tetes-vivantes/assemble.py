@@ -8,7 +8,7 @@ from tete2 import *;from peau2 import *;from peau3 import peindre
 import outils3d as o3
 D=V.D;NT=V.NT;lire=V.lire
 CHV={k:(v[:3],v[3:]) for k,v in dict(thetis=(.036,.0165,.0082,.300,.155,.078),idaia=(.050,.0125,.0045,.420,.135,.042),naiade=(.0095,.0062,.0052,.088,.058,.046),dryade=(.0100,.0060,.0044,.105,.062,.040),oreade=(.070,.0135,.0040,.560,.150,.036),charite=(.120,.060,.021,.700,.440,.190),baigneuse=(.018,.0080,.0040,.165,.080,.038),ondine=(.034,.0095,.0042,.290,.092,.034)).items()}
-IRIS=dict(thetis=(.070,.165,.140),idaia=(.100,.135,.085),naiade=(.085,.130,.140),dryade=(.075,.036,.016),oreade=(.080,.145,.190),charite=(.085,.140,.175),baigneuse=(.085,.105,.050),ondine=(.095,.125,.080))
+IRIS=dict(thetis=(.070,.165,.140),idaia=(.100,.135,.085),naiade=(.085,.130,.140),dryade=(.075,.036,.016),oreade=(.080,.145,.190),charite=(.085,.140,.175),baigneuse=(.105,.108,.036),ondine=(.108,.112,.048))
 OURLET=dict(dryade=.60,oreade=.60) # le chiton court des chasseresses
 FORMES=['cligne','machoire','sourire','ou','large','serre','dents','leve','fronce']
 ONGLES=None
@@ -183,4 +183,4 @@ def refaire(noms):
     for k in m['table']:
         if k not in TB and k.rsplit('_',1)[0] not in noms:met(k,lire(m,b,k))
     m['table']=TB;open(D+'nymphes.bin','wb').write(bytes(BB));json.dump(m,open(D+'nymphes.json','w'),separators=(',',':'));Tn=json.load(open(D+'tetes.json'));Tn.update(Te);json.dump(Tn,open(D+'tetes.json','w'),separators=(',',':'));print('nymphes.bin',round(len(BB)/1e6,2),'Mo')
-if __name__=='__main__':refaire(sys.argv[1:])
+if __name__=="__main__":refaire(sys.argv[1:])

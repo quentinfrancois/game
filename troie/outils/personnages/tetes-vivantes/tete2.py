@@ -2,9 +2,9 @@
 # avec ses expressions : paupières, mâchoire, sourire, lèvres, sourcils. Rend tous les points du corps, yeux, dents et langue compris.
 import sys;sys.path.insert(0,'/tmp/mh2');sys.path.insert(0,'/tmp/tete3d')
 import numpy as np;from base2 import tri;from outils3d import TPS,procruste,lisser,normales
-B=dict(np.load('/tmp/mh2/base.npz'));R0=np.load('/tmp/mh2/reperes.npz')
+import os;HOM=os.environ.get('HOMME')=='1';B=dict(np.load('/tmp/mh4/b2.npz' if HOM else '/tmp/mh2/base.npz'));R0=dict(np.load('/tmp/mh4/r2.npz' if HOM else '/tmp/mh2/reperes.npz'))
 OVALE=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]
-ME=np.load('/tmp/mh2/marges.npz');DOUX=.08 # et la bouche garde un soupçon de sourire
+ME=dict(np.load('/tmp/mh2/marges.npz'));DOUX=0. if HOM else .08 # et la bouche garde un soupçon de sourire
 NARINES=np.load('/tmp/mh2/narines.npy')
 REPOS=.07 # au repos, la paupière couvre le haut de l'iris
 # l'intérieur de la bouche : sa propre île sur la planche d'origine
@@ -50,10 +50,12 @@ def fabriquer(n,sym=.8,lisse=.0015):
     from scipy.spatial.distance import cdist
     # repères symétriques des deux côtés
     m=cdist(q*[-1,1,1],q).argmin(1);m2=cdist(Q*[-1,1,1],Q).argmin(1);q=(q+q[m]*[-1,1,1])/2;Qs=(Q+Q[m]*[-1,1,1])/2;Q=Qs*sym+Q*(1-sym);Q[:,0]-=np.median(Q[[1,4,9,8,168,152,10,0,17],0])
+    if HOM:Q=Q+np.array([0,.0104,-.0113]) # les yeux à la hauteur que les casques et les regards attendent
     # un peu de grâce : les yeux à peine plus grands, le nez et la mâchoire plus fins, les commissures qui remontent
     for a_,b_ in((33,133),(263,362)):
-        c=(Q[a_]+Q[b_])/2;g_=np.exp(-(((Q[:,:2]-c[:2])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*[.05,.03,0]*g_[:,None]
-    g_=np.exp(-((Q[:,1]-Q[1,1]+.002)/.012)**2)*(abs(Q[:,0])<.024);Q[:,0]*=1-.03*g_;g_=lisser(-Q[:,1],-Q[13,1]-.012,-Q[152,1]-.004)*(abs(Q[:,0])>.012);Q[:,0]*=1-.02*g_
+        c=(Q[a_]+Q[b_])/2;g_=np.exp(-(((Q[:,:2]-c[:2])/[.021,.014])**2).sum(1));Q=Q+(Q-c)*[.05,.03,0]*g_[:,None]*(not HOM)
+    g_=np.exp(-((Q[:,1]-Q[1,1]+.002)/.012)**2)*(abs(Q[:,0])<.024);Q[:,0]*=1-.03*g_*(not HOM);g_=lisser(-Q[:,1],-Q[13,1]-.012,-Q[152,1]-.004)*(abs(Q[:,0])>.012);Q[:,0]*=1-.02*g_*(not HOM)
+    so_=[70,63,105,66,107,55,65,52,53,46,336,296,334,293,300,276,283,282,295,285];Q[so_,1]-=dict(thetis=.0026,idaia=.0022,oreade=.0018).get(n,.0012) # les sourcils à leur hauteur du portrait
     w=ok*1.;w[OVALE]*=.15;w[468:]=0;s,R,t=procruste(q,Q,w);R=np.eye(3);P=s*q;t=(w[:,None]*(Q-P)).sum(0)/w.sum();sim=lambda X:s*X+t
     d=Q-sim(q);d[OVALE,2]*=.0;d[:,2]*=.8
     k=ok.copy();k[468:]=False
