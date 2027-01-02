@@ -94,9 +94,23 @@ def lisser_buste(v,F):
         k=np.unique(F);k=k[(v[k,0]*s>.03)&(v[k,0]*s<.15)&(v[k,1]>1.14)&(v[k,1]<1.34)];b=k[v[k,2].argmax()];w=(1-lis(np.linalg.norm(v-v[b],axis=1),.016,.042))[:,None];z0=v[b].copy()
         for _ in range(60):v+=.6*w*((A@v)/dg[:,None]-v)
         print('buste',np.round(z0,3),'recul mm',round(float((z0-v[b])[2]*1000),1))
+def membrane(v,F):
+    """l'étoffe ne moule pas : du décolleté à la ceinture elle va d'un relief à l'autre comme une toile tendue, toujours au-dessus du corps"""
+    from scipy.sparse import coo_matrix
+    F=F[(v[F][:,:,1].min(1)>1.0)&(v[F][:,:,1].max(1)<1.47)&(abs(v[F][:,:,0]).max(1)<.20)];N=len(v);A=coo_matrix((np.ones(len(F)*6),(np.r_[F[:,0],F[:,1],F[:,2],F[:,1],F[:,2],F[:,0]],np.r_[F[:,1],F[:,2],F[:,0],F[:,0],F[:,1],F[:,2]])),(N,N)).tocsr();A.data[:]=1;dg=np.asarray(A.sum(1)).ravel();w=((lis(v[:,1],1.05,1.10)*(1-lis(v[:,1],1.285,1.345))*(1-lis(abs(v[:,0]),.125,.165)))*(dg>0))[:,None];dg=np.maximum(dg,1);s=v.copy()
+    for _ in range(260):
+        s+=.7*w*((A@s)/dg[:,None]-s);g=np.cross(s[F[:,1]]-s[F[:,0]],s[F[:,2]]-s[F[:,0]]);n=np.zeros_like(s)
+        if _%4==3:
+            for q in range(3):np.add.at(n,F[:,q],g)
+            n=norme(n);s+=n*np.maximum(((v-s)*n).sum(1),0)[:,None]
+    g=np.cross(s[F[:,1]]-s[F[:,0]],s[F[:,2]]-s[F[:,0]]);n=np.zeros_like(s)
+    for q in range(3):np.add.at(n,F[:,q],g)
+    for _ in range(3):n=norme(n+.8*(A@n)/dg[:,None])
+    print('toile mm',np.round(np.percentile(np.linalg.norm(s-v,axis=1)[w[:,0]>.5]*1e3,[50,90,100]),1));return s,norme(n),w
 def coller(R,v,no,fb):
-    """au bord du décolleté, l'étoffe quitte ses plis et se couche sur la peau : un bord net, d'un seul trait"""
-    nu=np.unique(fb);a=cKDTree(v[nu]);P=R['v'];k=np.where((P[:,1]>1.10)&(P[:,1]<1.50))[0];e=encolure(P[k]);f=np.maximum(1-lis(abs(e),.022,.060),lis(P[k][:,1],1.285,1.335));f=np.maximum(f,.62*lis(P[k][:,1],1.11,1.18));k=k[f>0];f=f[f>0];d,i=a.query(P[k],k=8);w=1/(d+2e-3)**2;w/=w.sum(1,keepdims=True);pr=(v[nu[i]]*w[...,None]).sum(1);nr=norme((no[nu[i]]*w[...,None]).sum(1));h=((P[k]-pr)*nr).sum(1);P[k]-=nr*(np.clip(h-.0048,-.03,.05)*f)[:,None];R['n'][k]=norme(R['n'][k]*(1-.97*f)[:,None]+nr*(.97*f)[:,None]);R['t'][k,1]=np.maximum(R['t'][k,1],0)+(65535.-R['t'][k,1])*.6*f;print('décolleté',len(k),np.round(np.percentile(h*1e3,[10,50,90]),1));return R
+    """au bord du décolleté, l'étoffe quitte ses plis et se couche sur la peau : un bord net, d'un seul trait ; jusqu'à la ceinture elle reste tendue, sans plis qui se croisent"""
+    vs,ns,ws=membrane(v,fb);no=norme(no*(1-ws)+ns*ws);v=vs
+    nu=np.unique(fb);a=cKDTree(v[nu]);P=R['v'];k=np.where((P[:,1]>1.10)&(P[:,1]<1.50))[0];e=encolure(P[k]);f=np.maximum(1-lis(abs(e),.022,.060),lis(P[k][:,1],1.285,1.335));f=np.maximum(f,.97*lis(P[k][:,1],1.10,1.15));k=k[f>0];f=f[f>0];d,i=a.query(P[k],k=8);w=1/(d+2e-3)**2;w/=w.sum(1,keepdims=True);pr=(v[nu[i]]*w[...,None]).sum(1);nr=norme((no[nu[i]]*w[...,None]).sum(1));h=((P[k]-pr)*nr).sum(1);P[k]-=nr*(np.clip(h-.0048,-.03,.05)*f)[:,None];R['n'][k]=norme(R['n'][k]*(1-.97*f)[:,None]+nr*(.97*f)[:,None]);R['t'][k,1]=np.maximum(R['t'][k,1],0)+(65535.-R['t'][k,1])*.85*f;print('décolleté',len(k),np.round(np.percentile(h*1e3,[10,50,90]),1));return R
 def assembler(m,b,n):
     L=lambda k:lire(m,b,n+k);p=L('_p').reshape(-1,4)[:,:3]/32767*3.2;nn=L('_n').reshape(-1,4)[:,:3]/127.;t=L('_t').reshape(-1,4);uv=L('_u').reshape(-1,2)/65535.;j=L('_j').reshape(-1,4);w=L('_w').reshape(-1,4);vi=L('_v').reshape(-1,4);I=[L(f'_i{l}').reshape(-1,3).astype(int) for l in range(3)];cl=np.round(t[:,0]/65535*8).astype(int);cl[t[:,2]>20000]=9
     garde=(cl!=4)&(cl!=9)&(cl!=1)&~((cl==0)&(p[:,1]>1.66));vers=np.cumsum(garde)-1;I=[vers[f[garde[f].all(1)]] for f in I];c=cl[garde];P=dict(v=p[garde],n=nn[garde],uv=uv[garde],j=j[garde],w=w[garde],t=t[garde].astype(float),vi=vi[garde]);f0=I[0];cf=c[f0[:,0]]
