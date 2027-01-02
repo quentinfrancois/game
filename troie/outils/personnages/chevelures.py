@@ -160,8 +160,8 @@ COUPES=dict(
  naiade=avec(lambda *a:longue(*a,points=34,front=24,longueur=(.40,.52),onde=.30,boucle=(.0015,.004),volume=.006,leve=.004,joue=.34,ep=(.003,.006,.010),fous=22,larg=(.026,.018,.014),nb=(70,74,70)),n=4,long=(.22,.36),onde=.22,rayon=.004,larg=.006),
  dryade=lambda *a:anglaises(*a),
  oreade=avec(lambda *a:relevee(*a,volume=.007,amp=.0065,hauteur=.10),n=5,long=(.15,.30),onde=.070,rayon=.0105,larg=.0105),
- charite=avec(lambda *a:relevee(*a,boucles=5,long=(.10,.18)),n=4,long=(.10,.22),onde=.070,rayon=.009,larg=.010),
- baigneuse=avec(lambda *a:relevee(*a,boucles=8,long=(.10,.22)),n=4,long=(.12,.24),onde=.075,rayon=.008,larg=.010),
+ charite=avec(lambda *a:longue(*a,points=42,front=24,longueur=(.34,.46),onde=.120,boucle=(.008,.0150),volume=.030,leve=.010,relief=.65,nb=(54,58,56),larg=(.031,.024,.019),joue=.31,fous=28),n=5,long=(.18,.32),onde=.100,rayon=.0120,larg=.0130,brins=3),
+ baigneuse=avec(lambda *a:longue(*a,points=38,front=24,longueur=(.38,.50),onde=.190,boucle=(.005,.0115),volume=.018,leve=.007,relief=.50,nb=(58,62,60),larg=(.029,.022,.017),joue=.31,fous=26),n=4,long=(.22,.36),onde=.150,rayon=.0085,larg=.0115,brins=3),
  ondine=avec(lambda *a:longue(*a,points=40,front=24,longueur=(.38,.50),onde=.130,boucle=(.008,.0150),volume=.022,leve=.008,nb=(56,60,58),larg=(.030,.023,.018),joue=.30,fous=30),n=4,long=(.18,.34),onde=.105,rayon=.0105,larg=.0125))
 def coiffer(nom,p,F,lots,graine=3):
     """p, F : la tête ; lots : [(sommets, normales, faces)] du corps, de la robe et de la tête → trois maillages"""

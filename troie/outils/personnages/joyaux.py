@@ -132,7 +132,7 @@ def tour(j,v,x0,la=.014,c=None):
 def serpent(j,v,w,x0,met,yeux,long=.060,tours=2.7,r=.0030):
     """un serpent enroulé trois fois autour du bras, la tête vers l'épaule"""
     for s in(1,-1):
-        n=64;t=np.linspace(0,1,n);x=s*(x0+(t-.5)*long+.0035*np.sin(t*28));c,R=tour(j,v*[s,1,1],x0,.030);a=t*2*np.pi*tours+.6;cx=np.array([tour(j,v*[s,1,1],x0+(u-.5)*long,.010)[0] for u in np.linspace(0,1,7)]);cy=np.interp(t,np.linspace(0,1,7),cx[:,0]);cz=np.interp(t,np.linspace(0,1,7),cx[:,1]);rr=R(a);rr=np.convolve(np.r_[[rr[0]]*4,rr,[rr[-1]]*4],np.ones(9)/9,'valid')+r*.55;O=np.c_[0*t,np.sin(a),np.cos(a)];P=np.c_[x,cy+np.sin(a)*rr,cz+np.cos(a)*rr];ep=r*np.clip(.18+1.5*(1-t),.18,1)*np.clip(.55+t*7,0,1);ep=ep[::1];i0=0;_,_,W=j.peau(P[n//2][None]);W=W[0];j.tube(P,ep,met,W,K=6,O=O,plat=.75)
+        n=64;t=np.linspace(0,1,n);x=s*(x0+(t-.5)*long+.0035*np.sin(t*28));c,R=tour(j,v*[s,1,1],x0,.030);a=t*2*np.pi*tours+.6;cx=np.array([tour(j,v*[s,1,1],x0+(u-.5)*long,.010)[0] for u in np.linspace(0,1,7)]);cy=np.interp(t,np.linspace(0,1,7),cx[:,0]);cz=np.interp(t,np.linspace(0,1,7),cx[:,1]);rr=R(a);rr=np.convolve(np.r_[[rr[0]]*4,rr,[rr[-1]]*4],np.ones(9)/9,'valid')+r*.55;O=np.c_[0*t,np.sin(a),np.cos(a)];P=np.c_[x,cy+np.sin(a)*rr,cz+np.cos(a)*rr];ep=r*np.clip(.18+1.5*(1-t),.18,1)*np.clip(.55+t*7,0,1);ep=ep[::1];i0=0;P,O,_=j.peau(P,r*.62);P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4;_,_,W=j.peau(P[n//2][None]);W=W[0];j.tube(P,ep,met,W,K=6,O=O,plat=.75)
         T=norme(P[0]-P[2]);h=P[0]+T*r*.9+O[0]*r*.35;B=np.cross(T,O[0]);j.boule(h,r*1.30,met,W,n=9,m=5,axes=[T*1.45,O[0]*.66,B*1.05])
         for e in(-1,1):j.boule(h+O[0]*r*.62+B*e*r*.72+T*r*.35,r*.28,GEMME,W,yeux,n=6,m=3)
         for k in range(5,n-9,3):j.boule(P[k]+O[k]*ep[k]*.72,ep[k]*.30,met,W,n=5,m=3) # les écailles, un rang de grains
@@ -175,10 +175,10 @@ def lacets(j,v,met,haut=.395,tours=3.5,r=.0021):
             n=64;t=np.linspace(0,1,n);y=.085+(haut-.085)*t;a=e*(np.pi*tours*t)+(0 if e>0 else 0);P=[]
             for k in range(n):
                 u=t[k]*11;i=min(int(u),10);w=u-i;c=J_[i][0]*(1-w)+J_[i+1][0]*w;R=J_[i][1](a[k])[0]*(1-w)+J_[i+1][1](a[k])[0]*w;P.append([c[0]+np.sin(a[k])*(R+.0012),y[k],c[1]+np.cos(a[k])*(R+.0012)])
-            P=np.array(P);P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4;_,N,W=j.peau(P);j.tube(P,r,met,W,K=4,O=N,plat=.55)
-        c,R=J_[-1];a=np.arange(26)*np.pi/13;P=np.c_[c[0]+np.sin(a)*(R(a)+.0015),np.full(26,haut),c[1]+np.cos(a)*(R(a)+.0015)];_,N,W=j.peau(P);j.tube(P,r*1.25,met,W,K=5,ferme=True,O=N);f=P[0]+N[0]*.002;j.boule(f,.0052,GEMME,W[0],STYLE_PI[0],n=9,m=5);j.goutte(f-[0,.005,0],.012,.0030,met,W[0])
+            P=np.array(P);P,_,_=j.peau(P,.0010);P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4;P,N,W=j.peau(P,.0010);j.tube(P,r,met,W,K=4,O=N,plat=.55)
+        c,R=J_[-1];a=np.arange(26)*np.pi/13;P=np.c_[c[0]+np.sin(a)*(R(a)+.0015),np.full(26,haut),c[1]+np.cos(a)*(R(a)+.0015)];P,N,W=j.peau(P,.0014);j.tube(P,r*1.25,met,W,K=5,ferme=True,O=N);f=P[0]+N[0]*.002;j.boule(f,.0052,GEMME,W[0],STYLE_PI[0],n=9,m=5);j.goutte(f-[0,.005,0],.012,.0030,met,W[0])
 def chevilliere(j,v,met,pi,s=1,y=.105):
-    c,R=jambe(v,y,s);a=np.arange(26)*np.pi/13;P=np.c_[c[0]+np.sin(a)*(R(a)+.0018),y-.006*np.cos(a),c[1]+np.cos(a)*(R(a)+.0018)];_,N,W=j.peau(P);j.tube(P,.0017,met,W,K=5,ferme=True,O=N)
+    c,R=jambe(v,y,s);a=np.arange(26)*np.pi/13;P=np.c_[c[0]+np.sin(a)*(R(a)+.0018),y-.006*np.cos(a),c[1]+np.cos(a)*(R(a)+.0018)];P,N,W=j.peau(P,.0014);j.tube(P,.0017,met,W,K=5,ferme=True,O=N)
     for k in range(0,26,2):j.goutte(P[k]-[0,.0015,0]+N[k]*.0008,.0075,.0019,GEMME if k==0 else met,W[k],pi)
 STYLE_PI=[0.]
 STYLE=dict(

@@ -19,9 +19,9 @@ export const TETES = {
   // les soldats
   hoplite: ['p06', 'brun'], myrmidon: ['m20', 'brun'], archer: ['m02', 'brun'], cavalier: ['bm06', 'brun'], garde: ['p07', 'noir'], dardanien: ['sm01', 'noir'], archerTroyen: ['sm04', 'noir'], amazone: ['f01', 'chatain'],
   // les nymphes
-baigneuse: FEMME('baigneuse', [.018, .0080, .0040], [.165, .080, .038], 4), ondine: FEMME('ondine', [.034, .0095, .0042], [.290, .092, .034], 5), naiade: FEMME('naiade', [.0095, .0062, .0052], [.088, .058, .046]), dryade: FEMME('dryade', [.0100, .0060, .0044], [.105, .062, .040], 4.5),
-  oreade: FEMME('oreade', [.070, .0135, .0040], [.560, .150, .036], 5), charite: FEMME('charite', [.150, .066, .017], [.830, .470, .155], 4), robe: ['f15', 'roux'],
-  thetis: FEMME('thetis', [.036, .0165, .0082], [.300, .155, .078], 3.2), idaia: FEMME('idaia', [.050, .0125, .0045], [.420, .135, .042], 8),
+baigneuse: FEMME('baigneuse', [.020, .0085, .0042], [.190, .088, .042], 4), ondine: FEMME('ondine', [.020, .0072, .0042], [.190, .066, .032], 5), naiade: FEMME('naiade', [.0095, .0062, .0052], [.088, .058, .046]), dryade: FEMME('dryade', [.0100, .0060, .0044], [.105, .062, .040], 4.5),
+  oreade: FEMME('oreade', [.070, .0135, .0040], [.560, .150, .036], 5), charite: FEMME('charite', [.165, .070, .018], [.880, .500, .170], 4), robe: ['f15', 'roux'],
+  thetis: FEMME('thetis', [.036, .0140, .0062], [.330, .150, .066], 3.2), idaia: FEMME('idaia', [.050, .0125, .0045], [.420, .135, .042], 8),
   // les poètes et le devin
   homere: ['boucle', 'blanc'], hesiode: ['m05', 'gris'], tiresias: ['m03', 'blanc'],
   // d'autres visages dans les mêmes rangs, visibles de près
