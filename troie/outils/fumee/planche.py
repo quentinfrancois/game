@@ -1,6 +1,7 @@
 # Range les films de sim.py en planches pour le jeu (jeu/volutes.js).
 # python planche.py colonne dossier film.npz            -> colonne.webp, colonne-sens.webp   (32 images de 128 x 256, en boucle)
 # python planche.py nuage dossier a.npz b.npz c.npz d.npz -> nuage.webp, nuage-sens.webp     (4 nuages de 16 images de 256 x 256)
+# python planche.py embrun dossier gerbe.npz gerbe.npz rouleau.npz rouleau.npz -> embrun.webp, embrun-sens.webp (4 écumes de 16 images de 192 x 192)
 # (planche.py feu : l’ancien feu. Celui du jeu vient maintenant de outils/feu)
 # image : rouge, vert, bleu = lumière reçue de droite, d'en haut, de gauche ; transparence = matière traversée
 # sens  : rouge, vert = chemin parcouru jusqu'à l'image suivante ; bleu = lumière reçue de face
@@ -34,12 +35,14 @@ if genre == 'feu':
         print(f, F.shape, 'chemin max', float(np.abs(F[:, 2:]).max()), 'haut', [round(float(v), 2) for v in np.quantile(G[:, 0].max(1), .9, axis=0)[::H // 12]])
     Image.fromarray(P).save(f'{dossier}/feu.webp', quality=84, method=6); Image.fromarray(M).save(f'{dossier}/feu-sens.webp', lossless=True, method=6); sys.exit()
 if genre == 'colonne': CL, CH, COL, LIG = 128, 256, 8, 4; S = np.load(films[0]); CH_ = S['film'].shape[3]; S = [egaliser(boucler(S['film'], 32, int(S['fondu'])))]
-else: CL, CH, COL, LIG = 256, 256, 8, 8; S = [np.load(f)['film'] for f in films]
+else: CL, CH, COL, LIG = (192, 192, 8, 8) if genre == 'embrun' else (256, 256, 8, 8); S = [np.load(f)['film'] for f in films]
 q = 8; P = np.zeros((CH * LIG, CL * COL, 4), np.uint8); M = np.zeros((CH // q * LIG, CL // q * COL, 3), np.uint8) + 128; k = 0
 for F in S:
     c = np.quantile(F[:, 4].max((1, 2)), .8) if genre == 'colonne' else F[:, 4].max(); force = (3.4 if genre == 'colonne' else 2.6) / c
+    if genre == 'embrun': force = 4.2 / np.quantile(F[4:9, 4].max((1, 2)), .5)  # l'eau battue est opaque : elle ne se troue qu'en retombant
     for I in F:
         l, h = I.shape[1:]; x = np.abs(np.linspace(-1, 1, l))[:, None]; y = np.linspace(0, 1, h)[None]; m = doux((1 - x) / .16) * doux((1 - y) / .30) if genre == 'colonne' else doux((1 - x) / .36) * doux((1 - y) / .18) * doux(y / .14)
+        if genre == 'embrun': m = doux((1 - x) / .16) * doux((1 - y) / .12) * doux(y / .06)
         t = I[4] * m * force; t = np.maximum(t - .02, 0); A = 1 - np.exp(-t); o = [grand(etendre(I[i], A), CL, CH) for i in (0, 2, 1)] + [grand(A, CL, CH)]; X, Y = k % COL * CL, k // COL * CH
         P[Y:Y + CH, X:X + CL] = (np.clip(np.stack(o, 2), 0, 1) ** ([1, 1, 1, .5]) * 255 + .5).astype(np.uint8)  # la matière est gardée en racine : les bords légers restent fins
         v = [np.clip(etendre(I[i], A) / CHEMIN * .5 * (2 if i == 6 and genre == 'colonne' else 1) + .5, 0, 1) for i in (5, 6)] + [np.clip(etendre(I[3], A), 0, 1)]

@@ -1,19 +1,11 @@
 // L'eau : un seul flot, de la source à la mer. Le courant se fond dans la houle, la houle dans l'écume, l'écume dans le sable.
 import * as THREE from '../lib/three.module.min.js'; import { Etale } from './etaler.js';
 import { temps } from './troupes.js';
-import { MAT, uni, NUAGE, CIEL } from './nature.js';
+import { MAT, uni, NUAGE, CIEL, DENTELLE } from './nature.js';
 
 const MI = { uRe: { value: null }, uReM: { value: new THREE.Matrix4() }, uReA: { value: 0 } };
 export const BASSIN = [-199.5, -419]; // là où tombe la grande cascade, au fond de la gorge (cascade.js)
 export const NIVEAU = .12; // le plan d'eau passe un peu au-dessus du bord : c'est la transparence qui dessine la rive, jamais une arête
-
-// la dentelle de l'écume : des bulles serrées qui se défont en mailles ; plus la valeur est haute, plus tard elle s'efface
-function creerEcume() {
-  const S = 512, d = new Uint8Array(S * S * 4); let g = 8191; const A = () => (g = (g * 16807) % 2147483647) / 2147483647, semis = n => { const P = new Float32Array(n * n * 2); for (let i = 0; i < P.length; i++) P[i] = A(); return P; }, G = [[9, semis(9)], [21, semis(21)], [47, semis(47)]];
-  const maille = (u, v, n, P) => { const x = u * n, y = v * n, i0 = Math.floor(x), j0 = Math.floor(y); let a = 9, b = 9; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = ((i0 + i) % n + n) % n, q = ((j0 + j) % n + n) % n, o = (q * n + p) * 2, e = Math.hypot(i0 + i + P[o] - x, j0 + j + P[o + 1] - y); if (e < a) { b = a; a = e; } else if (e < b) b = e; } return [a, b - a]; };
-  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { let u = i / S, v = j / S; const T = Math.PI * 2, du = .018 * Math.sin(T * (v * 2 + .3 * Math.sin(T * u))) + .008 * Math.sin(T * 5 * v), dv = .018 * Math.sin(T * (u * 2 + .3 * Math.cos(T * v))) + .008 * Math.cos(T * 5 * u); const [a1, f1] = maille(u + du, v + dv, ...G[0]), [, f2] = maille(u + dv * .7, v + du * .7, ...G[1]), [a3, f3] = maille(u, v, ...G[2]); const li = (x, w) => 1 - Math.min(1, x / w), m = .62 * li(f1, .34) + .34 * li(f2, .40) + .16 * li(f3, .5), bu = Math.min(1, a3 * 1.25), o = (j * S + i) * 4; d[o] = Math.min(255, m * 235); d[o + 1] = 255 * (1 - bu); d[o + 2] = 255 * Math.min(1, li(f2, .30) * .7 + li(f3, .32) * .5); d[o + 3] = 255 * Math.min(1, a1); }
-  const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
-}
 
 export function creerEau(sc, M, LX, LZ, GL_HT, courbe, axe, mer, ile) {
   const fragment = `precision highp sampler2DArray; varying vec3 vW;
@@ -34,8 +26,7 @@ ${ile || ''}
 float resille(vec2 u, float t){ vec2 p = mod(u*6.2831853, 6.2831853)-250., i = p; float c = 1.; for(int n = 0; n < 4; n++){ float k = t*(1.-3.5/float(n+1)); i = p+vec2(cos(k-i.x)+sin(k+i.y), sin(k-i.y)+cos(k+i.x)); c += 1./length(vec2(p.x/(sin(i.x+k)/.005), p.y/(cos(i.y+k)/.005))); } c = 1.17-pow(c*.25, 1.4); return min(1.6, pow(abs(c), 8.)); }
 // une houle : crêtes pincées, creux larges
 void onde(vec2 p, vec2 d, float L, float A, float v, float ph, inout vec2 g, inout float h){ float k = 6.2831853/L, q = dot(p,d)*k+uT*k*v+ph, e = exp(sin(q)-1.); h += A*e; g += d*A*k*e*cos(q); }
-// l'écume : tant qu'il en reste, la dentelle tient ; puis elle se troue et disparaît
-float ecume(float reste, float tissu){ float a = 1.-reste; return (smoothstep(a, a+.42, tissu+.04)*.82+smoothstep(a-.30, a+.35, tissu)*.30*reste)*smoothstep(.0,.16,reste); }
+${DENTELLE}
 void main(){
   vec2 p = vW.xz; float fond = ht(p), mouille = 0.;
 #ifdef MARE
@@ -103,12 +94,14 @@ void main(){
   }
 #endif
   // le déferlement, parallèle au rivage : la lame se dresse, blanchit d'un trait, et laisse une dentelle qui se troue
-  float cre = 0., ec = 0., voile_ = 0., face = 0.;
+  float cre = 0., ec = 0., voile_ = 0., face = 0., recul = 0.;
 #ifndef MARE
   if(me > .4 && dRi < 34.){ float s = fract(lam), id = floor(lam), am = smoothstep(.30,.56, texture2D(uBr, vec2(p.x*.0085+id*.317, id*.173)).r*.7+texture2D(uBr, vec2(p.x*.031+id*.71, id*.39)).g*.3)*smoothstep(.4,.85,me), br = smoothstep(24.,11.,dRi)*smoothstep(-.5,1.6,dRi), mo = smoothstep(33.,18.,dRi), av = smoothstep(.36,.47,s)*smoothstep(.60,.49,s);
-    cre = am*mo*av; nn.y += am*mo*(smoothstep(.34,.45,s)*smoothstep(.53,.46,s)*1.9-smoothstep(.48,.56,s)*smoothstep(.90,.58,s)*.75); float tr = step(.445,s)*exp(-(s-.445)*3.4); ec = max(ec, am*br*(smoothstep(.420,.450,s)*smoothstep(.565,.465,s)*1.25+tr*.80)); voile_ = am*br*tr*.55; face = am*mo*smoothstep(.27,.42,s)*smoothstep(.455,.43,s); }
+    cre = am*mo*av; nn.y += am*mo*(smoothstep(.34,.45,s)*smoothstep(.53,.46,s)*1.9-smoothstep(.48,.56,s)*smoothstep(.90,.58,s)*.75); float n1 = texture2D(uBr, p*.11+id*.37).g*.6+texture2D(uBr, p*.37+id*.71).b*.4-.5, sc = s+n1*.055, tr = step(.445,s)*exp(-(s-.445)*2.5);
+    float am0 = smoothstep(.30,.56, texture2D(uBr, vec2(p.x*.0085+(id-1.)*.317, (id-1.)*.173)).r*.7+texture2D(uBr, vec2(p.x*.031+(id-1.)*.71, (id-1.)*.39)).g*.3)*smoothstep(.4,.85,me), av0 = step(s,.46)*exp(-(s+.555)*2.5); // ce que la lame d'avant a laissé, et qui se troue encore
+    ec = max(ec, am*br*(smoothstep(.405,.440,sc)*smoothstep(.60,.47,sc)*1.25+tr*(.66+n1*.5))); ec = max(ec, am0*br*av0*(.66+n1*.5)); voile_ = br*max(am*tr, am0*av0)*.55; recul = s > .445 ? s-.445 : s+.555; face = am*mo*smoothstep(.27,.42,s)*smoothstep(.455,.43,s); }
   // la frange qui court sur le sable
-  { float fr = smoothstep(.4,.8,me)*smoothstep(7.,2.,dRi); ec = max(ec, fr*(smoothstep(.13,.015,prof)*.78+smoothstep(.36,.06,prof)*.34)); }
+  { float fr = smoothstep(.4,.8,me)*smoothstep(7.,2.,dRi); float n1 = texture2D(uBr, p*.23).g-.5; ec = max(ec, fr*(smoothstep(.11+n1*.16,.01,prof)*.82+smoothstep(.40,.06,prof)*(.36+n1*.6))); }
 #endif
   vec3 N = normalize(vec3(nn.x, 2.6, nn.y));
   /* ce qui se voit au travers */
@@ -151,23 +144,23 @@ void main(){
   /* le soleil : une traînée d'or, des paillettes portées par les crêtes */
   vec3 Hh = normalize(V+uSo), so = mix(vec3(1.,.86,.62), vec3(.10,.13,.18), uNu); vec3 nf = nv(p*.83+vec2(uT*.11,-uT*.17)), nf2 = nv(p.yx*1.31+vec2(-uT*.13,uT*.09)); vec3 Nf = normalize(vec3(nn.x+(nf.x+nf2.y)*.55, 2.3, nn.y+(nf.y+nf2.x)*.55)); float gr = pow(max(dot(N,Hh),0.),340.)*2.2+pow(max(dot(Nf,Hh),0.),700.)*9.*smoothstep(260.,40.,loin_), pa = smoothstep(.34,.70, texture2D(uBr, p*.31+vec2(uT*.19,-uT*.13)).g*.6+texture2D(uBr, p.yx*.73-vec2(uT*.23,uT*.17)).b*.5); /* jamais une nappe blanche : la traînée se brise en paillettes */ /* à midi, le soleil est en face : son reflet se fait discret, l'eau garde sa couleur */ so *= 1.-.82*smoothstep(.50,.74,uSo.y)*(1.-uNu); c += so*nu*bord*((1.-exp(-gr*.42))*(.07+.72*pa)+pow(max(dot(N,Hh),0.),42.)*.05); /* la lune : l'eau garde un voile bleu, et de petits éclats sur les rides */ c += uNu*bord*max(vec3(0.), vec3(.017,.037,.050)*(.85+.8*rid+.5*vei)+vec3(.20,.28,.34)*(1.-.45*me)*pa*smoothstep(.10,.42,nn.y*.8+nn.x*.5));
   /* l'écume */
-  float tis;
+  vec3 tis;
 #if defined(MARE) && !defined(DOUVE)
-  { vec2 fl = sor*uT*.20+normalize(chu+.001)*-.0; float an = texture2D(uEc, p*.21-fl*.21).r; ec = max(smoothstep(.16,.02,prof)*.34, smoothstep(1.7,.25,rc)*1.05); ec = max(ec, smoothstep(.60,.80,texture2D(uBr, p*.16-fl*.16).g*.6+texture2D(uBr, p*.37-fl*.37).b*.45)*.55*smoothstep(4.6,1.2,rc));
-    tis = an*.6+texture2D(uEc, p*.47-fl*.60).r*.5; }
+  { vec2 fl = sor*uT*.20+normalize(chu+.001)*-.0; ec = max(smoothstep(.16,.02,prof)*.34, smoothstep(1.7,.25,rc)*1.05); ec = max(ec, smoothstep(.60,.80,texture2D(uBr, p*.16-fl*.16).g*.6+texture2D(uBr, p*.37-fl*.37).b*.45)*.55*smoothstep(4.6,1.2,rc));
+    tis = dentelle(p*.17-fl*.17, p*.43-fl*.55); }
 #else
-  if(me < .5){ vec2 q = vec2(la, lg); float ti = texture2D(uEc, vec2(q.x*.115, q.y*.052-uT*.125)).r*.62+texture2D(uEc, vec2(q.x*.26+.4, q.y*.13-uT*.34)).r*.48; tis = ti;
+  if(me < .5){ vec2 q = vec2(la, lg); tis = dentelle(vec2(q.x*.105, q.y*.050-uT*.120), vec2(q.x*.27+.4, q.y*.14-uT*.36));
     float n1 = texture2D(uBr, vec2(q.x*.055, q.y*.0115-uT*.028)).g, n2 = texture2D(uBr, vec2(q.x*.085+.2, q.y*.17)).r, n3 = texture2D(uBr, vec2(q.x*.19, q.y*.028-uT*.070)).b; float k = 1.-smoothstep(.15,.5,me);
-    ec = max(ec, k*smoothstep(.50-.07*rap,.74-.10*rap, n1*.55+n3*.5)*(.56+.22*rap)*bord*fil); // de longs fils au fil du courant, serrés dans les rapides
-    ec = max(ec, k*smoothstep(.24,.03,prof)*(.22+.62*smoothstep(.42,.64,n2)));    // la berge, par endroits
+    ec = max(ec, k*smoothstep(.50-.07*rap,.74-.10*rap, n1*.55+n3*.5)*(.48+.22*rap)*bord*fil); // de longs fils au fil du courant, serrés dans les rapides
+    ec = max(ec, k*smoothstep(.24,.03,prof)*(.06+.44*smoothstep(.46,.68,n2)));    // la berge, par endroits
     ${ile ? '' : `if(rc < 60.){ float w1 = texture2D(uBr, vec2(p.x*.061, p.y*.043-uT*.055)).g, w2 = texture2D(uBr, vec2(p.x*.17, p.y*.12-uT*.16)).b, w = w1*.55+w2*.45; ec = max(ec, smoothstep(9.5,2.,rc+(w-.5)*11.)*.86); ec = max(ec, smoothstep(.42,.60,w)*smoothstep(44.,7.,rc)*.74); }`} // l'écume de la cascade s'en va au fil de l'eau
-    { float n4 = texture2D(uBr, vec2(q.x*.15+.03*sin(q.y*.41), q.y*.058-uT*.060)).g, n5 = texture2D(uBr, vec2(q.x*.047+.3, q.y*.039)).r, n6 = texture2D(uBr, vec2(q.x*.36, q.y*.13-uT*.17)).b; ec = max(ec, k*gue*smoothstep(.47,.72, n4*.42+n5*.30+n6*.34)*.78); } }                     // les hauts-fonds blanchissent en travers
-  else { vec2 q = p+vec2(0.,uT*.55); tis = texture2D(uEc, q*.082).r*.60+texture2D(uEc, q.yx*.19+.3).r*.50; float mt = smoothstep(.545,.69, texture2D(uBr, p*.021+vec2(uT*.006,uT*.020)).g*.6+texture2D(uBr, p*.093+vec2(0.,uT*.05)).b*.4); ec = max(ec, mt*smoothstep(.16,.62,hou)*smoothstep(18.,46.,dRi)*.80*smoothstep(560.,200.,loin_)); { float tr_ = smoothstep(.56,.72, texture2D(uBr, vec2(p.x*.030+p.y*.008, p.y*.0085+uT*.011)).g*.6+texture2D(uBr, vec2(p.x*.083, p.y*.021+uT*.027)).b*.42); ec = max(ec, tr_*.36*smoothstep(14.,40.,dRi)*smoothstep(420.,150.,loin_)); } }
+    { float n4 = texture2D(uBr, vec2(q.x*.15+.03*sin(q.y*.41), q.y*.058-uT*.060)).g, n5 = texture2D(uBr, vec2(q.x*.047+.3, q.y*.039)).r, n6 = texture2D(uBr, vec2(q.x*.36, q.y*.13-uT*.17)).b; ec = max(ec, k*gue*smoothstep(.47,.72, n4*.42+n5*.30+n6*.34)*.68); } }                     // les hauts-fonds blanchissent en travers
+  else { vec2 q = p+vec2(sin(uT*.21+p.y*.05)*.5, 2.6*sin(recul*3.1416)*smoothstep(34.,8.,dRi)); tis = dentelle(q*.072, q.yx*.21+.3); float mt = smoothstep(.545,.69, texture2D(uBr, p*.021+vec2(uT*.006,uT*.020)).g*.6+texture2D(uBr, p*.093+vec2(0.,uT*.05)).b*.4); ec = max(ec, mt*smoothstep(.16,.62,hou)*smoothstep(18.,46.,dRi)*.80*smoothstep(560.,200.,loin_)); { float tr_ = smoothstep(.56,.72, texture2D(uBr, vec2(p.x*.030+p.y*.008, p.y*.0085+uT*.011)).g*.6+texture2D(uBr, vec2(p.x*.083, p.y*.021+uT*.027)).b*.42); ec = max(ec, tr_*.36*smoothstep(14.,40.,dRi)*smoothstep(420.,150.,loin_)); } }
 #ifdef DOUVE
   { vec2 q = vec2(la, lg); float n1 = texture2D(uBr, vec2(q.x*.21, q.y*.030-uT*.075)).g, n2 = texture2D(uBr, vec2(q.x*.12+.3, q.y*.11-uT*.27)).b; ec = max(ec, smoothstep(.80,.98,abs(vC.w)+(n1-.5)*.30)*.52*smoothstep(.44,.64,n1*.6+n2*.4)); ec = max(ec, smoothstep(3.1,.4,rc+(n2-.5)*2.2)*1.05); ec = max(ec, smoothstep(.40,.62,n1*.55+n2*.45)*smoothstep(13.,2.,rc)*.72); } // le courant frotte les berges ; l'écume de la chute s'en va en se défaisant
 #endif
 #endif
-  float e_ = ecume(min(ec,1.), min(1.,tis)); vec3 bl = vec3(.80,.84,.82)*nu*jo*(.90+.22*dot(N.xz, -uSo.xz)); c = mix(c, bl, e_*mix(.70,.86,me)); 
+  float px_ = length(fwidth(p)), e_ = ecume(min(ec,1.), tis.r, smoothstep(.05,.45,px_)); vec3 bl = vec3(.84,.91,.94)*nu*jo*(.90+.22*dot(N.xz, -uSo.xz))*mix(1., .68+.52*tis.b+.12*tis.g, smoothstep(.30,.05,px_)); /* de près, on voit l'épaisseur et les bulles */ c = mix(c, bl, e_*mix(.66,.88,me)); 
   float al = smoothstep(0., mix(.26,.10,smoothstep(.4,.8,me)), prof); al = max(al, e_*smoothstep(0.,.03,prof));
 #if defined(MARE) && !defined(DOUVE)
   al *= smoothstep(5.4,4.5,length(cc));
@@ -177,7 +170,6 @@ void main(){
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`;
-  MAT.ecume ??= creerEcume();
   const U = () => ({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: temps, uNu: uni.nuit, uHt: { value: M.tH }, uV: { value: MAT.vagues }, uEc: { value: MAT.ecume }, uCi: uni.ciel, uSo: uni.soleil, uDo: uni.dore, uAu: uni.aube, uBr: uni.bruit, uSC: { value: MAT.sol.c }, ...MI });
   const mat = d => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, defines: { ...d, AUBE: 1 }, uniforms: U(), vertexShader: 'varying vec3 vW;\n#ifdef MARE\nattribute float aN; attribute vec4 aC; varying float vN; varying vec4 vC;\n#endif\n#include <fog_pars_vertex>\nvoid main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz;\n#ifdef MARE\nvN = aN; vC = aC;\n#endif\n vec4 mvPosition = viewMatrix*w; gl_Position = projectionMatrix*mvPosition;\n#include <fog_vertex>\n}', fragmentShader: fragment });
   const pl = (w, h, x, z) => { const g = new THREE.PlaneGeometry(w, h, 1, 1); g.rotateX(-Math.PI / 2); g.translate(x, NIVEAU, z); return g; }, zc = mer - 38, m = mat({}); // le fleuve et la mer partagent la même matière, bord à bord
@@ -194,14 +186,18 @@ void main(){
 // Les sillages : derrière chaque rocher du fleuve, l'eau s'ouvre en deux moustaches d'écume
 export function creerSillages(sc, L) {
   const g = new THREE.InstancedBufferGeometry(), P = new THREE.PlaneGeometry(1, 1, 1, 1); g.index = P.index; g.setAttribute('position', P.attributes.position); const D = new Float32Array(L.length * 4), T = new Float32Array(L.length * 2); L.forEach(([x, z, r, a, h], i) => { D.set([x, z, r, a], i * 4); T.set([h, .5 + h % 1 * .5], i * 2); }); g.setAttribute('aD', new THREE.InstancedBufferAttribute(D, 4)); g.setAttribute('aT', new THREE.InstancedBufferAttribute(T, 2)); g.instanceCount = L.length;
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: temps, uBr: uni.bruit, uNu: uni.nuit }, vertexShader: `attribute vec4 aD; attribute vec2 aT; varying vec2 vU; varying vec2 vT; varying float vR;
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: temps, uBr: uni.bruit, uEc: { value: MAT.ecume }, uNu: uni.nuit }, vertexShader: `attribute vec4 aD; attribute vec2 aT; varying vec2 vU; varying vec2 vT; varying float vR;
 #include <fog_pars_vertex>
 void main(){ float r = aD.z; vU = vec2(position.x*2., position.y+.5); vT = aT; vR = r; vec2 q = vec2(position.x*r*5.2, (position.y+.5)*r*9.5-r*1.7), d = vec2(sin(aD.w), cos(aD.w)); vec4 mvPosition = modelViewMatrix*vec4(aD.x+q.x*d.y+q.y*d.x, .025, aD.y-q.x*d.x+q.y*d.y, 1.); gl_Position = projectionMatrix*mvPosition;
 #include <fog_vertex>
-}`, fragmentShader: `varying vec2 vU; varying vec2 vT; varying float vR; uniform sampler2D uBr; uniform float uT, uNu;
+}`, fragmentShader: `varying vec2 vU; varying vec2 vT; varying float vR; uniform sampler2D uBr, uEc; uniform float uT, uNu;
 #include <fog_pars_fragment>
-void main(){ vec2 q = vec2(vU.x*2.6, vU.y*9.5-1.7); float b = texture2D(uBr, vec2(q.x*.11*vR+vT.x, q.y*.05*vR-uT*.17+vT.x*3.)).g, b2 = texture2D(uBr, vec2(q.x*.30*vR+vT.x*2., q.y*.16*vR-uT*.42)).b, n = b*.55+b2*.45, v = max(0., q.y), w = .82+v*.26+sin(v*1.7-uT*4.+vT.x)*.05*v; float o = abs(q.x);
-  float mo = smoothstep(.34,.0,abs(o-w))*smoothstep(6.8,.4,v)*step(-.9,q.y), pr = smoothstep(.45,.0,abs(length(q)-1.02))*smoothstep(1.1,-.4,q.y), tr = smoothstep(w,.1,o)*smoothstep(5.2,.6,v)*step(.3,q.y); float a = mo*smoothstep(.34,.58,n+.06)+pr*smoothstep(.30,.52,n+.1)+tr*smoothstep(.47,.60,n)*.75; a *= smoothstep(1.,.82,abs(vU.x))*smoothstep(1.,.8,vU.y); if(a < .01) discard; gl_FragColor = vec4(vec3(.92,.95,.94)*(1.-.88*uNu), min(1.,a)*.82);
+${DENTELLE}
+void main(){ vec2 q = vec2(vU.x*2.6, vU.y*9.5-1.7); float b = texture2D(uBr, vec2(q.x*.11*vR+vT.x, q.y*.05*vR-uT*.17+vT.x*3.)).g, b2 = texture2D(uBr, vec2(q.x*.30*vR+vT.x*2., q.y*.16*vR-uT*.42)).b, n = b*.55+b2*.45-.5, v = max(0., q.y), w = .82+v*.26+sin(v*1.7-uT*4.+vT.x)*.05*v, o = abs(q.x)+n*.30;
+  float mo = smoothstep(.10,-.04,o-w)*smoothstep(-.95-v*.10,-.02,o-w)*smoothstep(6.8,.4,v)*step(-.9,q.y), pr = smoothstep(.50,.0,abs(length(q)-1.02))*smoothstep(1.1,-.4,q.y), tr = smoothstep(w,.1,o)*smoothstep(5.2,.6,v)*step(.3,q.y);
+  float r = min(1., max(mo*.80, max(pr*.95, tr*.62))+n*.5*step(.05, mo+pr+tr)); r *= smoothstep(1.,.82,abs(vU.x))*smoothstep(1.,.8,vU.y); if(r < .03) discard;
+  vec2 m = vec2(q.x, q.y)*vR; vec3 ti = dentelle(vec2(m.x*.16+vT.x, m.y*.085-uT*.17), vec2(m.x*.37+vT.x*2., m.y*.21-uT*.42)); float px = length(fwidth(m)), e = ecume(r, ti.r, smoothstep(.05,.45,px)); if(e < .01) discard;
+  gl_FragColor = vec4(vec3(.84,.91,.94)*mix(1., .70+.50*ti.b+.12*ti.g, smoothstep(.30,.05,px))*(1.-.86*uNu), min(1.,e)*.90);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 #include <fog_fragment>
