@@ -146,7 +146,7 @@ export const Monture = {
     if (n) { this.son.jouer(R() < .5 ? 'fer' : 'bouclier', a.x, a.z); this.secousse = Math.max(this.secousse, .16 + a.v * .008); M.serie = (this.t - (M.sT || -9) < 2.6 ? M.serie : 0) + n; M.sT = this.t; M.toque = (M.toque || 0) + 1; M.fort = fort && a.v > 6 ? 1 : 0; return; } let m = 1e9, k = null; for (const q of this.batis) if (q.camp !== b.camp && !q.mort) { const d = loin(q.x, q.z, a.x, a.z) - (q.r || 2); if (d < m) { m = d; k = q; } } if (k && m < 4.6) { this.frapperBati(k, a.T.deg * 1.5, a); this.fx.eclat(a.x + s * 2.4, a.y + 2, a.z + c * 2.4); this.son.jouer('impact', a.x, a.z); }
   },
   // le bouton du saut : lancé, il saute ; à l'arrêt, il se cabre
-  bondir_(h = this.heros) { const a = h?.membres?.[0], V = a?.vie; if (!V || a.etat !== 'vif' || a.saut_ || a.cabre > 0) return; if (a.v > 4.2) { const q = this.franchir_(a, a.v, true); if (q) this.sauter_(a, V, q); return; } if (a.v < 2.6) { a.cabre = CABRE; this.son.jouer('hennir', a.x, a.z); } },
+  bondir_(h = this.heros) { const a = h?.membres?.[0], V = a?.vie; if (!V || a.etat !== 'vif' || a.saut_ || a.cabre > 0) return; if (a.v > 2.6) { const q = this.franchir_(a, Math.max(a.v, 5.2), true); if (q) this.sauter_(a, V, q); return; } if (a.v < 2.6) { a.cabre = CABRE; this.son.jouer('hennir', a.x, a.z); } },
 
   /* ---------- mettre pied à terre, et remonter ---------- */
   // la place du cavalier debout, à l'épaule gauche de son cheval si elle est libre
