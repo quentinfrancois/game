@@ -4,7 +4,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { coque } from './navires.js'; import { Voiles, Rames, Sillages } from './greement.js';
 import { CALE, MOLE, QUAI, DZ, pente } from './port.js';
 import { matBati } from './bati.js'; import { ILE } from './chapitre.js'; import { brume } from './brume.js'; import { vent } from './vent.js'; import { temps } from './troupes.js';
-import { BX, LZ, large, fleuve, sol, bloque, hauteur, obstacle } from './monde.js'; import { paroi } from './parois.js';
+import { NIVEAU } from './eau.js'; import { BX, LZ, large, fleuve, sol, bloque, hauteur, obstacle } from './monde.js'; import { paroi } from './parois.js';
 import { RES } from './cite.js'; import { pointLibre, MVT, majPassages } from './bataille.js';
 
 const S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, R = Math.random, borne = (v, a, b) => v < a ? a : v > b ? b : v, mel = (a, b, t) => a + (b - a) * t, lisse = (t, a = 0, b = 1) => { t = borne((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, tour = a => a - Math.round(a / TAU) * TAU, vers = (a, b, d) => a + borne(b - a, -d, d);
@@ -370,7 +370,8 @@ export const Flotte = {
       // le vent : on hisse quand il porte, on cargue et on rame quand il vient de face
       const rel = tour(vent.cap - n.cap), porte = C(rel), marche = Math.abs(n.v) > .9, combat = n.ordre?.t === 'attaque' && n.k === 'assaut', serre = n.etat === 'echoue' || n.etat === 'echouage' || n.etat === 'recule' || combat || n.etat === 'lancement', pli = chantier || serre ? 1 : marche ? porte < -.15 ? 1 : 0 : .0; n.pli = vers(n.pli, pli, dt * .36); const gv = borne(marche ? .28 + .62 * Math.max(0, porte) * (.55 + .45 * vent.f) : .16 + .14 * Math.max(0, porte) * vent.f, 0, .95); n.gonf = vers(n.gonf, gv, dt * .5); n.br = vers(n.br, borne(rel * .42, -.62, .62), dt * .3);
       if (!chantier || n.av > .96) for (const s of c.mats) { _v.set(s.x, s.y, s.z).applyMatrix4(m.matrixWorld); V.voiles.mettre(_v, m.quaternion, s.w, s.h, n.gonf * (1 + .1 * S(t * .9 + n.ph + s.z)), n.pli, s.s, n.camp, n.br, n.ph + s.z, s.bome); }
-      const rame = !chantier && n.etat !== 'echoue' && n.etat !== 'coule' && n.etat !== 'lancement' && (marche && (n.pli > .6 || combat || n.k === 'assaut' || n.k === 'geante') || Math.abs(n.w) > .03 && Math.abs(n.v) < 3 || n.etat === 'recule' || n.etat === 'aborde' || n.etat === 'echouage'); n.dehors = vers(n.dehors, rame ? 1 : 0, dt * .7); const fo = rame && n.dehors > .9 ? borne(Math.abs(n.v) / D.vit, .35, 1.25) : 0; n.am = vers(n.am, fo > 0 ? .55 + .45 * fo : 0, dt * 1.2); const cad = (n.k === 'geante' ? .30 : .44) + .26 * fo; if (fo > 0) { const p = n.phR; n.phR += dt * cad * TAU * (n.v < -.2 ? -1 : 1); if (pres && Math.floor(p / TAU) !== Math.floor(n.phR / TAU)) this.fx.goutte(n.x + (R() - .5) * c.l * 3, .2, n.z + (R() - .5) * c.L, S(n.cap) * n.v * .3, C(n.cap) * n.v * .3); }
+      const rame = !chantier && n.etat !== 'echoue' && n.etat !== 'coule' && n.etat !== 'lancement' && (marche && (n.pli > .6 || combat || n.k === 'assaut' || n.k === 'geante') || Math.abs(n.w) > .03 && Math.abs(n.v) < 3 || n.etat === 'recule' || n.etat === 'aborde' || n.etat === 'echouage'); n.dehors = vers(n.dehors, rame ? 1 : 0, dt * .7); const fo = rame && n.dehors > .9 ? borne(Math.abs(n.v) / D.vit, .35, 1.25) : 0; n.am = vers(n.am, fo > 0 ? .55 + .45 * fo : 0, dt * 1.2); const cad = (n.k === 'geante' ? .30 : .44) + .26 * fo; if (fo > 0) { const p = n.phR; n.phR += dt * cad * TAU * (n.v < -.2 ? -1 : 1); if (pres && Math.floor(p / TAU) !== Math.floor(n.phR / TAU)) this.coupDeRame_(n, c); }
+      if (pres && !chantier) this.etrave_(n, c, dt);
       if (!chantier) V.rames[n.k].mettre(m.matrixWorld, n.phR, n.am, borne(-n.w / D.tour * (1 - Math.min(1, Math.abs(n.v) / D.vit)) * 1.4, -1.6, 1.6), n.dehors);
       if (f > .6 && n.ech_ < .5 && (n.etat !== 'coule' || n.t < 5)) V.sillages.mettre(n.x, n.z, n.cap, borne(Math.abs(n.v) / 11, 0, 1), c.L * .97, c.l * .96, borne(n.w * n.v * .05, -.5, .5), n.che);
       if (pres && !chantier && n.etat !== 'coule') this.equipage_(n, c, J, dt);
@@ -378,6 +379,14 @@ export const Flotte = {
     for (const b of this.ports()) if (b.pret && !b.vuMer) { b.vuMer = true; brume.zone((x, z) => large(x, z) > 2 && (ILE || z > 200)); } // du feu du môle, on voit venir toutes les voiles
     for (const b of this.ports()) if (b.pret && od < 128 && Math.hypot(b.x - ox, b.z - oz) < 60 + od) this.dockers_(b, J, dt);
     this.voirBarques_(J, dt); V.voiles.envoyer(); V.sillages.envoyer(); for (const k of ORDRE_NEFS) V.rames[k].envoyer();
+  },
+  // les pelles entrent toutes ensemble : une gerbe au bout de quelques rames, et leur bruit
+  coupDeRame_(n, c) { const s = S(n.cap), k = C(n.cap), N = Math.min(5, c.rames.length); for (const b of [-1, 1]) for (let i = 0; i < N; i++) { const q = c.rames[Math.min(c.rames.length - 1, (i + R()) / N * c.rames.length | 0)], u = b * (q[0] + q[3] * .80), v = q[2] + (R() - .5); this.fx.ecume(n.x + u * k + v * s, NIVEAU, n.z - u * s + v * k, -s * 1.2, 1, -k * 1.2, .5, { t: .8 + R() * .5, vie: .9, k: .8 }); } this.son.jouer('rame', n.x, n.z); },
+  // l'étrave ouvre l'eau : deux bourrelets blancs qui roulent de chaque côté, d'autant plus gros qu'il va vite ; à la poupe, l'eau bouillonne
+  etrave_(n, c, dt) {
+    const v = Math.abs(n.v); if (v < 1.6 || n.ech_ > .5 || n.etat === 'coule') return; if ((n.emb = (n.emb || 0) - v * dt) > 0) return; n.emb = .8 + R() * .5; const s = S(n.cap), k = C(n.cap), f = borne(v / 9, .2, 1.1), g = Math.sqrt(c.L / 18), d = n.v < 0 ? -1 : 1, P = (u, w) => [n.x + u * k + w * s, NIVEAU, n.z - u * s + w * k];
+    for (const b of [-1, 1]) { const w = c.L * (.93 - R() * .22), u = b * (c.l * Math.max(0, 1 - (w / c.L) ** 2.7) ** .6 + .25); this.fx.ecume(...P(u, w * d), s * n.v * .45 + k * b * (.8 + f), 1, k * n.v * .45 - s * b * (.8 + f), f, { t: (1.0 + 1.7 * f) * g, vie: 1.0 + .5 * f, plat: R() < .6, k: .7 + .6 * f }); }
+    this.fx.ecume(...P((R() - .5) * c.l * 1.2, -c.L * .96 * d), s * n.v * .15, .5, k * n.v * .15, f, { t: (1.2 + 1.3 * f) * g, vie: 1.5, plat: true, k: .55 + .4 * f });
   },
   // rameurs assis, timonier, maître de nage, archers, et les troupes embarquées
   equipage_(n, c, J, dt) {
