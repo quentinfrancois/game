@@ -18,8 +18,8 @@ export const Recits = {
     m.preparer?.(this, this.recit, o); return true;
   },
   // à garder : l'étape, ce qui a été dit, et le rôle de chaque troupe (b.role_, rangé avec elle)
-  photoRecit_() { const r = this.recit; return { k: r.k, t: Math.round(r.t), T: Math.round(r.T), vu: r.vu, justes: this.justes || 0, ...r.m.photo?.(this, r) }; },
-  reprendreRecit_(o) { const r = this.recit; if (!r || !o) return; r.k = o.k; r.t = o.t; r.T = o.T; r.vu = o.vu || {}; r.ping = 2; r.dit = ''; this.justes = o.justes || 0; for (const b of this.bats) if (b.role_ && !b.camp && b.garnison) { b.ordre = 'garder'; b.poste = b.centre(); } r.m.reprendre?.(this, r, o); },
+  photoRecit_() { const r = this.recit; return { k: r.k, t: Math.round(r.t), T: Math.round(r.T), vu: r.vu, guide: r.guide, justes: this.justes || 0, ...r.m.photo?.(this, r) }; },
+  reprendreRecit_(o) { const r = this.recit; if (!r || !o) return; r.k = o.k; r.t = o.t; r.T = o.T; r.vu = o.vu || {}; r.guide = o.guide; r.ping = 2; r.dit = ''; this.justes = o.justes || 0; for (const b of this.bats) if (b.role_ && !b.camp && b.garnison) { b.ordre = 'garder'; b.poste = b.centre(); } r.m.reprendre?.(this, r, o); },
 
   /* ----- le fil des étapes ----- */
   menerRecit_(dt) {
