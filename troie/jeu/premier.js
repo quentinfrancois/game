@@ -13,6 +13,8 @@ import { NYMPHES } from './chapitre.js';
 import { brume } from './brume.js';
 import { AUBE, lent, face, vers } from './plans.js';
 import { foulee } from './foulee.js';
+import { Surgir } from './surgir.js';
+import { Horizon } from './horizon.js';
 
 const S = Math.sin, C = Math.cos, R = Math.random, TAU = Math.PI * 2, mel = (a, b, t) => a + (b - a) * t, borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
 // le camp des Troyens, derrière sa palissade, entre la plage et la ville
@@ -58,17 +60,20 @@ const offrir = (j, x, z, or) => { j.or += or; j.dire('gain', { x, y: hauteur(x, 
 
 /* ---------- le prologue ---------- */
 const calme = t => .85 + .10 * S(t * .8); // le repos des nymphes, gardé à l'instant où elles regardent devant elles
-const MER_ = -1.66; // les Néréides, dans la mer jusqu'à la poitrine
+const MER_ = -1.94; // les Néréides, dans la mer jusqu'aux épaules
 function prologue(j, r) {
-  // Thétis sort de l'eau droit vers son fils, et s'arrête à cinq pas de lui : elle n'a jamais à pivoter sur place
-  const z0 = cote(0), sur = [-2.5, z0 - 8.5], de = [5, z0 + 13], dx = sur[0] - de[0], dz = sur[1] - de[1], D = Math.hypot(dx, dz), cap = Math.atan2(dx, dz), but = [sur[0] - dx / D * 5.4, sur[1] - dz / D * 5.4];
-  const A = j.figurant_(TYPES.achille, 'achille', ...sur, cap + Math.PI, 'repos', { ech: 1.92 }), T = j.figurant_({ nom: 'thetis', geo: 'thetis' }, 'thetis', ...de, cap, 'nMarche', { ech: 1.78, teinte: [.30, .62, .86], camp: 1 });
-  const SOEURS = [[-9, 15], [-1.0, 16.4], [1.5, 18.8], [4.4, 16.8], [12, 15]].map(([x, d], i) => j.figurant_({ nom: 'n', geo: i % 2 ? 'ondine' : 'baigneuse' }, i % 2 ? 'ondine' : 'baigneuse', x, z0 + d, Math.PI + S(i * 2.3) * .45, i % 2 ? 'nEau' : 'nCoiffe', { ech: 1.5, teinte: [[.26, .70, .86], [.36, .54, .92], [.80, .92, .95]][i % 3], y: i % 2 ? MER_ : MER_ - .22 }));
-  T.regarde = A; A.regarde = T;
+  // Thétis sort de l'eau droit vers son fils, et s'arrête à cinq pas de lui : elle n'a jamais à pivoter sur place. Elle surgit plus au large (E), dans l'axe de la lune
+  const z0 = cote(0), sur = [-2.5, z0 - 8.5], de = [5, z0 + 11], dx = sur[0] - de[0], dz = sur[1] - de[1], D = Math.hypot(dx, dz), cap = Math.atan2(dx, dz), but = [sur[0] - dx / D * 5.4, sur[1] - dz / D * 5.4], E = [de[0] - dx / D * 10, de[1] - dz / D * 10];
+  const A = j.figurant_(TYPES.achille, 'achille', ...sur, cap + Math.PI, 'repos', { ech: 1.92 }), T = j.figurant_({ nom: 'thetis', geo: 'thetis' }, 'thetis', ...E, cap, 'nRepos', { ech: 1.78, teinte: [.30, .62, .86], camp: 1 });
+  // les Néréides, filles de Nérée comme elle : elles remontent d'abord, en cercle, et la regardent sortir ; on n'en voit que les épaules, la mer fait le reste
+  const SOEURS = [[-5.4, -1.2], [-4.2, 3.0], [4.6, 2.6], [5.6, -1.6], [8.6, 1.4]].map(([x, d], i) => j.figurant_({ nom: 'n', geo: i % 2 ? 'baigneuse' : 'ondine' }, i % 2 ? 'baigneuse' : 'ondine', E[0] + x, E[1] + d, Math.atan2(-x, -d), 'nRepos', { ech: 1.5, teinte: [[.26, .70, .86], [.36, .54, .92], [.80, .92, .95]][i % 3], y: -4, x0: x, d0: d }));
+  T.regarde = A; A.regarde = T; for (const f of SOEURS) f.regarde = T;
   const long = innerWidth > innerHeight * 1.9, bas = long ? 2.9 : 1.2, bulle = long ? .26 : .12; // sur un téléphone couché, la bulle couvre le bas de l'image : on les montre plus haut
-  const c = j.cine = { t: 0, tp: 0, plan: 'large', fig: [A, T, ...SOEURS], cam: null, dit: 0, flou: .6, nuit: 1, dore: 0, astres: [[.80, .52, .34], [-.055, long ? .078 : .108, .99]] }; j.figurants = c.fig; for (const n of j.navires) n.m.visible = false; r.armada.cacher(); const autres = j.bats.filter(b => !b.cache); for (const b of autres) b.cache = true; /* on est en Thessalie : Troie et ses gardes n'existent pas encore */ j.nuitVers = 1; j.nuitNoire = true; j.noircir(1);
-  const voir = k => { if (c.plan === k || c.fini) return; c.plan = k; c.tp = 0; c.coupe = 1; c.flou = k === 'soeurs' ? .25 : .6; j.figurants = k === 'lui' ? c.fig : c.fig.filter(f => f !== A); /* sa lance passerait devant l'objectif */ if (k !== 'marche') { [T.x, T.z] = but; T.v = 0; T.clA = T.clB = 'nRepos'; T.mx = 1; } }; // un nouveau plan ; dès qu'on la quitte des yeux, elle est arrivée
-  const fin = () => { if (c.fini) return; c.fini = 1; j.dire('bulle', null); j.dire('carton', null); for (const b of autres) b.cache = false; arrivee(j, r); };
+  const lune = [-.055, long ? .078 : .108, .99], c = j.cine = { t: 0, tp: 0, plan: 'large', fig: [A, T, ...SOEURS], cam: null, dit: 0, flou: .6, nuit: 1, dore: 0, sortie: 1, astres: [[.80, .52, .34], lune], teinteR: [.52, .74, 1], musique: 'thetis' }; c.soleil_ = new THREE.Vector3(...lune).normalize(); j.figurants = c.fig; for (const n of j.navires) n.m.visible = false; r.armada.cacher(); const autres = j.bats.filter(b => !b.cache); for (const b of autres) b.cache = true; /* on est en Thessalie : Troie et ses gardes n'existent pas encore */ j.nuitVers = 1; j.nuitNoire = true; j.noircir(1);
+  // la mer s'ouvre quand l'orchestre entre, huit secondes après le premier accord : on attend donc la musique, dans le noir, mais jamais plus de quatre secondes
+  const flot = new Surgir(j.sc, j.fx.uE, ...E), ligne = new Horizon(j.sc, { fond: [.0125, .0200, .0370], astre: [.022, .030, .040], haut: .055 }), LEVE = 8.6; c.flot = flot; c.ligne = ligne; j.M.vives.m.visible = false; /* la mer retient son souffle : pas de vague qui se brise devant l'objectif */ let pret = !j.son?.c; if (!pret) j.son.charger('thetis').catch(() => { }).finally(() => pret = true); c.att = 0;
+  const voir = k => { if (c.plan === k || c.fini) return; c.plan = k; c.tp = 0; c.coupe = 1; j.M.vives.m.visible = k !== 'surgir' && k !== 'gloire'; c.flou = { soeurs: .25, surgir: .35, gloire: .7 }[k] ?? .6; c.rayons = 0; j.figurants = k === 'lui' ? c.fig : c.fig.filter(f => f !== A); /* sa lance passerait devant l'objectif */ if (k === 'marche') { const u = .58; T.x = mel(de[0], but[0], u); T.z = mel(de[1], but[1], u); T.clA = T.clB = 'nMarche'; T.mx = 1; for (const f of SOEURS) { f.cap = Math.PI + S(f.id) * .3; f.z += 1.5; } } else if (k !== 'surgir' && k !== 'gloire') { if (k === 'soeurs') SOEURS.forEach((f, i) => { f.x = E[0] + [-2.55, -1.3, .15, 1.25, 2.5][i]; f.z = E[1] + [.5, 2.4, 1.3, 3.1, .1][i]; f.cap = Math.PI - (f.x - E[0]) * .12; f.regarde = A; }); [T.x, T.z] = but; T.v = 0; T.clA = T.clB = 'nRepos'; T.mx = 1; } }; // un nouveau plan ; dès qu'on la quitte des yeux, elle est arrivée
+  const fin = () => { if (c.fini) return; c.fini = 1; j.dire('bulle', null); j.dire('carton', null); for (const b of autres) b.cache = false; flot.fermer(); ligne.fermer(); j.M.vives.m.visible = true; arrivee(j, r); };
   const rester = ['thetis', 'Reste, et tu vivras vieux, aimé, oublié. Pars, et tu mourras jeune, et l’on dira ton nom tant qu’il y aura des hommes.', { choix: [['rester', 'Rester'], ['partir', 'Partir']], grand: 1 }];
   const choisir = k => {
     if (c.fini) return; if (k === 'partir') return j.parler([['achille', 'Je pars.'], ['thetis', 'Alors écoute encore ta mère. Le premier qui touchera le sable de Troie y mourra. Que ce ne soit pas toi.']], () => { j.noircir(1); c.suite = [[1.1, () => j.carton({ titre: 'Kléos', bas: 'La gloire : ce que l’on dit encore de toi quand tu n’es plus là.', t: 6 })], [7.3, () => j.carton({ mot: 1, titre: 'Des années plus tard, à la table d’un roi, un aède aveugle chante cette histoire. Un inconnu l’écoute, et cache ses yeux sous son manteau.', t: 10.6 })], [17.8, fin]]; c.ts = 0; }, { ligne: i => voir(i ? 'adieu' : 'lui') });
@@ -77,28 +82,34 @@ function prologue(j, r) {
   // la lune est derrière elle et dessine ses cheveux ; une lumière douce et chaude, venue des feux du rivage, prend son visage
   const sur_ = (f, d, k = 1) => ({ c: [.34 * k, .19 * k, .10 * k], cd: [.20, .30, .48], de: vers(f, d), dos: vers(f, [-d[0], .5, -1]) });
   const PLANS = {
-    large: t => { c.net = A; c.lampe = sur_(T, [.5, .5, 1], .7); return lent(t, 9, [[8.4, 6.6, z0 - 35], [.8, 5.0 - bas, z0 + 10], 33], [[7.7, 5.9, z0 - 32.6], [.7, 4.4 - bas, z0 + 9], 31.5]); },
-    marche: t => { c.net = T; c.lampe = sur_(T, [.8, .45, .7]); const y = T.y + mel(1.75, 2.3, doux(t / 7)) - bulle; return lent(t, 9, [[1.9, 2.5, z0 - 12.6], [T.x, y, T.z], 26], [[1.3, 2.9, z0 - 12.0], [T.x, y, T.z], 24]); },
-    soeurs: t => { c.net = SOEURS[3]; c.lampe = { c: [.30, .19, .12], cd: [.20, .30, .48], de: [.5, .5, -1], dos: [-.5, .5, 1] }; return lent(t, 16, [[6.6, .95, z0 + 10.6], [3.6, .36 - bulle * .5, z0 + 17.2], 29], [[3.4, 1.05, z0 + 11.0], [2.6, .40 - bulle * .5, z0 + 17.2], 27]); },
-    elle: t => { c.net = T; c.lampe = sur_(T, [-.75, .45, .7]); return lent(t, 60, face(T, [-2.3, 2.66, 4.4], [0, 2.42 - bulle, 0], long ? 33 : 30), face(T, [-1.6, 2.84, 3.3], [0, 2.66 - bulle, 0], long ? 30 : 27)); },
+    // il attend, seul devant la mer ; au loin, sous l'eau, une lumière s'éveille
+    large: t => { c.net = A; c.lampe = { c: [.10, .08, .06], cd: [.22, .32, .50], de: [.6, .5, -1], dos: lune }; return lent(t, 9, [[5.6, 2.7, z0 - 27.5], [.6, 5.6 - bas * .5, z0 + 12], 35], [[4.9, 2.5, z0 - 24.5], [.9, 5.3 - bas * .5, z0 + 12], 34]); },
+    // dans l'axe de la lune, au ras du flot : elle se lève juste sous l'astre
+    surgir: t => { const s = flot.s, u = doux((s - 2) / 4); c.net = T; c.rayons = .9 * doux((s - 1) / 2.5); c.lampe = { c: [.06 + .20 * u, .07 + .15 * u, .07 + .12 * u], cd: [.34, .50, .70], de: [-.5, .45, -1], dos: [-.055, .35, 1] }; const P = (L, y) => [E[0] + .0555 * L, y, E[1] - .998 * L]; return lent(t, 9, [P(13.4, .95), [E[0], 1.55, E[1]], 37], [P(10.6, 1.5), [E[0], 2.15, E[1]], 34]); },
+    gloire: t => { c.net = T; c.lampe = sur_(T, [-.7, .4, .8], 1.05); c.lampe.cd = [.34, .48, .66]; return lent(t, 6, face(T, [-2.7, 1.9, 5.9], [0, 2.25, 0], 33), face(T, [-2.0, 2.4, 4.5], [0, 2.62, 0], 29)); },
+    marche: t => { c.net = T; c.lampe = sur_(T, [.8, .45, .7]); const y = T.y + mel(1.75, 2.3, doux(t / 7)) - bulle; return lent(t, 9, [[1.9, 2.5, z0 - 12.6], [T.x, y, T.z], 27], [[1.3, 2.9, z0 - 12.0], [T.x, y, T.z], 24]); },
+    // ses sœurs, en croissant, dans la lueur qu'elle a laissée sur la mer
+    soeurs: t => { c.net = [E[0], .5, E[1] + 1.6]; c.lampe = { c: [.32, .20, .13], cd: [.26, .40, .58], de: [.5, .5, -1], dos: lune }; return lent(t, 14, [[E[0] - 1.9, 1.3, E[1] - 7.9], [E[0] - .1, .90 - bulle * 4, E[1] + 1.6], 32], [[E[0] - .4, 1.1, E[1] - 7.1], [E[0] + .05, .94 - bulle * 4, E[1] + 1.6], 31]); },
+    elle: t => { c.net = T; c.lampe = sur_(T, [-.75, .45, .7]); return lent(t, 60, face(T, [-2.3, 2.66, 4.4], [0, 2.48 - bulle * .6, 0], long ? 33 : 30), face(T, [-1.6, 2.84, 3.3], [0, 2.70 - bulle * .4, 0], long ? 31 : 27)); },
     lui: t => { c.net = A; c.lampe = sur_(A, [-.5, .3, 1], 1.5); return lent(t, 30, face(A, [-2.7, 2.6, 5.0], [.2, 2.55 - bulle, 0], long ? 34 : 31), face(A, [-2.2, 2.75, 4.2], [.15, 2.72 - bulle, 0], long ? 33 : 30)); },
     adieu: t => { c.net = T; c.lampe = sur_(T, [1, .45, .55]); return lent(t, 40, face(T, [1.9, 2.9, 3.6], [0, 2.62 - bulle, 0], long ? 31 : 28), face(T, [2.5, 2.9, 4.6], [0, 2.42 - bulle, 0], long ? 33 : 30)); },
   }; PLANS.retour = PLANS.elle;
   c.passer = fin; c.pas = dt => {
-    const t = c.t += dt; c.tp += dt; r.tM += dt; if (t > .5 && !c.ouvert) { c.ouvert = 1; j.noircir(0); } if (c.suite) { c.ts += dt; while (c.suite?.length && c.ts > c.suite[0][0]) { const f = c.suite.shift()[1]; f(); } if (c.fini) return; }
-    // elle sort de l'eau et marche vers son fils, à l'allure exacte de ses pas
+    if (!pret && (c.att += dt) < 4) dt = 0; else if (!c.joue_) { c.joue_ = 1; j.son?.musique?.('thetis', .5); }
+    const t = c.t += dt, s = t - LEVE; c.tp += dt; r.tM += dt; if (t > .1 && !c.ouvert) { c.ouvert = 1; j.noircir(0); } c.sortie = c.suite ? 0 : 1 - doux((t - .6) / 4.6); flot.maj(s); flot.ecumer(j.fx, s, dt); c.mouille = c.plan === 'large' || c.plan === 'lui' ? 0 : doux((s - .5) / 1.5) * (1 - .72 * doux((s - 9) / 14)); if (c.suite) { c.ts += dt; while (c.suite?.length && c.ts > c.suite[0][0]) { const f = c.suite.shift()[1]; f(); } if (c.fini) return; }
+    if (['large', 'surgir', 'gloire'].includes(c.plan)) { [T.x, T.z] = E; T.v = 0; T.phB = calme(t); T.y = flot.hauteur(s) + .04 * S(t * 1.3); if (s > .9 && !c.bruit) { c.bruit = 1; j.son.jouer('flot'); } if (s > 5.6 && !c.bruit2) { c.bruit2 = 1; j.son.jouer('ressac'); } }
+    else // elle marche vers son fils, à l'allure exacte de ses pas
     { const d = Math.hypot(but[0] - T.x, but[1] - T.z); if (d > .03) { const v = Math.min(1.5, .22 + d * 1.1); T.x += dx / D * v * dt; T.z += dz / D * v * dt; T.v = v; j.geste_F(T, 'nMarche'); T.phB += v * dt / (foulee('nMarche', 'f', 1.36) * T.ech); if (T.z > z0 - 2 && R() < dt * 12) j.fx.goutte(T.x + (R() - .5), .2, T.z, (R() - .5) * 1.4, 1); } else { T.v = 0; j.geste_F(T, 'nRepos', .85); T.phB = calme(t); /* elle respire, et ne quitte pas son fils des yeux */ } T.y = Math.max(-2.1, hauteur(T.x, T.z)); T.mx = Math.min(1, T.mx + dt * 2); }
-    A.phB += dt / 5.4; for (const f of SOEURS) { const e = f.clB === 'nEau'; f.phB += dt / (e ? 4.2 : 5.6); f.y = MER_ - (e ? 0 : .22) + .07 * S(r.tM * 1.1 + f.id); } for (const f of [A, T]) j.souffler?.(f, dt); // dans l'eau, les cheveux mouillés ne volent pas
-    if (c.plan !== 'soeurs' && R() < dt * 9) j.fx.un(T.x + (R() - .5) * 2.4, T.y + R() * 3, T.z + (R() - .5) * 2, (R() - .5) * .3, .35 + R() * .3, (R() - .5) * .3, 1.6 + R(), 0, .05, .01, .62, .86, 1, .8);
-    if (c.plan === 'large' && t > 6) voir('marche'); c.cam = PLANS[c.plan](c.tp);
-    if (!c.dit && t > 6.8) { c.dit = 1; j.parler([['thetis', 'Achille, mon fils. Les rois partent pour Troie, et c’est toi qu’ils attendent.'], ['thetis', 'Je suis déesse, et je connais tes deux destins.', { t: 7.5 }], rester], choisir, { ligne: i => { if (i) voir(i > 1 ? 'elle' : 'soeurs'); } }); }
+    A.phB += dt / 5.4; SOEURS.forEach((f, i) => { f.phB = calme(r.tM + i * 1.7); f.y = mel(-4.2, MER_, doux((s + 3.4 - i * .5) / 2.2)) + .07 * S(r.tM * 1.1 + f.id); }); for (const f of [A, T]) j.souffler?.(f, dt); // dans l'eau, les cheveux mouillés ne volent pas
+    if (c.plan === 'large' && t > 7.9) voir('surgir'); else if (c.plan === 'surgir' && t > 16.6) voir('gloire'); else if (c.plan === 'gloire' && t > 21.8) voir('marche'); c.cam = PLANS[c.plan](c.tp);
+    if (!c.dit && t > 24) { c.dit = 1; j.parler([['thetis', 'Achille, mon fils. Les rois partent pour Troie, et c’est toi qu’ils attendent.'], ['thetis', 'Mes sœurs, les filles de Nérée, m’ont suivie hors de la mer. Je suis déesse, et je connais tes deux destins.', { t: 9 }], rester], choisir, { ligne: i => { if (i) voir(i > 1 ? 'elle' : 'soeurs'); } }); }
   }; c.pas(0); j.dire('cine', true);
 }
 
 /* ---------- la flotte arrive ---------- */
 const LARGE = 118, ALLURE = 3.7; // ce qu'il leur reste à courir quand la scène s'ouvre, et leur vitesse
 function arrivee(j, r) {
-  const z0 = j.navires[0].p.z, [N0, N1] = j.navires, A = r.armada, nefs = [N0, N1, ...r.greve], soldats = [], K = j.bats.filter(b => b.camp && !b.civ), c = j.cine = { t: 0, ph: 0, tp: 0, mer: true, fig: [], cam: null, flou: 1, ...AUBE }; uni.nuit.value = j.nuitVers = .92; uni.dore.value = .7; r.tM ||= 0;
+  const z0 = j.navires[0].p.z, [N0, N1] = j.navires, A = r.armada, nefs = [N0, N1, ...r.greve], soldats = [], K = j.bats.filter(b => b.camp && !b.civ), c = j.cine = { t: 0, ph: 0, tp: 0, mer: true, fig: [], cam: null, flou: 1, musique: 'thetis', ...AUBE }; uni.nuit.value = j.nuitVers = .92; uni.dore.value = .7; r.tM ||= 0;
   j.figurants = c.fig; for (const n of [N0, N1]) { j.M.detacher(n.m); n.m.visible = false; } A.L[0].seule = A.L[1].seule = 1;
   // Protésilas et les hoplites sur la première nef, Achille et les siens sur la seconde
   const monter = (n, L) => L.forEach(([b, a], i) => { const rang = i >> 1, h = a.T.hero; c.fig.push(j.figurant_(a.T, a.geo || a.T.geo, 0, 0, Math.PI, b.T.famille === 'arc' || h || b.type === 'myrmidon' ? 'repos' : 'lanceRepos', { n, a, place: h ? i ? [.85, 5.7] : [-.7, 6.2] : [(i % 2 ? 1 : -1) * (.55 + .25 * (rang % 2)), 4.9 - rang * .8], but: [a.x, a.z], saut: 1e9, rang: i, ph: 0, ech: h ? 1.92 : a.ech, id: a.id, teinte: a.teinte })); });

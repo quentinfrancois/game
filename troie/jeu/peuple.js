@@ -43,14 +43,14 @@ export const Peuple = {
   // tout le monde est réparti selon les besoins du moment, les spécialistes d'abord
   repartirTout() {
     const L = this.bats.filter(b => b.hab && !b.mort && !b.cache && b.tache?.k !== 'seau' && b.tache?.k !== 'fuit' && b.tache?.k !== 'batir'); for (const b of L) b.part = null; const { V } = this.voeux(), T = K5.reduce((s, k) => s + V[k], 0) || 1, but = {}, n = {}; for (const k of K5) { but[k] = V[k] / T * L.length; n[k] = 0; } const reste = [];
-    for (const b of L) if (b.spec && n[b.spec] < but[b.spec] + .5 && this.source(b.spec, b.x, b.z)) { n[b.spec]++; if (metier(b) !== b.spec) this.rediriger_(b, b.spec); } else reste.push(b);
-    for (const b of reste) { const k = K5.slice().sort((p, q) => but[q] - n[q] + (metier(b) === q ? .4 : 0) - (but[p] - n[p] + (metier(b) === p ? .4 : 0))).find(k => this.source(k, b.x, b.z)); if (!k) continue; n[k]++; if (metier(b) !== k) this.rediriger_(b, k); } return L.length;
+    for (const b of L) if (b.spec && n[b.spec] < but[b.spec] + .5 && this.source(b.spec, b.x, b.z)) { n[b.spec]++; if (metier(b) !== b.spec) this.changerMetier_(b, b.spec); } else reste.push(b);
+    for (const b of reste) { const k = K5.slice().sort((p, q) => but[q] - n[q] + (metier(b) === q ? .4 : 0) - (but[p] - n[p] + (metier(b) === p ? .4 : 0))).find(k => this.source(k, b.x, b.z)); if (!k) continue; n[k]++; if (metier(b) !== k) this.changerMetier_(b, k); } return L.length;
   },
-  rediriger_(b, k) { const s = this.source(k, b.x, b.z); if (!s) return; b.ordre = 'garder'; b.route = []; b.avant = null; this.recolter(b, k, s); b.libre = true; },
+  changerMetier_(b, k) { const s = this.source(k, b.x, b.z); if (!s) return; b.ordre = 'garder'; b.route = []; b.avant = null; this.recolter(b, k, s); b.libre = true; },
   // personne ne reste les bras croisés ; et si un métier déborde, l'un de ses ouvriers va où l'on manque de monde
   equilibrer(dt) {
     if ((this.eqT = (this.eqT ?? 4) - dt) > 0 || this.auFeu || this.veille > .5) return; this.eqT = 2.5; for (const b of this.bats) if (b.hab && !b.mort && !b.cache) { if (b.tache || b.ordre === 'aller') { b.vide = 0; continue; } b.vide = (b.vide || 0) + 2.5; if (b.vide >= (b.pause_ ? 40 : 7)) { b.vide = 0; b.pause_ = 0; this.auto(b); } }
-    if ((this.eqN = (this.eqN || 0) + 1) % 3) return; const { V, n, t } = this.voeux(), T = K5.reduce((s, k) => s + V[k], 0) || 1; let hi = null, lo = null, a = 1.6, c = 1.2; for (const k of K5) { const e = n[k] - V[k] / T * (t - 1); if (e > a) { a = e; hi = k; } if (-e > c) { c = -e; lo = k; } } if (!hi || !lo) return; const trop = this.reserve_(hi) > 1100 && this.reserve_(lo) < 260, b = this.bats.find(b => b.hab && !b.part && (b.spec !== hi || trop) && metier(b) === hi && !(b.membres[0]?.charge > 0)); if (b) this.rediriger_(b, lo);
+    if ((this.eqN = (this.eqN || 0) + 1) % 3) return; const { V, n, t } = this.voeux(), T = K5.reduce((s, k) => s + V[k], 0) || 1; let hi = null, lo = null, a = 1.6, c = 1.2; for (const k of K5) { const e = n[k] - V[k] / T * (t - 1); if (e > a) { a = e; hi = k; } if (-e > c) { c = -e; lo = k; } } if (!hi || !lo) return; const trop = this.reserve_(hi) > 1100 && this.reserve_(lo) < 260, b = this.bats.find(b => b.hab && !b.part && (b.spec !== hi || trop) && metier(b) === hi && !(b.membres[0]?.charge > 0)); if (b) this.changerMetier_(b, lo);
   },
 };
 
