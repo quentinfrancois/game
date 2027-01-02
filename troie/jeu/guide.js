@@ -65,7 +65,7 @@ class Lueur {
   }
   // cible : [x, z, rayon] ou rien ; la lumière s'allume et s'éteint en douceur
   maj(q, dt, loin, o) {
-    if (q && (!this.q || Math.hypot(q[0] - this.q[0], q[1] - this.q[1]) > .6 || Math.abs(q[2] - this.q[2]) > .2)) { if (this.k > .05 && this.q) q = null; else this.poser(q); } this.k = borne(this.k + (q ? dt * 2.2 : -dt * 3.5), 0, 1); const v = this.k > 0; this.sol.visible = this.col.visible = v; if (!v) { this.q = null; return; }
+    if (q && (!this.q || Math.hypot(q[0] - this.q[0], q[1] - this.q[1]) > .6 || Math.abs(q[2] - this.q[2]) > .2)) { if (this.k > .05 && this.q && Math.hypot(q[0] - this.q[0], q[1] - this.q[1]) > 5) q = null; else this.poser(q); /* elle suit qui marche, et s'éteint avant de sauter ailleurs */ } this.k = borne(this.k + (q ? dt * 2.2 : -dt * 3.5), 0, 1); const v = this.k > 0; this.sol.visible = this.col.visible = v; if (!v) { this.q = null; return; }
     const t = performance.now() / 1000, b = .78 + .22 * Math.sin(t * 3.2), c = this.col, [x, z, r] = this.q, D = o ? Math.hypot(o.x - x, o.z - z) : 60; c.rotation.y = o ? Math.atan2(o.x - x, o.z - z) : 0;
     /* en selle, le ciel est bien plus clair : la même lumière y ferait un mur blanc ; et elle s'efface quand on arrive */ this.sol.material.uniforms.uK.value = this.k * b * (loin ? .5 : 1); c.material.uniforms.uK.value = this.k * (.85 + .15 * Math.sin(t * 2.1)) * (loin ? .7 * borne((D - 9) / 16, 0, 1) : .95); c.scale.set(loin ? Math.min(r, 2.6) : r, loin ? 46 : 15, 1);
   }
