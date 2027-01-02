@@ -184,7 +184,7 @@ def avec(f,**k):
     def h(C,corps,g,tas):f(C,corps,g,tas);encadrer(C,corps,g,tas,**k)
     return h
 COUPES=dict(
- thetis=avec(lambda *a:longue(*a,points=37,front=29,longueur=(.42,.56),onde=.108,boucle=(.0110,.0240),volume=.027,leve=.009,joue=.30,relief=.62,nb=(74,74,68),larg=(0.0258,0.0206,0.0163),fous=40,derriere=1.),n=2,long=(.18,.28),onde=.070,rayon=.013,larg=0.0022,brins=1,haut=(.20,.30)),
+ thetis=lambda *a:longue(*a,points=37,front=29,longueur=(.42,.56),onde=.108,boucle=(.0110,.0240),volume=.027,leve=.009,joue=.30,relief=.62,nb=(74,74,68),larg=(0.0258,0.0206,0.0163),fous=40,derriere=1.),
  idaia=avec(lambda *a:longue(*a,points=37,front=31,longueur=(.27,.40),onde=.098,boucle=(.008,.0135),volume=.034,leve=.010,relief=.80,nb=(56,60,60),larg=(0.0275,0.0215,0.0172),fous=52,avance=.05,joue=.32),n=5,long=(.16,.30),onde=.080,rayon=.0125,larg=0.0081,brins=5),
  naiade=avec(lambda *a:longue(*a,points=28,front=31,longueur=(.40,.52),onde=.30,boucle=(.0015,.004),volume=.006,leve=.004,joue=.34,ep=(.003,.006,.010),fous=44,larg=(0.0224,0.0155,0.0120),nb=(78,84,78)),n=4,long=(.22,.36),onde=.22,rayon=.004,larg=0.0037,brins=5),
  dryade=lambda *a:anglaises(*a),
@@ -192,10 +192,10 @@ COUPES=dict(
  charite=avec(lambda *a:longue(*a,points=35,front=31,longueur=(.34,.46),onde=.120,boucle=(.008,.0150),volume=.030,leve=.010,relief=.65,nb=(60,66,62),larg=(0.0267,0.0206,0.0163),joue=.31,fous=56),n=5,long=(.18,.32),onde=.100,rayon=.0120,larg=0.0078,brins=5),
  baigneuse=avec(lambda *a:longue(*a,points=32,front=31,longueur=(.38,.50),onde=.190,boucle=(.005,.0115),volume=.018,leve=.007,relief=.50,nb=(66,70,68),larg=(0.0249,0.0189,0.0146),joue=.31,fous=52),n=4,long=(.22,.36),onde=.150,rayon=.0085,larg=0.0069,brins=5),
  ondine=avec(lambda *a:longue(*a,points=33,front=31,longueur=(.38,.50),onde=.130,boucle=(.008,.0150),volume=.022,leve=.008,nb=(62,68,66),larg=(0.0258,0.0198,0.0155),joue=.30,fous=60),n=4,long=(.18,.34),onde=.105,rayon=.0105,larg=0.0077,brins=5),
- galatee=avec(lambda *a:longue(*a,points=34,front=31,longueur=(.44,.58),onde=.190,boucle=(.004,.0105),volume=.014,leve=.006,relief=.45,joue=.32,nb=(70,74,70),larg=(0.0240,0.0180,0.0140),fous=50),n=4,long=(.24,.40),onde=.16,rayon=.008,larg=0.0055,brins=5),
- glauce=avec(lambda *a:longue(*a,points=30,front=31,longueur=(.50,.64),onde=.34,boucle=(.0008,.0026),volume=.005,leve=.003,joue=.40,ep=(.003,.006,.010),fous=36,larg=(0.0224,0.0155,0.0120),nb=(78,84,78)),n=3,long=(.26,.40),onde=.26,rayon=.003,larg=0.0037,brins=5),
+ galatee=lambda *a:longue(*a,points=36,front=29,longueur=(.44,.58),onde=.150,boucle=(.0070,.0165),volume=.020,leve=.007,relief=.55,joue=.30,nb=(70,74,70),larg=(0.0240,0.0180,0.0140),fous=34,derriere=1.),
+ glauce=lambda *a:longue(*a,points=34,front=29,longueur=(.46,.60),onde=.24,boucle=(.0030,.0080),volume=.014,leve=.005,joue=.30,fous=30,larg=(0.0224,0.0165,0.0130),nb=(78,80,74),derriere=1.),
  cymodoce=lambda *a:tresses(*a),
- doris=avec(lambda *a:longue(*a,points=35,front=31,longueur=(.26,.38),onde=.112,boucle=(.009,.0165),volume=.032,leve=.010,relief=.75,nb=(58,64,62),larg=(0.0267,0.0206,0.0163),joue=.31,fous=54),n=5,long=(.16,.28),onde=.095,rayon=.0120,larg=0.0078,brins=5),
+ doris=lambda *a:longue(*a,points=36,front=29,longueur=(.34,.45),onde=.100,boucle=(.0170,.0320),volume=.046,leve=.014,relief=.85,nb=(68,72,66),larg=(0.0267,0.0206,0.0163),joue=.30,fous=34,derriere=1.),
  thalie=lambda *a:anglaises(*a,n=430,chute=(.030,.070),sortie=(.022,.052),rayon=(.0060,.0105)))
 DERNIER={}
 def coiffer(nom,p,F,lots,graine=3,ligne=None):

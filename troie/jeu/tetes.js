@@ -21,9 +21,9 @@ export const TETES = {
   // les nymphes
 baigneuse: FEMME('baigneuse', [.020, .0085, .0042], [.190, .088, .042], 4), ondine: FEMME('ondine', [.020, .0072, .0042], [.190, .066, .032], 5), naiade: FEMME('naiade', [.0095, .0062, .0052], [.088, .058, .046]), dryade: FEMME('dryade', [.0100, .0060, .0044], [.105, .062, .040], 4.5),
   oreade: FEMME('oreade', [.070, .0135, .0040], [.560, .150, .036], 5), charite: FEMME('charite', [.165, .070, .018], [.880, .500, .170], 4), robe: ['f15', 'roux'],
-  thetis: FEMME('thetis', [.036, .0140, .0062], [.330, .150, .066], 3.2), idaia: FEMME('idaia', [.050, .0125, .0045], [.420, .135, .042], 8),
+  thetis: FEMME('thetis', [.036, .0140, .0062], [.260, .112, .048], 3.2), idaia: FEMME('idaia', [.050, .0125, .0045], [.420, .135, .042], 8),
   // les Néréides de l'ouverture, filles de Nérée nommées par Homère (Iliade, XVIII)
-  galatee: FEMME('galatee', [.300, .190, .085], [.920, .700, .400], 3.4), glauce: FEMME('glauce', [.0060, .0052, .0056], [.054, .045, .047]), cymodoce: FEMME('cymodoce', [.0100, .0076, .0066], [.070, .050, .042]), doris: FEMME('doris', [.040, .0160, .0085], [.270, .125, .065], 5), thalie: FEMME('thalie', [.085, .0180, .0055], [.600, .170, .042], 6),
+  galatee: FEMME('galatee', [.170, .125, .078], [.520, .420, .300], 3.4), glauce: FEMME('glauce', [.0060, .0052, .0056], [.054, .045, .047]), cymodoce: FEMME('cymodoce', [.0100, .0076, .0066], [.070, .050, .042]), doris: FEMME('doris', [.026, .0120, .0072], [.165, .080, .046], 5), thalie: FEMME('thalie', [.060, .0150, .0060], [.330, .095, .034], 6),
   // les poètes et le devin
   homere: ['boucle', 'blanc'], hesiode: ['m05', 'gris'], tiresias: ['m03', 'blanc'],
   // d'autres visages dans les mêmes rangs, visibles de près
