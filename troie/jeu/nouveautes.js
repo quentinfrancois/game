@@ -3,6 +3,7 @@
 // Une ligne par nouveauté, jamais coupée : deux branches peuvent ajouter la leur sans se gêner (voir .gitattributes).
 export const NOUVEAUTES = [
   ['2027-01-02', 'Une nature qui ne change plus à ton passage', 'Arbres, buissons, herbe et fleurs refaits rameau par rameau : la même forme de loin comme de près. Incarne un héros et galope vers un olivier ou un champ de lavande.', 'essai'],
+  ['2027-01-02', 'Les personnages ont une voix', 'Thétis, Achille, Ulysse et les autres disent leurs répliques, chacun avec sa voix. Pour les couper : pause, « Voix des personnages ». Relance la première mission.', 'campagne'],
   ['2027-01-02', 'Des médaillons qui ne sautent plus', 'Le portrait de celui qui parle apparaît en fondu, bien cadré, et reste à sa place du premier au dernier mot. Relance la première mission.', 'campagne'],
   ['2027-01-02', 'Une main pour le cheval, une pour le héros', 'Incarne un héros : à gauche tu mènes le cheval, à droite l’arme suit ton doigt, le bouclier se lève, la lance se tire en arrière et part. Au-dessus, un vrai ciel qui change avec l’heure.', 'essai'],
   ['2027-01-02', 'De vrais visages en 3D', 'Thétis, Idaia, les nymphes et les héros ont le visage de leur portrait : ils parlent, sourient et se regardent, cheveux et habits flottent au vent. Relance la première mission.', 'campagne'],
