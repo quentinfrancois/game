@@ -1,10 +1,10 @@
 // Les conseils du début de partie, dits par le dieu que le joueur a choisi : chacun a sa façon de parler, la consigne reste la même.
 const DITS = {
   'Cherche une source': {
-    zeus: 'L’eau ne vient pas aux rois qui attendent. Va la chercher.', poseidon: 'Je l’ai bien cachée. Montre-moi que tu la mérites.', athena: 'Un ruisseau mène toujours à sa source.',
+    zeus: 'L’eau se cache, mais elle chante. Cherche-la : je te guide.', poseidon: 'Je l’ai bien cachée, mais je suis sûr que tu la trouveras.', athena: 'Suis un ruisseau : il mène toujours à sa source.',
     apollon: 'Écoute… quelque part, une source chante.', aphrodite: 'Les plus belles se font désirer. Cherche-la !' },
   'L’eau d’abord': {
-    zeus: 'Un roi commence par donner à boire aux siens.', poseidon: 'L’eau, c’est mon affaire. Écoute-moi bien.', athena: 'Pense avant de bâtir : sans eau, rien ne tient.',
+    zeus: 'Un roi commence par donner à boire aux siens.', poseidon: 'L’eau, c’est mon affaire. Écoute-moi bien.', athena: 'Commençons par l’eau : avec elle, tout pousse.',
     apollon: 'Toute belle chanson commence près d’une source.', aphrodite: 'Je suis née de l’écume, mon cœur : l’eau d’abord !' },
   'La citerne centrale': {
     zeus: 'Bien. Rassemble cette eau au cœur de ton peuple.', poseidon: 'Une source qui s’échappe ne sert à personne. Retiens-la !', athena: 'Bon travail. Il nous faut maintenant une réserve.',
@@ -18,13 +18,13 @@ const DITS = {
   'Élève ton palais': {
     zeus: 'Il est temps que tu règnes sous un vrai toit.', poseidon: 'Tu as jeté l’ancre. Montre à tous que tu restes.', athena: 'Il te faut un lieu d’où commander.' },
   'Élève un fort': {
-    zeus: 'Des guerriers dorment dans un fort, pas sous les fenêtres du peuple.', poseidon: 'À chaque flotte son port, à chaque armée son fort.', athena: 'Sépare l’armée de la cité : chacune travaillera mieux.',
+    zeus: 'Tes guerriers méritent un toit à eux. Bâtis-leur un fort.', poseidon: 'À chaque flotte son port, à chaque armée son fort.', athena: 'Sépare l’armée de la cité : chacune travaillera mieux.',
     apollon: 'Le fracas des armes couvre ma lyre. Éloigne-le un peu.', aphrodite: 'Que les soldats vivent un peu plus loin, mon cœur : ils ronflent.' },
   'Fais-en un bourg': {
     zeus: 'Ton camp grandit, et cela me plaît.', poseidon: 'La marée monte. Continue !', athena: 'Voici ton plan pour les jours qui viennent.',
     apollon: 'On commence à parler de toi. Chante plus haut.', aphrodite: 'Oh, cela devient charmant. Encore un effort.' },
   'Fais-en une cité': {
-    zeus: 'Un bourg, déjà. Je t’ai connu simple guerrier.', poseidon: 'Bon vent ! Prochain cap.', athena: 'Tu apprends vite. Voyons plus grand.',
+    zeus: 'Un bourg, déjà ! Regarde tout ce que tu as fait.', poseidon: 'Bon vent ! Prochain cap.', athena: 'Tu apprends vite. Voyons plus grand.',
     apollon: 'Il y manque encore quelques accords.', aphrodite: 'Fais-la si belle que nul ne veuille la quitter.' },
   'Fais-en une polis': {
     zeus: 'Des lois, un temple, un théâtre : voilà un vrai royaume.', poseidon: 'Pense à remercier les dieux. Moi, par exemple.', athena: 'Une polis se reconnaît à ses temples et à ses débats.',
@@ -33,21 +33,21 @@ const DITS = {
     zeus: 'Même l’Olympe se penche pour te regarder.', poseidon: 'Qu’on la voie du large, de très loin.', athena: 'Plus que l’excellence, à présent.',
     apollon: 'Couvre-la d’or, qu’elle réponde au soleil.', aphrodite: 'De l’or, des fleurs. Éblouis-moi !' },
   'Tiens la plage': {
-    zeus: 'Le sort de Troie se joue sur ce sable.', poseidon: 'Cette plage est à moi, et je te la confie.', athena: 'Sois patient, frappe au bon moment.' },
+    zeus: 'Le sort de Troie se joue sur ce sable.', poseidon: 'Cette plage est à moi, et je te la confie.', athena: 'Prends ton temps, et frappe au bon moment.' },
   'Hector attend': {
-    zeus: 'Il t’observe du haut de ses murs.', poseidon: 'La mer se retire toujours avant la vague.', athena: 'Il viendra. Sois prêt avant lui.' },
+    zeus: 'Il t’observe du haut de ses murs.', poseidon: 'La mer se retire toujours avant la vague.', athena: 'Il viendra. Prépare-toi, je reste à tes côtés.' },
   'Hector': {
-    zeus: 'Le destin est dans la balance. À toi de la faire pencher.', poseidon: 'Le voilà ! Pas un pas vers mes navires.', athena: 'Prends-le de flanc, jamais de face.' },
+    zeus: 'Le moment est venu. Je crois en toi.', poseidon: 'Le voilà ! Pas un pas vers mes navires.', athena: 'N’y va pas avec une seule troupe : envoie-les toutes ensemble.' },
   'La ruse d’Ulysse': {
     zeus: 'La force a échoué. J’ai hâte de voir la suite.', poseidon: 'Un cheval : mon animal sacré. Le choix me flatte.', athena: 'Cette idée-là, je l’ai soufflée à Ulysse.' },
   'Dans le ventre du cheval': {
     zeus: 'Choisis des hommes qui savent se taire.', poseidon: 'Fais-les monter à bord, et silence !', athena: 'Trois troupes suffiront, si elles sont bien choisies.' },
   'Ouvre les portes': {
-    zeus: 'La nuit te couvre. Avance.', poseidon: 'La brèche est là. Engouffre-toi !', athena: 'Sans bruit. Une porte ouverte vaut une armée.' },
+    zeus: 'La nuit te cache. Avance, je veille.', poseidon: 'La brèche est là. Engouffre-toi !', athena: 'Sans bruit. Une porte ouverte vaut une armée.' },
   'Prends Troie': {
-    zeus: 'Dix ans pour cette nuit. Achève.', poseidon: 'J’ai bâti ces murs autrefois. Fais-les tomber.', athena: 'Droit au palais, ne te disperse pas.' },
+    zeus: 'Dix ans pour cette nuit. Tu y es presque.', poseidon: 'J’ai bâti ces murs autrefois. Fais-les tomber.', athena: 'Le palais est tout droit. Garde tes troupes ensemble.' },
   'Défends Troie': {
-    zeus: 'J’aime cette ville. Garde-la-moi.', apollon: 'Tant que je chante, Troie tient debout.', aphrodite: 'Protège-les, veux-tu ? Mon fils Énée est parmi eux.' },
+    zeus: 'J’aime cette ville. Merci de la garder avec moi.', apollon: 'Tant que je chante, Troie tient debout.', aphrodite: 'Protège-les, veux-tu ? Mon fils Énée est parmi eux.' },
   'Achille boude sous sa tente': {
     zeus: 'Sa colère te laisse du temps. Sers-t’en.', apollon: 'Le lion dort. Travaille sans bruit.', aphrodite: 'Un cœur blessé… Profitons de ce répit.' },
   'Les armes d’Achille': {

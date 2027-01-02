@@ -3,7 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { hauteur } from './monde.js';
 import { VOIX } from './recitvue.js';
-import { LECONS, VUE } from './lecons.js';
+import { LECONS, VUE } from './lecons.js'; import { Voix } from './voix.js';
 
 const $ = i => document.getElementById(i), borne = (v, a, b) => v < a ? a : v > b ? b : v, doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
 const fine = s => s.replace(/ ([!?;:»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
@@ -99,12 +99,13 @@ export const Guide = {
     const calme = !j.cine && !this.bulle_ && !this.epreuve && r.k >= 0 && !(this.cartonT_ > 0); g.E.classList.toggle('tait', !calme); if (!calme) { for (const m of g.M) m.hidden = true; g.V.hidden = true; g.L.maj(null, dt); this.cibler_(null); g.pause = .5; return; } if ((g.pause = (g.pause || 0) - dt) > 0) return;
     g.u = this; g.j = j; g.r = r; g.dt = dt; if (g.k !== r.k) { const fini = g.l && g.etat !== 'bravo' && P[g.k]?.fini; if (fini) { this.laurier_('Bravo !', true); g.promis = fini; } g.k = r.k; g.i = -1; g.P = P[r.k]; this.decouvrir_(P); if (!g.P) { g.E.hidden = true; g.l = null; return; } g.E.hidden = false; if (g.promis) { g.l = { t: 'Bravo !' }; this.feliciter_(g.promis, true, true); g.promis = ''; return; } return this.leconG_(); }
     const l = g.l; if (!l) return; g.t += dt; g.tp += dt;
+    if (g.parle && !Voix.dit && !Voix.piste) { g.parle = 0; g.lu = 1; } // une autre voix l'a coupée
     if (g.etat === 'bravo') { if (g.t > (g.petit ? 1.0 : 2.1) && !g.parle && (g.lu || g.t > g.duree) || g.t > 11) this.leconG_(); this.montrer_(null); g.L.maj(null, dt); return; }
     l.pas?.(g, dt); if (l.lire ? g.t > 1 && !g.parle && (g.lu || g.t > g.duree + 1) : g.t > .5 && l.fait?.(g)) return this.reussir_();
     // la phrase change quand l'on avance : [rang, texte]. Un rang gagné se fête d'une coche
     const d = l.d.call ? l.d(g) : l.d, [n, s] = Array.isArray(d) ? d : [0, d]; if (n !== g.n) { if (n > g.nM) { if (g.nM >= 0) { this.laurier_('', false); this.son.jouer('valider'); } g.nM = n; } g.n = n; g.tp = 0; g.aide = 0; this.dire_(s); } else if (!g.aide && !(g.rat > 0) && s !== g.s) this.dire_(s);
     // elle voit que l'on hésite, ou que l'on se trompe : elle redit autrement, sans gronder
-    if (g.rat > 0 && (g.rat -= dt) <= 0) { g.E.classList.remove('presque'); this.dire_(g.aide && this.aideDe_(g) || s, true); } const e = !(g.rat > 0) && l.rate?.(g); if (e && e !== g.der) { g.der = e; g.rat = lecture(e) + 1.2; g.E.classList.add('presque'); this.dire_(e); }
+    if (g.rat > 0 && (g.rat -= dt) <= 0) { g.E.classList.remove('presque'); this.dire_(g.aide && this.aideDe_(g) || s, true); } const e = !(g.rat > 0) && (l.rate?.(g) || this.butee_(dt)); if (e && e !== g.der) { g.der = e; g.rat = lecture(e) + 1.2; g.E.classList.add('presque'); this.dire_(e); }
     if (!(g.rat > 0) && g.tp > 15 + 20 * g.aide && g.aide < 3 && !this.mode && !this.inc_?.stick) { g.aide++; const a = this.aideDe_(g); if (a) { if (a === g.s) g.s = ''; this.dire_(a); } this.ramener_(true); }
     const Q = l.lueur?.(g); g.L.maj(Q || null, dt, !!this.inc_, this.camera.position); this.pointer_(Q); this.montrer_(g.t > 1.1 ? l.doigt?.(g) : null); if (!this.inc_) this.ramener_();
   },
@@ -117,14 +118,16 @@ export const Guide = {
   reussir_() { const g = this.guide, l = g.l, b = l.bravo?.call ? l.bravo(g) : l.bravo; l.fin?.(g); g.sauts = 0; if (!b) return this.leconG_(); this.feliciter_(b, !!l.grand); },
   feliciter_(s, grand, deja) { const g = this.guide; g.etat = 'bravo'; g.t = 0; g.petit = !grand; g.E.classList.remove('presque'); g.E.classList.add('bravo'); if (!deja) this.laurier_(grand ? g.l.mot || 'Bravo !' : '', grand); this.son.jouer(grand ? 'pret' : 'valider'); navigator.vibrate?.(grand ? [14, 60, 22] : 14); g.E.querySelector('.rangG .ici')?.classList.add('fait'); this.dire_(s); },
   passerLecon_() { const g = this.guide; if (!g?.l) return; g.l.passer?.(g); if (++g.sauts > 1 && !g.E.querySelector('[data-g=seul]')) g.E.querySelector('nav').insertAdjacentHTML('beforeend', '<button data-g="seul">Jouer sans guide</button>'); if (g.P[g.i + 1]) this.leconG_(); else this.redire_(); },
+  // en selle, le pouce pousse et le cheval ne bouge plus : un tronc, un mur
+  butee_(dt) { const g = this.guide, I = this.inc_, a = I && this.jeu.heros?.membres?.[0], va = I && (I.stick && Math.hypot(I.sx || 0, I.sy || 0) > .4); if (!a || !va || a.v > .5) { g.bute = 0; return ''; } if ((g.bute = (g.bute || 0) + dt) < 1.8) return ''; g.bute = -9; g.der = ''; return 'Quelque chose te barre la route. Pousse ton pouce vers le côté, et contourne-le.'; },
   redire_() { const g = this.guide; if (!g?.l) return; const s = g.aide && this.aideDe_(g) || g.s; g.s = ''; this.dire_(s); g.t = Math.max(g.t, 1.2); this.ramener_(true); },
 
   /* ----- la parole ----- */
   dire_(s, muet) {
     const g = this.guide; if (s === g.s) return; g.s = s; g.duree = lecture(s); g.lu = 0; g.parle = 0; const D = g.E.querySelector('.dit'), e = document.createElement('span'); e.textContent = fine(s); D.replaceChildren(e); if (muet) return; if (g.etat !== 'bravo') g.t0 = g.t;
-    const n = g.nV = (g.nV || 0) + 1, moi = f => () => { if (this.guide === g && g.nV === n) f(); }; this.lireGuide_?.('athena', s, moi(() => { g.parle = 1; }), moi(() => { g.parle = 0; g.lu = 1; })); // la voix (voix.js) ; sans elle, le temps de lecture suffit
+    const n = g.nV = (g.nV || 0) + 1, moi = f => () => { if (this.guide === g && g.nV === n) f(); }; if (!this.bulle_) Voix.lire(this.jeu, 'athena', s, moi(() => { g.parle = 1; }), moi(() => { g.parle = 0; g.lu = 1; })); // sans la voix, le temps de lecture suffit
   },
-  taireGuide_() { const g = this.guide; if (g) g.nV = (g.nV || 0) + 1; this.taireVoix_?.(); },
+  taireGuide_() { const g = this.guide; if (!g) return; g.nV = (g.nV || 0) + 1; if (!this.bulle_) Voix.taire(); g.parle = 0; },
 
   /* ----- l'écran se découvre ----- */
   decouvrir_(P) {
