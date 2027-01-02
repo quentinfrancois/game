@@ -122,7 +122,7 @@ class Chevelure {
 export class Chevelures {
   constructor(sc, so) { this.sc = sc; this.so = so; this.L = new Map(); this.t0 = 0; this.cout = 0; }
   veut(k, m, jeu) { return !!jeu.cine && m < 2600 && coiffee(k); }
-  mettre(a, k, rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, reg) { let c = this.L.get(a); if (c && c.k !== k) { c.jeter(this.sc); c = null; } if (!c) this.L.set(a, c = new Chevelure(this.sc, k, this.so.geos[k][0].attributes)); c.vu = 1; c.a = a; c.poser(rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, reg); c.mesh.position.set(x, y, z); c.mesh.scale.setScalar(ec); }
+  mettre(a, k, rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, reg) { let c = this.L.get(a); if (c && c.k !== k) { c.jeter(this.sc); c = null; } if (!c) this.L.set(a, c = new Chevelure(this.sc, k, this.so.geos[k][0].attributes)); c.vu = 1; c.a = a; a.cheveux = c; c.poser(rg, x, y, z, cap, tang, roul, ec, f0, f1, mx, reg); c.mesh.position.set(x, y, z); c.mesh.scale.setScalar(ec); }
   finir(jeu, cam) {
     if (!this.L.size) return; const t = heure(jeu), dt = borne(t - this.t0, 0, .1); this.t0 = t; if (!jeu.cine) { for (const c of this.L.values()) c.jeter(this.sc); this.L.clear(); return; } const d0 = performance.now();
     for (const c of this.L.values()) { c.mesh.visible = !!c.vu; if (!c.vu) { c.frais = true; continue; } c.vu = 0; const P = c.mesh.position, a = c.a; c.vivre(dt, P.x, P.z, a.mouille ?? lisse(PROJ.uRui.value.x, .12, .85));

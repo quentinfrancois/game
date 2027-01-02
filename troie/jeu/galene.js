@@ -6,7 +6,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { LX, LZ, uHt, HT_GLSL } from './bati.js';
 import { MAT, uni, NUAGE, CIEL, DENTELLE } from './nature.js';
-import { temps } from './troupes.js';
+import { temps } from './troupes.js'; import { Perles } from './perles.js'; import { hauteur } from './monde.js';
 
 const NIV = .12, TAU = Math.PI * 2, S = Math.sin, C = Math.cos, LA = 31, LB = 4.7, NO = 256, NR = 384, LR = 44, CEL = 1.55, SOURCES = 28, CORPS = 6, PAS = 1 / 72;
 const f = v => { const s = (+v).toFixed(5); return s.includes('.') ? s : s + '.'; };
@@ -96,19 +96,8 @@ void main(){
 #include <colorspace_fragment>
 #include <fog_fragment>
 }` });
-    const e = this.e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 2; j.sc.add(e); this.perles_();
+    const e = this.e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 2; j.sc.add(e); this.perles = new Perles(j.sc, (x, z) => Math.max(NIV + this.niveau(x, z), hauteur(x, z)), (x, z, d) => { if (hauteur(x, z) < NIV - .02) this.toucher(x, z, .075, -.9 * d); }); this.pe = this.perles.m;
     this.eux = [j.M.mer, j.M.fleuve].map(o => { const v = o.visible; o.visible = false; return [o, v]; }); // la mer du jeu se retire le temps de la scène
-  }
-  // ce qui ruisselle d'un corps sorti de l'eau : des perles qui tombent, chacune à sa vraie vitesse, prises dans le soleil
-  perles_() {
-    const n = 2200, g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1), R = hasard(5), D = new Float32Array(n * 4); g.index = q.index; g.setAttribute('position', q.attributes.position); for (let i = 0; i < n * 4; i++) D[i] = R(); g.setAttribute('aD', new THREE.InstancedBufferAttribute(D, 4)); g.instanceCount = n;
-    const U = this.up = { uT: temps, uSo: uni.soleil, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector4(0, 2.5, .5, 0) } };
-    this.pe = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: U, vertexShader: `attribute vec4 aD; uniform vec4 uP, uQ; uniform float uT; uniform vec3 uSo; varying vec2 vU; varying float vA; float h(float n){ return fract(sin(n)*43758.5453); }
-void main(){ vU = position.xy; float T = .55+aD.x*.75, u = uT/T+aD.y*7., k = floor(u), a = fract(u)*T, s = aD.z*91.7+k*3.17, an = h(s)*6.2831853, w = h(s+1.3), yb = max(uP.y, .12), y0 = yb-uP.y+.04+max(0., uP.y+uQ.y-yb)*w, ra = uQ.z*(w > .80 ? .48 : .62+.38*h(s+2.1)), y = uP.y+y0-4.9*a*a, v = 9.8*a; float av = cos(an); if(y0 > uQ.y*.80) av = abs(av); /* jamais devant le visage */ vec3 c = vec3(uP.x+sin(an)*ra, y, uP.z+av*ra*.8); vA = step(aD.w, uQ.x)*step(${f(NIV)}, y)*smoothstep(0., .08, a);
- vec3 re = normalize(cross(cameraPosition-c, vec3(0.,1.,0.))); float l = .006+v*.0105, e = .0024+.0026*h(s+4.); c += re*position.x*e*2.+vec3(0.,1.,0.)*position.y*l*2.; float d = max(0., dot(normalize(c-cameraPosition), uSo)); vA *= .45+1.9*pow(d, 6.); gl_Position = vA < .01 ? vec4(2.,2.,2.,1.) : projectionMatrix*viewMatrix*vec4(c, 1.); }`, fragmentShader: `varying vec2 vU; varying float vA; void main(){ vec2 q = vU*2.; float a = max(0., 1.-q.x*q.x)*max(0., 1.-q.y*q.y); if(a < .02) discard; gl_FragColor = vec4(mix(vec3(.42,.22,.13), vec3(2.2,1.65,1.15), smoothstep(-.2,.5,q.x*.5+q.y*.4+a*.5)), min(1., a*1.5)*min(1., vA)*.72); // une goutte porte le ciel à l'envers : claire d'un bord, sombre de l'autre
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-}` })); this.pe.frustumCulled = false; this.pe.renderOrder = 3; this.pe.visible = false; this.j.sc.add(this.pe);
   }
   // la hauteur de la houle à cet endroit : ce qui flotte la suit
   niveau(x, z) { const t = temps.value; let h = 0; for (const [a, b, w, A] of HOULE) h += A * S(a * x + b * z - t * w); return h * this.U.uHo.value; }
@@ -116,7 +105,6 @@ void main(){ vU = position.xy; float T = .55+aD.x*.75, u = uT/T+aD.y*7., k = flo
   toucher(x, z, r, f, e = 0) { if (this.L.length < SOURCES) this.L.push([x, z, r, f, e]); }
   // f : la figure, r : sa largeur à fleur d'eau, t : si l'on devine le reste de son corps sous la surface
   suivre(F) { const L = this.U.uCo.value; for (let i = 0; i < CORPS; i++) F[i] ? L[i].set(...F[i]) : L[i].set(0, 0, 1, 0); }
-  ruisseler(x, y, z, q, h, r) { this.pe.visible = q > .004; this.up.uP.value.set(x, y, z, 0); this.up.uQ.value.set(q, h, r, 0); }
   ouvrir_(r) {
     this.pret = true; const ok = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float'), P = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, stencilBuffer: false }; this.calcule = ok; const V = new THREE.DataTexture(new Uint8Array(4), 1, 1); V.needsUpdate = true; this.vide = V; this.U.uOn.value = this.U.uRi.value = this.U.uRe.value = V; this.tv = new THREE.WebGLRenderTarget(1024, 256, { ...P, type: ok ? THREE.HalfFloatType : THREE.UnsignedByteType, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); this.U.uVo.value = this.tv.texture; if (!ok) return;
     this.to = new THREE.WebGLRenderTarget(NO, NO, { ...P, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 8 }); this.ri = [0, 1].map(() => new THREE.WebGLRenderTarget(NR, NR, { ...P, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter })); for (const t of this.ri) { r.setRenderTarget(t); r.clear(); } r.setRenderTarget(null); this.U.uOn.value = this.to.texture; this.U.uVo.value = this.tv.texture;
