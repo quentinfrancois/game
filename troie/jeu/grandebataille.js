@@ -13,9 +13,10 @@ const hommes = L => L.reduce((s, b) => s + b.membres.length, 0), vit = b => !b.m
 
 export const GrandeBataille = {
   /* ----- deux armées en ligne ----- */
-  dresserLignes() {
+  // garde : une bataille reprise n'a besoin que de son champ, ses armées reviennent de la mémoire (reprise.js)
+  dresserLignes(garde) {
     const mi = this.mi; poserChamp(mi?.lieu); const { x: X, z: Z, r } = PLAINE, s = this.grec ? 1 : -1, n = this.niv, capN = s > 0 ? Math.PI : 0, capE = s > 0 ? 0 : Math.PI; for (const a of [...this.M.arbres]) if (Math.hypot((a.x - X) / 1.1, a.z - Z) < r + 8) this.effacer(a); { const F = this.M.foret.liste; for (let i = F.length - 1; i >= 0; i--) if (!F[i].ras && Math.hypot((F[i].x - X) / 1.1, F[i].z - Z) < r) F.splice(i, 1); this.M.ancrage?.degarnir(F); if (this.M.ombres) this.M.ombres.sale = 'tout'; } for (const b of [...this.batis]) if (b.genre === 'hutte' && Math.hypot(b.x - X, b.z - Z) < r + 14) { b.mort = true; this.batis = this.batis.filter(q => q !== b); if (b.mesh.visible) { obstacle(b.x, b.z, 5.2, -1); this.M.detacher(b.mesh); b.mesh.visible = false; } } this.essarter?.(X, Z, r); this.M.prairie?.(X, Z, r + 40);
-    this.planE = ['phalange', 'tenaille', 'coin'][R() * 3 | 0]; this.planN = 'phalange'; this.dresserArmee(1, 'phalange', 36); this.heros = this.creer(this.ch.hero, 1, X, Z + s * 25, capN); (mi?.amis || []).forEach((k, i) => this.creer(k, 1, X + (i ? 1 : -1) * s * 16, Z + s * 26, capN));
+    if (garde) return; this.planE = ['phalange', 'tenaille', 'coin'][R() * 3 | 0]; this.planN = 'phalange'; this.dresserArmee(1, 'phalange', 36); this.heros = this.creer(this.ch.hero, 1, X, Z + s * 25, capN); (mi?.amis || []).forEach((k, i) => this.creer(k, 1, X + (i ? 1 : -1) * s * 16, Z + s * 26, capN));
     const D = 34; this.dresserArmee(0, this.planE, D); this.chefs_ = mi?.eux ? mi.chefs : [this.grec ? 'hector' : 'achille']; const C_ = this.chefs_.map((k, i) => this.creer(k, 0, X + [0, 17, -17][i], Z - s * (D - 12), capE)), chef = C_[0];
     if (mi?.eux) { this.aligner_(mi.eux, 0, nbTroupes(mi.eux) ? D + this.arriere_(0, this.planE) + 13 : D, capE); this.aligner_(mi.nous, 1, 36 + this.arriere_(1, 'phalange') + 15, capN); } else if (this.grec && n) this.creer('cyclope', 0, X, Z - D - 38, 0);
     for (const b of this.bats) { b.poste = [b.x, b.z]; b.dec ??= [b.x - X, 0]; b.ordre = 'garder'; if (!b.camp && !b.haut) { b.fige = true; b.gb = 1; } if (b.camp && !b.civ) b.mode = ''; } this.gbE = this.bats.filter(b => b.gb); if (this.M.ombres) this.M.ombres.sale = 'tout'; this.chef_ = chef; brume.zone?.((x, z) => Math.hypot(x - X, z - Z) < r + 50);
@@ -23,7 +24,7 @@ export const GrandeBataille = {
   },
   /* ----- une mission composée : monstres, machines, réserves à la mesure de chaque armée ----- */
   arriere_(camp, plan) { return Math.max(0, ...this.rangsDe_(camp, plan).map(q => q[3])); },
-  monstre_(k, camp, x, z, cap) { if (k === 'helepole') return this.dresserH(x, z, cap, true); const b = this.creer(k, camp, x, z, cap); if (b.T.creature) { const c = { k, n: (this.creatures ??= []).length, x, z, etat: 2, xp: 0, att: 0, monte: false, b }; this.creatures.push(c); b.crea = c.n; this.vetir(b); } return b; },
+  monstre_(k, camp, x, z, cap) { if (k === 'helepole') return this.dresserH(x, z, cap, true); const b = this.creer(k, camp, x, z, cap); if (b.T.creature) { const c = { k, n: (this.creatures ??= []).length, x, z, etat: 2, xp: 0, att: 0, monte: false, jm: 1, b }; this.creatures.push(c); b.crea = c.n; this.vetir(b); } return b; },
   aligner_(c, camp, d, cap) { const s = (camp ? 1 : -1) * (this.grec ? 1 : -1), L = Object.keys(MONSTRES).flatMap(k => Array(c[k] || 0).fill(k)); return L.map((k, i) => this.monstre_(k, camp, PLAINE.x + s * (i - (L.length - 1) / 2) * 24, PLAINE.z + s * Math.min(d, 84), cap)); },
   reserveDe_(camp) { const c = this.mi && (camp ? this.mi.nous : this.mi.eux); return c ? reserve(c, camp ? .33 : .22 + .11 * this.niv) : [['cheval', 14, -20], ['epee', 26, 0], ['cheval', 14, 20]]; },
   nomEnnemi_() { const c = this.chefs_?.[0], m = this.monstres_?.[0]; return c ? HEROS[c].nom : m && !nbTroupes(this.mi.eux) ? maj(MONSTRES[m.type].un) : 'L’ennemi'; },
